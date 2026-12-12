@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -36,7 +38,8 @@ class WallpaperFlowTest {
         rule.onNodeWithText("ACCENT · HORIZON").assertDoesNotExist()
         pick(Wallpaper.LANES)
         rule.onNodeWithText("ACCENT · LANES").performScrollTo()
-        rule.onNodeWithText("ON").performScrollTo().performClick()
+        // REACT TO MUSIC has an ON too: take the one in the accent switch
+        rule.onNode(hasText("ON") and hasAnyAncestor(hasTestTag("wallAccent"))).performScrollTo().performClick()
         rule.runOnIdle { assertTrue(s.wpAccent) }
     }
 
