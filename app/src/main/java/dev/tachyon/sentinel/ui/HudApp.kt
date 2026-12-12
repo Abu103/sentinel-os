@@ -50,6 +50,7 @@ import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.ui.launch.LaunchFx
 import dev.tachyon.sentinel.system.AccessCard
 import dev.tachyon.sentinel.system.Sounds
+import dev.tachyon.sentinel.system.SilentRun
 import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.ui.launch.Boot
 import dev.tachyon.sentinel.data.Fx
@@ -84,7 +85,9 @@ import androidx.compose.animation.fadeIn
 
 @Composable
 fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
-    val ui by vm.ui.collectAsStateWithLifecycle()
+    val state by vm.ui.collectAsStateWithLifecycle()
+    // silent run keeps every signal off the screen until it is turned off
+    val ui = state.let { if (it.settings.silent) it.copy(signals = emptyList()) else it }
     val s = ui.settings
     val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader || s.face == dev.tachyon.sentinel.data.Face.BLOCK)
     val now = remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
@@ -121,6 +124,13 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     // the NEXT readout needs calendar access; ask once when it is on screen
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val ctx = LocalContext.current
+    // silent run: Do Not Disturb follows it, with a sound for on and off (not when the app just starts)
+    var wasSilent by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(s.silent) {
+        if (wasSilent != null && wasSilent != s.silent && s.sound) Sounds.play(if (s.silent) Cue.ON else Cue.OFF)
+        wasSilent = s.silent
+        if (!SilentRun.apply(ctx, s.silent) && s.silent && SilentRun.askOnce(ctx)) vm.toast("ALLOW DO NOT DISTURB FOR SILENT RUN")
+    }
     val wantsCalendar = Readout.NEXT in s.slots || s.nextLine
     LaunchedEffect(wantsCalendar) {
         if (wantsCalendar && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
@@ -154,12 +164,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         LaunchedEffect(ui.nav.view) {
             val now = ui.nav.view
             if (now == seen) return@LaunchedEffect
-            if (s.sound) cueFor(seen, now)?.let(Sounds::play)
-            if (s.haptics && View.INDEX in listOf(now, seen)) host.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+            if (s.sound && !s.silent) cueFor(seen, now)?.let(Sounds::play)
+            if (s.haptics && !s.silent && View.INDEX in listOf(now, seen)) host.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             seen = now
         }
         Box(Modifier.fillMaxSize()) {
-            Backdrop(s, wallpaper, version)
+            Backdrop(s, wallpaper, version, playing = ui.track?.playing == true)
             SyncSystemWallpaper(s, wallpaper)
             // home stays alive under the launch effect, so it is ready and listening the moment you come back
             if (ui.nav.view == View.HOME || ui.nav.view == View.LAUNCH) HomeScreen(ui, clock, vm)
@@ -211,7 +221,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             // the start-up sequence, once per fresh start, over everything
             var booting by remember { mutableStateOf(Boot.pending && s.boot && s.fx != Fx.OFF && s.motion) }
             if (booting) {
-                LaunchedEffect(Unit) { if (s.sound) Sounds.play(Cue.ON) }
+                LaunchedEffect(Unit) { if (s.sound && !s.silent) Sounds.play(Cue.ON) }
                 BootSequence(remember { bootLines(BuildConfig.VERSION_NAME, ui.signals.size, s.unitId) }) { booting = false; Boot.pending = false }
             } else SideEffect { Boot.pending = false }
         }

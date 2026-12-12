@@ -37,6 +37,15 @@ class SettingsTest {
         assertEquals(false, decodeSettings(encodeSettings(Settings(wpSystem = false))).wpSystem)
     }
 
+    // 1.2: night mode, silent run, music-reactive wallpaper, the next-event line and the boot sequence
+    @Test fun newOptionsStartQuietAndKeep() {
+        val d = Settings()
+        assertEquals(Night.OFF, d.night); assertEquals(false, d.silent); assertEquals(false, d.wpReact); assertEquals(false, d.nextLine); assertEquals(true, d.boot)
+        val s = Settings(night = Night.SCHEDULE, nightFrom = 21, nightTo = 6, silent = true, wpReact = true, nextLine = true, boot = false, doubleTap = Action.SILENT,
+            slots = listOf(Readout.FUEL, Readout.HDG, Readout.NEXT))
+        assertEquals(s, decodeSettings(encodeSettings(s)))
+    }
+
     // 1.2: four new wallpapers and an accent switch for them; 1.1 settings load with the accent off
     @Test fun newWallpapersAndTheirAccentKeep() {
         assertEquals(false, decodeSettings("""{"wallpaper":"TRACE","wpBlur":4}""").wpAccent)

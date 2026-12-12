@@ -3,6 +3,7 @@ package dev.tachyon.sentinel.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import dev.tachyon.sentinel.data.AutoBy
+import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme
 
@@ -14,6 +15,17 @@ data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color
 // text and lines in the same warm off-white as the WHITE accent
 val DarkTokens = Tokens(Color(0xFF050505), Color(0xFF0A0A0A), Color(WHITE_ACCENT), Color(0xFF9A9A9A), Color(0xFF8F8F8F), Color(0xFFCFCFCF), Color(WHITE_ACCENT))
 val LightTokens = Tokens(Color(0xFFECEBE6), Color(0xFFE2E1DB), Color(0xFF111111), Color(0xFF5A5A57), Color(0xFF62625F), Color(0xFF2E2E2C), Color(0xFF111111))
+
+// night mode: dim red on black, easy on dark-adapted eyes, like a cockpit at night
+val NightTokens = Tokens(Color(0xFF000000), Color(0xFF0B0202), Color(0xFFD9473F), Color(0xFFB83A33), Color(0xFFA3332D), Color(0xFFC23A33), Color(0xFFD9473F))
+const val NIGHT_RED = 0xFFF04E45
+
+/** Whether night mode is on at [hour]: always, never, or from nightFrom up to nightTo, across midnight if needed. */
+fun isNight(s: Settings, hour: Int): Boolean = when (s.night) {
+    Night.OFF -> false
+    Night.ON -> true
+    Night.SCHEDULE -> if (s.nightFrom > s.nightTo) hour >= s.nightFrom || hour < s.nightTo else hour in s.nightFrom until s.nightTo
+}
 
 /** The SENTINEL palette's white: a warm off-white. */
 const val WHITE_ACCENT = 0xFFFBFAF2

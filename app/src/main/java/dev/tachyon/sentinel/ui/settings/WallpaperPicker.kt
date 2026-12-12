@@ -149,6 +149,7 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
                 Pair2({ OptionGroup("DIM", choices(s.wpDim, 0f to "0%", .4f to "40%", .7f to "70%") { v -> onUpdate { it.copy(wpDim = v) } }, 3, it) },
                     { OptionGroup("BLUR", choices(s.wpBlur, 0 to "OFF", 4 to "SOFT", 12 to "HEAVY") { v -> onUpdate { it.copy(wpBlur = v) } }, 3, it) })
                 if (pick in TintedWallpapers) OptionGroup("ACCENT · ${pick.name}", onOff(s.wpAccent) { v -> onUpdate { it.copy(wpAccent = v) } }, 2)
+                OptionGroup("REACT TO MUSIC · BREATHES WITH THE BASS", onOff(s.wpReact) { v -> onUpdate { it.copy(wpReact = v) } }, 2)
                 OptionGroup("ANDROID HOME SCREEN", choices(s.wpSystem, true to "SAME WALLPAPER", false to "LAUNCHER ONLY") { v -> onUpdate { it.copy(wpSystem = v) } }, 2,
                     Modifier.testTag("wallSystem"))
                 OptionGroup("BACKDROP · OVER THE WALLPAPER", choices(s.backdrop, Backdrop.DOTS to "DOTS", Backdrop.LINES to "LINES", Backdrop.OFF to "OFF") { v -> onUpdate { it.copy(backdrop = v) } }, 3)

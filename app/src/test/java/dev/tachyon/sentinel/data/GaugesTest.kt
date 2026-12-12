@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class GaugesTest {
     @Test fun fuelLightsAMarkPerTenthRoundingUp() {
@@ -26,5 +27,14 @@ class GaugesTest {
         assertEquals("14:30 · DENTIST · IN 3 H", nextEventText(NextEvent(200 * 60_000L, "Dentist"), 0, clock))
         assertEquals("14:30 · IN 2 D", nextEventText(NextEvent(3000 * 60_000L, ""), 0, clock))
         assertEquals("14:30 · STANDUP · NOW", nextEventText(NextEvent(0, "Standup"), 30_000, clock))
+    }
+
+    @Test fun blipsStayPutAndFadeAfterTheSweep() {
+        assertEquals(blipSpot("com.whatsapp"), blipSpot("com.whatsapp"))
+        val (bearing, range) = blipSpot("org.telegram")
+        assertTrue(bearing in 0f..359f && range in 0.42f..0.92f)
+        assertEquals(1f, blipGlow(90f, 90f), .001f)
+        assertEquals(.75f, blipGlow(180f, 90f), .001f)
+        assertEquals(.25f, blipGlow(0f, 90f), .001f)
     }
 }

@@ -70,6 +70,8 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.faces.ClockFace
+import dev.tachyon.sentinel.ui.faces.LocalBlips
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.tachyon.sentinel.ui.faces.ClockState
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
@@ -142,7 +144,9 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             LaunchedEffect(track?.id, track?.playing) { if (track?.playing == true && s.media == MediaMode.TAB && s.mediaAuto) vm.mediaTab = true }
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)
-            else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl))
+            else CompositionLocalProvider(LocalBlips provides remember(ui.signals) { ui.signals.map { it.pkg }.distinct() }) {
+                LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl))
+            }
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
             // the weather line sits right on top of the readouts, as one group close under the clock (its button adds its own touch room)
             val wxLine = ui.atmos?.takeIf { s.weather == WxMode.LINE }

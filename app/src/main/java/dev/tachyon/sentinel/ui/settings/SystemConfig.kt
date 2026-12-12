@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.ui.settings
 
 import dev.tachyon.sentinel.ui.home.Viz
 import dev.tachyon.sentinel.data.VizColor
+import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.VizGain
 import dev.tachyon.sentinel.data.VizSource
 import dev.tachyon.sentinel.data.VizStyle
@@ -95,7 +96,7 @@ import dev.tachyon.sentinel.ui.theme.Gap
 
 val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.AUDIOWIDE to "AUDIOWIDE", FontId.OXANIUM to "OXANIUM", FontId.GSANS to "GOOGLE SANS", FontId.ARCHIVO to "ARCHIVO BLACK", FontId.PLEX to "PLEX MONO", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
 val textFonts = listOf(FontId.SHARE to "SHARE MONO", FontId.JET to "JB MONO", FontId.SPACE to "SPACE MONO", FontId.PLEX to "PLEX MONO", FontId.VT323 to "VT323", FontId.GSANS to "GOOGLE SANS", FontId.INTER to "INTER", FontId.SYSTEM to "SYSTEM")
-private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.NONE to "NONE")
+private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.NONE to "NONE")
 
 /** The full SYSTEM CONFIG page, sections 01–13. */
 @Composable
@@ -222,6 +223,8 @@ fun SystemConfig(
                 Section("11", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (17)") {
                     Pair2({ OptionGroup("BADGES", onOff(s.badges) { v -> onUpdate { it.copy(badges = v) } }, 2, it) },
                         { OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2, it) })
+                    OptionGroup("SILENT RUN", onOff(s.silent) { v -> onUpdate { it.copy(silent = v) } }, 2)
+                    Caption("SILENT RUN MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (08)")
                 }
             }
             item {
@@ -296,6 +299,11 @@ private fun Display(s: Settings, onUpdate: Update) =
         }
         CustomAccent(s, onUpdate)
         OptionGroup("MOTION", onOff(s.motion) { v -> onUpdate { it.copy(motion = v) } }, 2)
+        OptionGroup("NIGHT MODE · DIM RED ON BLACK", choices(s.night, Night.OFF to "OFF", Night.SCHEDULE to "SCHEDULE", Night.ON to "ALWAYS") { v -> onUpdate { it.copy(night = v) } }, 3)
+        if (s.night == Night.SCHEDULE) Pair2(
+            { OptionGroup("FROM", choices(s.nightFrom, *(20..23).map { h -> h to "$h:00" }.toTypedArray()) { v -> onUpdate { it.copy(nightFrom = v) } }, 2, it) },
+            { OptionGroup("UNTIL", choices(s.nightTo, *(5..8).map { h -> h to "0$h:00" }.toTypedArray()) { v -> onUpdate { it.copy(nightTo = v) } }, 2, it) },
+        )
     }
 
 @Composable

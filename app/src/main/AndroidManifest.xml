@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- only to set the lock screen wallpaper from the WALLPAPER page -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- only to tell 5G from LTE in the NET readout; asked from the ACCESS section, never on its own -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />

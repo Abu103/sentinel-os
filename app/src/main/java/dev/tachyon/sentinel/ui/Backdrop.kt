@@ -56,17 +56,32 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import androidx.compose.runtime.State
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.tachyon.sentinel.data.beatLevels
+import dev.tachyon.sentinel.data.fftToBands
+import dev.tachyon.sentinel.data.isSilent
+import dev.tachyon.sentinel.system.AudioViz
+import dev.tachyon.sentinel.ui.theme.LocalMotion
 
-/** Background color, wallpaper (pattern or image, dimmed and blurred), then the dotted or lined grid. */
+/**
+ * Background color, wallpaper (pattern or image, dimmed and blurred), then the dotted or lined grid.
+ * With REACT TO MUSIC on and a song [playing], the wallpaper breathes with the bass.
+ */
 @Composable
-fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modifier) {
+fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modifier, playing: Boolean = false) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val bitmap by produceState<ImageBitmap?>(null, image, version, s.wallpaper) {
         value = if (s.wallpaper == Wallpaper.CUSTOM && image != null) withContext(Dispatchers.IO) { decode(image) } else null
     }
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) { drawRect(t.bg) }
-        val blurred = if (s.wpBlur > 0) Modifier.fillMaxSize().blur(s.wpBlur.dp) else Modifier.fillMaxSize()
+        val reacting = s.wpReact && playing && LocalMotion.current && s.wallpaper != Wallpaper.NONE
+        val pulse = rememberPulse(reacting)
+        // read in the layer, so a beat only redraws the wallpaper, never the screen
+        val beating = Modifier.fillMaxSize().graphicsLayer { val p = pulse.value; scaleX = 1 + .03f * p; scaleY = 1 + .03f * p; alpha = if (reacting) .8f + .2f * p else 1f }
+        val blurred = if (s.wpBlur > 0) beating.blur(s.wpBlur.dp) else beating
         val shown = bitmap
         when {
             shown != null -> Image(shown, null, blurred, contentScale = ContentScale.Crop)
@@ -83,6 +98,17 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
             if (s.wallpaper != Wallpaper.NONE) drawRect(t.bg.copy(alpha = s.wpDim))
             grid(s.backdrop, t)
         }
+    }
+}
+
+/** 0 to 1 with the music's bass while [on]: the live sound when the visualizer is reading it, else the built-in beat. */
+@Composable
+private fun rememberPulse(on: Boolean): State<Float> = produceState(0f, on) {
+    if (!on) { value = 0f; return@produceState }
+    val bands = FloatArray(8); val beat = FloatArray(8)
+    while (true) withFrameNanos { time ->
+        val now = AudioViz.fft.value?.let { fftToBands(it, 8, 1f, bands) }?.takeUnless(::isSilent) ?: beatLevels(time / 1e9, 8, true, beat)
+        value += ((now[0] + now[1]) / 2 - value) * .3f
     }
 }
 

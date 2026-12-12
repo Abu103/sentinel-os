@@ -287,6 +287,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         // an unread update opens SIGNALS even before notification access, so it can be read
         Action.SIGNALS -> nav.update { if (access.value.notifications || notice.unread.value) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
         Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
+        Action.SILENT -> update { it.copy(silent = !it.silent) }
         Action.NONE -> Unit
     }
 }

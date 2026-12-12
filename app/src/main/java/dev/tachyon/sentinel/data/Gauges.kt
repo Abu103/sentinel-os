@@ -34,3 +34,12 @@ fun nextEventText(e: NextEvent, now: Long, clock: (Long) -> String): String {
     }
     return listOf(clock(e.begin), e.title.trim().uppercase().take(24), until).filter { it.isNotEmpty() }.joinToString(" · ")
 }
+
+/** Where an app's blip sits on the RADAR face: a steady bearing and range from its package, so it stays put. */
+fun blipSpot(pkg: String): Pair<Float, Float> {
+    val h = pkg.hashCode().toLong() and 0x7fffffff
+    return (h % 360).toFloat() to .42f + (h / 360 % 100) / 100f * .5f
+}
+
+/** How bright a blip is: full just after the sweep passes over it, fading to nothing a full turn later. */
+fun blipGlow(beam: Float, bearing: Float): Float = 1 - ((beam - bearing) % 360 + 360) % 360 / 360f

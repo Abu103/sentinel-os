@@ -11,10 +11,11 @@ import kotlinx.serialization.json.JsonNames
 /** Faces removed in 1.1 load as their closest replacement: ARCS and RADAR as DIAL, MIN and SPLIT as SLAB. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-enum class Face { ORBIT, @JsonNames("ARCS", "RADAR") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB }
+/** RADAR left in 1.1 (its phones got DIAL) and came back in 1.2 with blips for unread apps. */
+enum class Face { ORBIT, @JsonNames("ARCS") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB, RADAR }
 
 /** Round faces are drawn in a square; the others are lines of digits or text and only need their own height. */
-val Face.round get() = this == Face.ORBIT || this == Face.DIAL
+val Face.round get() = this == Face.ORBIT || this == Face.DIAL || this == Face.RADAR
 
 /** The chosen face's size, 70 to 130 % of normal; each face remembers its own. */
 val Settings.faceScale get() = (faceSizes[face] ?: 100).coerceIn(70, 130) / 100f
@@ -41,9 +42,11 @@ enum class DockStyle { BRACKETS, RAIL, MINIMAL }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
-enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 enum class Fx { FULL, FAST, OFF }
+/** Night mode: the whole HUD in dim red on black, always or between two hours. */
+enum class Night { OFF, SCHEDULE, ON }
 /** Typefaces; a saved one that was removed (TEKTUR, QUANTICO, MAJOR in 1.1) loads as the default. */
 enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, GSANS, ARCHIVO, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
 
@@ -64,6 +67,9 @@ data class Settings(
     // look
     val theme: Theme = Theme.DARK,
     val autoBy: AutoBy = AutoBy.SYSTEM,
+    val night: Night = Night.OFF,
+    val nightFrom: Int = 22,
+    val nightTo: Int = 7,
     val accent: Long = SENTINEL_RED,
     val font: FontId = FontId.MICHROMA,
     val body: FontId = FontId.SHARE,
@@ -74,6 +80,8 @@ data class Settings(
     val wpAccent: Boolean = false,
     // off: the wallpaper shows only in the launcher, and Android's home screen keeps its own
     val wpSystem: Boolean = true,
+    /** REACT TO MUSIC: the wallpaper breathes with the bass while a song plays. */
+    val wpReact: Boolean = false,
     // home
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
     val showHeader: Boolean = true,
@@ -147,6 +155,8 @@ data class Settings(
     // signals
     val badges: Boolean = true,
     val previews: Boolean = true,
+    /** SILENT RUN: no Sentinel sounds, haptics, badges or signals, and Do Not Disturb on, until it is turned off. */
+    val silent: Boolean = false,
     // system
     val fx: Fx = Fx.FULL,
     val haptics: Boolean = true,

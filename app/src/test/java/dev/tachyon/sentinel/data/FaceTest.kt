@@ -28,6 +28,7 @@ class FaceTest {
         val s = decodeSettings("""{"face":"MIN","faceSizes":{"ARCS":120,"SPLIT":90}}""")
         assertEquals(Face.SLAB, s.face)
         assertEquals(mapOf(Face.DIAL to 120, Face.SLAB to 90), s.faceSizes)
-        assertEquals(Face.DIAL, decodeSettings("""{"face":"RADAR"}""").face)
+        // RADAR came back in 1.2
+        assertEquals(Face.RADAR, decodeSettings("""{"face":"RADAR"}""").face)
     }
 }

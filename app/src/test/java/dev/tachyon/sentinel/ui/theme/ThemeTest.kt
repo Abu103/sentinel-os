@@ -3,6 +3,7 @@ package dev.tachyon.sentinel.ui.theme
 import androidx.compose.ui.graphics.Color
 import dev.tachyon.sentinel.data.AutoBy
 import dev.tachyon.sentinel.data.FontId
+import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme
 import java.io.File
@@ -33,6 +34,18 @@ class ThemeTest {
         assertEquals(Color(0xFF111111), effectiveAccent(white, light = true))
         assertEquals(Color(0xFFFBFAF2), effectiveAccent(white, light = false))
         assertEquals(Color(0xFFFF5A60), effectiveAccent(Settings(), light = true))
+    }
+
+    @Test fun nightModeRunsAcrossMidnightOrAlways() {
+        val sched = Settings(night = Night.SCHEDULE, nightFrom = 22, nightTo = 7)
+        assertTrue(isNight(sched, 23)); assertTrue(isNight(sched, 3)); assertTrue(!isNight(sched, 7)); assertTrue(!isNight(sched, 21))
+        assertTrue(isNight(Settings(night = Night.ON), 12)); assertTrue(!isNight(Settings(), 23))
+        assertTrue(isNight(Settings(night = Night.SCHEDULE, nightFrom = 1, nightTo = 5), 2))
+    }
+
+    @Test fun nightRedStaysReadableOnBlack() {
+        assertTrue(contrast(NightTokens.fg, NightTokens.bg) >= 4.5)
+        assertTrue(contrast(NightTokens.dim, NightTokens.bg) >= 3.0)
     }
 
     @Test fun contrastMatchesWcag() {

@@ -59,5 +59,6 @@ private fun FaceBody(state: ClockState, s: Settings) {
         Face.MATRIX -> MatrixFace(state, s)
         Face.ROLL -> RollFace(state, s)
         Face.SLAB -> SlabFace(state, s)
+        Face.RADAR -> RadarFace(state, s)
     }
 }
