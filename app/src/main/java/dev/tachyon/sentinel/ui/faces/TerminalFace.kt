@@ -24,19 +24,20 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.blink
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** TERMINAL: the time as a console session, with a blinking cursor. */
 @Composable
 fun TerminalFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val cursor = blink()
-    Box(Modifier.fillMaxSize().padding(horizontal = 18.dp), Alignment.CenterStart) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Box(Modifier.fillMaxSize().padding(horizontal = Gap.L), Alignment.CenterStart) {
+        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             HudText("> sentinel --time", size = 12.sp, color = t.dim, spacing = 0.04.em)
             Row(verticalAlignment = Alignment.Bottom) {
                 HudText(c.time, size = 54.sp, display = true, spacing = 0.02.em)
-                if (s.secs) HudText(":${c.ss}", Modifier.padding(start = 4.dp, bottom = 8.dp), size = 18.sp, color = accent)
-                if (c.ampm.isNotEmpty()) HudText(" ${c.ampm}", Modifier.padding(bottom = 8.dp), size = 14.sp, color = t.dim)
+                if (s.secs) HudText(":${c.ss}", Modifier.padding(start = Gap.Xs, bottom = Gap.S), size = 18.sp, color = accent)
+                if (c.ampm.isNotEmpty()) HudText(" ${c.ampm}", Modifier.padding(bottom = Gap.S), size = 14.sp, color = t.dim)
             }
             c.date?.let { HudText("> date  $it", size = 12.sp, color = t.dim, spacing = 0.04.em) }
             HudText("> day   ${(c.dayFraction * 100).toInt()}% ELAPSED", size = 12.sp, color = t.dim, spacing = 0.04.em)

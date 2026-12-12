@@ -1,11 +1,20 @@
 package dev.tachyon.sentinel.ui.faces
 
+import dev.tachyon.sentinel.data.fitScale
+import dev.tachyon.sentinel.data.faceScale
+import androidx.compose.ui.platform.LocalConfiguration
+import dev.tachyon.sentinel.data.round
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import dev.tachyon.sentinel.ui.theme.ArchivoBlack
+import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -18,29 +27,37 @@ import dev.tachyon.sentinel.data.Settings
 /** The 300 dp clock area. Tapping it opens the quick config. */
 @Composable
 fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // home has Gap.Page (24 dp) of padding each side
+    val k = fitScale(s.faceScale, LocalConfiguration.current.screenWidthDp - 48)
     Box(
-        modifier.size(300.dp).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Clock settings", role = Role.Button, onClick = onClick),
+        modifier.width(300.dp * k).then(if (s.face.round) Modifier.height(300.dp * k) else Modifier.height(IntrinsicSize.Min)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Clock settings", role = Role.Button, onClick = onClick),
     ) {
-        // the face is a fixed 300 dp drawing, so the phone's font-size setting must not grow its digits past the box
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) { FaceContent(state, s) }
+        // the face is a 300 dp drawing scaled as a whole by its size setting; the phone's font-size setting must not grow its digits past the box
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * k, 1f)) { FaceContent(state, s) }
     }
 }
 
 @Composable
 private fun FaceContent(state: ClockState, s: Settings) {
+    // TAPE, TERMINAL and SLAB are plain readouts: they keep one heavy grotesk whatever typeface is picked
+    if (s.face == Face.TAPE || s.face == Face.TERMINAL || s.face == Face.SLAB)
+        return CompositionLocalProvider(LocalDisplayFont provides ArchivoBlack, LocalTextFont provides ArchivoBlack) { FaceBody(state, s) }
+    FaceBody(state, s)
+}
+
+@Composable
+private fun FaceBody(state: ClockState, s: Settings) {
     when (s.face) {
         Face.ORBIT -> OrbitFace(state, s)
         Face.DIAL -> DialFace(state, s)
         Face.BLOCK -> BlockFace(state, s)
-        Face.MIN -> MinFace(state, s)
-        Face.RADAR -> RadarFace(state, s)
         Face.TAPE -> TapeFace(state, s)
-        Face.ARCS -> ArcsFace(state, s)
         Face.WORDS -> WordsFace(state, s)
         Face.BINARY -> BinaryFace(state, s)
         Face.SEGMENT -> SegmentFace(state, s)
         Face.TERMINAL -> TerminalFace(state, s)
         Face.MATRIX -> MatrixFace(state, s)
-        Face.SPLIT -> SplitFace(state, s)
+        Face.ROLL -> RollFace(state, s)
+        Face.SLAB -> SlabFace(state, s)
     }
 }

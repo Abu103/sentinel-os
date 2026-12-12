@@ -34,4 +34,10 @@ class ClockStateTest {
     }
 
     @Test fun dayFractionAtNoon() = assertEquals(0.5f, clockState(LocalDateTime.of(2026, 12, 9, 12, 0), Settings()).dayFraction, 0.0001f)
+
+    @Test fun spelledOutParts() {
+        val c = clockState(LocalDateTime.of(2026, 12, 11, 23, 56, 41), Settings(h24 = false))
+        assertEquals(listOf(23, 56, 41, 11), listOf(c.hour24, c.minute, c.second, c.dayOfMonth))
+        assertEquals("FRIDAY" to "DEC", c.dayName to c.month)
+    }
 }

@@ -46,14 +46,6 @@ fun network(ctx: Context): String {
     }
 }
 
-/** What the link itself can carry: Wi-Fi link rate, or Android's estimate for mobile data. */
-fun linkSpeed(ctx: Context): String? {
-    val cm = ctx.getSystemService(ConnectivityManager::class.java)
-    val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return null
-    val mbps = (caps.transportInfo as? android.net.wifi.WifiInfo)?.linkSpeed?.takeIf { it > 0 } ?: (caps.linkDownstreamBandwidthKbps / 1000).takeIf { it > 0 } ?: return null
-    return "LINK $mbps MBPS"
-}
-
 /** Live up + down speed of the whole phone, from Android's traffic counters (no permission needed). */
 fun trafficBytes(): Long = (TrafficStats.getTotalRxBytes() + TrafficStats.getTotalTxBytes()).coerceAtLeast(0)
 

@@ -29,9 +29,9 @@ class ThemeTest {
     }
 
     @Test fun whiteAccentFlipsInLight() {
-        val white = Settings(accent = 0xFFE8E8E8)
+        val white = Settings(accent = 0xFFFBFAF2)
         assertEquals(Color(0xFF111111), effectiveAccent(white, light = true))
-        assertEquals(Color(0xFFE8E8E8), effectiveAccent(white, light = false))
+        assertEquals(Color(0xFFFBFAF2), effectiveAccent(white, light = false))
         assertEquals(Color(0xFFE5322D), effectiveAccent(Settings(), light = true))
     }
 
@@ -98,5 +98,15 @@ class PaletteThemeTest {
         val nord = Palettes.first { it.name == "NORD" }
         assertEquals(Settings(accent = 0xFF88C0D0, palette = "NORD"), pick(Settings(), nord, 0xFF88C0D0))
         assertEquals(Settings(accent = 0xFFE5322D), pick(Settings(palette = "NORD"), Palettes.first(), 0xFFE5322D))
+    }
+
+    @Test fun herbPalettesReadOnBothSides() {
+        val herbs = Palettes.filter { it.name.startsWith("HERB ") }
+        assertEquals(listOf(1924, 1959, 2132, 2102, 1873, 2254, 1668).map { "HERB $it" }, herbs.map { it.name })
+        for (p in herbs) for ((_, hex) in p.colors) for (light in listOf(false, true)) {
+            val s = Settings(palette = p.name, accent = hex)
+            val accent = paletteAccent(s, light) ?: error("${p.name} has no accent")
+            assertTrue(contrast(accent, tokensFor(s, light).bg) >= 3.0, "${p.name} ${hex.toString(16)} light=$light")
+        }
     }
 }

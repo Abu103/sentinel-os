@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.Badge
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -21,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
+import androidx.compose.ui.graphics.ImageBitmap
+import dev.tachyon.sentinel.ui.home.AppIcon
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.HudButton
@@ -29,22 +33,28 @@ import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
-fun IndexRow(a: AppEntry, i: Int, s: Settings, alert: Boolean, onLaunch: (String) -> Unit, onHold: (String) -> Unit, onMove: ((String, Int) -> Unit)?) {
+fun IndexRow(
+    a: AppEntry, i: Int, s: Settings, alert: Int, onLaunch: (String) -> Unit, onHold: (String) -> Unit, onMove: ((String, Int) -> Unit)?,
+    icon: ((String) -> ImageBitmap?)? = null,
+) {
     val t = LocalTokens.current; val fav = a.key in s.favs; val name = a.label(s)
     Row(
         Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.1f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
             .then(if (a.key in s.hidden) Modifier.alpha(.45f) else Modifier),
-        Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+        Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically,
     ) {
         HudButton({ onLaunch(a.key) }, Modifier.weight(1f).heightIn(min = 54.dp), label = name, onLongClick = { onHold(a.key) }) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 HudText(if (fav) "★" else (i + 1).toString().padStart(2, '0'), Modifier.width(30.dp), color = if (fav) LocalAccent.current else t.dim)
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // APP ICONS: the same icon the dock shows, as big as the row allows (rows are at least 54 dp)
+                if (icon != null) Box(Modifier.size(40.dp).testTag("rowIcon"), Alignment.Center) { AppIcon(a.key, s, icon, 40.dp) }
+                Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                         HudText(name, Modifier.weight(1f, fill = false).testTag("rowLabel"), size = 13.sp, display = true, spacing = 0.06.em)
-                        if (alert) Box(Modifier.size(6.dp).background(LocalAccent.current))
+                        if (alert > 0) Badge(alert)
                     }
                     if (s.showPkg) HudText(a.pkg, size = 10.sp, color = t.mute, spacing = 0.em)
                 }

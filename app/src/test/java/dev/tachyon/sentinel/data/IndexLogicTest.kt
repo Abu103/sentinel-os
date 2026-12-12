@@ -76,10 +76,6 @@ class IndexLogicTest {
         assertEquals('E', letterOf("éclair"))
     }
 
-    @Test fun batteryCellsRoundUp() {
-        assertEquals(7, litCells(69)); assertEquals(10, litCells(100)); assertEquals(0, litCells(0)); assertEquals(1, litCells(3))
-    }
-
     @Test fun favoritesHaveNoCapButTheDockStopsAtFive() {
         val six = Settings(favs = (1..5).map { "k$it" }).toggleFav("k6")
         assertEquals((1..6).map { "k$it" }, six.favs)
@@ -178,5 +174,14 @@ class IndexLogicTest {
         assertEquals(AppCategory.WORK, bank.type(s))
         assertEquals(listOf("Bradesco"), names(visibleApps(listOf(bank, calc), s, "", true, emptyMap())))
         assertEquals(AppCategory.TOOLS, bank.type(Settings()))
+    }
+
+    @Test fun weatherAppPrefersKnownApps() {
+        val samsung = AppEntry("w/.M#0", "com.sec.android.daemonapp", "Weather", 0)
+        val other = AppEntry("o/.M#0", "com.example.weatherpro", "Weather Pro", 0)
+        assertEquals(samsung, weatherApp(listOf(app("Chat"), other, samsung)))
+        assertEquals(other, weatherApp(listOf(app("Chat"), other)))
+        assertEquals("Clima", weatherApp(listOf(app("Clima")))?.name)
+        assertEquals(null, weatherApp(listOf(app("Chat"), app("Maps"))))
     }
 }

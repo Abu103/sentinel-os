@@ -18,9 +18,8 @@ fun fontFamily(id: FontId, customFile: File?): FontFamily = when (id) {
     FontId.RAJDHANI -> FontFamily(Font(R.font.rajdhani_semibold, FontWeight.SemiBold))
     FontId.AUDIOWIDE -> FontFamily(Font(R.font.audiowide))
     FontId.OXANIUM -> FontFamily(Font(R.font.oxanium, FontWeight.Medium))
-    FontId.TEKTUR -> FontFamily(Font(R.font.tektur, FontWeight.Medium))
-    FontId.QUANTICO -> FontFamily(Font(R.font.quantico))
-    FontId.MAJOR -> FontFamily(Font(R.font.major_mono_display))
+    FontId.GSANS -> FontFamily(Font(R.font.google_sans, FontWeight.Medium))
+    FontId.ARCHIVO -> ArchivoBlack
     FontId.SPACE -> FontFamily(Font(R.font.space_mono))
     FontId.VT323 -> FontFamily(Font(R.font.vt323))
     FontId.PLEX -> FontFamily(Font(R.font.ibm_plex_mono))
@@ -30,3 +29,6 @@ fun fontFamily(id: FontId, customFile: File?): FontFamily = when (id) {
     FontId.SYSTEM -> FontFamily.Default
     FontId.CUSTOM -> customFile?.let { FontFamily(Font(it)) } ?: FontFamily.Default
 }
+
+/** The heavy grotesk that TAPE, TERMINAL and SLAB always use, whatever typeface the rest of the HUD has. */
+val ArchivoBlack = FontFamily(Font(R.font.archivo_black))

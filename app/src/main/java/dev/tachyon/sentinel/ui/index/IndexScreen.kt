@@ -1,5 +1,17 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.animation.core.animate
+import kotlin.math.roundToInt
+import dev.tachyon.sentinel.ui.home.warmIcons
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.Icons
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Velocity
+import dev.tachyon.sentinel.ui.theme.Ease
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,12 +72,22 @@ import dev.tachyon.sentinel.ui.settings.Opt
 import dev.tachyon.sentinel.ui.settings.OptionButton
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.fold
+import dev.tachyon.sentinel.ui.theme.unfold
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.AnimatedVisibility
 
 @Composable
 fun IndexScreen(
     apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
     onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
-    alerts: Set<String> = emptySet(),
+    alerts: Map<String, Int> = emptyMap(), onSettings: () -> Unit = {},
 ) {
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
@@ -77,6 +99,8 @@ fun IndexScreen(
     fun dismiss() { keyboard?.hide(); focusManager.clearFocus() }
     val launch = { key: String -> dismiss(); onLaunch(key) }
     val listState = rememberLazyListState()
+    // with icons on, every icon loads once as the INDEX opens, not row by row while scrolling
+    LaunchedEffect(s.indexIcons, apps, s.iconPack, s.customIcons) { if (s.indexIcons) warmIcons(list.map { it.key } + apps.map { it.key }, s, icon) }
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) dismiss() }
 
     // CUSTOM moves start from the order the user currently sees
@@ -85,13 +109,13 @@ fun IndexScreen(
         cur.copy(order = base.move(key, dir))
     }
 
-    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = 22.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
-            HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = 16.dp), color = t.soft, spacing = 0.25.em) }
+            HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
         }
-        Caption("${list.size} OF ${apps.size} UNITS · HOLD A UNIT FOR OPTIONS", Modifier.padding(top = 6.dp))
-        Caption("QUERY", Modifier.padding(top = 18.dp))
+        Caption("${list.size} OF ${apps.size} UNITS · HOLD A UNIT FOR OPTIONS", Modifier.padding(top = Gap.S))
+        Caption("QUERY", Modifier.padding(top = Gap.L))
         BasicTextField(
             query, { query = it }, Modifier.fillMaxWidth().height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
@@ -106,40 +130,59 @@ fun IndexScreen(
                 }
             },
         )
-        ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), 12.dp)
+        // the filters slide away with the finger as the list scrolls down and slide back on the way up; let go between and they settle
+        val watch = remember { FilterFold() }
+        Column(Modifier.foldAway(watch)) {
+        ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), Gap.M)
         // TYPE and SORT fold into two tabs that show the current choice; picking an option folds them back
         val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
         var tab by rememberSaveable { mutableStateOf<String?>(null) }
         fun tab(name: String, value: String) = Opt("$name · $value ${if (tab == name) "▴" else "▾"}", tab == name) { tab = if (tab == name) null else name }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = Gap.Xs), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
             Caption("VIEW", Modifier.width(44.dp))
             OptionButton(tab("TYPE", s.catFilter?.title ?: "ALL"), Modifier.weight(1f).testTag("typeTab"))
             OptionButton(tab("SORT", sorts.first { it.first == s.sort }.second), Modifier.weight(1f).testTag("sortTab"))
         }
         // categories present on this phone, filled in automatically; tap again to clear
-        if (tab == "TYPE") Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
+        AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
+        Row(Modifier.fillMaxWidth().padding(top = Gap.Xs, start = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
             OptionButton(Opt("ALL", s.catFilter == null) { onUpdate { it.copy(catFilter = null) }; tab = null })
             AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
                 OptionButton(Opt("${c.title} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) }; tab = null })
             }
         }
-        if (tab == "SORT") ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, 4.dp)
+        }
+        AnimatedVisibility(tab == "SORT", enter = unfold(), exit = fold()) {
+            ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, Gap.Xs)
+        }
+        }
         val letters = remember(list, s.labels) { letterIndex(list.map { it.label(s) }) }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
-        Box(Modifier.weight(1f).padding(top = 10.dp)) {
-        LazyColumn(Modifier.fillMaxSize().padding(start = if (strip) 28.dp else 0.dp, end = if (strip) 30.dp else 0.dp), listState) {
+        // the list keeps the same edges in every view, whether or not the strip shows
+        Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch)) {
+        LazyColumn(Modifier.fillMaxSize().padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
-                if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = 14.dp, bottom = 4.dp), color = LocalAccent.current)
-                IndexRow(a, i, s, a.key in alerts, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null)
+                if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
+                IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
+            }
+            // settings live at the very end of the list, after the last app
+            if (query.isBlank()) item(key = "settings") {
+                HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).height(56.dp).brackets(t.fg).testTag("indexSettings"), label = "System settings") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                        LineIcon(Icons.GEAR, size = 18.dp, stroke = 1.4f)
+                        HudText("SYSTEM CONFIG", Modifier.weight(1f), size = 13.sp, display = true, spacing = 0.08.em)
+                        HudText("›", color = t.dim)
+                    }
+                }
             }
             if (list.isEmpty()) item {
                 HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
-                    Modifier.padding(vertical = 24.dp), color = LocalAccent.current, spacing = 0.2.em)
+                    Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
-        if (strip) AlphabetBar(letters, listState, s.alphabet)
+        if (strip) AlphabetBar(letters, listState, s.alphabet, list.size.takeIf { query.isBlank() })
         }
-        if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = 8.dp).brackets(t.line(.3f))) {
+        if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = Gap.S).brackets(t.line(.3f))) {
             HudText("${s.hidden.size} HIDDEN · ${if (s.listHidden) "CONCEAL" else "REVEAL"}", size = 10.sp, color = t.soft, spacing = 0.25.em)
         }
     }
@@ -147,7 +190,36 @@ fun IndexScreen(
 
 @Composable
 private fun ControlRow(label: String, options: List<Opt>, top: androidx.compose.ui.unit.Dp) =
-    Row(Modifier.fillMaxWidth().padding(top = top), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = top), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
         Caption(label, Modifier.width(44.dp))
         options.forEach { OptionButton(it, Modifier.weight(1f)) }
     }
+
+/** Widens the content by [edge] on each side, into the page margins, so it can reach the screen edges. */
+private fun Modifier.bleed(edge: Dp) = layout { m, c ->
+    val extra = (edge * 2).roundToPx()
+    val p = m.measure(c.copy(minWidth = c.minWidth + extra, maxWidth = c.maxWidth + extra))
+    layout(p.width - extra, p.height) { p.place(-extra / 2, 0) }
+}
+
+/** How far the filters have slid away, in pixels, following the list's scroll. */
+private class FilterFold : NestedScrollConnection {
+    var full = 0f
+    var hidden by mutableFloatStateOf(0f)
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        val next = (hidden - available.y).coerceIn(0f, full)
+        return Offset(0f, hidden - next).also { hidden = next }
+    }
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (hidden > 0f && hidden < full) animate(hidden, if (hidden > full / 2) full else 0f, animationSpec = tween(220, easing = Ease)) { v, _ -> hidden = v }
+        return Velocity.Zero
+    }
+}
+
+/** Lays the filters out as tall as they are still showing, fading as they go; only layout runs while they move. */
+private fun Modifier.foldAway(f: FilterFold) = clipToBounds().layout { m, c ->
+    val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    f.full = p.height.toFloat()
+    val h = (p.height - f.hidden.roundToInt()).coerceIn(0, p.height)
+    layout(p.width, h) { p.placeWithLayer(0, h - p.height) { alpha = if (p.height == 0) 1f else h / p.height.toFloat() } }
+}

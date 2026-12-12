@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.system
 
+import dev.tachyon.sentinel.data.City
+import dev.tachyon.sentinel.data.parseCity
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -35,6 +38,9 @@ object WeatherSource {
             }
         }.getOrNull()
     }
+
+    /** Finds any place by name, with its time zone, for ROLL's world times. */
+    suspend fun city(name: String): City? = withContext(Dispatchers.IO) { runCatching { parseCity(get(geocodeUrl(name))) }.getOrNull() }
 
     private fun get(url: String): String = (URL(url).openConnection() as HttpURLConnection).run {
         connectTimeout = 8000; readTimeout = 8000

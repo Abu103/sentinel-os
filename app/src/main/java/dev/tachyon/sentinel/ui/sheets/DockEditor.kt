@@ -56,6 +56,7 @@ import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** The dock in order (move left, remove), plus a search to add more. Removing keeps the favorite. Shared by quick and full config. */
 @Composable
@@ -70,14 +71,14 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     if (packs.isEmpty()) Caption("ICON PACK // NONE INSTALLED · PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE")
     else OptionGroup("ICON PACK", (listOf("" to "APP ICONS") + packs).map { (pkg, name) -> Opt(name.uppercase(), s.iconPack == pkg) { onUpdate { it.copy(iconPack = pkg) } } }, 2)
     OptionGroup("ICON SIZE", choices(s.iconSize, IconSize.S to "SMALL", IconSize.M to "MEDIUM", IconSize.L to "LARGE", IconSize.XL to "HUGE") { v -> onUpdate { it.copy(iconSize = v) } }, 4)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         Caption("DOCK // ${docked.size} OF $MAX_DOCK · LEFT TO RIGHT")
         if (docked.isEmpty()) Caption("DOCK EMPTY // SEARCH BELOW TO ADD", color = t.mute)
         docked.forEachIndexed { i, a ->
             val name = a.label(s)
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
                 Caption("SLOT ${i + 1}", Modifier.width(56.dp))
-                Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.2f)).padding(start = 10.dp), Alignment.CenterStart) { HudText(name) }
+                Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.2f)).padding(start = Gap.M), Alignment.CenterStart) { HudText(name) }
                 HudButton({ onUpdate { it.moveInDock(a.key, -1) } }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Move $name left") { LineIcon(Icons.LEFT, size = 14.dp) }
                 HudButton({ onUpdate { it.toggleDock(a.key) } }, Modifier.size(44.dp).border(1.dp, accent), label = "Remove $name") { LineIcon(Icons.CLOSE, size = 14.dp, color = accent) }
             }
@@ -86,7 +87,7 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
 
         var query by remember { mutableStateOf("") }
         val keyboard = LocalSoftwareKeyboardController.current
-        Caption("ADD TO THE DOCK", Modifier.padding(top = 10.dp))
+        Caption("ADD TO THE DOCK", Modifier.padding(top = Gap.M))
         BasicTextField(
             query, { query = it }, Modifier.fillMaxWidth().height(44.dp).testTag("dockSearch"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
@@ -105,8 +106,8 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
             if (matches.isEmpty()) Caption("NO MATCH")
             for (a in matches) {
                 val name = a.label(s)
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.2f)).padding(start = 10.dp), Alignment.CenterStart) { HudText(name) }
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.2f)).padding(start = Gap.M), Alignment.CenterStart) { HudText(name) }
                     HudButton({ onUpdate { it.toggleDock(a.key) }; query = ""; keyboard?.hide() }, Modifier.size(44.dp).background(t.fg), label = "Add $name") {
                         HudText("+", size = 16.sp, color = t.bg)
                     }

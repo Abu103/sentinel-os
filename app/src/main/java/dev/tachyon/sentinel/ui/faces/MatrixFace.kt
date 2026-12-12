@@ -24,13 +24,14 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.blink
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** MATRIX: dot-matrix digits, unlit dots faintly showing like an old display board. */
 @Composable
 fun MatrixFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     Box(Modifier.fillMaxSize(), Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.L)) {
             Canvas(Modifier.size(272.dp, 84.dp)) {
                 val dot = size.height / 7f; val r = dot * .36f
                 val starts = listOf(0f, 6f, 13.5f, 19.5f).map { it * dot } // HH : MM in dot columns
@@ -41,7 +42,7 @@ fun MatrixFace(c: ClockState, s: Settings) {
                 }
                 listOf(2, 4).forEach { row -> drawCircle(accent, r, Offset(12.25f * dot, row * dot + dot / 2)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (c.ampm.isNotEmpty() || s.secs || c.date != null) Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
                 if (c.ampm.isNotEmpty()) HudText(c.ampm, size = 12.sp, spacing = 0.2.em)
                 if (s.secs) HudText(c.ss, size = 14.sp, color = accent)
                 c.date?.let { HudText(it, size = 11.sp, color = t.dim, spacing = 0.2.em) }

@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** Bottom sheet over a dim scrim; tapping the scrim closes it. Slides up in 400 ms. */
 @Composable
@@ -40,8 +41,8 @@ fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), con
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer { translationY = size.height * rise.value }
                 .background(t.panel).drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
                 .pointerInput(Unit) { detectTapGestures { } } // taps inside the sheet must not reach the scrim
-                .navigationBarsPadding().imePadding().padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
+                .navigationBarsPadding().imePadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.Xl),
+            verticalArrangement = Arrangement.spacedBy(Gap.L), content = content,
         )
     }
 }

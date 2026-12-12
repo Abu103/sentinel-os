@@ -1,0 +1,238 @@
+package dev.tachyon.sentinel.ui
+
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.BlurMaskFilter
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import androidx.core.graphics.ColorUtils
+import dev.tachyon.sentinel.data.Wallpaper
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** Wallpapers with too much detail to draw every frame: painted once into a bitmap, then shown as an image. */
+val PaintedWallpapers = setOf(Wallpaper.TOPO, Wallpaper.CIRCUIT, Wallpaper.HORIZON, Wallpaper.PILLS, Wallpaper.STRATA, Wallpaper.SLABS, Wallpaper.DITHER, Wallpaper.MIST, Wallpaper.TRACE)
+
+private const val W = 360f
+private const val H = 780f
+
+/** Paints [w] on [c], laid out on a 360 × 780 frame scaled to cover the screen; [fg] draws, [bg] is the ground. */
+fun paintWallpaper(w: Wallpaper, c: Canvas, width: Int, height: Int, fg: Int, bg: Int, accent: Int) {
+    val k = max(width / W, height / H)
+    c.save(); c.translate((width - W * k) / 2, (height - H * k) / 2); c.scale(k, k)
+    Painter(c, fg, bg, accent).apply {
+        when (w) {
+            Wallpaper.TOPO -> topo()
+            Wallpaper.CIRCUIT -> board()
+            Wallpaper.HORIZON -> horizon()
+            Wallpaper.PILLS -> pills()
+            Wallpaper.STRATA -> strata()
+            Wallpaper.SLABS -> slabs()
+            Wallpaper.DITHER -> dither()
+            Wallpaper.MIST -> mist()
+            Wallpaper.TRACE -> trace()
+            else -> Unit
+        }
+    }
+    c.restore()
+}
+
+/** The same seeded random as the preview, so each pattern always comes out the same. */
+private class Seeded(private var seed: Long) { fun next(): Float { seed = seed * 16807 % 2147483647; return seed / 2147483647f } }
+
+private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int) {
+    fun ink(a: Float) = ColorUtils.setAlphaComponent(fg, (a * 255).toInt().coerceIn(0, 255))
+    fun stroke(a: Float, width: Float = 1.3f) = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = ink(a); strokeWidth = width; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    fun line(a: Float, w: Float, vararg p: Float) = c.drawPath(Path().apply { moveTo(p[0], p[1]); for (i in 2 until p.size step 2) lineTo(p[i], p[i + 1]) }, stroke(a, w))
+    fun text(t: String, x: Float, y: Float, a: Float = .26f, size: Float = 7f) =
+        c.drawText(t, x, y, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink(a); textSize = size; typeface = Typeface.MONOSPACE })
+
+    /** Contour lines traced from a height map of three hills, every fourth one bolder. */
+    fun topo() {
+        val hills = listOf(Triple(.22f, .26f, 150f), Triple(.82f, .58f, 170f), Triple(.35f, .9f, 130f))
+        fun f(x: Float, y: Float) = hills.sumOf { (hx, hy, r) -> exp(-((x - hx * W).pow(2) + (y - hy * H).pow(2)) / (2 * r * r)).toDouble() }.toFloat() +
+            .08f * sin(x / 47 + y / 61) + .06f * cos(x / 33 - y / 52)
+        val step = 6f; val cols = (W / step).toInt() + 2; val rows = (H / step).toInt() + 2
+        val v = Array(rows) { j -> FloatArray(cols) { i -> f(i * step, j * step) } }
+        for (l in 1..12) {
+            val t = l / 13f * 1.1f; val path = Path()
+            for (j in 0 until rows - 1) for (i in 0 until cols - 1) {
+                // marching squares: where the level crosses each cell edge
+                val a = v[j][i]; val b = v[j][i + 1]; val cc = v[j + 1][i + 1]; val d = v[j + 1][i]; val x = i * step; val y = j * step
+                val pts = ArrayList<Float>(4)
+                fun edge(p: Float, q: Float, x1: Float, y1: Float, x2: Float, y2: Float) {
+                    if ((p < t) != (q < t)) { val k = (t - p) / (q - p); pts += x1 + (x2 - x1) * k; pts += y1 + (y2 - y1) * k }
+                }
+                edge(a, b, x, y, x + step, y); edge(b, cc, x + step, y, x + step, y + step); edge(d, cc, x, y + step, x + step, y + step); edge(a, d, x, y, x, y + step)
+                var n = 0
+                while (n + 3 < pts.size) { path.moveTo(pts[n], pts[n + 1]); path.lineTo(pts[n + 2], pts[n + 3]); n += 4 }
+            }
+            c.drawPath(path, stroke(if (l % 4 == 0) .22f else .11f, if (l % 4 == 0) 2f else 1.5f))
+        }
+    }
+
+    /** A motherboard drawing: CPU, bus, memory, chips, parts, test points, rulers, labels. The top stays quiet. */
+    fun board() {
+        val r = Seeded(7)
+        fun via(x: Float, y: Float, a: Float = .24f) = c.drawCircle(x, y, 2.4f, stroke(a, 1f))
+        fun chip(x: Float, y: Float, w: Float, h: Float, legs: Int, four: Boolean, name: String, part: String) {
+            c.drawRect(x, y, x + w, y + h, fill(ink(.035f))); c.drawRect(x, y, x + w, y + h, stroke(.24f, 1.2f))
+            val leg = stroke(.18f, 1.4f)
+            for (k in 0 until legs) {
+                val px = x + (k + .5f) * w / legs; c.drawLine(px, y, px, y - 5, leg); c.drawLine(px, y + h, px, y + h + 5, leg)
+                if (four) { val py = y + (k + .5f) * h / legs; c.drawLine(x, py, x - 5, py, leg); c.drawLine(x + w, py, x + w + 5, py, leg) }
+            }
+            c.drawCircle(x + 6, y + 6, 1.8f, fill(ink(.3f)))
+            text(name, x + 4, y + h - 6, .34f, 8f); text(part, x + 4, y + h - 15, .2f, 6f)
+        }
+        val tick = stroke(.16f, 1f)
+        for (y in 0 until H.toInt() step 10) c.drawLine(0f, y.toFloat(), if (y % 50 != 0) 4f else 9f, y.toFloat(), tick)
+        for (x in 0 until W.toInt() step 10) c.drawLine(x.toFloat(), H, x.toFloat(), H - if (x % 50 != 0) 4 else 9, tick)
+        listOf(100, 200, 300).forEach { text("%03d".format(it), it - 7f, H - 12, .2f, 6f) }
+        text("SENTINEL-MB // REV 1.1", 18f, 118f, .22f, 8f); text("S/N 0xA7F3-2026-1211", 18f, 130f, .16f, 7f)
+        var bx = 250f
+        repeat(34) { val w = if (r.next() > .6f) 2f else 1f; c.drawRect(bx, 108f, bx + w, 126f, fill(ink(.18f))); bx += w + 1 + if (r.next() > .7f) 1 else 0 }
+        line(.07f, 1.3f, 0f, 150f, 120f, 150f, 150f, 180f, 360f, 180f); line(.07f, 1.3f, 0f, 158f, 116f, 158f, 146f, 188f, 360f, 188f)
+        // CPU: heat spreader, ball grid, label
+        val cx = 186f; val cy = 456f; val cs = 112f
+        c.drawRect(cx, cy, cx + cs, cy + cs, fill(ink(.04f))); c.drawRect(cx, cy, cx + cs, cy + cs, stroke(.3f, 1.4f))
+        c.drawRect(cx + 12, cy + 12, cx + cs - 12, cy + cs - 12, stroke(.18f, 1.4f))
+        for (i in 0 until 10) for (j in 0 until 10) if (i < 2 || i > 7 || j < 2 || j > 7) c.drawCircle(cx + 15 + i * 9.2f, cy + 15 + j * 9.2f, 1.3f, fill(ink(.2f)))
+        text("SNTL", cx + 36, cy + 52, .4f, 11f); text("X1-CORE", cx + 33, cy + 64, .26f, 7f); text("8C/16T 3.4G", cx + 29, cy + 74, .18f, 6f)
+        // a 12-line bus into the top of the CPU, from a connector
+        c.drawRect(cx + 6, 300f, cx + cs - 6, 312f, stroke(.24f, 1.4f))
+        for (k in 0 until 12) { val x = cx + 12 + k * 8.4f; line(.15f, 1.2f, x, 312f, x, cy); c.drawRect(x - 1.5f, 303f, x + 1.5f, 309f, fill(ink(.24f))) }
+        text("J1 · PCIE x16", cx + 8, 296f, .24f, 7f)
+        // memory slots on the left, their traces bending into the CPU
+        for (k in 0 until 4) {
+            val x = 20f + k * 16; c.drawRect(x, 330f, x + 10, 510f, stroke(.2f, 1f))
+            var y = 336f; while (y < 506) { c.drawRect(x + 3, y, x + 7, y + 2, fill(ink(.12f))); y += 6 }
+            text("DIMM$k", x - 1, 524f + (k % 2) * 9, .2f, 6f)
+        }
+        for (k in 0 until 8) { val y = cy + 10 + k * 12; line(.14f, 1.2f, cx, y, 120f + k * 3, y, 96f + k * 3, y + 24, 86f, y + 24); via(86f, y + 24, .2f) }
+        chip(268f, 340f, 62f, 62f, 7, true, "U3", "LPC-9024")
+        chip(250f, 620f, 86f, 30f, 10, false, "U9", "FLASH 32M")
+        for (k in 0 until 6) { val y = cy + 18 + k * 12; line(.14f, 1.2f, cx + cs, y, 252f + k * 4, y, 252f + k * 4, 610f) }
+        for (k in 0 until 5) { val x = 280f + k * 8; line(.12f, 1.3f, x, 407f, x, 440f, x - 22, 462f, x - 22, 470f) }
+        chip(36f, 600f, 56f, 56f, 6, true, "U7", "PMIC")
+        c.drawRoundRect(RectF(120f, 610f, 150f, 624f), 7f, 7f, stroke(.24f, 1.2f)); text("Y1 25MHZ", 118f, 636f, .22f, 6f)
+        for (k in 0 until 7) { c.drawRect(120f + k * 12, 652f, 127f + k * 12, 666f, stroke(.22f, 1.2f)); text("R${10 + k}", 118f + k * 12, 676f, .14f, 5f) }
+        for (k in 0 until 6) { c.drawCircle(196f + k * 13, 660f, 4.5f, stroke(.22f, 1.2f)); c.drawLine(194f + k * 13, 656f, 194f + k * 13, 664f, stroke(.22f, 1.2f)) }
+        listOf(Triple(110f, 590f, "TP1"), Triple(176f, 590f, "TP2"), Triple(318f, 560f, "TP3")).forEach { (x, y, t) ->
+            c.drawCircle(x, y, 4f, stroke(.3f, 1f)); c.drawCircle(x, y, 1.5f, fill(ink(.3f))); text(t, x + 7, y + 3, .2f, 6f)
+        }
+        repeat(60) { via(14 + r.next() * (W - 28), 290 + r.next() * (H - 330), .12f + r.next() * .1f) }
+        text("0x0000 BOOT", 18f, 712f, .2f); text("0x8000 KERN", 18f, 722f, .16f); text("0xFFFF HUD", 18f, 732f, .12f)
+        text("● PWR  ○ ACT  ○ LNK", 230f, 712f, .22f)
+    }
+
+    /** A grid floor running to the horizon, with a sun sliced by it in the accent. */
+    fun horizon() {
+        val hy = H * .56f
+        for (k in -18..18) line(.12f, 1f, W / 2 + k * 6, hy, W / 2 + k * 70, H)
+        for (k in 1 until 16) { val y = hy + (H - hy) * (k / 15f).pow(2.1f); line(.04f + .1f * k / 15, 1f, 0f, y, W, y) }
+        line(.22f, 1f, 0f, hy, W, hy)
+        val r = 70f
+        c.save(); c.clipRect(0f, 0f, W, hy)
+        for (k in 0 until 9) {
+            val y = hy - r + k * (r / 8); val half = sqrt(max(0f, r * r - (y - hy).pow(2)))
+            c.drawLine(W / 2 - half, y, W / 2 + half, y, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = ColorUtils.setAlphaComponent(accent, ((.35f - k * .025f) * 255).toInt()); strokeWidth = 1.5f + k * .4f
+            })
+        }
+        c.restore()
+    }
+
+    /** Flat shapes: two light pills, two dark discs, a bundle of three rails. */
+    fun pills() {
+        c.drawCircle(W + 20, H * .28f, 120f, fill(ink(.08f))); c.drawCircle(-10f, H * .9f, 140f, fill(ink(.08f)))
+        listOf(250f, 262f, 274f).forEach { line(.22f, 1.5f, it, 0f, it, H) }
+        c.drawRoundRect(RectF(-60f, -60f, 180f, 500f), 120f, 120f, fill(ink(.16f)))
+        c.drawRoundRect(RectF(160f, H * .62f, 420f, H * .62f + 190), 95f, 95f, fill(ink(.16f)))
+    }
+
+    /** Diagonal bands, each a shade lighter toward the bottom. */
+    fun strata() = listOf(0f, .05f, .1f, .15f).forEachIndexed { k, a ->
+        val y = 120f + k * 200
+        c.drawPath(Path().apply { moveTo(0f, y + 170); lineTo(W, y); lineTo(W, H); lineTo(0f, H); close() }, fill(ink(a)))
+    }
+
+    /** Three rounded plates stacked at an angle, lit from the side, with soft shadows. */
+    fun slabs() {
+        fun plate(x: Float, y: Float, w: Float, h: Float, light: Float, dark: Float) {
+            c.save(); c.translate(x, y); c.rotate(-24f)
+            c.drawRoundRect(RectF(-w / 2 + 14, -h / 2 + 26, w / 2 + 14, h / 2 + 26), 26f, 26f,
+                fill(ColorUtils.setAlphaComponent(0, 150)).apply { maskFilter = BlurMaskFilter(18f, BlurMaskFilter.Blur.NORMAL) })
+            c.drawRoundRect(RectF(-w / 2, -h / 2 + 10, w / 2, h / 2 + 10), 26f, 26f, fill(ColorUtils.blendARGB(bg, fg, dark)))
+            c.drawRoundRect(RectF(-w / 2, -h / 2, w / 2, h / 2), 26f, 26f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(-w / 2, -h / 2, w / 2, h / 2, ColorUtils.blendARGB(bg, fg, light * .35f), ColorUtils.blendARGB(bg, fg, light), Shader.TileMode.CLAMP)
+            })
+            c.restore()
+        }
+        plate(150f, 660f, 420f, 300f, .16f, .05f)
+        plate(260f, 470f, 420f, 260f, .6f, .24f)
+        plate(120f, 170f, 440f, 300f, .23f, .07f)
+    }
+
+    /** A dot-matrix globe, ordered-dithered and lit from the top left, with its dotted orbit. */
+    fun dither() {
+        val step = 5f; val cx = 210f; val cy = 520f; val radius = 150f
+        val bayer = arrayOf(intArrayOf(0, 8, 2, 10), intArrayOf(12, 4, 14, 6), intArrayOf(3, 11, 1, 9), intArrayOf(15, 7, 13, 5))
+        var y = cy - radius
+        while (y < cy + radius) {
+            var x = cx - radius
+            while (x < cx + radius) {
+                val dx = (x - cx) / radius; val dy = (y - cy) / radius; val d = dx * dx + dy * dy
+                if (d <= 1) {
+                    val light = max(0f, -.5f * dx - .6f * dy + .62f * sqrt(1 - d))
+                    if (light > bayer[(y / step).toInt() and 3][(x / step).toInt() and 3] / 16f) c.drawRect(x, y, x + 2, y + 2, fill(ink(.2f + .3f * light)))
+                }
+                x += step
+            }
+            y += step
+        }
+        var a = 0f
+        while (a < 6.283f) {
+            val x = cx + cos(a) * 200; val oy = cy + sin(a) * 48 - cos(a) * 30
+            if (sin(a) > -.2f || hypot(x - cx, oy - cy) > radius) c.drawRect(x, oy, x + 2, oy + 2, fill(ink(.3f)))
+            a += .05f
+        }
+    }
+
+    /** Soft blurred light drifting in the dark, with fine grain. */
+    fun mist() {
+        listOf(floatArrayOf(90f, 260f, 130f, .22f), floatArrayOf(320f, 520f, 150f, .18f), floatArrayOf(60f, 640f, 120f, .16f), floatArrayOf(250f, 60f, 100f, .1f)).forEach { (x, y, r, a) ->
+            c.save(); c.rotate(17f, x, y)
+            c.drawOval(RectF(x - r * .7f, y - r * 1.6f, x + r * .7f, y + r * 1.6f), fill(ink(a * .75f)).apply { maskFilter = BlurMaskFilter(40f, BlurMaskFilter.Blur.NORMAL) })
+            c.restore()
+        }
+        grain(.05f)
+    }
+
+    /** Parallel diagonal traces that jog sideways at the same spot, over grain. */
+    fun trace() {
+        grain(.06f)
+        for (k in -6 until 14) { val x0 = k * 70f; val t = max(0f, 245 - x0); line(.17f, 1.5f, x0, 0f, x0 + t, t, x0 + t + 20, t, x0 + 20 + H, H) }
+    }
+
+    /** Film grain: a tile of random specks of the drawing color, repeated over the frame. */
+    fun grain(a: Float) {
+        val r = Seeded(9); val size = 256
+        val tile = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        tile.setPixels(IntArray(size * size) { val v = r.next(); if (r.next() < .5f) ColorUtils.setAlphaComponent(fg, (a * 255 * v * 2).toInt().coerceAtMost(255)) else 0 }, 0, size, 0, 0, size, size)
+        c.save(); c.scale(.5f, .5f)
+        c.drawRect(0f, 0f, W * 2, H * 2, Paint().apply { shader = BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) })
+        c.restore()
+    }
+}

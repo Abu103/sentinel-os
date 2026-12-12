@@ -49,8 +49,9 @@ class MainActivity : ComponentActivity() {
         vm.refreshAccess()
     }
 
-    override fun onStart() {
-        super.onStart()
+    // the opened app now covers the launcher: drop the launch effect while hidden, so home is what you come back to
+    override fun onStop() {
+        super.onStop()
         vm.finishLaunch()
     }
 

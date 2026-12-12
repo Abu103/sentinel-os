@@ -1,5 +1,14 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import kotlin.math.roundToInt
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +45,14 @@ import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.fold
+import dev.tachyon.sentinel.ui.theme.unfold
+import dev.tachyon.sentinel.ui.theme.motion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
 
 /** One choice in a segmented group. [swatch] adds a color square, [font] previews a typeface. */
 data class Opt(val text: String, val selected: Boolean, val swatch: Color? = null, val font: FontFamily? = null, val onClick: () -> Unit)
@@ -43,10 +60,14 @@ data class Opt(val text: String, val selected: Boolean, val swatch: Color? = nul
 @Composable
 fun OptionButton(o: Opt, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
-    HudButton(o.onClick, modifier.height(44.dp).background(if (o.selected) t.fg else Color.Transparent).border(1.dp, if (o.selected) t.fg else t.line(.3f)), label = o.text) {
-        Row(Modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // picking an option fills it in over a moment instead of snapping
+    val fill by animateColorAsState(if (o.selected) t.fg else Color.Transparent, motion(), label = "option")
+    val edge by animateColorAsState(if (o.selected) t.fg else t.line(.3f), motion(), label = "option")
+    val ink by animateColorAsState(if (o.selected) t.bg else t.soft, motion(), label = "option")
+    HudButton(o.onClick, modifier.height(44.dp).background(fill).border(1.dp, edge), label = o.text) {
+        Row(Modifier.padding(horizontal = Gap.S), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
             o.swatch?.let { Box(Modifier.size(8.dp).background(it)) }
-            HudText(o.text, size = 10.sp, color = if (o.selected) t.bg else t.soft, spacing = if (o.font != null) 0.02.em else 0.12.em,
+            HudText(o.text, size = 10.sp, color = ink, spacing = if (o.font != null) 0.02.em else 0.12.em,
                 style = if (o.font != null) TextStyle(fontFamily = o.font) else TextStyle.Default)
         }
     }
@@ -55,8 +76,8 @@ fun OptionButton(o: Opt, modifier: Modifier = Modifier) {
 /** Options laid out in rows of [columns] equal cells. */
 @Composable
 fun OptionGrid(options: List<Opt>, columns: Int, modifier: Modifier = Modifier) =
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (row in options.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+        for (row in options.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Gap.Xs)) {
             row.forEach { OptionButton(it, Modifier.weight(1f)) }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
@@ -66,7 +87,7 @@ fun OptionGrid(options: List<Opt>, columns: Int, modifier: Modifier = Modifier) 
 @Composable
 fun GroupLabel(text: String) {
     val t = LocalTokens.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
         Box(Modifier.size(2.dp, 10.dp).background(LocalAccent.current))
         Caption(text)
         Box(Modifier.weight(1f).height(1.dp).background(t.line(.12f)))
@@ -75,7 +96,7 @@ fun GroupLabel(text: String) {
 
 @Composable
 fun OptionGroup(label: String, options: List<Opt>, columns: Int, modifier: Modifier = Modifier) =
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) { GroupLabel(label); OptionGrid(options, columns) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Gap.S)) { GroupLabel(label); OptionGrid(options, columns) }
 
 fun <T> choices(current: T, vararg options: Pair<T, String>, set: (T) -> Unit) = options.map { (v, text) -> Opt(text, current == v) { set(v) } }
 
@@ -91,22 +112,25 @@ fun Section(num: String, title: String, desc: String, content: @Composable Colum
     // closed by default so the page reads as a short index; tap the title to open
     var open by rememberSaveable(title) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.12f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.12f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(vertical = Gap.L),
+        verticalArrangement = Arrangement.spacedBy(Gap.Xl),
     ) {
         HudButton({ open = !open }, Modifier.fillMaxWidth().testTag("section_$title"), label = "${if (open) "Close" else "Open"} $title") {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.M)) {
                         HudText(num, size = 11.sp, color = LocalAccent.current)
                         HudText(title, size = 14.sp, display = true, spacing = 0.1.em)
                     }
                     HudText(desc, size = 10.sp, color = t.dim, maxLines = 3)
                 }
-                LineIcon(if (open) Icons.UP else Icons.DOWN, size = 16.dp, color = if (open) LocalAccent.current else t.dim)
+                val turn by animateFloatAsState(if (open) 180f else 0f, motion(), label = "chevron")
+                LineIcon(Icons.DOWN, Modifier.graphicsLayer { rotationZ = turn }, size = 16.dp, color = if (open) LocalAccent.current else t.dim)
             }
         }
-        if (open || query.isNotEmpty()) content()
+        AnimatedVisibility(open || query.isNotEmpty(), enter = unfold(), exit = fold()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Gap.Xl), content = content)
+        }
     }
 }
 
@@ -115,19 +139,20 @@ val LocalSettingsSearch = compositionLocalOf { "" }
 
 /** Words for the settings inside each section, so the search finds a section by what it changes. */
 private val sectionWords = mapOf(
-    "DISPLAY" to "theme dark light auto material you dynamic wallpaper colors accent color colour palette catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest custom hex font typeface motion",
-    "CHRONO" to "clock face watch block orbit dial radar tape arcs words binary segment terminal matrix split 24h 12h seconds date format",
+    "DISPLAY" to "theme dark light auto material you dynamic wallpaper colors accent color colour palette catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest custom hex motion",
+    "CHRONO" to "clock face watch block orbit dial tape words phrase poster exact binary segment terminal matrix roll slab world times cities zones 24h 12h seconds date format size bigger smaller scale",
     "ATMOS" to "weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon",
     "HOME" to "media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels",
     "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview",
     "READOUTS" to "slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar",
     "DOCK" to "favorites favourites dock style brackets rail minimal slots icon size pack color colour monochrome",
     "GESTURES" to "swipe up down double tap hold lock signals quick",
-    "INDEX" to "app list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip",
+    "INDEX" to "app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "notifications badges dots preview text",
     "SYSTEM" to "haptics vibration sound tap launch fx animation status bar navigation nav bar",
     "WALLPAPER" to "image photo background backdrop dots lines grid dim blur",
+    "TYPEFACE" to "font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron",
     "IDENTITY" to "unit id name subtitle status live word seconds counter hatch bar header reset defaults",
     "BACKUP" to "backup export import restore save zip file folder copy",
     "ACCESS" to "permissions home app notification access lock accessibility calendar location mobile network restricted",
@@ -136,4 +161,36 @@ private val sectionWords = mapOf(
 /** Two option groups side by side. */
 @Composable
 fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) =
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
+
+/** A stepped slider: a thin track, the filled part in accent and a bracket for the thumb. Drag or tap anywhere on it. */
+@Composable
+fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: String = "", onChange: (Int) -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val change by rememberUpdatedState(onChange)
+    val span = (range.last - range.first).toFloat()
+    fun at(x: Float, width: Int) = (range.first + (x / width).coerceIn(0f, 1f) * span).let { (it / step).roundToInt() * step }.coerceIn(range)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Caption(label, Modifier.weight(1f))
+            HudText("$value$unit", size = 11.sp, spacing = 0.15.em)
+        }
+        Box(
+            Modifier.fillMaxWidth().height(44.dp).testTag("slider_$label")
+                .semantics {
+                    progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.first.toFloat()..range.last.toFloat(), range.count() / step - 1)
+                    setProgress { v -> change(((v / step).roundToInt() * step).coerceIn(range)); true }
+                }
+                .pointerInput(range, step) { detectTapGestures { change(at(it.x, size.width)) } }
+                .pointerInput(range, step) { detectHorizontalDragGestures { c, _ -> c.consume(); change(at(c.position.x, size.width)) } }
+                .drawBehind {
+                    val y = size.height / 2; val x = (value - range.first) / span * size.width
+                    drawLine(t.line(.3f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                    drawLine(accent, Offset(0f, y), Offset(x, y), 2.dp.toPx())
+                    val h = 9.dp.toPx(); val w = 4.dp.toPx(); val s = 1.5.dp.toPx()
+                    drawLine(t.fg, Offset(x - w, y - h), Offset(x - w, y + h), s)
+                    drawLine(t.fg, Offset(x + w, y - h), Offset(x + w, y + h), s)
+                },
+        )
+    }
+}

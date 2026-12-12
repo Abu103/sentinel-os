@@ -61,3 +61,13 @@ fun Settings.withLabel(key: String, draft: String): Settings =
 fun AppEntry.type(s: Settings): AppCategory = s.categories[key] ?: category
 
 fun AppEntry.label(s: Settings): String = s.labels[key]?.takeIf { it.isNotBlank() } ?: name.uppercase()
+
+private val weatherPkgs = listOf(
+    "com.sec.android.daemonapp", "com.google.android.apps.weather", "com.miui.weather2", "com.oplus.weather", "com.coloros.weather2",
+    "com.oneplus.weather", "com.huawei.android.totemweather", "org.breezyweather", "com.accuweather.android", "com.weather.Weather",
+)
+
+/** The app a tap on the weather opens: a known weather app first, then any app named like one. */
+fun weatherApp(apps: List<AppEntry>): AppEntry? =
+    weatherPkgs.firstNotNullOfOrNull { p -> apps.firstOrNull { it.pkg == p } }
+        ?: apps.firstOrNull { a -> a.name.lowercase().let { "weather" in it || "clima" in it } }

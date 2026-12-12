@@ -1,33 +1,60 @@
 package dev.tachyon.sentinel.data
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNames
 
-enum class Face { ORBIT, DIAL, BLOCK, MIN, RADAR, TAPE, ARCS, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, SPLIT }
+/** Faces removed in 1.1 load as their closest replacement: ARCS and RADAR as DIAL, MIN and SPLIT as SLAB. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+enum class Face { ORBIT, @JsonNames("ARCS", "RADAR") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB }
+
+/** Round faces are drawn in a square; the others are lines of digits or text and only need their own height. */
+val Face.round get() = this == Face.ORBIT || this == Face.DIAL
+
+/** The chosen face's size, 70 to 130 % of normal; each face remembers its own. */
+val Settings.faceScale get() = (faceSizes[face] ?: 100).coerceIn(70, 130) / 100f
+
+/**
+ * The face is 300 dp at 100 %. Above that, 130 % reaches the widest the screen allows (never past 130 %), so every step of the
+ * slider still grows the face on a phone too narrow for the full 130 %; below 100 % it just shrinks.
+ */
+fun fitScale(scale: Float, availableDp: Int): Float {
+    val widest = minOf(1.3f, availableDp / 300f)
+    return if (scale <= 1f || widest <= 1f) minOf(scale, widest) else 1 + (scale - 1) / .3f * (widest - 1)
+}
 enum class BlockLayout { STACK, ROW }
+enum class WordsStyle { PHRASE, POSTER, EXACT }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
-enum class Wallpaper { NONE, NEBULA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, AURORA, CUSTOM }
+/** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
+enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, CUSTOM }
 enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
-enum class IconSize(val dp: Int) { S(28), M(36), L(44), XL(52) }
+enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 enum class Fx { FULL, FAST, OFF }
-enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, TEKTUR, QUANTICO, MAJOR, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
+/** Typefaces; a saved one that was removed (TEKTUR, QUANTICO, MAJOR in 1.1) loads as the default. */
+enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, GSANS, ARCHIVO, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
 
 /** Every option of the launcher. App references are [AppEntry.key] strings. */
 @Serializable
 data class Settings(
     // chrono
     val face: Face = Face.ORBIT,
+    val faceSizes: Map<Face, Int> = emptyMap(),
     val block: BlockLayout = BlockLayout.STACK,
+    val words: WordsStyle = WordsStyle.PHRASE,
+    /** The places ROLL shows under the clock, one to four: quick picks or any city found by name. */
+    val worldTimes: List<City> = WorldCities.take(4),
     val h24: Boolean = true,
     val secs: Boolean = false,
     val date: DateFmt = DateFmt.DMY,
@@ -82,6 +109,8 @@ data class Settings(
     /** Folder the user picked for backups (a document-tree URI); stays with the phone, never restored from a backup. */
     val backupFolder: String = "",
     val alphabet: AlphaMode = AlphaMode.TOUCH,
+    /** App icons beside the names in the INDEX, drawn like the dock's. */
+    val indexIcons: Boolean = false,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
     val iconSize: IconSize = IconSize.M,
     val iconStyle: IconStyle = IconStyle.MONO,
@@ -126,4 +155,5 @@ fun encodeSettings(s: Settings): String = json.encodeToString(s)
 /** Missing keys take defaults, unknown keys are ignored, broken JSON gives defaults. */
 fun decodeSettings(text: String?): Settings =
     if (text == null) Settings()
-    else try { json.decodeFromString<Settings>(text) } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+    // the WHITE accent was 0xFFE8E8E8 before 1.1; it becomes the new off-white
+    else try { json.decodeFromString<Settings>(text).let { if (it.accent == 0xFFE8E8E8) it.copy(accent = 0xFFFBFAF2) else it } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }

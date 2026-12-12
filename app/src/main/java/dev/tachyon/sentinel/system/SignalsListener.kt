@@ -16,6 +16,7 @@ import android.os.UserManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import dev.tachyon.sentinel.data.Signal
+import dev.tachyon.sentinel.data.messageCount
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -116,6 +117,8 @@ class SignalsListener : NotificationListenerService() {
             ongoing = flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0,
             summary = flags and Notification.FLAG_GROUP_SUMMARY != 0,
             media = media, app = nameOf(packageName),
+            // five messages from one person are one notification: count the messages, not the notification
+            count = messageCount(notification.number, @Suppress("DEPRECATION") extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.size ?: 0),
         )
     }
 }

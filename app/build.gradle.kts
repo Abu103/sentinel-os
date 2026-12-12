@@ -16,7 +16,8 @@ android {
         // every CI build gets a higher version, so Android installs it as an update
         val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "0.1.$build"
+        // CI sets this: "1.0.0" for a tagged release, "1.0.0-preview.N" for every other build
+        versionName = System.getenv("SENTINEL_VERSION") ?: "dev.$build"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -59,6 +60,8 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.datastore.preferences)
     implementation(libs.serialization.json)
+    // installs src/main/baseline-prof.txt, so the app's own code is compiled ahead of time and the first start is quicker
+    implementation(libs.profileinstaller)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

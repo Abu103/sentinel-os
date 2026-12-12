@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -23,4 +24,20 @@ fun DrawScope.polar(deg: Float, r: Float): Offset {
 /** Crosshair: four short lines on the axes between [from] and [to] units. */
 fun DrawScope.crossTicks(color: Color, from: Float, to: Float, width: Float = 1f) {
     for (deg in listOf(0f, 90f, 180f, 270f)) drawLine(color, polar(deg, from), polar(deg, to), width * u)
+}
+
+/** The CAUTION-style crosshair (150-unit viewbox drawn into any square), used on the launch screen. */
+fun DrawScope.crosshair(color: Color, turn: Float) {
+    val k = size.width / 150f
+    fun pt(deg: Double, r: Float): Offset {
+        val a = Math.toRadians(deg)
+        return Offset(center.x + (r * k * sin(a)).toFloat(), center.y - (r * k * cos(a)).toFloat())
+    }
+    drawCircle(color, 2 * k, center)
+    rotate(turn) {
+        for (deg in 0 until 360 step 90) {
+            drawLine(color, pt(deg.toDouble(), 53f), pt(deg.toDouble(), 67f), k)
+            drawLine(color, pt(deg + 45.0, 51f), pt(deg + 45.0, 64f), 2 * k)
+        }
+    }
 }

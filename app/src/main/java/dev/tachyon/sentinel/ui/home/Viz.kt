@@ -2,7 +2,6 @@ package dev.tachyon.sentinel.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,12 +16,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.VizColor
 import dev.tachyon.sentinel.data.VizSource
 import dev.tachyon.sentinel.data.VizStyle
 import dev.tachyon.sentinel.data.beatLevels
 import dev.tachyon.sentinel.data.fftToBands
+import dev.tachyon.sentinel.data.isSilent
 import dev.tachyon.sentinel.data.smooth
 import dev.tachyon.sentinel.system.AudioViz
 import dev.tachyon.sentinel.ui.theme.LocalAccent
@@ -40,11 +41,13 @@ import kotlin.math.sin
 @Composable
 fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: Boolean = false, bands: Int = s.vizBands) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val ctx = LocalContext.current
-    val live = !preview && playing && s.vizSource == VizSource.LIVE
+    val live = !preview && s.vizSource == VizSource.LIVE
     val reading = remember { mutableStateOf(false) }
-    DisposableEffect(live) {
+    // the audio is read while home is on screen, paused or not, so pressing play doesn't wait for it to warm up;
+    // leaving home releases it
+    LifecycleResumeEffect(live) {
         reading.value = live && AudioViz.start(ctx)
-        onDispose { if (reading.value) AudioViz.stop(); reading.value = false }
+        onPauseOrDispose { if (reading.value) AudioViz.stop(); reading.value = false }
     }
     val fft by AudioViz.fft.collectAsState()
     val moving = (playing || preview) && LocalMotion.current
@@ -55,12 +58,16 @@ fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: B
         VizColor.DUAL -> t.fg to accent
     }
     // smoothing state lives outside composition; each frame only redraws, it never recomposes the screen
-    val levels = remember(bands) { FloatArray(bands) }
+    // one set of arrays for the player's life: a frame writes into them instead of making new ones
+    val levels = remember(bands) { FloatArray(bands) }; val heardNow = remember(bands) { FloatArray(bands) }; val beat = remember(bands) { FloatArray(bands) }
+    val heard = remember { longArrayOf(0) }
     Canvas(modifier) {
-        val frame = fft.takeIf { reading.value }
-        val target = frame?.let { fftToBands(it, bands, s.vizGain.k) }
-            ?: beatLevels(time / 1e9, bands, playing || preview).map { (it * s.vizGain.k).coerceIn(0f, 1f) }.toFloatArray()
-        smooth(levels, target).copyInto(levels)
+        // live levels only while real sound arrived in the last 1.5 s; silence or no audio yet plays the beat
+        val sound = fft.takeIf { reading.value }?.let { fftToBands(it, bands, s.vizGain.k, heardNow) }
+        if (sound != null && !isSilent(sound)) heard[0] = time
+        val target = sound?.takeIf { time - heard[0] < 1_500_000_000 }
+            ?: beatLevels(time / 1e9, bands, playing || preview, beat).also { b -> for (i in b.indices) b[i] = (b[i] * s.vizGain.k).coerceIn(0f, 1f) }
+        smooth(levels, target, out = levels)
         draw(s.vizStyle, levels, base, peak, t.line(.12f))
     }
 }

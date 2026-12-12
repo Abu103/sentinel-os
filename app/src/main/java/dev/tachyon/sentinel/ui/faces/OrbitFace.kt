@@ -23,6 +23,7 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.spin
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
 fun OrbitFace(c: ClockState, s: Settings) {
@@ -40,7 +41,7 @@ fun OrbitFace(c: ClockState, s: Settings) {
                 drawCircle(t.fg, 3.5f * u, Offset(8 * u, 150 * u))
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             Caption("LOCAL TIME ${c.ampm}".trim())
             Row(verticalAlignment = Alignment.Bottom) {
                 HudText(c.time, size = 40.sp, display = true, spacing = 0.em)

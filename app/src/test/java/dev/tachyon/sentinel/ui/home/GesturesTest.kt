@@ -19,6 +19,28 @@ class GesturesTest {
         assertEquals(listOf(Action.SIGNALS, Action.INDEX, Action.LOCK, Action.FULL), Gesture.entries.map { actionFor(it, s) })
     }
 
+    @Test fun swipeNeedsLessDistance() {
+        assertEquals(Gesture.SWIPE_UP, swipeFor(-48f, 0f))
+        assertEquals(Gesture.SWIPE_DOWN, swipeFor(48f, 0f))
+        assertEquals(null, swipeFor(-40f, -100f)) // a slow, short drag is not a swipe
+    }
+
+    @Test fun quickFlickCountsEarly() {
+        assertEquals(Gesture.SWIPE_UP, swipeFor(-20f, -500f))
+        assertEquals(Gesture.SWIPE_DOWN, swipeFor(20f, 500f))
+        assertEquals(null, swipeFor(-10f, -900f)) // too short to be more than a wobble
+        assertEquals(null, swipeFor(-20f, 500f)) // moving back the other way
+    }
+
+    @Test fun indexKeepsTheFirmSwipe() {
+        val s = Settings() // up opens the INDEX, down opens SIGNALS
+        assertEquals(null, swipeOn(-50f, 0f, s))
+        assertEquals(null, swipeOn(-20f, -500f, s))
+        assertEquals(Gesture.SWIPE_UP, swipeOn(-70f, 0f, s))
+        assertEquals(Gesture.SWIPE_DOWN, swipeOn(50f, 0f, s))
+        assertEquals(Gesture.SWIPE_UP, swipeOn(-50f, 0f, Settings(swipeUp = Action.SIGNALS)))
+    }
+
     @Test fun hintSkipsNone() {
         assertEquals("↑ INDEX · ↓ SIGNALS · HOLD CFG", hintText(Settings()))
         assertEquals("2× LOCK · HOLD SYS", hintText(Settings(swipeUp = Action.NONE, swipeDown = Action.NONE, doubleTap = Action.LOCK, hold = Action.FULL)))

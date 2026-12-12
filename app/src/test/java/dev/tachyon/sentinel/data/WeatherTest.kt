@@ -38,4 +38,12 @@ class WeatherTest {
         assertEquals(Triple(-23.55, -46.63, "SÃO PAULO"), parsePlace("""{"results":[{"name":"São Paulo","latitude":-23.55,"longitude":-46.63}]}"""))
         assertEquals(null, parsePlace("""{"generationtime_ms":0.5}"""))
     }
+
+    // a reply missing a part gives no weather instead of a crash
+    @Test fun partialRepliesGiveNothing() {
+        assertEquals(null, parseWeather("""{"current":{"temperature_2m":20}}"""))
+        assertEquals(null, parsePlace("""{"results":[]}"""))
+        assertEquals(null, parsePlace("""{"results":[{"latitude":1,"longitude":2}]}"""))
+        assertEquals(null, agreement("{}", "RAIN"))
+    }
 }

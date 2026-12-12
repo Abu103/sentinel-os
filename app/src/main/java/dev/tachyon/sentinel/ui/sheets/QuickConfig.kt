@@ -1,5 +1,22 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.data.MAX_CITIES
+import dev.tachyon.sentinel.data.WorldCities
+import dev.tachyon.sentinel.data.toggleCity
+import dev.tachyon.sentinel.system.WeatherSource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
+import kotlinx.coroutines.launch
+
+import dev.tachyon.sentinel.ui.settings.HudSlider
 import dev.tachyon.sentinel.ui.settings.OptionGrid
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.QuickTab
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.BlockLayout
+import dev.tachyon.sentinel.data.WordsStyle
 import dev.tachyon.sentinel.data.DateFmt
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.MAX_DOCK
@@ -54,6 +72,7 @@ import dev.tachyon.sentinel.ui.settings.choices
 import dev.tachyon.sentinel.ui.settings.onOff
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 typealias Update = ((Settings) -> Settings) -> Unit
 
@@ -64,13 +83,13 @@ val faceNames = Face.entries.map { it to it.name }
 fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickTab) -> Unit, onUpdate: Update, onFull: () -> Unit, onClose: () -> Unit) {
     val t = LocalTokens.current
     Sheet(onClose) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.Xs)) {
                 QuickTab.entries.forEach { OptionButton(Opt(it.name, it == tab) { onTab(it) }, Modifier.weight(1f)) }
             }
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Done") { LineIcon(Icons.CHECK) }
         }
-        Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
             when (tab) {
                 QuickTab.CHRONO -> ChronoGroups(s, onUpdate)
                 QuickTab.VIEW -> {
@@ -97,14 +116,17 @@ fun ChronoGroups(s: Settings, onUpdate: Update) {
     var faces by remember { mutableStateOf(false) }
     val t = LocalTokens.current
     HudButton({ faces = !faces }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (faces) LocalAccent.current else t.line(.3f)).testTag("faceList"), label = "Faces") {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Caption("FACE", Modifier.weight(1f))
             HudText(s.face.name, size = 11.sp, spacing = 0.2.em)
             LineIcon(if (faces) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
         }
     }
     if (faces) OptionGrid(choices(s.face, *faceNames.toTypedArray()) { v -> onUpdate { it.copy(face = v) }; faces = false }, 3)
-    if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "HORIZONTAL") { v -> onUpdate { it.copy(block = v) } }, 2)
+    HudSlider("SIZE · ${s.face.name}", s.faceSizes[s.face] ?: 100, 70..130, 5, "%") { v -> onUpdate { it.copy(faceSizes = it.faceSizes + (it.face to v)) } }
+    if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "IN A ROW") { v -> onUpdate { it.copy(block = v) } }, 2)
+    if (s.face == Face.ROLL) WorldTimes(s, onUpdate)
+    if (s.face == Face.WORDS) OptionGroup("WORDS", choices(s.words, WordsStyle.PHRASE to "PHRASE", WordsStyle.POSTER to "POSTER", WordsStyle.EXACT to "EXACT") { v -> onUpdate { it.copy(words = v) } }, 3)
     Pair2(
         { OptionGroup("FORMAT", choices(s.h24, true to "24H", false to "12H") { v -> onUpdate { it.copy(h24 = v) } }, 2, it) },
         { OptionGroup("SECONDS", onOff(s.secs) { v -> onUpdate { it.copy(secs = v) } }, 2, it) },
@@ -115,10 +137,48 @@ fun ChronoGroups(s: Settings, onUpdate: Update) {
     )
 }
 
+/** ROLL's places: a row showing them that opens a search for any city plus a few quick picks; up to four, in the order added. */
+@Composable
+private fun WorldTimes(s: Settings, onUpdate: Update) {
+    var open by remember { mutableStateOf(false) }
+    val t = LocalTokens.current; val scope = rememberCoroutineScope()
+    HudButton({ open = !open }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (open) LocalAccent.current else t.line(.3f)).testTag("worldTimes"), label = "World times") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+            Caption("WORLD TIMES")
+            HudText(s.worldTimes.joinToString(" · ") { it.name }, Modifier.weight(1f), size = 10.sp, spacing = 0.1.em)
+            LineIcon(if (open) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
+        }
+    }
+    if (!open) return
+    var query by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("TYPE ANY CITY · UP TO $MAX_CITIES · TAP ONE TO TAKE IT OFF") }
+    fun add() {
+        val name = query.trim().takeIf { it.isNotEmpty() } ?: return
+        if (s.worldTimes.size >= MAX_CITIES) { note = "FULL // $MAX_CITIES MAX · TAKE ONE OFF FIRST"; return }
+        note = "LOOKING UP $name…"
+        scope.launch {
+            val city = WeatherSource.city(name)
+            note = if (city == null) "NOT FOUND // CHECK THE NAME OR THE CONNECTION" else "ADDED // ${city.name}"
+            if (city != null) { onUpdate { it.toggleCity(city) }; query = "" }
+        }
+    }
+    Row(Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.3f)), verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(query, { query = it }, Modifier.weight(1f).padding(horizontal = Gap.M).testTag("cityField"), singleLine = true,
+            textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.1.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
+            decorationBox = { field -> Box(contentAlignment = Alignment.CenterStart) { if (query.isEmpty()) HudText("CITY NAME", size = 13.sp, color = t.mute, spacing = 0.1.em); field() } })
+        HudButton(::add, Modifier.height(44.dp).background(t.fg)) { HudText("ADD", Modifier.padding(horizontal = Gap.L), color = t.bg, spacing = 0.25.em) }
+    }
+    Caption(note)
+    // the places shown first, then quick picks not yet in use
+    val options = s.worldTimes + WorldCities.filter { c -> s.worldTimes.none { it.name == c.name } }
+    OptionGrid(options.map { c -> Opt(c.name, c in s.worldTimes) { onUpdate { it.toggleCity(c) } } }, 3)
+}
+
 @Composable
 private fun Cycler(label: String, value: String, step: (Int) -> Unit) {
     val t = LocalTokens.current
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
         Caption(label, Modifier.width(72.dp))
         HudButton({ step(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Previous") { LineIcon(Icons.LEFT, size = 14.dp) }
         Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(value) }

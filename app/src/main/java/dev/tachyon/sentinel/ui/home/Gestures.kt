@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.ui.home
 
 import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.Settings
+import kotlin.math.abs
 
 enum class Gesture { SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, HOLD }
 
@@ -11,6 +12,20 @@ fun actionFor(g: Gesture, s: Settings): Action = when (g) {
     Gesture.DOUBLE_TAP -> s.doubleTap
     Gesture.HOLD -> s.hold
 }
+
+/**
+ * Which swipe a finished drag was, from its distance (dp, up is negative) and end speed (dp/s).
+ * A drag past 48 dp counts; so does a quick flick past 16 dp in the same direction.
+ */
+fun swipeFor(dy: Float, speed: Float): Gesture? = when {
+    dy <= -48f || (dy <= -16f && speed <= -400f) -> Gesture.SWIPE_UP
+    dy >= 48f || (dy >= 16f && speed >= 400f) -> Gesture.SWIPE_DOWN
+    else -> null
+}
+
+/** Like [swipeFor], but a swipe that opens the INDEX keeps the firmer 70 dp pull, so it doesn't open by accident. */
+fun swipeOn(dy: Float, speed: Float, s: Settings): Gesture? =
+    swipeFor(dy, speed)?.takeIf { actionFor(it, s) != Action.INDEX || abs(dy) >= 70f }
 
 private val hintKeys = mapOf(Gesture.SWIPE_UP to "↑", Gesture.SWIPE_DOWN to "↓", Gesture.DOUBLE_TAP to "2×", Gesture.HOLD to "HOLD")
 private val hintNames = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "CFG", Action.FULL to "SYS")

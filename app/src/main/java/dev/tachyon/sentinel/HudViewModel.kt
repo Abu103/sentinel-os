@@ -2,6 +2,7 @@ package dev.tachyon.sentinel
 
 import android.app.ActivityOptions
 import android.app.Application
+import android.app.SearchManager
 import android.content.Intent
 import android.provider.DocumentsContract
 import dev.tachyon.sentinel.data.backupName
@@ -50,6 +51,9 @@ import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.SettingsStore
 import dev.tachyon.sentinel.data.UsageStore
+import dev.tachyon.sentinel.data.weatherApp
+import dev.tachyon.sentinel.data.UpdateNotice
+import dev.tachyon.sentinel.data.changelogUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -83,6 +87,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     val mediaVersion = MutableStateFlow(0)
 
     private val access = MutableStateFlow(readAccess(app))
+    val notice = UpdateNotice(app)
     private val atmos = MutableStateFlow<Atmos?>(null)
 
     val ui: StateFlow<UiState> = combine(
@@ -91,6 +96,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     init {
+        // the first start after an update says so once; the details wait pinned in SIGNALS
+        if (notice.takeToast()) viewModelScope.launch { delay(1500); toast("UPDATED // v${notice.version} · SWIPE DOWN FOR WHAT'S NEW") }
         // weather refreshes every 30 minutes while shown, and at once when its settings or location access change
         viewModelScope.launch {
             combine(store.settings, access) { s, a -> (s.weather != WxMode.OFF || Readout.WX in s.slots).takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource) } }
@@ -106,7 +113,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */
-    fun refreshAccess() { access.value = readAccess(getApplication()) }
+    // several permission and binder checks: off the main thread, so coming back home never waits on them
+    fun refreshAccess() { viewModelScope.launch(Dispatchers.Default) { access.value = readAccess(getApplication()) } }
     fun showCard(card: AccessCard?) = nav.update { it.copy(card = card) }
 
     fun open(view: View) {
@@ -138,6 +146,20 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { usage.bump(key) }
         val app = ui.value.apps.firstOrNull { it.key == key }
         nav.update { if (app != null && ui.value.settings.fx != Fx.OFF) Nav(view = View.LAUNCH, launching = app) else Nav() }
+    }
+
+    /** Opens one of an app's shortcuts from its hold menu, counted as a use of the app. */
+    fun startShortcut(key: String, id: String) {
+        repo.startShortcut(key, id)
+        viewModelScope.launch { usage.bump(key) }
+        nav.update { Nav() }
+    }
+
+    /** A tap on the weather: opens the weather app, or a web search for the weather if there is none. */
+    fun openWeather() {
+        weatherApp(ui.value.apps)?.let { return launch(it.key) }
+        val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, "weather").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { getApplication<Application>().startActivity(search) }.onFailure { toast("NO WEATHER APP FOUND") }
     }
 
     fun saveWallpaper(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
@@ -177,6 +199,11 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearSignals() = SignalsListener.dismissAll()
+    fun openChangelog() = openUrl(changelogUrl(notice.version))
+    fun markUpdateRead() = notice.markRead()
+
+    /** A web page in the browser. */
+    fun openUrl(url: String) { runCatching { getApplication<Application>().startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     fun dismissSignal(sig: Signal) { SignalsListener.dismiss(sig.key) }
     fun media(action: MediaAction) { SignalsListener.media(action) }
 
@@ -209,8 +236,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
             val tree = Uri.parse(s.backupFolder)
             val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
             val name = backupName(nextBackupNumber(folderFiles(s.backupFolder).map { it.first }), LocalDate.now())
-            val doc = DocumentsContract.createDocument(app.contentResolver, dir, "application/zip", name)!!
-            app.contentResolver.openOutputStream(doc)!!.use { out ->
+            val doc = DocumentsContract.createDocument(app.contentResolver, dir, "application/zip", name) ?: error("no document")
+            (app.contentResolver.openOutputStream(doc) ?: error("no stream")).use { out ->
                 writeBackup(out, encodeSettings(s), media.wallpaper?.let { (media.wallpaperName ?: it.name) to it }, media.font?.let { (media.fontName ?: it.name) to it })
             }
             name
@@ -241,7 +268,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Opens the app that is playing, at its own player screen when it offers one. */
     fun openPlayer() {
-        val sent = runCatching { SignalsListener.playerIntent()!!.send(getApplication(), 0, null, null, null, null, startOptions()) }.isSuccess
+        val intent = SignalsListener.playerIntent()
+        val sent = intent != null && runCatching { intent.send(getApplication(), 0, null, null, null, null, startOptions()) }.isSuccess
         if (!sent) ui.value.track?.let { t -> ui.value.apps.firstOrNull { it.pkg == t.pkg }?.let { repo.launch(it.key) } }
         nav.update { Nav() }
     }
@@ -256,7 +284,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.INDEX -> open(View.INDEX)
         Action.QUICK -> openQuick(QuickTab.CHRONO)
         Action.FULL -> open(View.SETTINGS)
-        Action.SIGNALS -> nav.update { if (access.value.notifications) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
+        // an unread update opens SIGNALS even before notification access, so it can be read
+        Action.SIGNALS -> nav.update { if (access.value.notifications || notice.unread.value) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
         Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
         Action.NONE -> Unit
     }

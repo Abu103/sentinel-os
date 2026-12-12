@@ -13,6 +13,36 @@ fun wordTime(hour: Int, minute: Int): String {
     }
 }
 
+/** The five-minute phrase as two lines: "FIVE TO" over "TWELVE", or "NINE" over "O'CLOCK". */
+fun wordLines(hour: Int, minute: Int): List<String> = wordTime(hour, minute).replace("TWENTY FIVE", "TWENTY-FIVE").let { w ->
+    if (w.endsWith("O'CLOCK")) listOf(w.removeSuffix(" O'CLOCK"), "O'CLOCK") else listOf(w.substringBeforeLast(" "), w.substringAfterLast(" "))
+}
+
+private val ones = listOf("ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE",
+    "THIRTEEN", "FOURTEEN", "FIFTEEN", "SIXTEEN", "SEVENTEEN", "EIGHTEEN", "NINETEEN")
+private val tens = listOf("", "", "TWENTY", "THIRTY", "FORTY", "FIFTY")
+
+/** 0–59 in words: 7 → "SEVEN", 56 → "FIFTY-SIX". */
+fun numberWord(n: Int): String = if (n < 20) ones[n] else tens[n / 10] + if (n % 10 == 0) "" else "-" + ones[n % 10]
+
+/** The exact time in words, hour then minutes: 11:56 → ELEVEN / FIFTY-SIX, 9:05 → NINE / OH FIVE, 9:00 → NINE / O'CLOCK. */
+fun exactWords(hour24: Int, minute: Int, h24: Boolean): Pair<String, String> =
+    numberWord(if (h24) hour24 else (hour24 % 12).takeIf { it != 0 } ?: 12) to when {
+        minute == 0 -> "O'CLOCK"
+        minute < 10 -> "OH ${ones[minute]}"
+        else -> numberWord(minute)
+    }
+
+private val cuts = mapOf(
+    '0' to "41 20 59 80", '1' to "0 20 34 80, 68 0 100 80", '2' to "0 30 80 42, 20 58 100 70", '3' to "0 30 80 42, 0 58 80 70",
+    '4' to "39 0 61 42, 0 58 61 100", '5' to "20 30 100 42, 0 58 80 70", '6' to "20 30 100 42, 39 58 61 70", '7' to "0 20 62 100",
+    '8' to "39 24 61 42, 39 58 61 76", '9' to "39 24 61 42, 0 58 80 70",
+)
+
+/** The slits cut out of a SLAB digit's block, as left, top, right, bottom fractions of the block. */
+fun slabCuts(digit: Char): List<List<Float>> =
+    cuts[digit].orEmpty().split(", ").filter { it.isNotBlank() }.map { r -> r.split(" ").map { it.toFloat() / 100f } }
+
 /** [n] as [width] bits, most significant first. */
 fun bits(n: Int, width: Int): List<Boolean> = (width - 1 downTo 0).map { n shr it and 1 == 1 }
 

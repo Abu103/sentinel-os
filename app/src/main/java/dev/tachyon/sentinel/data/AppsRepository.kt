@@ -84,6 +84,28 @@ class AppsRepository(private val context: Context, private val settings: Setting
         drawable?.toBitmap(192, 192)?.asImageBitmap()?.also { icons.put("$iconPack|$picked|$key", it) }
     }
 
+    /** A notification's icon: its app's, or for apps with no launcher entry (screenshots, system) the package's. Kept like the others. */
+    fun signalIcon(key: String?, pkg: String, iconPack: String = "", picked: String? = null): ImageBitmap? = key?.let { icon(it, iconPack, picked) }
+        ?: icons["#$pkg"] ?: runCatching { context.packageManager.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap() }.getOrNull()?.also { icons.put("#$pkg", it) }
+
+    /**
+     * The actions an app publishes for its launcher icon (chats, camera modes), its own first, at most five.
+     * Only the default launcher may read them, so this is empty until Sentinel is home. Call off the main thread.
+     */
+    fun shortcuts(key: String): List<AppShortcut> {
+        val (c, user) = targets[key] ?: return emptyList()
+        val query = LauncherApps.ShortcutQuery().setPackage(c.packageName).setActivity(c)
+            .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_CACHED)
+        val found = runCatching { if (launcher.hasShortcutHostPermission()) launcher.getShortcuts(query, user).orEmpty() else emptyList() }.getOrDefault(emptyList())
+        return found.filter { it.isEnabled }.sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank }))
+            .mapNotNull { info -> (info.shortLabel ?: info.longLabel)?.toString()?.takeIf { it.isNotBlank() }?.let { AppShortcut(info.id, it.uppercase()) } }.take(5)
+    }
+
+    fun startShortcut(key: String, id: String) {
+        val (c, user) = targets[key] ?: return
+        runCatching { launcher.startShortcut(c.packageName, id, null, null, user) }
+    }
+
     fun launch(key: String, bounds: Rect? = null) {
         val (c, user) = targets[key] ?: return
         try { launcher.startMainActivity(c, user, bounds, null) } catch (_: ActivityNotFoundException) { refresh() } catch (_: SecurityException) { refresh() }
@@ -102,3 +124,6 @@ class AppsRepository(private val context: Context, private val settings: Setting
         }
     }
 }
+
+/** One action from an app's shortcut list, as the hold menu shows it. */
+data class AppShortcut(val id: String, val label: String)

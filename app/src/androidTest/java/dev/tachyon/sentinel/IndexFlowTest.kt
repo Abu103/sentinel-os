@@ -45,7 +45,7 @@ class IndexFlowTest {
         var menu by remember { mutableStateOf<String?>(null) }
         HudTheme(s, 12, null) {
             Column {
-                Dock(dockApps(apps, s), s, emptySet(), { null }, {}, {})
+                Dock(dockApps(apps, s), s, emptyMap(), { null }, {}, {})
                 IndexScreen(apps, s, emptyMap(), { null }, onLaunch = { launched = it }, onHold = { menu = it }, onUpdate = { s = it(s) }, onClose = {})
             }
             menu?.let { key -> UnitMenu(apps.first { it.key == key }, s, onUpdate = { s = it(s) }, onInfo = {}, onUninstall = {}, onClose = { menu = null }) }

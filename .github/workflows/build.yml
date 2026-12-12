@@ -2,7 +2,19 @@ name: build
 
 on:
   push:
+    # docs edits don't build
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+  workflow_dispatch:
+    inputs:
+      beta:
+        description: Publish this build as a beta
+        type: boolean
+        default: true
+      into:
+        description: Update this existing beta (e.g. v1.0.0-beta.126) instead of making a new one
+        type: string
+        default: ''
 
 jobs:
   build:
@@ -11,9 +23,19 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
+      - name: Version from the newest v* tag
+        run: |
+          # an old preview being updated becomes a beta of the same number
+          if [ -n "$INTO" ]; then v=${INTO#v}; v=${v/-preview./-beta.}
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}
+          else last=$(git describe --tags --match 'v*' --exclude '*-preview*' --exclude '*-beta*' --abbrev=0 2>/dev/null || echo v1.0.0); v="${last#v}-beta.$GITHUB_RUN_NUMBER"; fi
+          echo "SENTINEL_VERSION=$v" >> "$GITHUB_ENV"
+        env:
+          INTO: ${{ inputs.into }}
       - name: Release key from Actions secrets
         env:
           KEYSTORE_B64: ${{ secrets.SENTINEL_KEYSTORE_B64 }}
@@ -30,19 +52,46 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with: { name: sentinel-debug, path: app/build/outputs/apk/debug/app-debug.apk }
-      - name: Publish APK as the "latest" pre-release
-        # only builds signed with your release key reach the link, so only they can update the installed app
-        if: success() && github.event_name == 'push' && env.SENTINEL_KEYSTORE != ''
+      - name: Publish the build as a beta
+        # pushes only build and test; a beta (v1.0.0-beta.N, its own page) is published when a run is started
+        # by hand with "beta" ticked, so a batch of changes becomes one beta instead of one per push.
+        # only builds signed with your release key are published, so only they can update the installed app
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.beta && github.ref_type == 'branch' && env.SENTINEL_KEYSTORE != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          INTO: ${{ inputs.into }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk sentinel-os.apk
           # parallel runs can finish out of order: only the newest commit on the branch publishes
           head=$(gh api "repos/${{ github.repository }}/git/refs/heads/$GITHUB_REF_NAME" --jq .object.sha)
           if [ "$head" != "$GITHUB_SHA" ]; then echo "Newer commit $head on the branch; its build publishes."; exit 0; fi
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest sentinel-os.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Sentinel OS — latest build" --notes "Release build of $GITHUB_REF_NAME at ${GITHUB_SHA::7}."
+          apk="sentinel-os-$SENTINEL_VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          if [ -n "$INTO" ]; then
+            # same page and version name; the APK keeps a higher build number, so it still installs as an update
+            notes=$(.github/release-notes.sh beta)
+            if [ "v$SENTINEL_VERSION" != "$INTO" ]; then
+              # a page from before betas: same page, renamed, and its old APK swapped for the new one
+              old=$INTO; INTO="v$SENTINEL_VERSION"
+              git push -f origin "$GITHUB_SHA:refs/tags/$INTO"
+              gh release edit "$old" --tag "$INTO" --title "Sentinel OS $SENTINEL_VERSION (beta)"
+              gh release delete-asset "$INTO" "sentinel-os-${old#v}.apk" -y || true
+            fi
+            git push -f origin "$GITHUB_SHA:refs/tags/$INTO"
+            gh release upload "$INTO" "$apk" --clobber
+            gh release edit "$INTO" --notes "$notes"
+            exit 0
+          fi
+          gh release create "v$SENTINEL_VERSION" "$apk" --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Sentinel OS $SENTINEL_VERSION (beta)" --notes-file <(.github/release-notes.sh beta)
+      - name: Publish a tagged version as its own release
+        # pushing a tag like v1.0.0 makes "Sentinel OS v1.0.0", the release GitHub and Orion Store call latest
+        if: success() && github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && env.SENTINEL_KEYSTORE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="sentinel-os-$SENTINEL_VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --latest --notes-file <(.github/release-notes.sh tag) --title "Sentinel OS $GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: test-reports, path: app/build/reports/tests }
@@ -66,11 +115,18 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: face-shots, path: app/build/outputs/connected_android_test_additional_output, if-no-files-found: ignore }
+      - name: Face pictures in the log
+        # the same pictures as text, for tools that can read the log but not download artifacts
+        if: always()
+        run: find app/build/outputs/connected_android_test_additional_output -name '*.png' | sort | while read f; do echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
 
   # Tests and code arrive in one push. This job runs the new unit tests against the previous commit's app code,
   # where they should fail, and says so in its log. It never fails the run, so it never sends a failure email.
   red-check:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'branch'
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:

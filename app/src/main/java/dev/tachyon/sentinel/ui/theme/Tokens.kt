@@ -11,10 +11,14 @@ data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color
     fun line(alpha: Float) = ink.copy(alpha = alpha)
 }
 
-val DarkTokens = Tokens(Color(0xFF050505), Color(0xFF0A0A0A), Color(0xFFE8E8E8), Color(0xFF9A9A9A), Color(0xFF8F8F8F), Color(0xFFCFCFCF), Color.White)
+// text and lines in the same warm off-white as the WHITE accent
+val DarkTokens = Tokens(Color(0xFF050505), Color(0xFF0A0A0A), Color(WHITE_ACCENT), Color(0xFF9A9A9A), Color(0xFF8F8F8F), Color(0xFFCFCFCF), Color(WHITE_ACCENT))
 val LightTokens = Tokens(Color(0xFFECEBE6), Color(0xFFE2E1DB), Color(0xFF111111), Color(0xFF5A5A57), Color(0xFF62625F), Color(0xFF2E2E2C), Color(0xFF111111))
 
-val AccentPresets = listOf("RED" to 0xFFE5322D, "WHITE" to 0xFFE8E8E8, "AMBER" to 0xFFFFB020, "CYAN" to 0xFF3AD6E0, "LIME" to 0xFF9BE15D)
+/** The SENTINEL palette's white: a warm off-white. */
+const val WHITE_ACCENT = 0xFFFBFAF2
+
+val AccentPresets = listOf("RED" to 0xFFE5322D, "WHITE" to WHITE_ACCENT, "AMBER" to 0xFFFFB020, "CYAN" to 0xFF3AD6E0, "LIME" to 0xFF9BE15D)
 
 fun isLight(s: Settings, hour: Int, systemDark: Boolean): Boolean = when (s.theme) {
     Theme.DARK -> false
@@ -24,7 +28,7 @@ fun isLight(s: Settings, hour: Int, systemDark: Boolean): Boolean = when (s.them
 
 /** A white accent would vanish on the light theme, so it turns near-black there. */
 fun effectiveAccent(s: Settings, light: Boolean): Color = paletteAccent(s, light) ?:
-    if (light && s.accent == 0xFFE8E8E8) Color(0xFF111111) else Color(s.accent or 0xFF000000)
+    if (light && s.accent == WHITE_ACCENT) Color(0xFF111111) else Color(s.accent or 0xFF000000)
 
 /** WCAG contrast ratio, 1.0–21.0. */
 fun contrast(a: Color, b: Color): Double {

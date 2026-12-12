@@ -51,6 +51,7 @@ import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.tachyon.sentinel.ui.theme.Gap
 
 /** Pick any icon from any installed icon pack for one app; search narrows the grid by the icon's name. */
 @Composable
@@ -64,7 +65,7 @@ fun IconPicker(app: AppEntry, s: Settings, repo: AppsRepository, onUpdate: ((Set
     Sheet(onClose, edge = LocalAccent.current) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             HudText("ICON // ${app.label(s)}", size = 15.sp, display = true, spacing = 0.08.em)
-            HudButton(onClose, Modifier.height(44.dp).brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = 14.dp), color = t.soft, spacing = 0.25.em) }
+            HudButton(onClose, Modifier.height(44.dp).brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
         }
         if (packs.isEmpty()) {
             Caption("NO ICON PACKS INSTALLED // PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE")
@@ -83,13 +84,13 @@ fun IconPicker(app: AppEntry, s: Settings, repo: AppsRepository, onUpdate: ((Set
                 }
             },
         )
-        LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxWidth().heightIn(max = 340.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxWidth().heightIn(max = 340.dp), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             items(shown, key = { it }) { name ->
                 val bmp by produceState<ImageBitmap?>(null, pack, name) { value = withContext(Dispatchers.IO) { repo.packIcon(pack, name) } }
                 val picked = s.customIcons[app.key] == iconRef(pack, name)
                 HudButton({ onUpdate { it.copy(customIcons = it.customIcons + (app.key to iconRef(pack, name))) }; onClose() },
                     Modifier.aspectRatio(1f).border(1.dp, if (picked) LocalAccent.current else t.line(.15f)), label = name.replace('_', ' ')) {
-                    bmp?.let { Image(it, null, Modifier.fillMaxSize().padding(8.dp)) }
+                    bmp?.let { Image(it, null, Modifier.fillMaxSize().padding(Gap.S)) }
                 }
             }
         }

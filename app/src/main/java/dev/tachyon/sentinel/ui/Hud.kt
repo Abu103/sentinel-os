@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -49,6 +54,10 @@ import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.motion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 
 /**
  * Single-line HUD text: mono body font by default, the display font with [display]. A single line too long for its
@@ -108,11 +117,12 @@ fun HudButton(
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val t = LocalTokens.current
     val buzz = rememberFeedback()
+    // a press dims and dips what the button shows; its touch area never shows, so a roomy hitbox stays invisible
+    val dim by animateFloatAsState(if (pressed) .55f else 1f, motion(120), label = "press")
+    val scale by animateFloatAsState(if (pressed) .97f else 1f, motion(120), label = "press")
     Box(
-        modifier.defaultMinSize(44.dp, 44.dp)
-            .background(if (pressed) t.line(.08f) else Color.Transparent)
+        modifier.defaultMinSize(44.dp, 44.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = dim }
             .combinedClickable(source, null, onClickLabel = label, role = Role.Button,
                 onLongClick = onLongClick?.let { hold -> { buzz(true); hold() } }, onClick = { buzz(false); onClick() })
             .semantics { if (label != null) contentDescription = label },
@@ -140,4 +150,15 @@ fun blink(): Float {
         1f, .15f, infiniteRepeatable(keyframes { durationMillis = 1000; 1f at 0; 1f at 499; .15f at 500; .15f at 999 }), "blink",
     )
     return a
+}
+
+/** How many signals an app has waiting: a small accent circle with the count, "99" at most. */
+@Composable
+fun Badge(count: Int, modifier: Modifier = Modifier) {
+    val accent = LocalAccent.current
+    // dark digits on a light accent, light ones on a dark accent
+    val ink = if (accent.luminance() > .5f) Color(0xFF050505) else Color.White
+    Box(modifier.defaultMinSize(16.dp, 16.dp).background(accent, CircleShape).padding(horizontal = 4.dp).testTag("badge"), Alignment.Center) {
+        Text(minOf(count, 99).toString(), color = ink, fontSize = 9.sp, fontFamily = LocalTextFont.current, lineHeight = 9.sp, maxLines = 1)
+    }
 }

@@ -12,6 +12,7 @@ import java.util.Locale
 data class ClockState(
     val hh: String, val mm: String, val ss: String, val ampm: String, val date: String?, val dateShort: String,
     val hourDeg: Float, val minDeg: Float, val secDeg: Float, val dayFraction: Float,
+    val hour24: Int = 0, val minute: Int = 0, val second: Int = 0, val dayName: String = "", val dayOfMonth: Int = 1, val month: String = "",
 ) {
     val time get() = "$hh:$mm"
 }
@@ -33,6 +34,9 @@ fun clockState(now: LocalDateTime, s: Settings): ClockState {
         dateShort = dmy,
         hourDeg = (h % 12 + m / 60f) * 30f, minDeg = m * 6f + sec / 10f, secDeg = sec * 6f,
         dayFraction = (h * 3600 + m * 60 + sec) / 86400f,
+        hour24 = h, minute = m, second = sec, dayOfMonth = now.dayOfMonth,
+        dayName = now.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH).uppercase(),
+        month = now.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).uppercase(),
     )
 }
 

@@ -16,7 +16,7 @@ class SettingsTest {
     }
 
     @Test fun roundTrip() {
-        val s = Settings(face = Face.RADAR, favs = listOf("a/b#0"), labels = mapOf("a/b#0" to "WORK MAIL"), wpDim = 0.7f)
+        val s = Settings(face = Face.SLAB, favs = listOf("a/b#0"), labels = mapOf("a/b#0" to "WORK MAIL"), wpDim = 0.7f)
         assertEquals(s, decodeSettings(encodeSettings(s)))
     }
 
@@ -24,6 +24,15 @@ class SettingsTest {
         val s = decodeSettings("""{"face":"TAPE","legacyThing":1}""")
         assertEquals(Settings(face = Face.TAPE), s)
     }
+
+    // Tektur, Quantico and Major Mono left in 1.1: a phone that used one gets the default typeface
+    @Test fun removedTypefacesLoadAsTheDefault() {
+        assertEquals(FontId.MICHROMA, decodeSettings("""{"font":"TEKTUR"}""").font)
+        assertEquals(FontId.SHARE, decodeSettings("""{"body":"MAJOR"}""").body)
+        assertEquals(Face.DIAL, decodeSettings("""{"font":"QUANTICO","face":"DIAL"}""").face)
+    }
+
+    @Test fun theOldWhiteAccentBecomesTheNewOne() = assertEquals(0xFFFBFAF2, decodeSettings("""{"accent":${0xFFE8E8E8}}""").accent)
 
     @Test fun decodesNullAsDefaults() = assertEquals(Settings(), decodeSettings(null))
 
@@ -70,7 +79,7 @@ class SettingsTest {
 
     @Test fun dockIconsStartBiggerAndResize() {
         assertEquals(IconSize.M, Settings().iconSize)
-        assertEquals(listOf(28, 36, 44, 52), IconSize.entries.map { it.dp })
+        assertEquals(listOf(32, 40, 48, 60), IconSize.entries.map { it.dp })
     }
 
     @Test fun dockKeepsItsBracketsByDefault() = assertEquals(DockStyle.BRACKETS, Settings().dockStyle)

@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -47,7 +51,6 @@ import androidx.compose.runtime.setValue
 import dev.tachyon.sentinel.data.rate
 import dev.tachyon.sentinel.data.speedText
 import dev.tachyon.sentinel.system.network
-import dev.tachyon.sentinel.system.linkSpeed
 import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.system.trafficBytes
 import android.os.SystemClock
@@ -63,6 +66,7 @@ import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.faces.ClockFace
 import dev.tachyon.sentinel.ui.faces.ClockState
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
 fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
@@ -71,16 +75,19 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), s.slots, minute) {
         value = withContext(Dispatchers.IO) { s.slots.associateWith { readout(it, ctx) } }
     }
-    // NET: the type in the label, the live speed as the value, refreshed every two seconds while shown
-    val net by produceState<Triple<String, String, String?>?>(null, Readout.NET in s.slots) {
+    // NET: the type in the label, the live speed as the value, every two seconds while home is on screen
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val net by produceState<Pair<String, String>?>(null, Readout.NET in s.slots) {
         if (Readout.NET !in s.slots) return@produceState
-        var bytes = trafficBytes(); var at = SystemClock.elapsedRealtime()
-        while (true) {
-            val (type, link) = withContext(Dispatchers.IO) { network(ctx) to linkSpeed(ctx) }
-            delay(2000)
-            val nowBytes = trafficBytes(); val now = SystemClock.elapsedRealtime()
-            value = Triple(type, if (type == "OFF") "--" else speedText(rate(bytes, nowBytes, now - at)), link)
-            bytes = nowBytes; at = now
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var bytes = trafficBytes(); var at = SystemClock.elapsedRealtime()
+            while (true) {
+                val type = withContext(Dispatchers.IO) { network(ctx) }
+                delay(2000)
+                val nowBytes = trafficBytes(); val now = SystemClock.elapsedRealtime()
+                value = type to if (type == "OFF") "--" else speedText(rate(bytes, nowBytes, now - at))
+                bytes = nowBytes; at = now
+            }
         }
     }
     // battery: the sticky broadcast gives the level at once, then every change while home is on screen
@@ -97,21 +104,18 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         onDispose { ctx.unregisterReceiver(receiver) }
     }
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
-    val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptySet() }
-    val notif = if (ui.access.notifications) ui.signals.size.toString().padStart(2, '0') else "--"
+    val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
+    val notif = if (ui.access.notifications) ui.signals.sumOf { it.count }.toString().padStart(2, '0') else "--"
     val buzz = rememberFeedback()
     fun act(g: Gesture) = actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } }
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
     Box(Modifier.fillMaxSize().pointerInput(s.swipeUp, s.swipeDown) {
-                val threshold = 70.dp.toPx()
+                val speed = VelocityTracker()
                 detectVerticalDragGestures(
-                    onDragStart = { dragged.value = 0f },
-                    onVerticalDrag = { _, dy -> dragged.value += dy },
-                    onDragEnd = {
-                        val dy = dragged.value
-                        if (dy < -threshold) act(Gesture.SWIPE_UP) else if (dy > threshold) act(Gesture.SWIPE_DOWN)
-                    },
+                    onDragStart = { dragged.value = 0f; speed.resetTracking() },
+                    onVerticalDrag = { change, dy -> dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position) },
+                    onDragEnd = { swipeOn(dragged.value / density, speed.calculateVelocity().y / density, s)?.let(::act) },
                 )
             }) {
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
@@ -120,35 +124,38 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 onLongPress = { act(Gesture.HOLD) },
             )
         })
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 16.dp)) {
-            Header(s, { clock.value.ss }) { vm.open(View.SETTINGS) }
-            Hatch(Modifier.padding(top = 14.dp).width(90.dp), color = if (s.showHeader && s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
+            Header(s, { clock.value.ss })
+            Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.showHeader && s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
             // the player follows the prototype: a tab beside the clock, or a bar above the dock
             val track = ui.track?.takeIf { s.media != MediaMode.OFF && it.visible(vm.dismissed) }
             val expand = { if (s.mediaExpand) vm.expandPlayer() }
             val dismiss = { track?.let(vm::dismissPlayer); Unit }
             LaunchedEffect(track?.id, track?.playing) { if (track?.playing == true && s.media == MediaMode.TAB && s.mediaAuto) vm.mediaTab = true }
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
-                MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp), s)
-            else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp))
+                MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)
+            else LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl))
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
-            if (s.weather == WxMode.LINE) ui.atmos?.let { WeatherLine(it, Modifier.align(Alignment.CenterHorizontally)) }
+            // the weather line sits right on top of the readouts, as one group close under the clock (its button adds its own touch room)
+            val wxLine = ui.atmos?.takeIf { s.weather == WxMode.LINE }
+            wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, power?.let { Readout.PWR to "${it.level}%" }),
-                ui.signals.isNotEmpty(), Modifier.padding(top = 26.dp),
-                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(),
-                notes = net?.third?.let { mapOf(Readout.NET to it) } ?: emptyMap(), power = power)
-            if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit) }
+                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null) Gap.M else 48.dp),
+                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(), power = power)
+            if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit, vm::openWeather) }
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
-            HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)) {
-                Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon(Icons.UP, size = 14.dp, color = t.soft)
-                    HudText("ALL UNITS // ${ui.apps.size}", color = t.soft, spacing = 0.3.em)
+            val bar = track?.takeIf { s.media == MediaMode.BAR }
+            bar?.let { MediaBar(it, vm::media, expand, dismiss, s.barStyle, s) }
+            Spacer(Modifier.height(if (bar != null) 24.dp else 8.dp))
+            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
+            // a small handle under the dock; swiping up does the same
+            HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp)) {
+                Row(Modifier.padding(horizontal = Gap.L), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+                    LineIcon(Icons.UP, size = 10.dp, color = t.mute)
+                    HudText("${ui.apps.size} UNITS", size = 9.sp, color = t.mute, spacing = 0.35.em)
                 }
             }
-            if (track != null && s.media == MediaMode.BAR) MediaBar(track, vm::media, expand, dismiss, s.barStyle, s)
-            Spacer(Modifier.height(8.dp))
-            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
         }
     }
 }

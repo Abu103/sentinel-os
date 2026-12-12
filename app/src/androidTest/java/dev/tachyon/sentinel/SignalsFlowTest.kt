@@ -17,7 +17,7 @@ class SignalsFlowTest {
     @Test fun oneSignalCanBeDismissedAlone() {
         val gone = mutableListOf<String>()
         val sig = Signal("k1", "com.whatsapp", 0, "Ana", "hi", 1, ongoing = false, summary = false, app = "WhatsApp")
-        rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(listOf(sig), emptyList(), Settings(), { null }, {}, {}, {}, onDismiss = { gone += it.key }) } }
+        rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(listOf(sig), emptyList(), Settings(), { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }) } }
         rule.onNodeWithContentDescription("Dismiss WHATSAPP").performClick()
         rule.runOnIdle { assertEquals(listOf("k1"), gone) }
     }

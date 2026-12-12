@@ -7,7 +7,17 @@ import kotlin.math.sin
 import kotlin.math.cos
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import androidx.compose.ui.graphics.Path
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -47,8 +57,16 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) { drawRect(t.bg) }
         val blurred = if (s.wpBlur > 0) Modifier.fillMaxSize().blur(s.wpBlur.dp) else Modifier.fillMaxSize()
+        val shown = bitmap
         when {
-            bitmap != null -> Image(bitmap!!, null, blurred, contentScale = ContentScale.Crop)
+            shown != null -> Image(shown, null, blurred, contentScale = ContentScale.Crop)
+            // detailed patterns are painted once into a bitmap, not on every frame
+            s.wallpaper in PaintedWallpapers -> Spacer(remember(s.wallpaper, t, accent, s.wpBlur) { blurred.drawWithCache {
+                val bmp = Bitmap.createBitmap(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+                paintWallpaper(s.wallpaper, android.graphics.Canvas(bmp), bmp.width, bmp.height, t.ink.toArgb(), t.bg.toArgb(), accent.toArgb())
+                val image = bmp.asImageBitmap()
+                onDrawBehind { drawImage(image) }
+            } })
             s.wallpaper != Wallpaper.NONE && s.wallpaper != Wallpaper.CUSTOM -> Canvas(blurred) { pattern(s.wallpaper, t, accent) }
         }
         Canvas(Modifier.fillMaxSize()) {
@@ -56,6 +74,29 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
             grid(s.backdrop, t)
         }
     }
+}
+
+/**
+ * The wallpaper as one picture of [width] × [height] px, as home draws it (pattern or image, dim, grid), for the lock screen.
+ * Blur stays a home-screen effect. Runs off the main thread.
+ */
+fun renderBackdrop(s: Settings, t: Tokens, accent: Color, image: File?, width: Int, height: Int, density: Density): Bitmap {
+    val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bmp)
+    canvas.drawColor(t.bg.toArgb())
+    val photo = if (s.wallpaper == Wallpaper.CUSTOM) image?.let(::decode) else null
+    if (photo != null) {
+        // cover the screen, like ContentScale.Crop
+        val k = maxOf(width / photo.width.toFloat(), height / photo.height.toFloat())
+        val w = photo.width * k; val h = photo.height * k
+        canvas.drawBitmap(photo.asAndroidBitmap(), null, android.graphics.RectF((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+    } else if (s.wallpaper in PaintedWallpapers) paintWallpaper(s.wallpaper, canvas, width, height, t.ink.toArgb(), t.bg.toArgb(), accent.toArgb())
+    CanvasDrawScope().draw(density, LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
+        if (photo == null && s.wallpaper !in PaintedWallpapers && s.wallpaper != Wallpaper.NONE) pattern(s.wallpaper, t, accent)
+        if (s.wallpaper != Wallpaper.NONE) drawRect(t.bg.copy(alpha = s.wpDim))
+        grid(s.backdrop, t)
+    }
+    return bmp
 }
 
 private fun decode(f: File): ImageBitmap? = runCatching {
@@ -96,33 +137,6 @@ private fun DrawScope.pattern(w: Wallpaper, t: Tokens, accent: Color) {
                 col++
             }
         }
-        Wallpaper.TOPO -> {
-            // contour lines around two hills
-            val line = Stroke(1.dp.toPx())
-            listOf(Offset(size.width * .25f, size.height * .3f), Offset(size.width * .8f, size.height * .72f)).forEach { c ->
-                for (i in 1..14) {
-                    val r = i * 26.dp.toPx()
-                    drawPath(Path().apply {
-                        for (k in 0..72) {
-                            val a = k / 72.0 * 2 * Math.PI; val wobble = 1 + .08f * sin(a * 3 + i).toFloat() + .05f * cos(a * 5 - i).toFloat()
-                            val p = Offset(c.x + r * wobble * cos(a).toFloat(), c.y + r * .8f * wobble * sin(a).toFloat())
-                            if (k == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
-                        }
-                    }, t.line(if (i % 5 == 0) .14f else .07f), style = line)
-                }
-            }
-        }
-        Wallpaper.CIRCUIT -> {
-            // board traces: straight runs with one 45° bend, ending in pads
-            val rnd = Random(7); val step = 26.dp.toPx(); val w = 1.dp.toPx()
-            repeat(46) {
-                val x = (rnd.nextInt((size.width / step).toInt() + 1)) * step; val y = (rnd.nextInt((size.height / step).toInt() + 1)) * step
-                val run = (2 + rnd.nextInt(6)) * step; val bend = (1 + rnd.nextInt(3)) * step * (if (rnd.nextBoolean()) 1 else -1)
-                val a = Offset(x, y); val b = Offset(x, y + run); val c = Offset(x + bend, y + run + abs(bend))
-                drawLine(t.line(.12f), a, b, w); drawLine(t.line(.12f), b, c, w)
-                drawCircle(t.line(.18f), 3.dp.toPx(), c, style = Stroke(w)); drawCircle(t.line(.2f), 2.dp.toPx(), a)
-            }
-        }
         Wallpaper.STARS -> {
             val rnd = Random(11)
             repeat(260) {
@@ -137,7 +151,7 @@ private fun DrawScope.pattern(w: Wallpaper, t: Tokens, accent: Color) {
             drawRect(Brush.radialGradient(listOf(t.line(.14f), Color.Transparent), Offset(size.width * .95f, size.height * .55f), size.width * .9f))
             drawRect(Brush.radialGradient(listOf(accent.copy(alpha = .12f), Color.Transparent), Offset(size.width * .3f, size.height * .95f), size.width * .8f))
         }
-        Wallpaper.NONE, Wallpaper.CUSTOM -> Unit
+        else -> Unit // NONE, CUSTOM, and the painted ones
     }
 }
 

@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- weather: Open-Meteo over the internet, for your rough area (or a typed city) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- only to set the lock screen wallpaper from the WALLPAPER page -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- only to tell 5G from LTE in the NET readout; asked from the ACCESS section, never on its own -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />

@@ -72,8 +72,8 @@ class SettingsFlowTest {
     @Test fun quickConfigSwitchesFaceLive() {
         host(Settings()) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
         rule.onNodeWithTag("faceList").performClick()
-        rule.onNodeWithText("RADAR").performClick()
-        rule.runOnIdle { assertEquals(Face.RADAR, current.face) }
+        rule.onNodeWithText("SLAB").performClick()
+        rule.runOnIdle { assertEquals(Face.SLAB, current.face) }
     }
 
     @Test fun customHexAppliesAndRejectsInvalid() {
@@ -143,8 +143,8 @@ class SettingsFlowTest {
 
     @Test fun settingsSurviveRecreate() = runBlocking {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        SettingsStore(ctx).update { it.copy(face = Face.ARCS) }
-        assertEquals(Face.ARCS, SettingsStore(ctx).settings.first().face)
+        SettingsStore(ctx).update { it.copy(face = Face.ROLL) }
+        assertEquals(Face.ROLL, SettingsStore(ctx).settings.first().face)
         SettingsStore(ctx).update { Settings() }
     }
 }

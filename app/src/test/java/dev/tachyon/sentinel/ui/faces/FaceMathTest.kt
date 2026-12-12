@@ -28,4 +28,24 @@ class FaceMathTest {
         assertEquals(7, segments('8').size)
         assertEquals(setOf(0, 1, 6, 4, 3), segments('2'))
     }
+
+    @Test fun wordLinesSplitThePhrase() {
+        assertEquals(listOf("FIVE TO", "TWELVE"), wordLines(23, 56))
+        assertEquals(listOf("TWENTY-FIVE PAST", "NINE"), wordLines(9, 27))
+        assertEquals(listOf("NINE", "O'CLOCK"), wordLines(21, 2))
+    }
+
+    @Test fun exactWordsSpellHourAndMinutes() {
+        assertEquals("ELEVEN" to "FIFTY-SIX", exactWords(11, 56, h24 = true))
+        assertEquals("NINE" to "OH FIVE", exactWords(21, 5, h24 = false))
+        assertEquals("TWENTY-ONE" to "O'CLOCK", exactWords(21, 0, h24 = true))
+        assertEquals("TWELVE" to "THIRTY", exactWords(0, 30, h24 = false))
+        assertEquals("ZERO" to "FORTY", exactWords(0, 40, h24 = true))
+    }
+
+    @Test fun everySlabDigitIsCutDifferently() {
+        val shapes = ('0'..'9').map { slabCuts(it) }
+        assertEquals(10, shapes.toSet().size)
+        assertEquals(true, shapes.flatten().all { it.size == 4 && it.all { f -> f in 0f..1f } })
+    }
 }

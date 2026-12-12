@@ -1,0 +1,89 @@
+package dev.tachyon.sentinel.ui.settings
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.BuildConfig
+import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.brackets
+import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.URL
+
+private const val PROFILE = "https://github.com/Tachyon-os"
+private const val SOURCE = "https://github.com/Tachyon-os/sentinel-os"
+
+/** Who made Sentinel: always the last thing in settings, not a numbered section. */
+@Composable
+fun CreatorCard() {
+    val t = LocalTokens.current; val links = LocalUriHandler.current; val dir = LocalContext.current.filesDir
+    val photo by produceState<ImageBitmap?>(null) { value = githubPhoto(dir) }
+    Column(Modifier.fillMaxWidth().padding(top = Gap.Xl, bottom = Gap.Xl).border(1.dp, t.line(.14f)).padding(Gap.L).testTag("creator"), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
+        Caption("MADE BY")
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.L), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(96.dp).brackets(t.fg).padding(6.dp).background(t.panel), Alignment.Center) {
+                photo?.let { Image(it, "Tachyon on GitHub", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                    ?: HudText("T", size = 28.sp, color = t.dim, display = true)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                HudText("TACHYON", size = 18.sp, display = true, spacing = 0.06.em)
+                HudText("@Tachyon-os", size = 12.sp, color = t.dim, spacing = 0.08.em)
+                HudText("BUILDS AND KEEPS SENTINEL OS", size = 11.sp, color = t.soft, spacing = 0.06.em, maxLines = 2)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+            HudButton({ links.openUri(PROFILE) }, Modifier.weight(1f).height(44.dp).background(t.fg)) { HudText("GITHUB PROFILE ›", size = 10.sp, color = t.bg, spacing = 0.2.em) }
+            HudButton({ links.openUri(SOURCE) }, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f))) { HudText("SOURCE CODE ›", size = 10.sp, spacing = 0.2.em) }
+        }
+        // kept for a Buy Me a Coffee button
+        Box(Modifier.fillMaxWidth().height(56.dp).drawBehind {
+            drawRect(t.line(.35f), Offset.Zero, size, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
+        }, Alignment.Center) { HudText("BUY ME A COFFEE · COMING SOON", size = 10.sp, color = t.dim, spacing = 0.2.em) }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.12f)))
+        HudText("SENTINEL OS v${BuildConfig.VERSION_NAME} · OPEN SOURCE ON GITHUB", size = 10.sp, color = t.mute, spacing = 0.15.em, maxLines = 2)
+    }
+}
+
+/** The GitHub profile photo: the copy on the phone, fetched again once a week; null offline with no copy yet. */
+private suspend fun githubPhoto(dir: File): ImageBitmap? = withContext(Dispatchers.IO) {
+    val file = File(dir, "creator.png")
+    if (!file.exists() || System.currentTimeMillis() - file.lastModified() > 7 * 86_400_000L) runCatching {
+        val part = File(dir, "creator.part")
+        (URL("$PROFILE.png?size=192").openConnection().apply { connectTimeout = 5000; readTimeout = 5000 }).getInputStream().use { input -> part.outputStream().use { input.copyTo(it) } }
+        part.renameTo(file)
+    }
+    runCatching { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }.getOrNull()
+}

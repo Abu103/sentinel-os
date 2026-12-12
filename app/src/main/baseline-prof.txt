@@ -1,0 +1,4 @@
+# Sentinel's own code, compiled ahead of time when the app installs: the first start after an install or update
+# doesn't run it interpreted. Compose and the other libraries ship their own profiles.
+HSPLdev/tachyon/sentinel/**->**(**)**
+Ldev/tachyon/sentinel/**;

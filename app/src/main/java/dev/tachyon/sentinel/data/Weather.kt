@@ -44,7 +44,7 @@ fun panelUrl(lat: Double, lon: Double) = "https://api.open-meteo.com/v1/forecast
  * same sky as the forecast shown, in %. Null when the models gave nothing.
  */
 fun agreement(json: String, cond: String): Int? = runCatching {
-    val now = Json.parseToJsonElement(json).jsonObject["current"]!!.jsonObject
+    val now = Json.parseToJsonElement(json).jsonObject["current"]?.jsonObject ?: return@runCatching null
     val seen = panel.mapNotNull { now["weather_code_$it"]?.jsonPrimitive?.doubleOrNull?.toInt()?.let(::condition) }
     if (seen.isEmpty()) null else seen.count { it == cond } * 100 / seen.size
 }.getOrNull()
@@ -56,7 +56,7 @@ private fun JsonObject.first(key: String) = this[key]?.jsonArray?.firstOrNull()?
 
 fun parseWeather(json: String): Weather? = runCatching {
     val root = Json.parseToJsonElement(json).jsonObject
-    val now = root["current"]!!.jsonObject; val day = root["daily"]!!.jsonObject
+    val now = root["current"]?.jsonObject ?: return@runCatching null; val day = root["daily"]?.jsonObject ?: return@runCatching null
     Weather(
         now.num("temperature_2m").roundToInt(), condition(now.num("weather_code").toInt()), now.num("wind_speed_10m").roundToInt(),
         day.first("temperature_2m_max").roundToInt(), day.first("temperature_2m_min").roundToInt(), day.first("precipitation_probability_max").roundToInt(),
@@ -65,6 +65,7 @@ fun parseWeather(json: String): Weather? = runCatching {
 
 /** First geocoding result as (latitude, longitude, NAME), or null when nothing matched. */
 fun parsePlace(json: String): Triple<Double, Double, String>? = runCatching {
-    val hit = Json.parseToJsonElement(json).jsonObject["results"]!!.jsonArray.first().jsonObject
-    Triple(hit.num("latitude"), hit.num("longitude"), hit["name"]!!.jsonPrimitive.content.uppercase(Locale.ROOT))
+    val hit = Json.parseToJsonElement(json).jsonObject["results"]?.jsonArray?.firstOrNull()?.jsonObject ?: return@runCatching null
+    val name = hit["name"]?.jsonPrimitive?.content ?: return@runCatching null
+    Triple(hit.num("latitude"), hit.num("longitude"), name.uppercase(Locale.ROOT))
 }.getOrNull()

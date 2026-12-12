@@ -17,6 +17,6 @@ object Sounds {
         ).build().also { tick = it.load(ctx.applicationContext, R.raw.tick, 1) }
     }
 
-    /** A hold plays the same tick, lower. */
-    fun tap(long: Boolean) { pool?.play(tick, .5f, .5f, 1, 0, if (long) .75f else 1f) }
+    /** A soft, short tock at a third of the volume; a hold plays it lower. */
+    fun tap(long: Boolean) { pool?.play(tick, .3f, .3f, 1, 0, if (long) .8f else 1f) }
 }

@@ -62,6 +62,37 @@ private val plain = listOf(
         "RED" to 0xFFE67E80, "ORANGE" to 0xFFE69875, "YELLOW" to 0xFFDBBC7F, "GREEN" to 0xFFA7C080, "AQUA" to 0xFF83C092, "BLUE" to 0xFF7FBBB3, "PURPLE" to 0xFFD699B6),
 )
 
+// Abstract Herbs palettes (abstractherbs.com): each keeps its HERB number; twins swap a color that would vanish on one side
+private fun herb(n: Int, dark: Tokens, light: Tokens, vararg colors: Triple<String, Long, Pair<Long?, Long?>>) = Palette(
+    "HERB $n", colors.map { it.first to it.second }, dark, light,
+    darkHex = colors.map { it.third.first ?: it.second }, lightHex = colors.map { it.third.second ?: it.second },
+)
+private fun c(name: String, hex: Long, dark: Long? = null, light: Long? = null) = Triple(name, hex, dark to light)
+
+private val herbs = listOf(
+    herb(1924, surfaces(0xFF000000, 0xFF140C1C, 0xFFEDE3F2, 0xFFAA98B8, 0xFF9584A3, 0xFFD2C3DC),
+        surfaces(0xFFF4EEF7, 0xFFE9DFEF, 0xFF1C1027, 0xFF5A4869, 0xFF66557A, 0xFF39214F),
+        c("LILAC", 0xFFD0B5DC, light = 0xFF39214F), c("VIOLET", 0xFF8A65A8)),
+    herb(1959, surfaces(0xFF000032, 0xFF0B0B4A, 0xFFF4F4FA, 0xFFA9A9CC, 0xFF9696BE, 0xFFDADAEE),
+        surfaces(0xFFFFFFFF, 0xFFF1F1F7, 0xFF000032, 0xFF4A4A72, 0xFF56567C, 0xFF1C1C55),
+        c("RED", 0xFFFF113B), c("CRIMSON", 0xFF9E0160), c("INDIGO", 0xFF270B7F), c("WHITE", 0xFFFFFFFF, light = 0xFF000032)),
+    herb(2132, surfaces(0xFF0A0D15, 0xFF151822, 0xFFF5F5F5, 0xFFAAA8A6, 0xFF94918E, 0xFFDAD6CF),
+        surfaces(0xFFB09069, 0xFFA4845E, 0xFF0A0D15, 0xFF33302C, 0xFF3D3934, 0xFF1D1E24),
+        c("TAN", 0xFFB09069, light = 0xFF0A0D15), c("PALE YELLOW", 0xFFFFF7C1), c("GREY", 0xFF616065)),
+    herb(2102, surfaces(0xFF000000, 0xFF0D1A18, 0xFFFFFFFF, 0xFFA9BBB9, 0xFF92A6A4, 0xFFD6E2E0),
+        surfaces(0xFF8FB4BC, 0xFFA2C2C9, 0xFF000000, 0xFF1F3A38, 0xFF27423F, 0xFF0B1A19),
+        c("PALE GREEN", 0xFF61FF6E), c("BLUE", 0xFF4552FF), c("ORANGE", 0xFFFF9E2E), c("TEAL", 0xFF4B8A80), c("CYAN", 0xFF8FB4BC)),
+    herb(1873, surfaces(0xFF141513, 0xFF1E201D, 0xFFE9EFEC, 0xFFA1AAA7, 0xFF8A938F, 0xFFCDD4D0),
+        surfaces(0xFFF1F5F3, 0xFFE2F3EA, 0xFF171715, 0xFF4F5553, 0xFF5C6360, 0xFF2B2E2C),
+        c("MINT", 0xFFADF9D3, light = 0xFF1F7A57), c("SLATE", 0xFF747D7A, dark = 0xFFA1AAA7)),
+    herb(2254, surfaces(0xFF3F3F3F, 0xFF363636, 0xFFF5F4E9, 0xFFC7C2B1, 0xFFB8B19E, 0xFFE2DFD2),
+        surfaces(0xFFF5F4E9, 0xFFEBE9DB, 0xFF3F3F3F, 0xFF635D50, 0xFF6B6455, 0xFF2E2E2E),
+        c("GOLD", 0xFFF1CB6C), c("OCHRE", 0xFF73551E), c("SAND", 0xFFA99B7E), c("RED", 0xFF9A2D1D)),
+    herb(1668, surfaces(0xFF2F3C80, 0xFF283470, 0xFFFFFFFF, 0xFFC2C8E8, 0xFFAEB5DC, 0xFFE3E6F6),
+        surfaces(0xFFFFFFFF, 0xFFF2F3F9, 0xFF1A2150, 0xFF4A5186, 0xFF555C8E, 0xFF2F3C80),
+        c("RED", 0xFFFF6364), c("YELLOW", 0xFFFFD161), c("BLUE", 0xFF6481FF), c("CYAN", 0xFF368B9F)),
+)
+
 /**
  * Each palette's signature hue (dark side, light side). Hairlines, frames, grids and the grey text lean towards it,
  * so palettes look like themselves instead of the same grey with a different accent.
@@ -72,13 +103,16 @@ private val hues = mapOf(
     "DRACULA" to (0xFFBD93F9 to 0xFF644AC9), "NORD" to (0xFF88C0D0 to 0xFF5E81AC), "GRUVBOX" to (0xFFFABD2F to 0xFFB57614),
     "TOKYO NIGHT" to (0xFF7AA2F7 to 0xFF2E7DE9), "ROSÉ PINE" to (0xFFC4A7E7 to 0xFF907AA9), "SOLARIZED" to (0xFF2AA198 to 0xFF2AA198),
     "ONE DARK" to (0xFF61AFEF to 0xFF4078F2), "EVERFOREST" to (0xFFA7C080 to 0xFF8DA101),
+    "HERB 1924" to (0xFF8A65A8 to 0xFF39214F), "HERB 1959" to (0xFF9E0160 to 0xFF270B7F), "HERB 2132" to (0xFFB09069 to 0xFF616065),
+    "HERB 2102" to (0xFF4B8A80 to 0xFF4B8A80), "HERB 1873" to (0xFFADF9D3 to 0xFF4F5553),
+    "HERB 2254" to (0xFFA99B7E to 0xFF73551E), "HERB 1668" to (0xFF6481FF to 0xFF2F3C80),
 )
 
 private fun Tokens.tinted(hue: Long) = Color(hue).let { h ->
     copy(ink = h, dim = lerp(dim, h, .3f), mute = lerp(mute, h, .3f), soft = lerp(soft, h, .2f))
 }
 
-val Palettes = plain.map { p ->
+val Palettes = (plain + herbs).map { p ->
     hues[p.name]?.let { (dark, light) -> p.copy(dark = p.dark?.tinted(dark), light = p.light?.tinted(light)) } ?: p
 }
 
@@ -90,12 +124,14 @@ private fun themed(s: Settings) = Palettes.firstOrNull { it.name == s.palette &&
 /** Surfaces for [s]: the themed palette's dark or light side, else Sentinel dark or light. */
 fun tokensFor(s: Settings, light: Boolean): Tokens = themed(s)?.let { if (light) it.light else it.dark } ?: if (light) LightTokens else DarkTokens
 
-/** A themed palette's accent on the current side: its twin when it has one, darkened on light surfaces until it reads. */
+/** A themed palette's accent on the current side: its twin when it has one, pushed darker or lighter until it reads. */
 fun paletteAccent(s: Settings, light: Boolean): Color? {
     val p = themed(s) ?: return null
     val i = p.colors.indexOfFirst { it.second == s.accent }
     var c = Color(((if (light) p.lightHex else p.darkHex)?.getOrNull(i) ?: s.accent) or 0xFF000000)
-    if (light) { val bg = tokensFor(s, true).bg; var step = 0; while (contrast(c, bg) < 3.0 && step++ < 12) c = lerp(c, Color.Black, .12f) }
+    // too faint on this side: step towards black (light) or white (dark) until it reads
+    val bg = tokensFor(s, light).bg; val to = if (light) Color.Black else Color.White
+    var step = 0; while (contrast(c, bg) < 3.0 && step++ < 12) c = lerp(c, to, .12f)
     return c
 }
 
