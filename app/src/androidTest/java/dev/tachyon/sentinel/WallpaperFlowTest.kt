@@ -12,7 +12,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Wallpaper
+import androidx.compose.ui.unit.Density
 import dev.tachyon.sentinel.ui.settings.WallpaperPicker
+import dev.tachyon.sentinel.ui.systemBackdrop
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,6 +38,14 @@ class WallpaperFlowTest {
         rule.onNodeWithText("ACCENT · LANES").performScrollTo()
         rule.onNodeWithText("ON").performScrollTo().performClick()
         rule.runOnIdle { assertTrue(s.wpAccent) }
+    }
+
+    // a color palette is the launcher's own: Android's home and lock screens get the same picture with any palette
+    @Test fun androidsWallpaperIgnoresThePalette() {
+        val s = Settings(wallpaper = Wallpaper.LANES, wpAccent = true)
+        val density = Density(3f)
+        val plain = systemBackdrop(s, null, 360, 780, density)
+        assertTrue(plain.sameAs(systemBackdrop(s.copy(palette = "MOCHA", accent = 0xFFF38BA8), null, 360, 780, density)))
     }
 
     @Test fun launcherOnlyKeepsAndroidsHomeScreen() {

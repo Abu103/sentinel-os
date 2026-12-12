@@ -49,6 +49,8 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Tokens
+import dev.tachyon.sentinel.ui.theme.DarkTokens
+import dev.tachyon.sentinel.ui.theme.SENTINEL_RED
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -83,22 +85,28 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
 }
 
 /**
+ * The wallpaper for Android's own home and lock screens: the launcher's picture, always in the SENTINEL colors,
+ * since a color palette belongs to the launcher only.
+ */
+fun systemBackdrop(s: Settings, image: File?, width: Int, height: Int, density: Density): Bitmap =
+    renderBackdrop(s, DarkTokens, Color(SENTINEL_RED), image, width, height, density)
+
+/**
  * Keeps Android's own home-screen wallpaper the same picture as the launcher's, unless LAUNCHER ONLY is picked.
  * Waits a second after the last change, and never sets the same picture twice, so Android doesn't redo its colors for nothing.
  */
 @Composable
 fun SyncSystemWallpaper(s: Settings, image: File?) {
     if (!s.wpSystem || s.wallpaper == Wallpaper.NONE) return
-    val t = LocalTokens.current; val accent = LocalAccent.current
     val ctx = LocalContext.current; val density = LocalDensity.current
     val m = ctx.resources.displayMetrics
-    val key = listOf(s.wallpaper, s.wpDim, s.wpAccent, s.backdrop, t.bg.toArgb(), t.ink.toArgb(), accent.toArgb(), image?.lastModified(), m.widthPixels, m.heightPixels).joinToString("|")
+    val key = listOf(s.wallpaper, s.wpDim, s.wpAccent, s.backdrop, image?.lastModified(), m.widthPixels, m.heightPixels).joinToString("|")
     LaunchedEffect(key) {
         val prefs = ctx.getSharedPreferences("wallpaper", Context.MODE_PRIVATE)
         if (prefs.getString("system", null) == key) return@LaunchedEffect
         delay(1000)
         val done = withContext(Dispatchers.Default) {
-            runCatching { WallpaperManager.getInstance(ctx).setBitmap(renderBackdrop(s, t, accent, image, m.widthPixels, m.heightPixels, density), null, true, WallpaperManager.FLAG_SYSTEM) }.isSuccess
+            runCatching { WallpaperManager.getInstance(ctx).setBitmap(systemBackdrop(s, image, m.widthPixels, m.heightPixels, density), null, true, WallpaperManager.FLAG_SYSTEM) }.isSuccess
         }
         if (done) prefs.edit().putString("system", key).apply()
     }
