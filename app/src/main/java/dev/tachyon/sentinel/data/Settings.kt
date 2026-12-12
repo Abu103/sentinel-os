@@ -32,7 +32,7 @@ enum class Theme { DARK, LIGHT, AUTO }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
-enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, CUSTOM }
+enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES, CUSTOM }
 enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL }
@@ -69,6 +69,7 @@ data class Settings(
     val wallpaper: Wallpaper = Wallpaper.NONE,
     val wpDim: Float = 0.4f,
     val wpBlur: Int = 0,
+    val wpAccent: Boolean = false,
     // home
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
     val showHeader: Boolean = true,

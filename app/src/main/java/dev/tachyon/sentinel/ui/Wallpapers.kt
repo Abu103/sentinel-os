@@ -21,16 +21,23 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Wallpapers with too much detail to draw every frame: painted once into a bitmap, then shown as an image. */
-val PaintedWallpapers = setOf(Wallpaper.TOPO, Wallpaper.CIRCUIT, Wallpaper.HORIZON, Wallpaper.PILLS, Wallpaper.STRATA, Wallpaper.SLABS, Wallpaper.DITHER, Wallpaper.MIST, Wallpaper.TRACE)
+val PaintedWallpapers = setOf(Wallpaper.TOPO, Wallpaper.CIRCUIT, Wallpaper.HORIZON, Wallpaper.PILLS, Wallpaper.STRATA, Wallpaper.SLABS, Wallpaper.DITHER, Wallpaper.MIST, Wallpaper.TRACE,
+    Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES)
+
+/** Wallpapers with a part that can take the accent color. */
+val TintedWallpapers = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES)
 
 private const val W = 360f
 private const val H = 780f
 
-/** Paints [w] on [c], laid out on a 360 × 780 frame scaled to cover the screen; [fg] draws, [bg] is the ground. */
-fun paintWallpaper(w: Wallpaper, c: Canvas, width: Int, height: Int, fg: Int, bg: Int, accent: Int) {
+/**
+ * Paints [w] on [c], laid out on a 360 × 780 frame scaled to cover the screen; [fg] draws, [bg] is the ground.
+ * With [tint], the wallpapers in [TintedWallpapers] paint one part in [accent].
+ */
+fun paintWallpaper(w: Wallpaper, c: Canvas, width: Int, height: Int, fg: Int, bg: Int, accent: Int, tint: Boolean = false) {
     val k = max(width / W, height / H)
     c.save(); c.translate((width - W * k) / 2, (height - H * k) / 2); c.scale(k, k)
-    Painter(c, fg, bg, accent).apply {
+    Painter(c, fg, bg, accent, tint).apply {
         when (w) {
             Wallpaper.TOPO -> topo()
             Wallpaper.CIRCUIT -> board()
@@ -41,6 +48,10 @@ fun paintWallpaper(w: Wallpaper, c: Canvas, width: Int, height: Int, fg: Int, bg
             Wallpaper.DITHER -> dither()
             Wallpaper.MIST -> mist()
             Wallpaper.TRACE -> trace()
+            Wallpaper.LOOP -> loop()
+            Wallpaper.TILES -> tiles()
+            Wallpaper.TIERS -> tiers()
+            Wallpaper.LANES -> lanes()
             else -> Unit
         }
     }
@@ -50,7 +61,8 @@ fun paintWallpaper(w: Wallpaper, c: Canvas, width: Int, height: Int, fg: Int, bg
 /** The same seeded random as the preview, so each pattern always comes out the same. */
 private class Seeded(private var seed: Long) { fun next(): Float { seed = seed * 16807 % 2147483647; return seed / 2147483647f } }
 
-private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int) {
+private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, val tint: Boolean) {
+    fun mix(t: Float, to: Int = fg) = ColorUtils.blendARGB(bg, to, t)
     fun ink(a: Float) = ColorUtils.setAlphaComponent(fg, (a * 255).toInt().coerceIn(0, 255))
     fun stroke(a: Float, width: Float = 1.3f) = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = ink(a); strokeWidth = width; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
@@ -224,6 +236,56 @@ private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int) 
     fun trace() {
         grain(.06f)
         for (k in -6 until 14) { val x0 = k * 70f; val t = max(0f, 245 - x0); line(.17f, 1.5f, x0, 0f, x0 + t, t, x0 + t + 20, t, x0 + 20 + H, H) }
+    }
+
+    /** A thick band coiling round a dark disc, with a ring hanging off the top. */
+    fun loop() {
+        val cx = W / 2; val cy = 442f
+        c.drawPath(Path().apply { fillType = Path.FillType.EVEN_ODD; addCircle(cx, -23f, 180f, Path.Direction.CW); addCircle(cx, -23f, 105f, Path.Direction.CW) },
+            fill(if (tint) mix(.7f, accent) else mix(.55f)))
+        c.drawArc(RectF(cx - 230, cy - 230, cx + 230, cy + 230), 226f, 235f, false, fill(mix(.8f)).apply {
+            style = Paint.Style.STROKE; strokeWidth = 93f; strokeCap = Paint.Cap.ROUND; setShadowLayer(12f, 0f, 0f, 0xAA000000.toInt())
+        })
+        c.drawCircle(cx, cy, 183f, fill(bg))
+        c.drawCircle(cx, cy, 176f, fill(mix(.1f)).apply { setShadowLayer(7f, 0f, 0f, 0x99000000.toInt()) })
+        c.drawCircle(cx, cy, 100f, fill(bg))
+    }
+
+    /** Rounded tiles, some joined in pairs, each a slightly different shade, lighter in a few patches. */
+    fun tiles() {
+        val s = 22f; val cols = (W / s).toInt() + 2; val rows = (H / s).toInt() + 2
+        val r = Seeded(7); val taken = HashSet<Int>()
+        val patches = listOf(Triple(.35f, .3f, .22f), Triple(.75f, .5f, .18f), Triple(.5f, .45f, .15f))
+        fun light(x: Float, y: Float) = patches.sumOf { (px, py, pr) -> exp(-((x / W - px).pow(2) + (y / H - py).pow(2)) / (2 * pr * pr)).toDouble() }.toFloat() * .5f + (1 - y / H) * .3f
+        val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.2f; color = ColorUtils.blendARGB(bg, 0xFF000000.toInt(), .55f) }
+        for (j in 0 until rows) for (i in 0 until cols) {
+            if (i + j * cols in taken) continue
+            val k = r.next(); var w = 1; var h = 1
+            if (k < .12f && i + 1 + j * cols !in taken) w = 2 else if (k < .22f) h = 2
+            for (a in 0 until w) for (b in 0 until h) taken += i + a + (j + b) * cols
+            val x = i * s - 6; val y = j * s - 4; val box = RectF(x + 1, y + 1, x + w * s - 1, y + h * s - 1)
+            val glow = tint && r.next() < .025f
+            c.drawRoundRect(box, 6f, 6f, fill(if (glow) mix(.55f, accent) else mix(minOf(.17f, .02f + .08f * light(x, y) + .04f * r.next()))))
+            c.drawRoundRect(box, 6f, 6f, edge)
+        }
+    }
+
+    /** Rounded steps rising from the bottom, each a shade lighter. */
+    fun tiers() {
+        val to = if (tint) accent else fg
+        for (k in 0 until 9) {
+            val step = Path().apply { addRoundRect(RectF(-2f, 330f + k * 52, W + 2, H + 60), floatArrayOf(60f, 60f, 60f, 60f, 0f, 0f, 0f, 0f), Path.Direction.CW) }
+            c.drawPath(step, fill(mix(.12f + .73f * k / 8, to)).apply { setShadowLayer(5f, 0f, -2f, 0x66000000) })
+        }
+    }
+
+    /** Fine stadium outlines nested round a slot in the middle. */
+    fun lanes() {
+        val cx = W / 2; val top = 231f; val bottom = 551f
+        fun stadium(r: Float, paint: Paint) = c.drawRoundRect(RectF(cx - r, top - r, cx + r, bottom + r), r, r, paint)
+        for (k in 46 downTo 1) { val r = 6f + k * 9; stadium(r, fill(bg)); stadium(r - 2, fill(mix(.07f - k * .0004f))) }
+        stadium(6f, fill(bg))
+        if (tint) stadium(4.5f, fill(mix(.8f, accent)).apply { setShadowLayer(9f, 0f, 0f, accent) })
     }
 
     /** Film grain: a tile of random specks of the drawing color, repeated over the frame. */

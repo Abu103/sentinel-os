@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.WhatsNew
 import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.ui.Backdrop
+import dev.tachyon.sentinel.ui.TintedWallpapers
 import dev.tachyon.sentinel.ui.settings.WallpaperPicker
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
@@ -125,6 +126,11 @@ class FaceShots {
             s = base.copy(wallpaper = w)
             rule.waitForIdle()
             save(dir, "wall_${w.name}", "wall")
+        }
+        for (w in TintedWallpapers) {
+            s = base.copy(wallpaper = w, wpAccent = true)
+            rule.waitForIdle()
+            save(dir, "wall_${w.name}_ACCENT", "wall")
         }
     }
 

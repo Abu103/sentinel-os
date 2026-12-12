@@ -61,9 +61,9 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
         when {
             shown != null -> Image(shown, null, blurred, contentScale = ContentScale.Crop)
             // detailed patterns are painted once into a bitmap, not on every frame
-            s.wallpaper in PaintedWallpapers -> Spacer(remember(s.wallpaper, t, accent, s.wpBlur) { blurred.drawWithCache {
+            s.wallpaper in PaintedWallpapers -> Spacer(remember(s.wallpaper, t, accent, s.wpBlur, s.wpAccent) { blurred.drawWithCache {
                 val bmp = Bitmap.createBitmap(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-                paintWallpaper(s.wallpaper, android.graphics.Canvas(bmp), bmp.width, bmp.height, t.ink.toArgb(), t.bg.toArgb(), accent.toArgb())
+                paintWallpaper(s.wallpaper, android.graphics.Canvas(bmp), bmp.width, bmp.height, t.ink.toArgb(), t.bg.toArgb(), accent.toArgb(), s.wpAccent)
                 val image = bmp.asImageBitmap()
                 onDrawBehind { drawImage(image) }
             } })
@@ -90,7 +90,7 @@ fun renderBackdrop(s: Settings, t: Tokens, accent: Color, image: File?, width: I
         val k = maxOf(width / photo.width.toFloat(), height / photo.height.toFloat())
         val w = photo.width * k; val h = photo.height * k
         canvas.drawBitmap(photo.asAndroidBitmap(), null, android.graphics.RectF((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
-    } else if (s.wallpaper in PaintedWallpapers) paintWallpaper(s.wallpaper, canvas, width, height, t.ink.toArgb(), t.bg.toArgb(), accent.toArgb())
+    } else if (s.wallpaper in PaintedWallpapers) paintWallpaper(s.wallpaper, canvas, width, height, t.ink.toArgb(), t.bg.toArgb(), accent.toArgb(), s.wpAccent)
     CanvasDrawScope().draw(density, LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
         if (photo == null && s.wallpaper !in PaintedWallpapers && s.wallpaper != Wallpaper.NONE) pattern(s.wallpaper, t, accent)
         if (s.wallpaper != Wallpaper.NONE) drawRect(t.bg.copy(alpha = s.wpDim))

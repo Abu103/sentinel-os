@@ -25,6 +25,13 @@ class SettingsTest {
         assertEquals(Settings(face = Face.TAPE), s)
     }
 
+    // 1.2: four new wallpapers and an accent switch for them; 1.1 settings load with the accent off
+    @Test fun newWallpapersAndTheirAccentKeep() {
+        assertEquals(false, decodeSettings("""{"wallpaper":"TRACE","wpBlur":4}""").wpAccent)
+        val s = Settings(wallpaper = Wallpaper.LANES, wpAccent = true)
+        assertEquals(s, decodeSettings(encodeSettings(s)))
+    }
+
     // Tektur, Quantico and Major Mono left in 1.1: a phone that used one gets the default typeface
     @Test fun removedTypefacesLoadAsTheDefault() {
         assertEquals(FontId.MICHROMA, decodeSettings("""{"font":"TEKTUR"}""").font)
