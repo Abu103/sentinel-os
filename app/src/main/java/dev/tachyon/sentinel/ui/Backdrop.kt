@@ -53,6 +53,8 @@ import dev.tachyon.sentinel.ui.theme.DarkTokens
 import dev.tachyon.sentinel.ui.theme.SENTINEL_RED
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 /** Background color, wallpaper (pattern or image, dimmed and blurred), then the dotted or lined grid. */
@@ -92,8 +94,18 @@ fun systemBackdrop(s: Settings, image: File?, width: Int, height: Int, density: 
     renderBackdrop(s, DarkTokens, Color(SENTINEL_RED), image, width, height, density)
 
 /**
+ * Hands [bmp] to Android as its home or lock wallpaper ([which]). Sent as a JPEG: setBitmap packs a full-screen PNG first,
+ * which takes a second or two on a phone.
+ */
+fun setAndroidWallpaper(ctx: Context, bmp: Bitmap, which: Int) {
+    val jpeg = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
+    bmp.recycle()
+    WallpaperManager.getInstance(ctx).setStream(ByteArrayInputStream(jpeg), null, true, which)
+}
+
+/**
  * Keeps Android's own home-screen wallpaper the same picture as the launcher's, unless LAUNCHER ONLY is picked.
- * Waits a second after the last change, and never sets the same picture twice, so Android doesn't redo its colors for nothing.
+ * Waits a moment after the last change, and never sets the same picture twice, so Android doesn't redo its colors for nothing.
  */
 @Composable
 fun SyncSystemWallpaper(s: Settings, image: File?) {
@@ -104,9 +116,9 @@ fun SyncSystemWallpaper(s: Settings, image: File?) {
     LaunchedEffect(key) {
         val prefs = ctx.getSharedPreferences("wallpaper", Context.MODE_PRIVATE)
         if (prefs.getString("system", null) == key) return@LaunchedEffect
-        delay(1000)
+        delay(300)
         val done = withContext(Dispatchers.Default) {
-            runCatching { WallpaperManager.getInstance(ctx).setBitmap(systemBackdrop(s, image, m.widthPixels, m.heightPixels, density), null, true, WallpaperManager.FLAG_SYSTEM) }.isSuccess
+            runCatching { setAndroidWallpaper(ctx, systemBackdrop(s, image, m.widthPixels, m.heightPixels, density), WallpaperManager.FLAG_SYSTEM) }.isSuccess
         }
         if (done) prefs.edit().putString("system", key).apply()
     }
