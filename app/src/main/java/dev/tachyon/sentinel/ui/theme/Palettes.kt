@@ -3,6 +3,7 @@ package dev.tachyon.sentinel.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.key
 
 /**
  * A named set of accent colors, shown as one collapsing list in DISPLAY. Themed palettes also carry dark and light
