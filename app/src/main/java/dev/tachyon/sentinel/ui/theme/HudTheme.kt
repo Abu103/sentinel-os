@@ -14,7 +14,7 @@ import dev.tachyon.sentinel.data.Settings
 import java.io.File
 
 val LocalTokens = staticCompositionLocalOf { DarkTokens }
-val LocalAccent = staticCompositionLocalOf { Color(0xFFE5322D) }
+val LocalAccent = staticCompositionLocalOf { Color(SENTINEL_RED) }
 val LocalDisplayFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
 val LocalMotion = staticCompositionLocalOf { true }

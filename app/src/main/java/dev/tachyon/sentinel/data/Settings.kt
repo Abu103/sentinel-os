@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.data
 
+import dev.tachyon.sentinel.ui.theme.SENTINEL_RED
+import dev.tachyon.sentinel.ui.theme.WHITE_ACCENT
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
@@ -62,7 +64,7 @@ data class Settings(
     // look
     val theme: Theme = Theme.DARK,
     val autoBy: AutoBy = AutoBy.SYSTEM,
-    val accent: Long = 0xFFE5322D,
+    val accent: Long = SENTINEL_RED,
     val font: FontId = FontId.MICHROMA,
     val body: FontId = FontId.SHARE,
     val backdrop: Backdrop = Backdrop.DOTS,
@@ -154,7 +156,9 @@ private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coer
 fun encodeSettings(s: Settings): String = json.encodeToString(s)
 
 /** Missing keys take defaults, unknown keys are ignored, broken JSON gives defaults. */
+private val renamedAccents = mapOf(0xFFE8E8E8 to WHITE_ACCENT, 0xFFE5322D to SENTINEL_RED)
+
 fun decodeSettings(text: String?): Settings =
     if (text == null) Settings()
-    // the WHITE accent was 0xFFE8E8E8 before 1.1; it becomes the new off-white
-    else try { json.decodeFromString<Settings>(text).let { if (it.accent == 0xFFE8E8E8) it.copy(accent = 0xFFFBFAF2) else it } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+    // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one
+    else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }

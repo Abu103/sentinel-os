@@ -7,7 +7,7 @@ class SettingsTest {
     @Test fun defaultsMatchMockup() {
         val s = Settings()
         assertEquals(Face.ORBIT, s.face)
-        assertEquals(0xFFE5322D, s.accent)
+        assertEquals(0xFFFF5A60, s.accent)
         assertEquals(listOf(Readout.PWR, Readout.NOTIF, Readout.NET), s.slots)
         assertEquals("TACHY-01", s.unitId)
         assertEquals(Fx.FULL, s.fx)
@@ -23,6 +23,11 @@ class SettingsTest {
     @Test fun decodesOldAndUnknownKeys() {
         val s = decodeSettings("""{"face":"TAPE","legacyThing":1}""")
         assertEquals(Settings(face = Face.TAPE), s)
+    }
+
+    // 1.2: the SENTINEL red is #FF5A60; a phone that had the old red gets the new one
+    @Test fun oldRedLoadsAsTheNewRed() {
+        assertEquals(0xFFFF5A60, decodeSettings("""{"accent":4293210669}""").accent)
     }
 
     // 1.2: four new wallpapers and an accent switch for them; 1.1 settings load with the accent off

@@ -32,12 +32,12 @@ class ThemeTest {
         val white = Settings(accent = 0xFFFBFAF2)
         assertEquals(Color(0xFF111111), effectiveAccent(white, light = true))
         assertEquals(Color(0xFFFBFAF2), effectiveAccent(white, light = false))
-        assertEquals(Color(0xFFE5322D), effectiveAccent(Settings(), light = true))
+        assertEquals(Color(0xFFFF5A60), effectiveAccent(Settings(), light = true))
     }
 
     @Test fun contrastMatchesWcag() {
         assertEquals(21.0, contrast(Color.Black, Color.White), 0.01)
-        assertTrue(contrast(Color(0xFFE5322D), Color(0xFF050505)) >= 4.5)
+        assertTrue(contrast(Color(0xFFFF5A60), Color(0xFF050505)) >= 4.5)
     }
 
     @Test fun presetPaletteIsReadable() {
@@ -97,7 +97,7 @@ class PaletteThemeTest {
     @Test fun pickingAColorSetsThePaletteOrClearsIt() {
         val nord = Palettes.first { it.name == "NORD" }
         assertEquals(Settings(accent = 0xFF88C0D0, palette = "NORD"), pick(Settings(), nord, 0xFF88C0D0))
-        assertEquals(Settings(accent = 0xFFE5322D), pick(Settings(palette = "NORD"), Palettes.first(), 0xFFE5322D))
+        assertEquals(Settings(accent = 0xFFFF5A60), pick(Settings(palette = "NORD"), Palettes.first(), 0xFFFF5A60))
     }
 
     @Test fun herbPalettesReadOnBothSides() {

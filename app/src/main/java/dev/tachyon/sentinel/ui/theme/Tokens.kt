@@ -17,8 +17,10 @@ val LightTokens = Tokens(Color(0xFFECEBE6), Color(0xFFE2E1DB), Color(0xFF111111)
 
 /** The SENTINEL palette's white: a warm off-white. */
 const val WHITE_ACCENT = 0xFFFBFAF2
+/** The SENTINEL palette's red, and the default accent. */
+const val SENTINEL_RED = 0xFFFF5A60
 
-val AccentPresets = listOf("RED" to 0xFFE5322D, "WHITE" to WHITE_ACCENT, "AMBER" to 0xFFFFB020, "CYAN" to 0xFF3AD6E0, "LIME" to 0xFF9BE15D)
+val AccentPresets = listOf("RED" to SENTINEL_RED, "WHITE" to WHITE_ACCENT, "AMBER" to 0xFFFFB020, "CYAN" to 0xFF3AD6E0, "LIME" to 0xFF9BE15D)
 
 fun isLight(s: Settings, hour: Int, systemDark: Boolean): Boolean = when (s.theme) {
     Theme.DARK -> false
