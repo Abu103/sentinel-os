@@ -49,6 +49,16 @@ import dev.tachyon.sentinel.ui.home.HomeScreen
 import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.ui.launch.LaunchFx
 import dev.tachyon.sentinel.system.AccessCard
+import dev.tachyon.sentinel.system.Sounds
+import dev.tachyon.sentinel.system.Cue
+import dev.tachyon.sentinel.ui.launch.Boot
+import dev.tachyon.sentinel.data.Fx
+import androidx.compose.runtime.SideEffect
+import dev.tachyon.sentinel.ui.launch.BootSequence
+import dev.tachyon.sentinel.ui.launch.bootLines
+import dev.tachyon.sentinel.BuildConfig
+import dev.tachyon.sentinel.system.cueFor
+import android.view.HapticFeedbackConstants
 import dev.tachyon.sentinel.system.openAccessibility
 import dev.tachyon.sentinel.system.openNotificationAccess
 import dev.tachyon.sentinel.system.openOwnAppInfo
@@ -111,8 +121,9 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     // the NEXT readout needs calendar access; ask once when it is on screen
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val ctx = LocalContext.current
-    LaunchedEffect(Readout.NEXT in s.slots) {
-        if (Readout.NEXT in s.slots && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
+    val wantsCalendar = Readout.NEXT in s.slots || s.nextLine
+    LaunchedEffect(wantsCalendar) {
+        if (wantsCalendar && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
     }
     // weather by location asks for rough location once it is turned on without a city
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
@@ -137,10 +148,16 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
 
     BackHandler(ui.nav != Nav()) { vm.close() }
     HudTheme(s, hour, customFont) {
-        val buzz = rememberFeedback()
-        val inIndex = ui.nav.view == View.INDEX
-        var seen by remember { mutableStateOf(inIndex) }
-        LaunchedEffect(inIndex) { if (inIndex != seen) { buzz(false); seen = inIndex } }
+        // each move between screens has its own sound, and a light tick into and out of the INDEX
+        val host = LocalView.current
+        var seen by remember { mutableStateOf(ui.nav.view) }
+        LaunchedEffect(ui.nav.view) {
+            val now = ui.nav.view
+            if (now == seen) return@LaunchedEffect
+            if (s.sound) cueFor(seen, now)?.let(Sounds::play)
+            if (s.haptics && View.INDEX in listOf(now, seen)) host.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+            seen = now
+        }
         Box(Modifier.fillMaxSize()) {
             Backdrop(s, wallpaper, version)
             SyncSystemWallpaper(s, wallpaper)
@@ -191,6 +208,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     Box(Modifier.background(LocalTokens.current.panel).brackets(LocalTokens.current.fg).padding(Gap.L, Gap.M)) { HudText(text) }
                 }
             }
+            // the start-up sequence, once per fresh start, over everything
+            var booting by remember { mutableStateOf(Boot.pending && s.boot && s.fx != Fx.OFF && s.motion) }
+            if (booting) {
+                LaunchedEffect(Unit) { if (s.sound) Sounds.play(Cue.ON) }
+                BootSequence(remember { bootLines(BuildConfig.VERSION_NAME, ui.signals.size, s.unitId) }) { booting = false; Boot.pending = false }
+            } else SideEffect { Boot.pending = false }
         }
     }
 }

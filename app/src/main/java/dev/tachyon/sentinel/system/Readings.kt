@@ -14,6 +14,7 @@ import android.net.TrafficStats
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
+import dev.tachyon.sentinel.data.NextEvent
 import dev.tachyon.sentinel.data.Readout
 import java.time.Instant
 import java.time.ZoneId
@@ -30,7 +31,7 @@ fun readout(r: Readout, ctx: Context): String = runCatching {
         Readout.STOR -> StatFs(Environment.getDataDirectory().path).run { "${100 - availableBytes * 100 / totalBytes}%" }
         Readout.ALARM -> ctx.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime?.clock() ?: "--"
         Readout.NEXT -> nextEvent(ctx)
-        Readout.NOTIF, Readout.STEPS, Readout.WX -> "--"
+        Readout.NOTIF, Readout.STEPS, Readout.WX, Readout.FUEL, Readout.HDG -> "--"
     }
 }.getOrDefault("--")
 
@@ -82,13 +83,20 @@ object Cellular {
     }
 }
 
-private fun nextEvent(ctx: Context): String {
-    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return "--"
+private fun nextEvent(ctx: Context): String = nextEventInfo(ctx)?.begin?.clock() ?: "--"
+
+/** The next event in the coming week, or null without calendar access or with nothing planned. */
+fun nextEventInfo(ctx: Context): NextEvent? {
+    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return null
     val now = System.currentTimeMillis()
     val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
         android.content.ContentUris.appendId(it, now); android.content.ContentUris.appendId(it, now + 7 * 86_400_000L)
     }.build()
-    ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.BEGIN), "${CalendarContract.Instances.BEGIN} >= ?", arrayOf("$now"), "${CalendarContract.Instances.BEGIN} ASC")
-        ?.use { if (it.moveToFirst()) return it.getLong(0).clock() }
-    return "--"
+    return runCatching {
+        ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.TITLE), "${CalendarContract.Instances.BEGIN} >= ?", arrayOf("$now"),
+            "${CalendarContract.Instances.BEGIN} ASC")?.use { if (it.moveToFirst()) NextEvent(it.getLong(0), it.getString(1).orEmpty()) else null }
+    }.getOrNull()
 }
+
+/** The clock time of [ms] as HH:mm, for the NEXT line. */
+fun clockOf(ms: Long) = ms.clock()

@@ -163,6 +163,7 @@ fun SystemConfig(
                         { OptionGroup("GESTURE HINT", onOff(s.showHint) { v -> onUpdate { it.copy(showHint = v) } }, 2, it) })
                     Pair2({ OptionGroup("READOUTS", onOff(s.showSlots) { v -> onUpdate { it.copy(showSlots = v) } }, 2, it) },
                         { OptionGroup("DOCK LABELS", choices(s.dockLabel, DockLabel.BOTH to "BOTH", DockLabel.ICON to "ICON", DockLabel.NAME to "NAME") { v -> onUpdate { it.copy(dockLabel = v) } }, 3, it) })
+                    OptionGroup("NEXT EVENT · FROM YOUR CALENDAR", onOff(s.nextLine) { v -> onUpdate { it.copy(nextLine = v) } }, 2)
                 }
             }
             item {
@@ -227,7 +228,8 @@ fun SystemConfig(
                 Section("12", "SYSTEM", "LAUNCH FEEL, TAP FEEDBACK AND SYSTEM BARS") {
                     OptionGroup("LAUNCH FX", choices(s.fx, Fx.FULL to "FULL", Fx.FAST to "FAST", Fx.OFF to "OFF") { v -> onUpdate { it.copy(fx = v) } }, 3)
                     Pair2({ OptionGroup("HAPTICS", onOff(s.haptics) { v -> onUpdate { it.copy(haptics = v) } }, 2, it) },
-                        { OptionGroup("TAP SOUND", onOff(s.sound) { v -> onUpdate { it.copy(sound = v) } }, 2, it) })
+                        { OptionGroup("UI SOUNDS", onOff(s.sound) { v -> onUpdate { it.copy(sound = v) } }, 2, it) })
+                    OptionGroup("BOOT SEQUENCE · WHEN SENTINEL STARTS", onOff(s.boot) { v -> onUpdate { it.copy(boot = v) } }, 2)
                     Pair2({ OptionGroup("STATUS BAR", choices(s.hideStatusBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideStatusBar = v) } }, 2, it) },
                         { OptionGroup("NAV BAR", choices(s.hideNavBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideNavBar = v) } }, 2, it) })
                     Caption("HIDDEN BARS COME BACK FOR A MOMENT WHEN YOU SWIPE FROM THE EDGE")

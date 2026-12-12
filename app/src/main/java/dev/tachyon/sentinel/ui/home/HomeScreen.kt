@@ -41,6 +41,12 @@ import dev.tachyon.sentinel.View
 import dev.tachyon.sentinel.UiState
 import dev.tachyon.sentinel.data.dockApps
 import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.NextEvent
+import dev.tachyon.sentinel.data.nextEventText
+import dev.tachyon.sentinel.system.clockOf
+import dev.tachyon.sentinel.system.nextEventInfo
+import android.provider.CalendarContract
+import androidx.compose.ui.platform.testTag
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -103,6 +109,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         ctx.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { receiver.onReceive(ctx, it) }
         onDispose { ctx.unregisterReceiver(receiver) }
     }
+    val heading = rememberHeading(s.showSlots && Readout.HDG in s.slots)
+    val next by produceState<NextEvent?>(null, s.nextLine, minute) { if (s.nextLine) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
     val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
     val notif = if (ui.access.notifications) ui.signals.sumOf { it.count }.toString().padStart(2, '0') else "--"
@@ -139,9 +147,11 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             // the weather line sits right on top of the readouts, as one group close under the clock (its button adds its own touch room)
             val wxLine = ui.atmos?.takeIf { s.weather == WxMode.LINE }
             wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
-            if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, power?.let { Readout.PWR to "${it.level}%" }),
-                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null) Gap.M else 48.dp),
-                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(), power = power)
+            next?.let { NextLine(it, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
+            if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" },
+                power?.let { Readout.PWR to "${it.level}%" }, power?.let { Readout.FUEL to "${it.level}%" }),
+                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else 48.dp),
+                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(), power = power, heading = heading)
             if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit, vm::openWeather) }
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
@@ -157,6 +167,16 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 }
             }
         }
+    }
+}
+
+/** The next calendar event under the clock; a tap opens the calendar at its time. */
+@Composable
+private fun NextLine(e: NextEvent, modifier: Modifier) {
+    val ctx = LocalContext.current; val t = LocalTokens.current
+    val open = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath("${e.begin}").build()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; Unit }
+    HudButton(open, modifier.testTag("nextLine"), label = "Open the calendar") {
+        HudText("NEXT · " + nextEventText(e, System.currentTimeMillis(), ::clockOf), size = 10.sp, color = t.dim, spacing = 0.2.em)
     }
 }
 

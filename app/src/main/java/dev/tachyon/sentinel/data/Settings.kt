@@ -35,7 +35,7 @@ enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
 enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES, CUSTOM }
-enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
+enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, FUEL, HDG }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
@@ -79,6 +79,8 @@ data class Settings(
     val showHeader: Boolean = true,
     val showHint: Boolean = true,
     val showSlots: Boolean = true,
+    /** A line under the clock with the next calendar event and how long until it starts. */
+    val nextLine: Boolean = false,
     val dockLabel: DockLabel = DockLabel.BOTH,
     val unitId: String = "TACHY-01",
     // identity: the rest of the header
@@ -149,6 +151,8 @@ data class Settings(
     val fx: Fx = Fx.FULL,
     val haptics: Boolean = true,
     val sound: Boolean = true,
+    /** A short start-up sequence when Sentinel starts fresh. */
+    val boot: Boolean = true,
     val hideStatusBar: Boolean = false,
     val hideNavBar: Boolean = false,
 )
