@@ -15,6 +15,10 @@ on:
         description: Update this existing beta (e.g. v1.0.0-beta.126) instead of making a new one
         type: string
         default: ''
+      release:
+        description: Release this commit as a version (e.g. v1.1.0); makes the tag and the release page
+        type: string
+        default: ''
 
 jobs:
   build:
@@ -30,12 +34,14 @@ jobs:
       - name: Version from the newest v* tag
         run: |
           # an old preview being updated becomes a beta of the same number
-          if [ -n "$INTO" ]; then v=${INTO#v}; v=${v/-preview./-beta.}
+          if [ -n "$RELEASE" ]; then v=${RELEASE#v}
+          elif [ -n "$INTO" ]; then v=${INTO#v}; v=${v/-preview./-beta.}
           elif [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}
           else last=$(git describe --tags --match 'v*' --exclude '*-preview*' --exclude '*-beta*' --abbrev=0 2>/dev/null || echo v1.0.0); v="${last#v}-beta.$GITHUB_RUN_NUMBER"; fi
           echo "SENTINEL_VERSION=$v" >> "$GITHUB_ENV"
         env:
           INTO: ${{ inputs.into }}
+          RELEASE: ${{ inputs.release }}
       - name: Release key from Actions secrets
         env:
           KEYSTORE_B64: ${{ secrets.SENTINEL_KEYSTORE_B64 }}
@@ -56,7 +62,7 @@ jobs:
         # pushes only build and test; a beta (v1.0.0-beta.N, its own page) is published when a run is started
         # by hand with "beta" ticked, so a batch of changes becomes one beta instead of one per push.
         # only builds signed with your release key are published, so only they can update the installed app
-        if: success() && github.event_name == 'workflow_dispatch' && inputs.beta && github.ref_type == 'branch' && env.SENTINEL_KEYSTORE != ''
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.beta && !inputs.release && github.ref_type == 'branch' && env.SENTINEL_KEYSTORE != ''
         env:
           GH_TOKEN: ${{ github.token }}
           INTO: ${{ inputs.into }}
@@ -84,14 +90,21 @@ jobs:
           gh release create "v$SENTINEL_VERSION" "$apk" --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Sentinel OS $SENTINEL_VERSION (beta)" --notes-file <(.github/release-notes.sh beta)
       - name: Publish a tagged version as its own release
-        # pushing a tag like v1.0.0 makes "Sentinel OS v1.0.0", the release GitHub and Orion Store call latest
-        if: success() && github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && env.SENTINEL_KEYSTORE != ''
+        # pushing a tag like v1.0.0, or a run started by hand with "release" set to it, makes "Sentinel OS v1.0.0",
+        # the release GitHub and Orion Store call latest
+        if: success() && (inputs.release || github.ref_type == 'tag' && startsWith(github.ref_name, 'v')) && env.SENTINEL_KEYSTORE != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release || github.ref_name }}
         run: |
+          if [ "$GITHUB_REF_TYPE" = branch ]; then
+            [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::\"$TAG\" is not a version like v1.1.0"; exit 1; }
+            # a tag pushed with this run's token starts no second run
+            git push origin "$GITHUB_SHA:refs/tags/$TAG"
+          fi
           apk="sentinel-os-$SENTINEL_VERSION.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
-          gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --latest --notes-file <(.github/release-notes.sh tag) --title "Sentinel OS $GITHUB_REF_NAME"
+          gh release create "$TAG" "$apk" --verify-tag --latest --notes-file <(.github/release-notes.sh tag) --title "Sentinel OS $TAG"
       - uses: actions/upload-artifact@v6
         if: failure()
         with: { name: test-reports, path: app/build/reports/tests }

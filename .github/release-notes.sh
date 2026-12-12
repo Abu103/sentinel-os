@@ -2,9 +2,9 @@
 # Prints the notes for a release: `beta` for a build of a branch, `tag` for a v* release.
 # A tagged release uses docs/releases/<tag>.md when it exists, otherwise the list of changes.
 set -euo pipefail
-repo="https://github.com/$GITHUB_REPOSITORY" sha=${GITHUB_SHA::7}
+repo="https://github.com/$GITHUB_REPOSITORY" sha=${GITHUB_SHA::7} tag=${TAG:-$GITHUB_REF_NAME}
 # a version lists changes since the last version; a beta, since the last build of any kind
-if [ "$1" = tag ]; then prev=$(git describe --tags --match 'v*' --exclude '*-preview*' --exclude '*-beta*' --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)
+if [ "$1" = tag ]; then prev=$(git describe --tags --match 'v*' --exclude '*-preview*' --exclude '*-beta*' --abbrev=0 HEAD^ 2>/dev/null || true)
 # (a beta being updated in place looks past its own tag)
 else prev=$(git describe --tags --match 'v*' --exclude "${INTO:-none}" --abbrev=0 HEAD^ 2>/dev/null || true); fi
 
@@ -19,7 +19,7 @@ changes() {
 link() { if [ -n "$prev" ]; then echo; echo "[Every change since $prev]($repo/compare/$prev...$sha)"; fi; }
 
 if [ "$1" = tag ]; then
-  if [ -f "docs/releases/$GITHUB_REF_NAME.md" ]; then cat "docs/releases/$GITHUB_REF_NAME.md"
+  if [ -f "docs/releases/$tag.md" ]; then cat "docs/releases/$tag.md"
   else echo "### Changes${prev:+ since $prev}"; echo; changes; fi
 else
   echo "**Beta build** · \`$GITHUB_REF_NAME\` at $sha"
