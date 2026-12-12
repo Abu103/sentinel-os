@@ -137,6 +137,8 @@ data class Settings(
     val customIcons: Map<String, String> = emptyMap(),
     // a themed palette (Catppuccin, Nord…) repaints the surfaces; empty keeps the Sentinel black and white
     val palette: String = "",
+    /** Palettes you made; one is in use when [palette] is its key ("MY · NAME"). */
+    val myPalettes: List<MyPalette> = emptyList(),
     // weather
     val weather: WxMode = WxMode.OFF,
     val wxUnit: WxUnit = WxUnit.C,

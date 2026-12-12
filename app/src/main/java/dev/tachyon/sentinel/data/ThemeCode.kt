@@ -16,6 +16,7 @@ private fun Settings.lookOnly() = Settings(
     font = font.takeIf { it != FontId.CUSTOM } ?: FontId.MICHROMA, body = body.takeIf { it != FontId.CUSTOM } ?: FontId.SHARE,
     backdrop = backdrop, wallpaper = wallpaper.takeIf { it != Wallpaper.CUSTOM } ?: Wallpaper.NONE, wpDim = wpDim, wpBlur = wpBlur, wpAccent = wpAccent,
     dockStyle = dockStyle, iconStyle = iconStyle, iconSize = iconSize, hatch = hatch, vizStyle = vizStyle, vizColor = vizColor,
+    myPalettes = myPalettes.filter { it.key == palette },
 )
 
 /** [s] with the look of [l]: the same fields [lookOnly] keeps, so a code changes only how things look. */
@@ -24,6 +25,8 @@ private fun Settings.withLook(l: Settings) = copy(
     night = l.night, nightFrom = l.nightFrom, nightTo = l.nightTo, accent = l.accent, palette = l.palette, font = l.font, body = l.body,
     backdrop = l.backdrop, wallpaper = l.wallpaper, wpDim = l.wpDim, wpBlur = l.wpBlur, wpAccent = l.wpAccent,
     dockStyle = l.dockStyle, iconStyle = l.iconStyle, iconSize = l.iconSize, hatch = l.hatch, vizStyle = l.vizStyle, vizColor = l.vizColor,
+    // a palette of someone else's comes along, in place of yours with the same name
+    myPalettes = myPalettes.filter { m -> l.myPalettes.none { it.name == m.name } } + l.myPalettes,
 )
 
 /** A short code for the look of [s], to paste on another phone: "SNTL1-" and the look, packed. */

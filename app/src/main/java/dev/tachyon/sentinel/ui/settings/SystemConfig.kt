@@ -3,6 +3,9 @@ package dev.tachyon.sentinel.ui.settings
 import dev.tachyon.sentinel.ui.home.Viz
 import dev.tachyon.sentinel.data.VizColor
 import dev.tachyon.sentinel.data.Night
+import dev.tachyon.sentinel.data.MyPalette
+import dev.tachyon.sentinel.data.key
+import androidx.compose.foundation.layout.fillMaxHeight
 import dev.tachyon.sentinel.data.UpdateChannel
 import dev.tachyon.sentinel.data.VizGain
 import dev.tachyon.sentinel.data.VizSource
@@ -114,6 +117,9 @@ fun SystemConfig(
     if (walls) return WallpaperPicker(s, onUpdate, onPickWallpaper, wallpaperFile, wallpaperName) { walls = false }
     var fonts by rememberSaveable { mutableStateOf(false) }
     if (fonts) return FontPicker(s, onUpdate, onPickFont, customFont) { fonts = false }
+    // the palette editor: a palette of yours to change, or a new one
+    var editing by remember { mutableStateOf<Pair<MyPalette, Boolean>?>(null) }
+    editing?.let { (p, new) -> return PaletteEditor(p, new, onUpdate) { editing = null } }
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
@@ -143,7 +149,7 @@ fun SystemConfig(
         CompositionLocalProvider(LocalSettingsSearch provides search) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Gap.Page)) {
             item {
-                Display(s, onUpdate)
+                Display(s, onUpdate) { p, new -> editing = p to new }
             }
             item {
                 Section("02", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoGroups(s, onUpdate) }
@@ -294,7 +300,7 @@ fun SystemConfig(
 }
 
 @Composable
-private fun Display(s: Settings, onUpdate: Update) =
+private fun Display(s: Settings, onUpdate: Update, onEditPalette: (MyPalette, Boolean) -> Unit) =
     Section("01", "DISPLAY", "THEME AND COLOR OF THE WHOLE HUD") {
         OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2)
@@ -302,6 +308,7 @@ private fun Display(s: Settings, onUpdate: Update) =
             GroupLabel("ACCENT")
             HudText("SENTINEL AND CUSTOM CHANGE THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD, IN DARK AND LIGHT", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
             YouButton(s, onUpdate)
+            MyPaletteList(s, onUpdate, onEditPalette)
             Palettes.forEach { PaletteList(it, s, onUpdate) }
         }
         CustomAccent(s, onUpdate)
@@ -337,7 +344,7 @@ private fun CustomAccent(s: Settings, onUpdate: Update) {
 }
 
 @Composable
-private fun Field(label: String, value: String, tag: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+internal fun Field(label: String, value: String, tag: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
     val t = LocalTokens.current
     // typing edits local text right away; the saved value only replaces it when it changes from elsewhere (e.g. reset)
     var text by remember { mutableStateOf(value) }
@@ -397,6 +404,28 @@ private fun PaletteList(p: Palette, s: Settings, onUpdate: Update) {
     }
     if (open) OptionGrid(p.colors.map { (name, c) -> Opt(name, s.accent == c && s.palette == (if (p.dark == null) "" else p.name), Color(c)) { onUpdate { pick(it, p, c) } } } +
         if (custom) listOf(Opt("CUSTOM", true, Color(s.accent)) {}) else emptyList(), 3)
+}
+
+/** YOURS: your own palettes, each to use with a tap or change with EDIT, and + NEW PALETTE. */
+@Composable
+private fun MyPaletteList(s: Settings, onUpdate: Update, onEdit: (MyPalette, Boolean) -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    s.myPalettes.forEach { p ->
+        val inUse = s.palette == p.key
+        Row(Modifier.fillMaxWidth().height(48.dp).border(1.dp, if (inUse) accent else t.line(.2f)), verticalAlignment = Alignment.CenterVertically) {
+            HudButton({ onUpdate { it.copy(palette = p.key, accent = p.dark.accent) } }, Modifier.weight(1f).fillMaxHeight().testTag("my_${p.name}"), label = "Use ${p.name}") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                    Row { listOf(p.dark.bg, p.dark.panel, p.dark.text, p.dark.dim, p.dark.accent).forEach { Box(Modifier.size(12.dp, 20.dp).background(Color(it))) } }
+                    HudText(p.name, Modifier.weight(1f), size = 10.sp, color = if (inUse) t.fg else t.soft, spacing = 0.12.em)
+                    if (inUse) Caption("IN USE", color = accent)
+                }
+            }
+            HudButton({ onEdit(p, false) }, Modifier.width(72.dp).fillMaxHeight(), label = "Edit ${p.name}") { HudText("EDIT ›", size = 10.sp, color = t.dim, spacing = 0.15.em) }
+        }
+    }
+    HudButton({ onEdit(NewPalette, true) }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.35f)).testTag("newPalette"), label = "Make a new palette") {
+        HudText("+ NEW PALETTE", size = 10.sp, spacing = 0.2.em)
+    }
 }
 
 /** MATERIAL YOU: the whole HUD takes the phone's wallpaper colors, and changes with them. */

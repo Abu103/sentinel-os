@@ -119,7 +119,7 @@ val Palettes = (plain + herbs).map { p ->
 /** The palette holding [accent], or null for a custom color. */
 fun paletteOf(accent: Long): Palette? = Palettes.firstOrNull { p -> p.colors.any { it.second == accent } }
 
-private fun themed(s: Settings) = Palettes.firstOrNull { it.name == s.palette && it.dark != null }
+private fun themed(s: Settings) = s.myPalettes.firstOrNull { it.key == s.palette }?.palette() ?: Palettes.firstOrNull { it.name == s.palette && it.dark != null }
 
 /** Surfaces for [s]: the themed palette's dark or light side, else Sentinel dark or light. */
 fun tokensFor(s: Settings, light: Boolean): Tokens = themed(s)?.let { if (light) it.light else it.dark } ?: if (light) LightTokens else DarkTokens
