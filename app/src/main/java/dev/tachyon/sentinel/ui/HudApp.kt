@@ -51,6 +51,8 @@ import dev.tachyon.sentinel.ui.launch.LaunchFx
 import dev.tachyon.sentinel.system.AccessCard
 import dev.tachyon.sentinel.system.Sounds
 import dev.tachyon.sentinel.system.SilentRun
+import dev.tachyon.sentinel.system.UpdateCheck
+import dev.tachyon.sentinel.data.Release
 import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.ui.launch.Boot
 import dev.tachyon.sentinel.data.Fx
@@ -131,6 +133,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         wasSilent = s.silent
         if (!SilentRun.apply(ctx, s.silent) && s.silent && SilentRun.askOnce(ctx)) vm.toast("ALLOW DO NOT DISTURB FOR SILENT RUN")
     }
+    // a newer version on GitHub: pinned in SIGNALS, with a toast the first time it is found
+    var available by remember { mutableStateOf<Release?>(null) }
+    LaunchedEffect(s.updates) {
+        available = UpdateCheck.check(ctx, s.updates, BuildConfig.VERSION_NAME)
+        available?.let { vm.toast("UPDATE AVAILABLE · ${it.tag.uppercase()}") }
+    }
     val wantsCalendar = Readout.NEXT in s.slots || s.nextLine
     LaunchedEffect(wantsCalendar) {
         if (wantsCalendar && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
@@ -194,7 +202,11 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             }
             val unread by vm.notice.unread.collectAsState()
             Appear(Unit.takeIf { ui.nav.signals }, enter = fadeIn(motion())) {
-                val update = if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead) else null
+                val update = if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead)
+                else available?.let { r ->
+                    UpdateCard(r.tag.removePrefix("v"), "NEW VERSION ON GITHUB", listOf("DOWNLOAD THE APK FROM ITS PAGE AND OPEN IT", "IT INSTALLS OVER THIS ONE AND KEEPS YOUR SETTINGS"),
+                        { vm.openUrl(r.url) }, { UpdateCheck.dismiss(ctx, r.tag); available = null }, note = "AVAILABLE", primary = "GET UPDATE", secondary = "LATER")
+                }
                 SignalsPanel(ui.signals, ui.apps, s, { app: AppEntry?, pkg: String -> vm.repo.signalIcon(app?.key, pkg, s.iconPack, app?.let { s.customIcons[it.key] }) },
                     vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update)
             }

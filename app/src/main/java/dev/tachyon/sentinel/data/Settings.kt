@@ -89,6 +89,8 @@ data class Settings(
     val showSlots: Boolean = true,
     /** A line under the clock with the next calendar event and how long until it starts. */
     val nextLine: Boolean = false,
+    /** Once a day, from 05:00: weather, the day's next event, battery and signals in one card. */
+    val briefing: Boolean = true,
     val dockLabel: DockLabel = DockLabel.BOTH,
     val unitId: String = "TACHY-01",
     // identity: the rest of the header
@@ -163,6 +165,8 @@ data class Settings(
     val sound: Boolean = true,
     /** A short start-up sequence when Sentinel starts fresh. */
     val boot: Boolean = true,
+    /** Looks on GitHub for a newer version: off, stable releases, or betas too. */
+    val updates: UpdateChannel = UpdateChannel.STABLE,
     val hideStatusBar: Boolean = false,
     val hideNavBar: Boolean = false,
 )

@@ -3,11 +3,16 @@ package dev.tachyon.sentinel.ui.settings
 import dev.tachyon.sentinel.ui.home.Viz
 import dev.tachyon.sentinel.data.VizColor
 import dev.tachyon.sentinel.data.Night
+import dev.tachyon.sentinel.data.UpdateChannel
 import dev.tachyon.sentinel.data.VizGain
 import dev.tachyon.sentinel.data.VizSource
 import dev.tachyon.sentinel.data.VizStyle
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import dev.tachyon.sentinel.data.themeCode
+import dev.tachyon.sentinel.data.applyThemeCode
 import dev.tachyon.sentinel.ui.theme.dynamicAccent
 import dev.tachyon.sentinel.ui.theme.dynamicTokens
 import dev.tachyon.sentinel.ui.theme.MATERIAL_YOU
@@ -164,7 +169,8 @@ fun SystemConfig(
                         { OptionGroup("GESTURE HINT", onOff(s.showHint) { v -> onUpdate { it.copy(showHint = v) } }, 2, it) })
                     Pair2({ OptionGroup("READOUTS", onOff(s.showSlots) { v -> onUpdate { it.copy(showSlots = v) } }, 2, it) },
                         { OptionGroup("DOCK LABELS", choices(s.dockLabel, DockLabel.BOTH to "BOTH", DockLabel.ICON to "ICON", DockLabel.NAME to "NAME") { v -> onUpdate { it.copy(dockLabel = v) } }, 3, it) })
-                    OptionGroup("NEXT EVENT · FROM YOUR CALENDAR", onOff(s.nextLine) { v -> onUpdate { it.copy(nextLine = v) } }, 2)
+                    Pair2({ OptionGroup("NEXT EVENT · CALENDAR", onOff(s.nextLine) { v -> onUpdate { it.copy(nextLine = v) } }, 2, it) },
+                        { OptionGroup("DAILY BRIEFING", onOff(s.briefing) { v -> onUpdate { it.copy(briefing = v) } }, 2, it) })
                 }
             }
             item {
@@ -233,6 +239,7 @@ fun SystemConfig(
                     Pair2({ OptionGroup("HAPTICS", onOff(s.haptics) { v -> onUpdate { it.copy(haptics = v) } }, 2, it) },
                         { OptionGroup("UI SOUNDS", onOff(s.sound) { v -> onUpdate { it.copy(sound = v) } }, 2, it) })
                     OptionGroup("BOOT SEQUENCE · WHEN SENTINEL STARTS", onOff(s.boot) { v -> onUpdate { it.copy(boot = v) } }, 2)
+                    OptionGroup("UPDATE CHECK · ON GITHUB, TWICE A DAY", choices(s.updates, UpdateChannel.OFF to "OFF", UpdateChannel.STABLE to "STABLE", UpdateChannel.BETA to "BETAS TOO") { v -> onUpdate { it.copy(updates = v) } }, 3)
                     Pair2({ OptionGroup("STATUS BAR", choices(s.hideStatusBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideStatusBar = v) } }, 2, it) },
                         { OptionGroup("NAV BAR", choices(s.hideNavBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideNavBar = v) } }, 2, it) })
                     Caption("HIDDEN BARS COME BACK FOR A MOMENT WHEN YOU SWIPE FROM THE EDGE")
@@ -278,7 +285,7 @@ fun SystemConfig(
                     }
                 }
             }
-            item { BackupSection(backup) }
+            item { BackupSection(backup, s, onUpdate) }
             item { AccessSection(access, grants) }
             item { CreatorCard() }
         }
@@ -416,7 +423,8 @@ data class BackupUi(
 )
 
 @Composable
-private fun BackupSection(b: BackupUi) = Section("16", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE") {
+private fun BackupSection(b: BackupUi, s: Settings, onUpdate: Update) = Section("16", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") {
+    ThemeCodeGroup(s, onUpdate)
     val t = LocalTokens.current; val accent = LocalAccent.current
     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         GroupLabel("FOLDER")
@@ -446,6 +454,25 @@ private fun BackupSection(b: BackupUi) = Section("16", "BACKUP", "EXPORT EVERYTH
     }
     HudText("A BACKUP HOLDS EVERY SETTING, THE DOCK, RENAMES, HIDDEN APPS, PICKED ICONS, YOUR WALLPAPER AND FONT · APPS MATCH BY PACKAGE ON ANOTHER PHONE",
         size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 4)
+}
+
+/** THEME CODE: the look as a short code to copy, and a code from someone else to paste; apps and layout stay as they are. */
+@Composable
+private fun ThemeCodeGroup(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current; val clipboard = LocalClipboardManager.current
+    var note by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        GroupLabel("THEME CODE · FACE, COLORS, TYPE, WALLPAPER")
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+            HudButton({ clipboard.setText(AnnotatedString(themeCode(s))); note = "COPIED · PASTE IT ANYWHERE TO SHARE YOUR LOOK" },
+                Modifier.weight(1f).height(44.dp).background(t.fg).testTag("copyTheme"), label = "Copy your theme code") { HudText("COPY CODE", size = 10.sp, color = t.bg, spacing = 0.2.em) }
+            HudButton({
+                val worn = clipboard.getText()?.text?.let { applyThemeCode(s, it) }
+                if (worn != null) { onUpdate { worn }; note = "THEME APPLIED · YOUR APPS AND LAYOUT STAY" } else note = "NO THEME CODE ON THE CLIPBOARD · COPY ONE FIRST"
+            }, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)).testTag("pasteTheme"), label = "Paste a theme code") { HudText("PASTE CODE", size = 10.sp, spacing = 0.2.em) }
+        }
+        note?.let { Caption(it) }
+    }
 }
 
 /** The visualizer's options, with a live preview on a demo beat at the top. */

@@ -42,6 +42,16 @@ import dev.tachyon.sentinel.UiState
 import dev.tachyon.sentinel.data.dockApps
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.NextEvent
+import dev.tachyon.sentinel.data.briefingDue
+import dev.tachyon.sentinel.data.briefingRows
+import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.brackets
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import androidx.compose.foundation.background
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import dev.tachyon.sentinel.data.nextEventText
 import dev.tachyon.sentinel.system.clockOf
 import dev.tachyon.sentinel.system.nextEventInfo
@@ -112,6 +122,14 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         onDispose { ctx.unregisterReceiver(receiver) }
     }
     val heading = rememberHeading(s.showSlots && Readout.HDG in s.slots)
+    // the daily briefing: due once a day from 05:00, gone for the day once tapped
+    val briefs = remember { ctx.getSharedPreferences("briefing", Context.MODE_PRIVATE) }
+    var briefed by remember { mutableStateOf(briefs.getString("day", null)) }
+    val today = remember(minute) { LocalDate.now() }
+    val due = s.briefing && briefingDue(briefed, today, remember(minute) { LocalTime.now().hour })
+    val todayNext by produceState<NextEvent?>(null, due) {
+        if (due) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) }?.takeIf { Instant.ofEpochMilli(it.begin).atZone(ZoneId.systemDefault()).toLocalDate() == today }
+    }
     val next by produceState<NextEvent?>(null, s.nextLine, minute) { if (s.nextLine) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
     val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
@@ -157,7 +175,11 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else 48.dp),
                 labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(), power = power, heading = heading)
             if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit, vm::openWeather) }
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                if (due) Briefing(today, briefingRows(ui.atmos?.weather, todayNext?.let { nextEventText(it, System.currentTimeMillis(), ::clockOf) }, power?.level, ui.signals.sumOf { it.count })) {
+                    briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString()
+                }
+            }
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
             val bar = track?.takeIf { s.media == MediaMode.BAR }
             bar?.let { MediaBar(it, vm::media, expand, dismiss, s.barStyle, s) }
@@ -170,6 +192,24 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     HudText("${ui.apps.size} UNITS", size = 9.sp, color = t.mute, spacing = 0.35.em)
                 }
             }
+        }
+    }
+}
+
+/** The daily briefing card; a tap puts it away until tomorrow. */
+@Composable
+private fun Briefing(day: LocalDate, rows: List<Pair<String, String>>, onDismiss: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    HudButton(onDismiss, Modifier.fillMaxWidth().testTag("briefing"), label = "Dismiss the briefing") {
+        Column(Modifier.fillMaxWidth().background(t.panel.copy(alpha = .94f)).brackets(t.fg).padding(Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+            HudText("BRIEFING · ${day.dayOfWeek.name.take(3)} ${day.dayOfMonth.toString().padStart(2, '0')}.${day.monthValue.toString().padStart(2, '0')}", color = accent, spacing = 0.3.em)
+            rows.forEach { (label, value) ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap.M)) {
+                    Caption(label, Modifier.width(64.dp))
+                    HudText(value, Modifier.weight(1f), size = 11.sp, spacing = 0.06.em, maxLines = 2)
+                }
+            }
+            Caption("TAP TO PUT AWAY UNTIL TOMORROW", color = t.mute)
         }
     }
 }

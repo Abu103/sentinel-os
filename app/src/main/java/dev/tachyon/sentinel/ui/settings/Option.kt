@@ -142,7 +142,7 @@ private val sectionWords = mapOf(
     "DISPLAY" to "night mode red dim schedule theme dark light auto material you dynamic wallpaper colors accent color colour palette catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest custom hex motion",
     "CHRONO" to "clock face watch radar sweep blips contacts block orbit dial tape words phrase poster exact binary segment terminal matrix roll slab world times cities zones 24h 12h seconds date format size bigger smaller scale",
     "ATMOS" to "weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon",
-    "HOME" to "media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels next event calendar agenda",
+    "HOME" to "media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels next event calendar agenda daily briefing morning summary",
     "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview",
     "READOUTS" to "slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar fuel gauge bingo heading compass hdg",
     "DOCK" to "favorites favourites dock style brackets rail minimal slots icon size pack color colour monochrome",
@@ -150,11 +150,11 @@ private val sectionWords = mapOf(
     "INDEX" to "app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "notifications badges dots preview text silent run do not disturb dnd mute quiet",
-    "SYSTEM" to "haptics vibration sound sounds ui tap launch fx animation status bar navigation nav bar boot sequence start startup",
+    "SYSTEM" to "update updates check github new version beta haptics vibration sound sounds ui tap launch fx animation status bar navigation nav bar boot sequence start startup",
     "WALLPAPER" to "image photo background backdrop dots lines grid dim blur",
     "TYPEFACE" to "font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron",
     "IDENTITY" to "unit id name subtitle status live word seconds counter hatch bar header reset defaults",
-    "BACKUP" to "backup export import restore save zip file folder copy",
+    "BACKUP" to "theme code share copy paste look backup export import restore save zip file folder copy",
     "ACCESS" to "permissions home app notification access lock accessibility calendar location mobile network restricted",
 )
 

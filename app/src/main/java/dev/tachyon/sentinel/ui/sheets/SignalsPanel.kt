@@ -139,7 +139,10 @@ fun SignalsPanel(
 }
 
 /** The pinned update at the top of SIGNALS; null when there is nothing unread. */
-class UpdateCard(val version: String, val updated: String, val lines: List<String>, val onChangelog: () -> Unit, val onRead: () -> Unit)
+class UpdateCard(
+    val version: String, val updated: String, val lines: List<String>, val onChangelog: () -> Unit, val onRead: () -> Unit,
+    val note: String = "PINNED UNTIL YOU MARK IT READ", val primary: String = "FULL CHANGELOG", val secondary: String = "MARK READ",
+)
 
 @Composable
 private fun PinnedUpdate(u: UpdateCard) {
@@ -149,7 +152,7 @@ private fun PinnedUpdate(u: UpdateCard) {
             Box(Modifier.size(40.dp).border(1.dp, accent), Alignment.Center) { LineIcon(Icons.UPDATE, size = 20.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SENTINEL OS · v${u.version}", size = 12.sp, display = true, spacing = 0.06.em)
-                HudText("${u.updated} · PINNED UNTIL YOU MARK IT READ", size = 11.sp, color = t.dim, spacing = 0.04.em, maxLines = 2)
+                HudText("${u.updated} · ${u.note}", size = 11.sp, color = t.dim, spacing = 0.04.em, maxLines = 2)
             }
         }
         // the lines and buttons sit under the title, clear of the icon
@@ -158,8 +161,8 @@ private fun PinnedUpdate(u: UpdateCard) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) { HudText("›", size = 11.sp, color = accent); HudText(line, size = 11.sp, color = t.soft, spacing = 0.04.em, maxLines = 2) }
             }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                HudButton(u.onChangelog, Modifier.weight(1.4f).height(44.dp).background(t.fg)) { HudText("FULL CHANGELOG", size = 10.sp, color = t.bg, spacing = 0.2.em) }
-                HudButton(u.onRead, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)).testTag("markRead")) { HudText("MARK READ", size = 10.sp, spacing = 0.2.em) }
+                HudButton(u.onChangelog, Modifier.weight(1.4f).height(44.dp).background(t.fg)) { HudText(u.primary, size = 10.sp, color = t.bg, spacing = 0.2.em) }
+                HudButton(u.onRead, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)).testTag("markRead")) { HudText(u.secondary, size = 10.sp, spacing = 0.2.em) }
             }
         }
     }
