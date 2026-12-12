@@ -72,6 +72,8 @@ data class Settings(
     val wpDim: Float = 0.4f,
     val wpBlur: Int = 0,
     val wpAccent: Boolean = false,
+    // off: the wallpaper shows only in the launcher, and Android's home screen keeps its own
+    val wpSystem: Boolean = true,
     // home
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
     val showHeader: Boolean = true,

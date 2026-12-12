@@ -143,6 +143,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         LaunchedEffect(inIndex) { if (inIndex != seen) { buzz(false); seen = inIndex } }
         Box(Modifier.fillMaxSize()) {
             Backdrop(s, wallpaper, version)
+            SyncSystemWallpaper(s, wallpaper)
             // home stays alive under the launch effect, so it is ready and listening the moment you come back
             if (ui.nav.view == View.HOME || ui.nav.view == View.LAUNCH) HomeScreen(ui, clock, vm)
             ui.nav.launching?.takeIf { ui.nav.view == View.LAUNCH }?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }

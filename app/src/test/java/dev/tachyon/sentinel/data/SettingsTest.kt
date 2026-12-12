@@ -30,6 +30,13 @@ class SettingsTest {
         assertEquals(0xFFFF5A60, decodeSettings("""{"accent":4293210669}""").accent)
     }
 
+    // 1.2: the wallpaper also goes on Android's home screen unless LAUNCHER ONLY is picked; on by default, for old settings too
+    @Test fun systemHomeWallpaperIsOnByDefault() {
+        assertEquals(true, Settings().wpSystem)
+        assertEquals(true, decodeSettings("""{"wallpaper":"TOPO"}""").wpSystem)
+        assertEquals(false, decodeSettings(encodeSettings(Settings(wpSystem = false))).wpSystem)
+    }
+
     // 1.2: four new wallpapers and an accent switch for them; 1.1 settings load with the accent off
     @Test fun newWallpapersAndTheirAccentKeep() {
         assertEquals(false, decodeSettings("""{"wallpaper":"TRACE","wpBlur":4}""").wpAccent)

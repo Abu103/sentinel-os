@@ -16,6 +16,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.remember
+import android.app.WallpaperManager
+import android.content.Context
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.Canvas
@@ -73,6 +79,28 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
             if (s.wallpaper != Wallpaper.NONE) drawRect(t.bg.copy(alpha = s.wpDim))
             grid(s.backdrop, t)
         }
+    }
+}
+
+/**
+ * Keeps Android's own home-screen wallpaper the same picture as the launcher's, unless LAUNCHER ONLY is picked.
+ * Waits a second after the last change, and never sets the same picture twice, so Android doesn't redo its colors for nothing.
+ */
+@Composable
+fun SyncSystemWallpaper(s: Settings, image: File?) {
+    if (!s.wpSystem || s.wallpaper == Wallpaper.NONE) return
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val ctx = LocalContext.current; val density = LocalDensity.current
+    val m = ctx.resources.displayMetrics
+    val key = listOf(s.wallpaper, s.wpDim, s.wpAccent, s.backdrop, t.bg.toArgb(), t.ink.toArgb(), accent.toArgb(), image?.lastModified(), m.widthPixels, m.heightPixels).joinToString("|")
+    LaunchedEffect(key) {
+        val prefs = ctx.getSharedPreferences("wallpaper", Context.MODE_PRIVATE)
+        if (prefs.getString("system", null) == key) return@LaunchedEffect
+        delay(1000)
+        val done = withContext(Dispatchers.Default) {
+            runCatching { WallpaperManager.getInstance(ctx).setBitmap(renderBackdrop(s, t, accent, image, m.widthPixels, m.heightPixels, density), null, true, WallpaperManager.FLAG_SYSTEM) }.isSuccess
+        }
+        if (done) prefs.edit().putString("system", key).apply()
     }
 }
 
