@@ -22,11 +22,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - name: Version from the newest v* tag
         run: |
           # an old preview being updated becomes a beta of the same number
@@ -49,7 +49,7 @@ jobs:
       - run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
         env:
           SENTINEL_KEYSTORE_PASSWORD: ${{ secrets.SENTINEL_KEYSTORE_PASSWORD }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: success()
         with: { name: sentinel-debug, path: app/build/outputs/apk/debug/app-debug.apk }
       - name: Publish the build as a beta
@@ -92,17 +92,17 @@ jobs:
           apk="sentinel-os-$SENTINEL_VERSION.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --latest --notes-file <(.github/release-notes.sh tag) --title "Sentinel OS $GITHUB_REF_NAME"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with: { name: test-reports, path: app/build/reports/tests }
 
   ui-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -115,7 +115,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest --stacktrace
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with: { name: face-shots, path: app/build/outputs/connected_android_test_additional_output, if-no-files-found: ignore }
       - name: Face pictures in the log
@@ -130,11 +130,11 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 2 }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - name: New tests against the old code
         run: |
           rm -rf app/src/main && git checkout HEAD~1 -- app/src/main
