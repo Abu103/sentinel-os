@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.feedbackUrl
+import android.os.Build
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -68,6 +70,8 @@ fun CreatorCard() {
             HudButton({ links.openUri(PROFILE) }, Modifier.weight(1f).height(44.dp).background(t.fg)) { HudText("GITHUB PROFILE ›", size = 10.sp, color = t.bg, spacing = 0.2.em) }
             HudButton({ links.openUri(SOURCE) }, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f))) { HudText("SOURCE CODE ›", size = 10.sp, spacing = 0.2.em) }
         }
+        HudButton({ links.openUri(feedbackUrl(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.RELEASE)) }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.3f)).testTag("feedback"),
+            label = "Send feedback as a GitHub issue") { HudText("SEND FEEDBACK · OPENS A GITHUB ISSUE ›", size = 10.sp, spacing = 0.2.em) }
         // kept for a Buy Me a Coffee button
         Box(Modifier.fillMaxWidth().height(56.dp).drawBehind {
             drawRect(t.line(.35f), Offset.Zero, size, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))

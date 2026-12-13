@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.data.patternize
+import dev.tachyon.sentinel.data.PhotoPattern
 import kotlin.random.Random
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -67,8 +69,8 @@ import dev.tachyon.sentinel.ui.theme.LocalMotion
 @Composable
 fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modifier, playing: Boolean = false, art: Bitmap? = null) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    val bitmap by produceState<ImageBitmap?>(null, image, version, s.wallpaper) {
-        value = if (s.wallpaper == Wallpaper.CUSTOM && image != null) withContext(Dispatchers.IO) { decode(image) } else null
+    val bitmap by produceState<ImageBitmap?>(null, image, version, s.wallpaper, s.wpPattern, t, accent) {
+        value = if (s.wallpaper == Wallpaper.CUSTOM && image != null) withContext(Dispatchers.IO) { decode(image, s.wpPattern, t.ink.toArgb(), t.bg.toArgb()) } else null
     }
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) { drawRect(t.bg) }
@@ -149,7 +151,7 @@ fun renderBackdrop(s: Settings, t: Tokens, accent: Color, image: File?, width: I
     val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bmp)
     canvas.drawColor(t.bg.toArgb())
-    val photo = if (s.wallpaper == Wallpaper.CUSTOM) image?.let(::decode) else null
+    val photo = if (s.wallpaper == Wallpaper.CUSTOM) image?.let { decode(it, s.wpPattern, t.ink.toArgb(), t.bg.toArgb()) } else null
     if (photo != null) {
         // cover the screen, like ContentScale.Crop
         val k = maxOf(width / photo.width.toFloat(), height / photo.height.toFloat())
@@ -164,11 +166,15 @@ fun renderBackdrop(s: Settings, t: Tokens, accent: Color, image: File?, width: I
     return bmp
 }
 
-private fun decode(f: File): ImageBitmap? = runCatching {
+/** The CUSTOM photo, at most about 1440 px wide, redrawn as [pattern] in [ink] on [bg] when that is on. */
+private fun decode(f: File, pattern: PhotoPattern = PhotoPattern.OFF, ink: Int = 0, bg: Int = 0): ImageBitmap? = runCatching {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(f.path, it) }
     var sample = 1
     while (bounds.outWidth / (sample * 2) >= 1440) sample *= 2
-    BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+    val bmp = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    if (pattern == PhotoPattern.OFF) return bmp.asImageBitmap()
+    val w = bmp.width; val h = bmp.height; val px = IntArray(w * h).also { bmp.getPixels(it, 0, w, 0, 0, w, h) }
+    Bitmap.createBitmap(patternize(px, w, h, pattern, ink, bg, cell = (w / 90).coerceAtLeast(4)), w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
 }.getOrNull()
 
 private fun DrawScope.pattern(w: Wallpaper, t: Tokens, accent: Color) {

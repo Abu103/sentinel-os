@@ -1,5 +1,12 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import dev.tachyon.sentinel.data.Action
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import dev.tachyon.sentinel.system.eventDays
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.collectAsState
@@ -137,6 +144,15 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // tap the clock for this month, hold it to switch faces
     var peek by remember { mutableStateOf(false) }
     var faces by remember { mutableStateOf(false) }
+    // POWER LINK: only on the change from battery to charger, not when home opens already plugged in
+    var link by remember { mutableStateOf(false) }
+    var wasCharging by remember { mutableStateOf<Boolean?>(null) }
+    val motion = dev.tachyon.sentinel.ui.theme.LocalMotion.current
+    LaunchedEffect(battery?.charging) {
+        val now = battery?.charging ?: return@LaunchedEffect
+        if (wasCharging == false && now && s.plugAnim && motion) link = true
+        wasCharging = now
+    }
     val heading = rememberHeading(s.showSlots && Readout.HDG in s.slots)
     // the daily briefing: due once a day from 05:00, gone for the day once tapped
     val briefs = remember { ctx.getSharedPreferences("briefing", Context.MODE_PRIVATE) }
@@ -153,7 +169,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     fun act(g: Gesture) = actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } }
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
-    Box(Modifier.fillMaxSize().pointerInput(s.swipeUp, s.swipeDown) {
+    Box(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
                 val speed = VelocityTracker()
                 detectVerticalDragGestures(
                     onDragStart = { dragged.value = 0f; speed.resetTracking() },
@@ -167,20 +183,23 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 onLongPress = { act(Gesture.HOLD) },
             )
         })
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
+        // the player follows the prototype: a tab beside the clock, or a bar above the dock
+        val track = ui.track?.takeIf { s.media != MediaMode.OFF && it.visible(vm.dismissed) }
+        val expand = { if (s.mediaExpand) vm.expandPlayer() }
+        val dismiss = { track?.let(vm::dismissPlayer); Unit }
+        LaunchedEffect(track?.id, track?.playing) { if (track?.playing == true && s.media == MediaMode.TAB && s.mediaAuto) vm.mediaTab = true }
+        // one column on a phone held upright; side by side, clock left and the rest right, when the screen is wide
+        val top: @Composable ColumnScope.() -> Unit = {
             Header(s, { clock.value.ss })
             Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.showHeader && s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
-            // the player follows the prototype: a tab beside the clock, or a bar above the dock
-            val track = ui.track?.takeIf { s.media != MediaMode.OFF && it.visible(vm.dismissed) }
-            val expand = { if (s.mediaExpand) vm.expandPlayer() }
-            val dismiss = { track?.let(vm::dismissPlayer); Unit }
-            LaunchedEffect(track?.id, track?.playing) { if (track?.playing == true && s.media == MediaMode.TAB && s.mediaAuto) vm.mediaTab = true }
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)
             else CompositionLocalProvider(LocalBlips provides remember(ui.signals) { ui.signals.map { it.pkg }.distinct() }) {
                 LiveClock(clock, s, { peek = true }, { faces = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl))
             }
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
+        }
+        val bottom: @Composable ColumnScope.() -> Unit = {
             // the weather line sits right on top of the readouts, as one group close under the clock (its button adds its own touch room)
             val wxLine = ui.atmos?.takeIf { s.weather == WxMode.LINE }
             wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
@@ -210,6 +229,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 }
             }
         }
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
+            if (maxWidth > maxHeight) Row(Modifier.fillMaxSize().testTag("homeWide"), Arrangement.spacedBy(Gap.Xl)) {
+                Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Center) { top() }
+                Column(Modifier.weight(1f).fillMaxHeight()) { bottom() }
+            } else Column(Modifier.fillMaxSize()) { top(); bottom() }
+        }
+        if (link) battery?.let { PowerLink(it.level, it.minutes) { link = false } }
         if (peek) {
             val days by produceState(emptySet<Int>(), today) { value = withContext(Dispatchers.IO) { eventDays(ctx, today) } }
             MonthPeek(today, days, { peek = false; vm.openQuick(QuickTab.CHRONO) }) { peek = false }
@@ -273,3 +299,22 @@ private fun NextLine(e: NextEvent, modifier: Modifier) {
 @Composable
 private fun LiveClock(clock: State<ClockState>, s: dev.tachyon.sentinel.data.Settings, onClick: () -> Unit, onHold: () -> Unit, modifier: Modifier) =
     ClockFace(clock.value, s, onClick, modifier, onHold)
+
+/** Pinches and two-finger swipes down; once one is seen, the rest of that touch is used up so no one-finger swipe follows. */
+private fun Modifier.twoFingers(down: Action, pinch: Action, act: (Gesture) -> Unit) =
+    if (down == Action.NONE && pinch == Action.NONE) this else pointerInput(down, pinch) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            var start: Pair<Float, Float>? = null; var done = false
+            do {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                val on = e.changes.filter { it.pressed }
+                if (!done && on.size >= 2) {
+                    val gap = (on[0].position - on[1].position).getDistance(); val mid = (on[0].position.y + on[1].position.y) / 2
+                    val (g0, y0) = start ?: (gap to mid).also { start = it }
+                    multiFor(g0 / density, gap / density, (mid - y0) / density)?.let { done = true; act(it) }
+                }
+                if (done) e.changes.forEach { it.consume() }
+            } while (e.changes.any { it.pressed })
+        }
+    }

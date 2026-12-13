@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import androidx.compose.ui.graphics.toArgb
+import dev.tachyon.sentinel.data.themeCode
+import dev.tachyon.sentinel.system.ShareSetup
 import androidx.compose.runtime.DisposableEffect
 import android.view.WindowManager
 import dev.tachyon.sentinel.ui.theme.NIGHT_BRIGHTNESS
@@ -182,6 +186,15 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     HudTheme(s, hour, customFont) {
         // each move between screens has its own sound, and a light tick into and out of the INDEX
         val host = LocalView.current
+        // SHARE MY SETUP: back to a clean home, let it settle, then picture it
+        val share by ShareSetup.wanted.collectAsState()
+        val look = LocalTokens.current; val accent = LocalAccent.current
+        LaunchedEffect(share) {
+            if (!share) return@LaunchedEffect
+            vm.open(View.HOME); delay(900)
+            runCatching { ShareSetup.share(host, themeCode(s), BuildConfig.VERSION_NAME, look.ink.toArgb(), look.bg.toArgb(), accent.toArgb()) }
+            ShareSetup.wanted.value = false
+        }
         var seen by remember { mutableStateOf(ui.nav.view) }
         LaunchedEffect(ui.nav.view) {
             val now = ui.nav.view

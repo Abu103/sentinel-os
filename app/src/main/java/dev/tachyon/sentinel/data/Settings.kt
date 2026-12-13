@@ -47,6 +47,8 @@ enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 enum class Fx { FULL, FAST, OFF }
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }
+/** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
+enum class PhotoPattern { OFF, DOTS, LINES, DITHER }
 /** Typefaces; a saved one that was removed (TEKTUR, QUANTICO, MAJOR in 1.1) loads as the default. */
 enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, GSANS, ARCHIVO, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
 
@@ -83,6 +85,7 @@ data class Settings(
     /** REACT TO MUSIC: while a song plays, each wallpaper moves its own part (LANES' slot, LOOP's cone, TILES' meter…). */
     val wpReact: Boolean = false,
     val wpArt: Boolean = false,
+    val wpPattern: PhotoPattern = PhotoPattern.OFF,
     /** When APPLY was last tapped: Android's home screen takes the wallpaper, with its accent and dim, only then. */
     val wpApplied: Long = 0,
     // home
@@ -126,6 +129,8 @@ data class Settings(
     val swipeDown: Action = Action.SIGNALS,
     val doubleTap: Action = Action.NONE,
     val hold: Action = Action.QUICK,
+    val twoDown: Action = Action.NONE,
+    val pinch: Action = Action.NONE,
     // index
     val sort: Sort = Sort.AZ,
     val favFilter: Boolean = false,
@@ -176,6 +181,9 @@ data class Settings(
     val previews: Boolean = true,
     /** SILENT RUN: no Sentinel sounds, haptics, badges or signals, and Do Not Disturb on, until it is turned off. */
     val silent: Boolean = false,
+    val groupSignals: Boolean = true,
+    val rotate: Boolean = false,
+    val plugAnim: Boolean = true,
     // system
     val fx: Fx = Fx.FULL,
     val haptics: Boolean = true,

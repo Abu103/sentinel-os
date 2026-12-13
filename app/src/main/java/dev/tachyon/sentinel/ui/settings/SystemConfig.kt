@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.system.ShareSetup
 import dev.tachyon.sentinel.ui.home.Viz
 import dev.tachyon.sentinel.data.VizColor
 import dev.tachyon.sentinel.data.Night
@@ -217,6 +218,8 @@ fun SystemConfig(
                     gesture("SWIPE DOWN", s.swipeDown, listOf(Action.SIGNALS, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) }
                     gesture("DOUBLE-TAP", s.doubleTap, listOf(Action.LOCK, Action.QUICK, Action.NONE)) { st, a -> st.copy(doubleTap = a) }
                     gesture("HOLD", s.hold, listOf(Action.QUICK, Action.FULL, Action.NONE)) { st, a -> st.copy(hold = a) }
+                    gesture("TWO-FINGER SWIPE DOWN", s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(twoDown = a) }
+                    gesture("PINCH", s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) }
                 }
             }
             item {
@@ -248,6 +251,7 @@ fun SystemConfig(
                 Section("12", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (18)") {
                     ToggleRow("BADGES", s.badges) { v -> onUpdate { it.copy(badges = v) } }
                     OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2)
+                    ToggleRow("GROUP BY APP · TAP A GROUP TO OPEN IT", s.groupSignals) { v -> onUpdate { it.copy(groupSignals = v) } }
                     ToggleRow("SILENT RUN", s.silent) { v -> onUpdate { it.copy(silent = v) } }
                     Note("SILENT RUN MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (09)")
                 }
@@ -258,6 +262,8 @@ fun SystemConfig(
                     ToggleRow("HAPTICS", s.haptics) { v -> onUpdate { it.copy(haptics = v) } }
                     ToggleRow("UI SOUNDS", s.sound) { v -> onUpdate { it.copy(sound = v) } }
                     ToggleRow("BOOT SEQUENCE · WHEN SENTINEL STARTS", s.boot) { v -> onUpdate { it.copy(boot = v) } }
+                    ToggleRow("POWER LINK · A SHORT SWEEP WHEN YOU PLUG IN", s.plugAnim) { v -> onUpdate { it.copy(plugAnim = v) } }
+                    ToggleRow("ROTATE · CLOCK AND DOCK SIDE BY SIDE WHEN TURNED", s.rotate) { v -> onUpdate { it.copy(rotate = v) } }
                     OptionGroup("UPDATE CHECK · ON GITHUB, TWICE A DAY", choices(s.updates, UpdateChannel.OFF to "OFF", UpdateChannel.STABLE to "STABLE", UpdateChannel.BETA to "BETAS TOO") { v -> onUpdate { it.copy(updates = v) } }, 3)
                     Pair2({ OptionGroup("STATUS BAR", choices(s.hideStatusBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideStatusBar = v) } }, 2, it) },
                         { OptionGroup("NAV BAR", choices(s.hideNavBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideNavBar = v) } }, 2, it) })
@@ -524,6 +530,9 @@ private fun ThemeCodeGroup(s: Settings, onUpdate: Update) {
                 val worn = clipboard.getText()?.text?.let { applyThemeCode(s, it) }
                 if (worn != null) { onUpdate { worn }; note = "THEME APPLIED · YOUR APPS AND LAYOUT STAY" } else note = "NO THEME CODE ON THE CLIPBOARD · COPY ONE FIRST"
             }, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)).testTag("pasteTheme"), label = "Paste a theme code") { HudText("PASTE CODE", size = 10.sp, spacing = 0.2.em) }
+        }
+        HudButton({ ShareSetup.wanted.value = true }, Modifier.fillMaxWidth().height(44.dp).brackets(t.fg).testTag("shareSetup"), label = "Share a picture of your home screen with the theme code") {
+            HudText("SHARE MY SETUP · PICTURE + CODE ›", size = 10.sp, spacing = 0.2.em)
         }
         note?.let { Note(it) }
     }

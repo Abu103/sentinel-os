@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import android.content.pm.ActivityInfo
 import android.app.role.RoleManager
 import dev.tachyon.sentinel.system.AccessCard
 import dev.tachyon.sentinel.system.readAccess
@@ -22,6 +27,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) {} // home never closes on Back; Compose handlers sit on top
         setContent { HudApp(vm, ::isHome, ::requestHome) }
+        // upright unless ROTATE is on
+        lifecycleScope.launch {
+            vm.ui.map { it.settings.rotate }.distinctUntilChanged().collect {
+                requestedOrientation = if (it) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+        }
         // first run: ask to be the home app, then explain notification access once
         val prefs = getPreferences(MODE_PRIVATE)
         if (!isHome() && !prefs.getBoolean("askedHome", false)) {

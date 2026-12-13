@@ -4,13 +4,25 @@ import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.Settings
 import kotlin.math.abs
 
-enum class Gesture { SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, HOLD }
+enum class Gesture { SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP, HOLD, TWO_DOWN, PINCH }
 
 fun actionFor(g: Gesture, s: Settings): Action = when (g) {
     Gesture.SWIPE_UP -> s.swipeUp
     Gesture.SWIPE_DOWN -> s.swipeDown
     Gesture.DOUBLE_TAP -> s.doubleTap
     Gesture.HOLD -> s.hold
+    Gesture.TWO_DOWN -> s.twoDown
+    Gesture.PINCH -> s.pinch
+}
+
+/**
+ * Two fingers: a pinch once they close to 70% of their starting gap (and at least 40 dp nearer),
+ * a two-finger swipe down once their middle has moved 60 dp down. Distances in dp.
+ */
+fun multiFor(startGap: Float, gap: Float, dy: Float): Gesture? = when {
+    gap <= startGap * .7f && startGap - gap >= 40f -> Gesture.PINCH
+    dy >= 60f && gap > startGap * .7f -> Gesture.TWO_DOWN
+    else -> null
 }
 
 /**
@@ -27,7 +39,7 @@ fun swipeFor(dy: Float, speed: Float): Gesture? = when {
 fun swipeOn(dy: Float, speed: Float, s: Settings): Gesture? =
     swipeFor(dy, speed)?.takeIf { actionFor(it, s) != Action.INDEX || abs(dy) >= 70f }
 
-private val hintKeys = mapOf(Gesture.SWIPE_UP to "↑", Gesture.SWIPE_DOWN to "↓", Gesture.DOUBLE_TAP to "2×", Gesture.HOLD to "HOLD")
+private val hintKeys = mapOf(Gesture.SWIPE_UP to "↑", Gesture.SWIPE_DOWN to "↓", Gesture.DOUBLE_TAP to "2×", Gesture.HOLD to "HOLD", Gesture.TWO_DOWN to "2↓", Gesture.PINCH to "PINCH")
 private val hintNames = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "CFG", Action.FULL to "SYS", Action.SILENT to "SILENT")
 
 /** The home hint line, built from the current gesture settings. */

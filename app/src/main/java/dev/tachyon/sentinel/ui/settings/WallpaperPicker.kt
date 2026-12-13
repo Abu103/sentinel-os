@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.PhotoPattern
 import android.app.WallpaperManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalContext
@@ -160,6 +161,8 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
             Column(Modifier.padding(horizontal = Gap.Page, vertical = Gap.M), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
                 Pair2({ OptionGroup("DIM", choices(s.wpDim, 0f to "0%", .4f to "40%", .7f to "70%") { v -> onUpdate { it.copy(wpDim = v) } }, 3, it) },
                     { OptionGroup("BLUR", choices(s.wpBlur, 0 to "OFF", 4 to "SOFT", 12 to "HEAVY") { v -> onUpdate { it.copy(wpBlur = v) } }, 3, it) })
+                if (pick == Wallpaper.CUSTOM) OptionGroup("PHOTO AS · REDRAWN IN YOUR INK", choices(s.wpPattern, PhotoPattern.OFF to "PHOTO", PhotoPattern.DOTS to "DOTS",
+                    PhotoPattern.LINES to "LINES", PhotoPattern.DITHER to "DITHER") { v -> onUpdate { it.copy(wpPattern = v) } }, 4, Modifier.testTag("photoPattern"))
                 if (pick in TintedWallpapers) ToggleRow("ACCENT · ${pick.name}", s.wpAccent) { v -> onUpdate { it.copy(wpAccent = v) } }
                 ToggleRow("REACT TO MUSIC · EACH WALLPAPER MOVES ITS OWN WAY", s.wpReact) { v -> onUpdate { it.copy(wpReact = v) } }
                 ToggleRow("ALBUM ART · THE SONG'S COVER WHILE IT PLAYS", s.wpArt) { v -> onUpdate { it.copy(wpArt = v) } }

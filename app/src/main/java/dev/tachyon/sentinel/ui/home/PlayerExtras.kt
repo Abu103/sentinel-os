@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.runtime.DisposableEffect
+import android.os.Looper
+import android.os.Handler
+import android.database.ContentObserver
 import android.media.AudioManager
 import android.os.SystemClock
 import androidx.compose.foundation.background
@@ -89,8 +93,14 @@ internal fun PlayerExtras(track: Track, preview: Boolean) {
     val audio = remember { if (live) ctx.getSystemService(AudioManager::class.java) else null }
     val max = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 15
     var volume by remember { mutableFloatStateOf(audio?.let { it.getStreamVolume(AudioManager.STREAM_MUSIC) / max.toFloat() } ?: .6f) }
-    // the hardware keys change it too
-    if (audio != null) LaunchedEffect(Unit) { while (true) { delay(1000); volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC) / max.toFloat() } }
+    // the hardware keys change it too; Android notes every volume change in its system settings
+    if (audio != null) DisposableEffect(Unit) {
+        val watch = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(self: Boolean) { volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC) / max.toFloat() }
+        }
+        ctx.contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, watch)
+        onDispose { ctx.contentResolver.unregisterContentObserver(watch) }
+    }
     val end by SleepTimer.end.collectAsState()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     if (end != null) LaunchedEffect(end) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
