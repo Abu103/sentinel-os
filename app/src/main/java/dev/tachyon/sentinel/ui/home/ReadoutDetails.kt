@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -69,9 +70,10 @@ fun ReadoutDetails(d: Detail, onClose: () -> Unit) = Sheet(onClose, edge = Local
             HudText(d.value, Modifier.testTag("detailValue"), size = when { d.value.length <= 4 -> 56.sp; d.value.length <= 6 -> 42.sp; else -> 32.sp }, display = true, spacing = (-0.01).em)
             if (d.unit.isNotEmpty()) HudText(d.unit, Modifier.padding(start = 6.dp, bottom = 8.dp), size = 12.sp, display = true, spacing = 0.04.em)
         }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 6.dp)) {
-            HudText(d.lines.first, size = 10.sp, spacing = 0.15.em)
-            if (d.lines.second.isNotEmpty()) HudText(d.lines.second, size = 10.sp, color = t.dim, spacing = 0.15.em)
+        // the lines get at most a third of the row, so the value always keeps room
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 6.dp).widthIn(max = 116.dp)) {
+            HudText(d.lines.first, size = 10.sp, spacing = 0.12.em, maxLines = 2)
+            if (d.lines.second.isNotEmpty()) HudText(d.lines.second, size = 10.sp, color = t.dim, spacing = 0.12.em, maxLines = 2)
         }
     }
     d.pic?.let { pic ->

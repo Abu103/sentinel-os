@@ -44,7 +44,7 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
         } ?: Detail("PWR", "--")
         Readout.FUEL -> b?.let {
             val end = it.minutes?.let { m -> clockOf(now + m * 60_000) } ?: "--"
-            Detail("FUEL", it.minutes?.let(::spanText) ?: "--", lines = (if (it.charging) "UNTIL FULL" else "LEFT AT THIS RATE") to "${if (it.charging) "FULL" else "EMPTY"} ~$end",
+            Detail("FUEL", it.minutes?.let(::spanText) ?: "--", lines = (if (it.charging) "UNTIL FULL" else "AT THIS RATE") to "${if (it.charging) "FULL" else "EMPTY"} ~$end",
                 caption = if (it.charging) "NOW TO FULL" else "NOW TO EMPTY", pic = Pic.Runway(it.level, clockOf(now), "${if (it.charging) "FULL" else "EMPTY"} ~$end"),
                 tiles = listOf("LEVEL" to "${it.level}%", (if (it.charging) "FULL AT" else "EMPTY AT") to "~$end", "STATE" to if (it.charging) "CHARGING" else "ON BATTERY", "HEALTH" to it.health))
         } ?: Detail("FUEL", "--")
