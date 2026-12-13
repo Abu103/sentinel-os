@@ -30,12 +30,12 @@ class V12MoreTest {
         rule.runOnIdle { assertEquals(listOf("a1", "a2"), gone) }
     }
 
-    @Test fun powerLinkTypesOutAndLeaves() {
+    @Test fun powerLinkTracesTheEdgeAndLeaves() {
         rule.mainClock.autoAdvance = false
         var done = false
-        rule.setContent { HudTheme(Settings(), 12, null) { PowerLink(43, 95) { done = true } } }
-        rule.mainClock.advanceTimeBy(1900)
-        rule.onNodeWithText("POWER LINK ESTABLISHED").assertExists(); rule.onNodeWithText("43%").assertExists()
+        rule.setContent { HudTheme(Settings(), 12, null) { PowerLink(43) { done = true } } }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.onNodeWithText("LINK · 43%").assertExists()
         rule.mainClock.advanceTimeBy(800)
         assertEquals(true, done)
     }

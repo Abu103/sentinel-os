@@ -84,8 +84,10 @@ class WallpaperFlowTest {
         }
     }
 
+    // only the four new ones react; the picker opens on the one in use
     @Test fun reactiveWallpapersWearTheTag() {
-        rule.setContent { HudTheme(Settings(), 12, null) { WallpaperPicker(Settings(), {}, {}, null, null) {} } }
+        val s = Settings(wallpaper = Wallpaper.LOOP)
+        rule.setContent { HudTheme(s, 12, null) { WallpaperPicker(s, {}, {}, null, null) {} } }
         assertTrue(rule.onAllNodesWithTag("reactive").fetchSemanticsNodes().isNotEmpty())
     }
 }

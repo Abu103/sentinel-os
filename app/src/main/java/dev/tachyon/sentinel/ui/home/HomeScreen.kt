@@ -235,7 +235,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 Column(Modifier.weight(1f).fillMaxHeight()) { bottom() }
             } else Column(Modifier.fillMaxSize()) { top(); bottom() }
         }
-        if (link) battery?.let { PowerLink(it.level, it.minutes) { link = false } }
+        if (link) battery?.let { PowerLink(it.level) { link = false } }
         if (peek) {
             val days by produceState(emptySet<Int>(), today) { value = withContext(Dispatchers.IO) { eventDays(ctx, today) } }
             MonthPeek(today, days, { peek = false; vm.openQuick(QuickTab.CHRONO) }) { peek = false }

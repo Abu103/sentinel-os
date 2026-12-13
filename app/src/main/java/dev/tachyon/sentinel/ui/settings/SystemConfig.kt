@@ -262,7 +262,7 @@ fun SystemConfig(
                     ToggleRow("HAPTICS", s.haptics) { v -> onUpdate { it.copy(haptics = v) } }
                     ToggleRow("UI SOUNDS", s.sound) { v -> onUpdate { it.copy(sound = v) } }
                     ToggleRow("BOOT SEQUENCE · WHEN SENTINEL STARTS", s.boot) { v -> onUpdate { it.copy(boot = v) } }
-                    ToggleRow("POWER LINK · A SHORT SWEEP WHEN YOU PLUG IN", s.plugAnim) { v -> onUpdate { it.copy(plugAnim = v) } }
+                    ToggleRow("POWER LINK · A LINE ROUND THE EDGE WHEN YOU PLUG IN", s.plugAnim) { v -> onUpdate { it.copy(plugAnim = v) } }
                     ToggleRow("ROTATE · CLOCK AND DOCK SIDE BY SIDE WHEN TURNED", s.rotate) { v -> onUpdate { it.copy(rotate = v) } }
                     OptionGroup("UPDATE CHECK · ON GITHUB, TWICE A DAY", choices(s.updates, UpdateChannel.OFF to "OFF", UpdateChannel.STABLE to "STABLE", UpdateChannel.BETA to "BETAS TOO") { v -> onUpdate { it.copy(updates = v) } }, 3)
                     Pair2({ OptionGroup("STATUS BAR", choices(s.hideStatusBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideStatusBar = v) } }, 2, it) },
