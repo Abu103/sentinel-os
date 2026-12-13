@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -224,10 +226,12 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             Spacer(Modifier.height(if (bar != null) 24.dp else 8.dp))
             Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
             // a small handle under the dock; swiping up does the same
-            HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp)) {
-                Row(Modifier.padding(horizontal = Gap.L), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon(Icons.UP, size = 10.dp, color = t.mute)
-                    HudText("${ui.apps.size} UNITS", size = 9.sp, color = t.mute, spacing = 0.35.em)
+            // a pill behind it, so the handle reads over any wallpaper
+            HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
+                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).border(1.dp, t.fg.copy(alpha = .18f), CircleShape).padding(horizontal = Gap.M, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+                    LineIcon(Icons.UP, size = 10.dp, color = t.soft)
+                    HudText("${ui.apps.size} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
                 }
             }
         }
