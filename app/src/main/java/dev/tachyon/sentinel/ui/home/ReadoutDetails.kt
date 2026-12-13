@@ -66,7 +66,7 @@ fun ReadoutDetails(d: Detail, onClose: () -> Unit) = Sheet(onClose, edge = Local
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.Bottom) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
-            HudText(d.value, Modifier.testTag("detailValue"), size = if (d.value.length > 6) 40.sp else 56.sp, display = true, spacing = (-0.01).em)
+            HudText(d.value, Modifier.testTag("detailValue"), size = when { d.value.length <= 4 -> 56.sp; d.value.length <= 6 -> 42.sp; else -> 32.sp }, display = true, spacing = (-0.01).em)
             if (d.unit.isNotEmpty()) HudText(d.unit, Modifier.padding(start = 6.dp, bottom = 8.dp), size = 12.sp, display = true, spacing = 0.04.em)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(bottom = 6.dp)) {
