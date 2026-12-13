@@ -4,9 +4,13 @@
 
 **A HUD launcher for Android.** Monochrome by default, deeply customizable, and built to stay out of your way, This is a passion project,I'm still learning so I hope we can see it improve even more as time goes on
 
-<img src="docs/screenshots/home-orbit.jpg" width="250" alt="Orbit face with the weather panel and colored dock icons">&nbsp;
-<img src="docs/screenshots/home-mocha.jpg" width="250" alt="Orbit face on the Catppuccin palette with the weather line">&nbsp;
-<img src="docs/screenshots/home-block.jpg" width="250" alt="Block face while charging, with the battery bar">
+<img src="docs/screenshots/home-orbit.jpg" width="250" alt="Home screen with the rolling clock, weather, fuel gauge readout and dock, on the LANES wallpaper">&nbsp;
+<img src="docs/screenshots/home-catppuccin.jpg" width="250" alt="The same home screen on the Catppuccin palette, while charging">&nbsp;
+<img src="docs/screenshots/home-mocha.jpg" width="250" alt="The IMMERSE player, with the album art fading into the controls and the DOTS visualizer">
+
+<img src="docs/screenshots/home-block.jpg" width="250" alt="The wallpaper picker, with phone-shaped previews and the REACTIVE tag">&nbsp;
+<img src="docs/screenshots/palettes.jpg" width="250" alt="The built-in palettes: Sentinel, Catppuccin, Dracula, Nord, Gruvbox and more">&nbsp;
+<img src="docs/screenshots/settings.jpg" width="250" alt="System Config, with numbered settings sections">
 
 [![Download the APK](https://img.shields.io/badge/Download-APK-fbfaf2?style=for-the-badge&labelColor=0a0a0b)](https://github.com/Tachyon-os/sentinel-os/releases/latest)&nbsp;
 [![Get it on Orion Store](https://img.shields.io/badge/Get_it_on-Orion_Store-ff5a60?style=for-the-badge&labelColor=0a0a0b)](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os)
