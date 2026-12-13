@@ -123,3 +123,14 @@ class PaletteThemeTest {
         }
     }
 }
+
+class SwitchTest {
+    private val light = Color(0xFFFBFAF2); private val dark = Color(0xFF050505)
+
+    @Test fun theRingStandsOutOnEveryTrack() {
+        // white accent: a dark ring; the dark off track: a light ring; the red accent: dark reads better than off-white
+        assertEquals(dark, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFFFBFAF2), light, dark))
+        assertEquals(light, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFF1A1A1A), light, dark))
+        assertEquals(dark, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFFFF5A60), light, dark))
+    }
+}

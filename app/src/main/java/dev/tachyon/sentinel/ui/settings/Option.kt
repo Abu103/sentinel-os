@@ -50,6 +50,7 @@ import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.fold
 import dev.tachyon.sentinel.ui.theme.unfold
 import dev.tachyon.sentinel.ui.theme.motion
+import dev.tachyon.sentinel.ui.theme.contrast
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
@@ -113,16 +114,23 @@ fun <T> choices(current: T, vararg options: Pair<T, String>, set: (T) -> Unit) =
 @Composable
 fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    val x by animateFloatAsState(if (on) 1f else 0f, motion(), label = "switch")
-    val track by animateColorAsState(if (on) accent else t.line(.16f), motion(), label = "track")
+    // an unhurried slide, so the ring is seen travelling across
+    val x by animateFloatAsState(if (on) 1f else 0f, motion(420), label = "switch")
+    val track by animateColorAsState(if (on) accent else t.line(.16f), motion(420), label = "track")
     Canvas(modifier.size(52.dp, 30.dp)) {
         val r = size.height / 2
-        drawRoundRect(track, cornerRadius = CornerRadius(r))
+        val ground = track.compositeOver(t.bg)
+        drawRoundRect(ground, cornerRadius = CornerRadius(r))
+        // the ring takes whichever of text or background stands out on the track: light on the dark off track, dark on a light accent
+        val ring = switchRing(ground, t.fg, t.bg)
         val at = Offset(r + (size.width - 2 * r) * x, r)
-        drawCircle(t.fg, r, at)
-        drawCircle(track.compositeOver(t.bg), r * .45f, at)
+        drawCircle(ring, r, at)
+        drawCircle(ground, r * .45f, at)
     }
 }
+
+/** The switch knob's color on [track]: [light] or [dark], whichever contrasts more. */
+fun switchRing(track: Color, light: Color, dark: Color): Color = if (contrast(light, track) >= contrast(dark, track)) light else dark
 
 /** A setting that is either on or off: its name, and a switch at the end of the row. */
 @Composable
