@@ -27,6 +27,10 @@ import dev.tachyon.sentinel.ui.launch.bootLines
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import androidx.compose.ui.test.onAllNodesWithText
+import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.ui.home.Power
+import dev.tachyon.sentinel.ui.home.Readouts
 import androidx.compose.foundation.layout.Column
 import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.Track
@@ -107,5 +111,13 @@ class V12FlowTest {
         assertEquals(List(3) { MediaAction.TOGGLE }, pressed)
         look = PlayerLook.CONSOLE; video = true; rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("OPEN MUSIC →").assertExists()
+    }
+
+    // while charging FUEL and PWR both say so and run the sweep, which never idles, so the test moves the clock
+    @Test fun chargingSweepsFuelAndPower() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.FUEL, Readout.PWR, Readout.NET), mapOf(Readout.FUEL to "43%", Readout.PWR to "43%"), false, power = Power(43, true)) } }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onAllNodesWithText("CHARGING").assertCountEquals(2)
     }
 }

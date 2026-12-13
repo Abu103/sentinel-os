@@ -8,6 +8,9 @@ const val BINGO = 15
 /** How many of the gauge's [ticks] marks are lit for a battery [level]; any charge lights at least one. */
 fun fuelLit(level: Int, ticks: Int = 10) = (level.coerceIn(0, 100) * ticks + 99) / 100
 
+/** While charging, how far the sweep has filled the gauge at [phase] (0 to 1): from the [lit] marks up to all [ticks]. */
+fun sweepFill(lit: Int, phase: Float, ticks: Int = 10) = (lit + (phase.coerceIn(0f, 1f) * (ticks + 1 - lit)).toInt()).coerceAtMost(ticks)
+
 /** One of the eight compass points for a heading in degrees. */
 fun compassPoint(deg: Float): String = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")[((deg % 360 + 360) % 360 / 45 + .5f).toInt() % 8]
 
