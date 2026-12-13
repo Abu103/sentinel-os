@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel
 
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.runtime.getValue
@@ -118,5 +120,13 @@ class IndexFlowTest {
         assertTrue(search.top > first.top)
         rule.onNodeWithTag("showFavs").performClick()
         rule.onNodeWithTag("indexCount").assertTextEquals("1 OF ${apps.size}")
+    }
+
+    @Test fun swipingTheListShowsFavorites() {
+        host(Settings(favs = listOf(app("Maps").key)))
+        rule.onNodeWithText("CALCULATOR").performTouchInput { swipeLeft() }
+        rule.onNodeWithTag("indexCount").assertTextEquals("1 OF ${apps.size}")
+        rule.onNodeWithText("MAPS").performTouchInput { swipeRight() }
+        rule.onNodeWithTag("indexCount").assertTextEquals("${apps.size} OF ${apps.size}")
     }
 }

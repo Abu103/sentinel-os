@@ -72,3 +72,10 @@ data class CalEvent(val date: LocalDate, val begin: Long, val title: String, val
 fun calendarsIn(events: List<CalEvent>, month: java.time.YearMonth): List<Triple<String, Int, Int>> =
     events.filter { java.time.YearMonth.from(it.date) == month }.groupBy { it.cal }
         .map { (name, list) -> Triple(name, list.first().color, list.size) }.sortedByDescending { it.third }
+
+/** What a sideways swipe of [dx] dp on the INDEX does: past 64 dp left shows favorites, right shows all; null when it changes nothing. */
+fun swipeFav(dx: Float, fav: Boolean): Boolean? = when {
+    dx <= -64f && !fav -> true
+    dx >= 64f && fav -> false
+    else -> null
+}

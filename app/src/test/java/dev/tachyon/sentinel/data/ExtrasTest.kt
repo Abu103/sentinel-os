@@ -78,4 +78,9 @@ class ExtrasTest {
         assertEquals(null, sleepAt(0, 1000, 5000)); assertEquals(1000 + 15 * 60_000L, sleepAt(15, 1000, null))
         assertEquals(6000L, sleepAt(-1, 1000, 5000)); assertEquals(null, sleepAt(-1, 1000, null))
     }
+
+    @Test fun swipingTheIndexFlipsFavorites() {
+        assertEquals(true, swipeFav(-80f, false)); assertEquals(false, swipeFav(80f, true))
+        assertEquals(null, swipeFav(-30f, false)); assertEquals(null, swipeFav(-80f, true)); assertEquals(null, swipeFav(80f, false))
+    }
 }

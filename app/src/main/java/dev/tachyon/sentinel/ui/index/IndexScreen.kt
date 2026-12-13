@@ -1,5 +1,13 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.data.swipeFav
+import kotlinx.coroutines.launch
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.border
 import dev.tachyon.sentinel.ui.Lucide
 import androidx.compose.animation.core.animateFloatAsState
@@ -178,7 +186,7 @@ fun IndexScreen(
         val letters = remember(loose, s.labels, folders.size) { letterIndex(loose.map { it.label(s) }).mapValues { it.value + folders.size } }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
         // the list keeps the same edges in every view, whether or not the strip shows
-        Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch)) {
+        Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }) {
         LazyColumn(Modifier.fillMaxSize().padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
@@ -217,6 +225,21 @@ fun IndexScreen(
 private fun Modifier.well(shape: androidx.compose.ui.graphics.Shape): Modifier {
     val t = LocalTokens.current
     return background(t.fg.copy(alpha = .09f), shape).border(1.dp, t.fg.copy(alpha = .22f), shape)
+}
+
+/** Swiping the list sideways flips between ALL UNITS and FAVORITES: left for favorites, right for all. The list leans with the finger. */
+@Composable
+private fun Modifier.favSwipe(fav: Boolean, onFav: (Boolean) -> Unit): Modifier {
+    val scope = rememberCoroutineScope(); val lean = remember { Animatable(0f) }
+    val now by rememberUpdatedState(fav); val pick by rememberUpdatedState(onFav)
+    return graphicsLayer { translationX = lean.value }.pointerInput(Unit) {
+        var dx = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { dx = 0f },
+            onDragEnd = { swipeFav(dx / density, now)?.let(pick); scope.launch { lean.animateTo(0f, tween(260, easing = Ease)) } },
+            onDragCancel = { scope.launch { lean.animateTo(0f) } },
+        ) { c, d -> c.consume(); dx += d; scope.launch { lean.snapTo((dx * .25f).coerceIn(-60f * density, 60f * density)) } }
+    }
 }
 
 /** A square icon button beside the search; filled while its choices are open or set away from the default. */
