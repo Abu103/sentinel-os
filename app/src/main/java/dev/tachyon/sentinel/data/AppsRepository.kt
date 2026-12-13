@@ -41,8 +41,12 @@ class AppsRepository(private val context: Context, private val settings: Setting
         override fun onPackagesUnavailable(pkgs: Array<out String>, user: UserHandle, replacing: Boolean) = refresh()
     }
 
+    // the last app list, kept on disk: after Android closes the launcher in the background, home comes back with its dock at once
+    private val saved = java.io.File(context.filesDir, "apps.tsv")
+
     init {
         launcher.registerCallback(callback, Handler(Looper.getMainLooper()))
+        scope.launch(io) { if (_apps.value.isEmpty()) runCatching { decodeApps(saved.readText()) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { if (_apps.value.isEmpty()) _apps.value = it } }
         refresh()
     }
 
@@ -62,6 +66,7 @@ class AppsRepository(private val context: Context, private val settings: Setting
             targets = found
             icons.evictAll()
             _apps.value = list
+            runCatching { saved.writeText(encodeApps(list)) }
             if (prune) settings.update { it.pruned(found.keys) }
         }
     }

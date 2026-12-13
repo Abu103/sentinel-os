@@ -55,7 +55,6 @@ import dev.tachyon.sentinel.ui.faces.tickerFlow
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.home.HomeScreen
 import dev.tachyon.sentinel.ui.index.IndexScreen
-import dev.tachyon.sentinel.ui.launch.LaunchFx
 import dev.tachyon.sentinel.system.AccessCard
 import dev.tachyon.sentinel.system.Sounds
 import dev.tachyon.sentinel.system.SilentRun
@@ -63,7 +62,6 @@ import dev.tachyon.sentinel.system.UpdateCheck
 import dev.tachyon.sentinel.data.Release
 import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.ui.launch.Boot
-import dev.tachyon.sentinel.data.Fx
 import androidx.compose.runtime.SideEffect
 import dev.tachyon.sentinel.ui.launch.BootSequence
 import dev.tachyon.sentinel.ui.launch.bootLines
@@ -208,9 +206,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         Box(Modifier.fillMaxSize()) {
             Backdrop(s, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
             SyncSystemWallpaper(s, wallpaper)
-            // home stays alive under the launch effect, so it is ready and listening the moment you come back
-            if (ui.nav.view == View.HOME || ui.nav.view == View.LAUNCH) HomeScreen(ui, clock, vm)
-            ui.nav.launching?.takeIf { ui.nav.view == View.LAUNCH }?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
+            if (ui.nav.view == View.HOME) HomeScreen(ui, clock, vm)
             // the index and settings fade and rise in, and fade out, instead of popping
             Appear(ui.nav.view.takeIf { it == View.INDEX }) {
                 IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
@@ -260,7 +256,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 }
             }
             // the start-up sequence, once per fresh start, over everything
-            var booting by remember { mutableStateOf(Boot.pending && s.boot && s.fx != Fx.OFF && s.motion) }
+            var booting by remember { mutableStateOf(Boot.pending && s.boot && s.motion) }
             if (booting) {
                 LaunchedEffect(Unit) { if (s.sound && !s.silent) Sounds.play(Cue.ON) }
                 BootSequence(remember { bootLines(BuildConfig.VERSION_NAME, ui.signals.size, s.unitId) }) { booting = false; Boot.pending = false }

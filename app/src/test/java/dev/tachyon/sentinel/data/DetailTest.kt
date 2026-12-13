@@ -26,4 +26,10 @@ class DetailTest {
         assertEquals(0, log.read(90, "2026-12-14", 0).today)
         assertEquals(log, StepLog.decode(log.encode()))
     }
+
+    @Test fun appListSurvivesARestart() {
+        val list = listOf(AppEntry("pkg.a/.Main#0", "pkg.a", "Maps\tPro", 0, AppCategory.TOOLS), AppEntry("pkg.b/.Main#10", "pkg.b", "Brawl", 10, AppCategory.GAMES))
+        assertEquals(list.map { it.copy(name = it.name.replace('\t', ' ')) }, decodeApps(encodeApps(list)))
+        assertEquals(emptyList<AppEntry>(), decodeApps("broken line"))
+    }
 }

@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.home
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import dev.tachyon.sentinel.ui.Badge
 
 import androidx.compose.foundation.Image
@@ -68,7 +72,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                 // the badge sits on the icon's top corner, in front of it
                 if (s.dockLabel != DockLabel.NAME) Box {
-                    AppIcon(app.key, s, icon, s.iconSize.dp.dp)
+                    AppIcon(app.key, s, icon, s.iconSize.dp.dp, pin = true)
                     alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)) }
                 }
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
@@ -87,10 +91,28 @@ suspend fun warmIcons(keys: List<String>, s: Settings, icon: (String) -> ImageBi
     keys.forEach { k -> if (shown[shownKey(k, s)] == null) icon(k)?.let { shown.put(shownKey(k, s), it) } }
 }
 
-/** An app's icon as the dock shows it (icon pack, hand-picked icon, monochrome or color), loaded off the main thread. */
+/** Dock icons never leave memory, so coming home never waits on them. */
+private val pinned = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+
+/** A dock icon saved as a small PNG, for the first frame after Android restarts the launcher. */
+private fun diskFile(ctx: android.content.Context, k: String) = java.io.File(ctx.cacheDir, "dock/${k.hashCode().toUInt()}.png")
+
+/**
+ * An app's icon as the dock shows it (icon pack, hand-picked icon, monochrome or color), loaded off the main thread.
+ * [pin] keeps it in memory for good and on disk, for the dock.
+ */
 @Composable
-fun AppIcon(key: String, s: Settings, icon: (String) -> ImageBitmap?, size: Dp, modifier: Modifier = Modifier) {
-    val k = shownKey(key, s)
-    val bmp by produceState(shown[k], k) { if (value == null) value = withContext(Dispatchers.IO) { icon(key) }?.also { shown.put(k, it) } }
+fun AppIcon(key: String, s: Settings, icon: (String) -> ImageBitmap?, size: Dp, modifier: Modifier = Modifier, pin: Boolean = false) {
+    val k = shownKey(key, s); val ctx = LocalContext.current
+    val bmp by produceState(pinned[k] ?: shown[k], k) {
+        if (value != null) return@produceState
+        value = withContext(Dispatchers.IO) {
+            if (pin) runCatching { android.graphics.BitmapFactory.decodeFile(diskFile(ctx, k).path)?.asImageBitmap() }.getOrNull()?.let { return@withContext it }
+            // right after a restart the app list may still be loading: try again for a moment
+            var got: ImageBitmap? = null
+            for (i in 0 until 8) { got = icon(key); if (got != null) break; delay(150) }
+            got?.also { if (pin) runCatching { diskFile(ctx, k).apply { parentFile?.mkdirs() }.outputStream().use { o -> it.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) } } }
+        }?.also { shown.put(k, it); if (pin) pinned[k] = it }
+    }
     bmp?.let { Image(it, null, modifier.size(size), colorFilter = iconFilter(s.iconStyle)) }
 }

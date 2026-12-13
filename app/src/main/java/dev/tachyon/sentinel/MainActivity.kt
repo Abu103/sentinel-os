@@ -62,11 +62,6 @@ class MainActivity : ComponentActivity() {
         vm.refreshAccess()
     }
 
-    // the opened app now covers the launcher: drop the launch effect while hidden, so home is what you come back to
-    override fun onStop() {
-        super.onStop()
-        vm.finishLaunch()
-    }
 
     // pressing Home while already home returns to the clean home screen
     override fun onNewIntent(intent: android.content.Intent) {

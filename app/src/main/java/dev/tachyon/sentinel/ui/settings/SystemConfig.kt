@@ -64,7 +64,6 @@ import dev.tachyon.sentinel.data.AutoBy
 import dev.tachyon.sentinel.data.Backdrop
 import dev.tachyon.sentinel.data.DockLabel
 import dev.tachyon.sentinel.data.FontId
-import dev.tachyon.sentinel.data.Fx
 import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.Settings
@@ -259,8 +258,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("13", "SYSTEM", "LAUNCH FEEL, TAP FEEDBACK AND SYSTEM BARS") {
-                    OptionGroup("LAUNCH FX", choices(s.fx, Fx.FULL to "FULL", Fx.FAST to "FAST", Fx.OFF to "OFF") { v -> onUpdate { it.copy(fx = v) } }, 3)
+                Section("13", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") {
                     ToggleRow("HAPTICS", s.haptics) { v -> onUpdate { it.copy(haptics = v) } }
                     ToggleRow("UI SOUNDS", s.sound) { v -> onUpdate { it.copy(sound = v) } }
                     ToggleRow("BOOT SEQUENCE · WHEN SENTINEL STARTS", s.boot) { v -> onUpdate { it.copy(boot = v) } }

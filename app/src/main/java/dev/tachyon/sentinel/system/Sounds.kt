@@ -12,8 +12,7 @@ enum class Cue(val res: Int) { OPEN(R.raw.ui_open), CLOSE(R.raw.ui_close), LAUNC
 /** The sound for moving between screens: opening the INDEX or settings, coming back home, launching an app. */
 fun cueFor(from: View, to: View): Cue? = when {
     from == to -> null
-    to == View.LAUNCH -> Cue.LAUNCH
-    to == View.HOME -> if (from == View.LAUNCH) null else Cue.CLOSE
+    to == View.HOME -> Cue.CLOSE
     else -> Cue.OPEN
 }
 

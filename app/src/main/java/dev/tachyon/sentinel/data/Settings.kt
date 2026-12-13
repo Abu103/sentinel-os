@@ -44,7 +44,6 @@ enum class AlphaMode { OFF, TOUCH, ALWAYS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
-enum class Fx { FULL, FAST, OFF }
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }
 /** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
@@ -187,7 +186,6 @@ data class Settings(
     val rotate: Boolean = false,
     val plugAnim: Boolean = true,
     // system
-    val fx: Fx = Fx.FULL,
     val haptics: Boolean = true,
     val sound: Boolean = true,
     /** A short start-up sequence when Sentinel starts fresh. */
