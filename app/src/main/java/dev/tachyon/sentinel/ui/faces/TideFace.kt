@@ -83,7 +83,7 @@ private fun rememberTilt(enabled: Boolean): State<Float> {
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
-        if (enabled && gravity != null) sensors.registerListener(listener, gravity, SensorManager.SENSOR_DELAY_UI) else tilt.floatValue = 0f
+        if (enabled && gravity != null) sensors?.registerListener(listener, gravity, SensorManager.SENSOR_DELAY_UI) else tilt.floatValue = 0f
         onDispose { sensors?.unregisterListener(listener) }
     }
     return tilt
