@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.Theme
+import dev.tachyon.sentinel.data.Readout
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -159,6 +161,20 @@ class FaceShots {
         } }
         for (look in PlayerLook.entries) { s = s.copy(playerLook = look); rule.mainClock.advanceTimeBy(800); save(dir, "player_${look.name}", "player") }
         picker = true; rule.mainClock.advanceTimeBy(800); save(dir, "settings_PLAYER", "looks")
+    }
+
+    @Test fun readoutIconsDraw() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        var s by mutableStateOf(base)
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                androidx.compose.foundation.layout.Box(Modifier.width(360.dp).background(LocalTokens.current.bg).padding(24.dp).testTag("readouts")) {
+                    dev.tachyon.sentinel.ui.home.Readouts(listOf(Readout.PWR, Readout.NOTIF, Readout.WX), mapOf(Readout.PWR to "76%", Readout.NOTIF to "01", Readout.WX to "28°"), true,
+                        power = dev.tachyon.sentinel.ui.home.Power(76, false), icons = true, sky = "STORM")
+                }
+            }
+        }
+        for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.waitForIdle(); save(dir, "readouts_${theme.name}", "readouts") }
     }
 
     // a stand-in app icon: a filled circle, so the icon frames show something
