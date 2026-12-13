@@ -393,7 +393,7 @@ internal fun Field(label: String, value: String, tag: String, modifier: Modifier
 data class Grants(
     val isHome: Boolean = true, val home: () -> Unit = {}, val notifications: () -> Unit = {},
     val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {}, val microphone: () -> Unit = {},
-    val usage: () -> Unit = {}, val alerts: () -> Unit = {},
+    val usage: () -> Unit = {}, val alerts: () -> Unit = {}, val steps: () -> Unit = {},
 )
 
 @Composable
@@ -415,6 +415,7 @@ private fun AccessSection(access: Access, g: Grants) = Section("18", "ACCESS", "
     row("MOBILE NETWORK", "5G / LTE IN THE NET READOUT · WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone)
     row("USAGE ACCESS", "DATA READOUT · HOW MUCH MOBILE DATA WAS USED, NOTHING ELSE", access.usage, g.usage)
     row("ALERTS", "CHARGE ALERT AND RAIN SOON · SENTINEL'S OWN QUIET NOTIFICATIONS", access.alerts, g.alerts)
+    row("PHYSICAL ACTIVITY", "STEPS READOUT · ANDROID'S STEP COUNTER, KEPT ON THE PHONE", access.steps, g.steps)
     HudText("IF A SWITCH IS GREYED OUT: APP INFO › ⋮ › ALLOW RESTRICTED SETTINGS", size = 10.sp, color = LocalTokens.current.mute, spacing = 0.08.em, maxLines = 2)
 }
 

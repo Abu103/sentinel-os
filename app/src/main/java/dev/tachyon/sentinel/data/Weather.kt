@@ -29,6 +29,8 @@ data class Weather(
     val temp: Int, val cond: String, val wind: Int, val hi: Int, val lo: Int, val rain: Int,
     /** Sunrise and sunset today, in epoch ms (0 when unknown), and the chance of rain in each coming 15-minute slot. */
     val sunrise: Long = 0, val sunset: Long = 0, val rainSlots: List<Pair<Long, Int>> = emptyList(),
+    /** Today hour by hour, from 00 to 23: temperature and chance of rain. */
+    val hourTemps: List<Int> = emptyList(), val hourRain: List<Int> = emptyList(),
 )
 
 /** WMO weather code to a plain word. */
@@ -39,7 +41,7 @@ fun condition(code: Int): String = when (code) {
 
 fun forecastUrl(lat: Double, lon: Double, unit: WxUnit, source: WxSource = WxSource.BEST) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
     "&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
-    "&minutely_15=precipitation_probability&forecast_minutely_15=12" +
+    "&minutely_15=precipitation_probability&forecast_minutely_15=12&hourly=temperature_2m,precipitation_probability" +
     "&timezone=auto&forecast_days=1" + (if (unit == WxUnit.F) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else "") +
     (source.model?.let { "&models=$it" } ?: "")
 
@@ -61,6 +63,9 @@ fun geocodeUrl(city: String) = "https://geocoding-api.open-meteo.com/v1/search?c
 private fun JsonObject.num(key: String) = this[key]?.jsonPrimitive?.doubleOrNull ?: 0.0
 private fun JsonObject.first(key: String) = this[key]?.jsonArray?.firstOrNull()?.jsonPrimitive?.doubleOrNull ?: 0.0
 
+private fun hourly(root: JsonObject, key: String) =
+    root["hourly"]?.jsonObject?.get(key)?.jsonArray?.take(24)?.mapNotNull { it.jsonPrimitive.doubleOrNull?.roundToInt() }.orEmpty()
+
 fun parseWeather(json: String): Weather? = runCatching {
     val root = Json.parseToJsonElement(json).jsonObject
     val now = root["current"]?.jsonObject ?: return@runCatching null; val day = root["daily"]?.jsonObject ?: return@runCatching null
@@ -76,6 +81,7 @@ fun parseWeather(json: String): Weather? = runCatching {
         now.num("temperature_2m").roundToInt(), condition(now.num("weather_code").toInt()), now.num("wind_speed_10m").roundToInt(),
         day.first("temperature_2m_max").roundToInt(), day.first("temperature_2m_min").roundToInt(), day.first("precipitation_probability_max").roundToInt(),
         instant(firstText("sunrise")), instant(firstText("sunset")), slots,
+        hourly(root, "temperature_2m"), hourly(root, "precipitation_probability"),
     )
 }.getOrNull()
 

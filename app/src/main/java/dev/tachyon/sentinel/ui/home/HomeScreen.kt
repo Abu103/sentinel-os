@@ -253,30 +253,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         }
         if (faces) FaceSwitcher(clock, s, { f -> vm.update { it.copy(face = f) }; faces = false }) { faces = false }
         detail?.let { r ->
-            val battery by Battery.state.collectAsState(); val net = netState.value
-            val rows by produceState(emptyList<Pair<String, String>>(), r, battery, net, minute) { value = withContext(Dispatchers.IO) { detailRows(r, ctx, s, battery, ui, next, today, sun, net) } }
-            ReadoutDetails(r, if (r == Readout.COUNT) s.countName.uppercase().ifBlank { "T-MINUS" } else r.name, rows, speeds.toList().takeIf { r == Readout.NET }) { detail = null }
+            val battery by Battery.state.collectAsState(); val net = netState.value; val deg = heading.value
+            val d by produceState(dev.tachyon.sentinel.data.Detail(r.name, values[r] ?: "--"), r, battery, net, minute, deg?.div(5)?.toInt()) {
+                value = withContext(Dispatchers.IO) { detailFor(r, ctx, s, battery, ui, net, speeds.toList(), today, sun, deg) }
+            }
+            ReadoutDetails(if (r == Readout.COUNT) d.copy(title = s.countName.uppercase().ifBlank { "T-MINUS" }) else d) { detail = null }
         }
     }
-}
-
-/** The detail rows for a readout: what the one-line value leaves out. */
-private fun detailRows(r: Readout, ctx: Context, s: dev.tachyon.sentinel.data.Settings, battery: BatteryState?, ui: UiState, next: NextEvent?, today: LocalDate, sun: Sun?, net: Pair<String, String>?): List<Pair<String, String>> = when (r) {
-    Readout.PWR, Readout.FUEL -> battery?.let { b -> listOfNotNull(
-        "LEVEL" to "${b.level}%", "STATE" to if (b.charging) "CHARGING" else "ON BATTERY",
-        b.minutes?.let { (if (b.charging) "FULL IN" else "TIME LEFT") to "~${spanText(it)}" }, b.tempC?.let { "TEMPERATURE" to "${"%.1f".format(it)}°C" },
-        b.volts?.let { "VOLTAGE" to "${"%.2f".format(it)} V" }, "HEALTH" to b.health,
-    ) }.orEmpty()
-    Readout.NET -> listOfNotNull(net?.let { "CONNECTION" to it.first }, net?.let { "SPEED NOW" to it.second })
-    Readout.STOR -> runCatching { android.os.StatFs(android.os.Environment.getDataDirectory().path).run { listOf("USED" to dataText(totalBytes - availableBytes), "FREE" to dataText(availableBytes), "TOTAL" to dataText(totalBytes)) } }.getOrDefault(emptyList())
-    Readout.DATA -> if (!ui.access.usage) listOf("NEEDS" to "USAGE ACCESS (18)") else listOfNotNull(
-        mobileData(ctx, dayStart())?.let { "TODAY" to dataText(it) }, mobileData(ctx, monthStart())?.let { "THIS MONTH" to dataText(it) }, s.dataLimit.takeIf { it > 0 }?.let { "LIMIT" to "$it GB" })
-    Readout.SUN -> ui.atmos?.weather?.takeIf { it.sunrise > 0 }?.let { w -> listOf("SUNRISE" to clockOf(w.sunrise), "SUNSET" to clockOf(w.sunset), "DAYLIGHT" to spanText((w.sunset - w.sunrise) / 60_000), "NEXT" to (sun?.let { "${it.label} ${clockOf(it.at)}" } ?: "--")) }.orEmpty()
-    Readout.COUNT -> listOf("NAME" to s.countName.uppercase(), "DATE" to s.countDate.ifBlank { "SET IN READOUTS (07)" }, "LEFT" to countText(s.countDate, today))
-    Readout.NEXT -> next?.let { listOf("EVENT" to it.title.uppercase().ifBlank { "--" }, "AT" to clockOf(it.begin)) } ?: listOf("NEXT" to "NOTHING THIS WEEK")
-    Readout.WX -> ui.atmos?.let { a -> listOf("PLACE" to a.place, "NOW" to "${a.weather.temp}° ${a.weather.cond}", "HIGH · LOW" to "${a.weather.hi}° · ${a.weather.lo}°", "RAIN" to "${a.weather.rain}%", "WIND" to "${a.weather.wind}") }.orEmpty()
-    Readout.NOTIF -> listOf("SIGNALS" to ui.signals.sumOf { it.count }.toString(), "APPS" to ui.signals.map { it.pkg }.distinct().size.toString())
-    Readout.ALARM, Readout.STEPS, Readout.HDG -> listOf(r.name to readout(r, ctx))
 }
 
 /** The daily briefing card; a tap puts it away until tomorrow. */

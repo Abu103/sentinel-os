@@ -35,16 +35,17 @@ fun readout(r: Readout, ctx: Context): String = runCatching {
         Readout.ALARM -> ctx.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime?.clock() ?: "--"
         Readout.NEXT -> nextEvent(ctx)
         Readout.DATA -> mobileData(ctx, monthStart())?.let(::dataText) ?: "--"
-        Readout.NOTIF, Readout.STEPS, Readout.WX, Readout.FUEL, Readout.HDG, Readout.SUN, Readout.COUNT -> "--"
+        Readout.STEPS -> Steps.log.value?.takeIf { it.day == java.time.LocalDate.now().toString() }?.today?.let { "%,d".format(it) } ?: if (Steps.allowed(ctx)) "0" else "--"
+        Readout.NOTIF, Readout.WX, Readout.FUEL, Readout.HDG, Readout.SUN, Readout.COUNT -> "--"
     }
 }.getOrDefault("--")
 
 /** Mobile data used (down and up) since [from], in bytes; null without usage access. */
 @Suppress("DEPRECATION")
-fun mobileData(ctx: Context, from: Long): Long? = runCatching {
+fun mobileData(ctx: Context, from: Long, to: Long = System.currentTimeMillis()): Long? = runCatching {
     if (!usageAllowed(ctx)) return null
     ctx.getSystemService(android.app.usage.NetworkStatsManager::class.java)
-        .querySummaryForDevice(ConnectivityManager.TYPE_MOBILE, null, from, System.currentTimeMillis()).run { rxBytes + txBytes }
+        .querySummaryForDevice(ConnectivityManager.TYPE_MOBILE, null, from, to).run { rxBytes + txBytes }
 }.getOrNull()
 
 fun monthStart(): Long = java.time.LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()

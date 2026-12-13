@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.Pic
+import dev.tachyon.sentinel.data.Detail
 import androidx.compose.foundation.layout.height
 import dev.tachyon.sentinel.data.Theme
 import dev.tachyon.sentinel.data.Readout
@@ -206,6 +208,31 @@ class FaceShots {
             }
         }
         for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.mainClock.advanceTimeBy(800); save(dir, "month_${theme.name}", "month") }
+    }
+
+    @Test fun readoutDetailsDraw() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val temps = listOf(21, 20, 20, 19, 19, 19, 20, 22, 24, 25, 27, 28, 29, 29, 28, 27, 26, 25, 24, 23, 22, 22, 21, 21)
+        val rain = listOf(10, 10, 5, 0, 0, 0, 0, 5, 10, 20, 40, 70, 100, 100, 90, 60, 40, 20, 10, 10, 5, 5, 5, 0)
+        val samples = listOf(
+            Detail("PWR", "76%", lines = "ON BATTERY" to "~9H 40M LEFT", caption = "LAST 3 HOURS", pic = Pic.Cells(76, listOf(.92f, .9f, .88f, .85f, .82f, .8f, .78f, .76f)), tiles = listOf("TIME LEFT" to "~9H 40M", "TEMPERATURE" to "31.2°C", "VOLTAGE" to "4.02 V", "HEALTH" to "GOOD")),
+            Detail("FUEL", "9H 40M", lines = "LEFT AT THIS RATE" to "EMPTY ~22:00", caption = "NOW TO EMPTY", pic = Pic.Runway(76, "12:20", "EMPTY ~22:00"), tiles = listOf("LEVEL" to "76%", "EMPTY AT" to "~22:00")),
+            Detail("NET", "4.2 M/S", lines = "WIFI" to "PEAK 9.8 M/S", caption = "LAST MINUTE", pic = Pic.Trace(listOf(.1f, .3f, .2f, .5f, .7f, .4f, 1f, .6f, .4f, .5f)), tiles = listOf("CONNECTION" to "WIFI", "PEAK" to "9.8 M/S")),
+            Detail("STOR", "41 GB", "FREE", "OF 128 GB" to "68% USED", "STORAGE", Pic.Ring(.68f, "87 GB", "41 GB"), listOf("USED" to "87 GB", "TOTAL" to "128 GB")),
+            Detail("DATA", "6.4 GB", lines = "MOBILE · DECEMBER" to "LIMIT 10 GB", caption = "EACH DAY THIS MONTH", pic = Pic.Days(listOf(.3f, .5f, .2f, .6f, .4f, .8f, .3f, .2f, .5f, .7f, .4f, .3f, 1f), 31, .64f), tiles = listOf("TODAY" to "420 MB", "THIS MONTH" to "6.4 GB")),
+            Detail("SUN", "18:47", lines = "NEXT · SUNSET" to "6H 27M AWAY", caption = "SUNRISE TO SUNSET", pic = Pic.Arc(.52f, "05:21", "18:47"), tiles = listOf("SUNRISE" to "05:21", "SUNSET" to "18:47")),
+            Detail("TRIP", "243", "DAYS", "UNTIL 13.08.2027" to "34 WEEKS", "TODAY TO THE DATE", Pic.Countdown(listOf("DEC", "FEB", "APR", "JUN", "AUG"), "13.08"), listOf("DATE" to "13.08.2027", "WEEKS" to "34")),
+            Detail("NEXT", "16:30", lines = "DENTIST" to "IN 4H 10M", caption = "TODAY", pic = Pic.Agenda(listOf(Triple(9f, 10f, "STANDUP"), Triple(16.5f, 17.5f, "DENTIST"), Triple(19f, 20.5f, "GYM")), 1, 12.3f), tiles = listOf("EVENT" to "DENTIST", "AT" to "16:30")),
+            Detail("WX", "28°", lines = "STORM" to "H29 · L19", caption = "TODAY · TEMPERATURE AND RAIN", pic = Pic.Day(temps.map { (it - 19) / 10f }, rain.map { it / 100f }, 12), tiles = listOf("PLACE" to "LOCAL", "RAIN" to "100%")),
+            Detail("NOTIF", "04", lines = "SIGNALS" to "FROM 3 APPS", caption = "BY APP", pic = Pic.Bars(listOf("WHATSAPP" to 2, "GMAIL" to 1, "SENTINEL" to 1)), tiles = listOf("SIGNALS" to "4", "APPS" to "3")),
+            Detail("ALARM", "06:30", lines = "TOMORROW" to "IN 18H 09M", caption = "NOW TO THE ALARM", pic = Pic.Until(18.15f, "12:20", "06:30"), tiles = listOf("IN" to "18H 09M", "APP" to "CLOCK")),
+            Detail("STEPS", "6,214", lines = "62% OF 10,000" to "~4.7 KM", caption = "EACH HOUR TODAY", pic = Pic.Hours(listOf(0f, 0f, 0f, 0f, 0f, 0f, .1f, .5f, 1f, .3f, .2f, .4f, .6f) + List(11) { 0f }, 12, .62f), tiles = listOf("GOAL" to "10,000", "LEFT" to "3,786")),
+            Detail("HDG", "274°", lines = "W" to "HOLD THE PHONE FLAT", caption = "COMPASS", pic = Pic.Compass(274f), tiles = listOf("HEADING" to "274°", "POINTS" to "W")),
+        )
+        var d by mutableStateOf(samples.first())
+        rule.mainClock.autoAdvance = false
+        rule.setContent { HudTheme(base, 12, null) { androidx.compose.foundation.layout.Box(Modifier.testTag("detail").width(360.dp).height(780.dp)) { dev.tachyon.sentinel.ui.home.ReadoutDetails(d) {} } } }
+        for (x in samples) { d = x; rule.mainClock.advanceTimeBy(1600); save(dir, "detail_${x.title}", "detail") }
     }
 
     // a stand-in app icon: a filled circle, so the icon frames show something

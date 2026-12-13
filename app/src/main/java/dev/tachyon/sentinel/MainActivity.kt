@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         dev.tachyon.sentinel.system.Sounds.load(this)
         dev.tachyon.sentinel.system.Battery.start(this)
+        dev.tachyon.sentinel.system.Steps.start(this)
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) {} // home never closes on Back; Compose handlers sit on top
         setContent { HudApp(vm, ::isHome, ::requestHome) }

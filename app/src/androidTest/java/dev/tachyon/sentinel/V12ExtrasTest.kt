@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.Pic
+import dev.tachyon.sentinel.data.Detail
 import dev.tachyon.sentinel.data.CalEvent
 import dev.tachyon.sentinel.ui.Lucide
 import androidx.compose.foundation.layout.Column
@@ -40,9 +42,12 @@ class V12ExtrasTest {
         rule.runOnIdle { assertEquals(Readout.SUN, opened) }
     }
 
-    @Test fun detailsListTheirRows() {
-        rule.setContent { HudTheme(Settings(), 12, null) { ReadoutDetails(Readout.NET, "NET", listOf("CONNECTION" to "WIFI"), listOf(1f, 4f, 2f)) {} } }
-        rule.onNodeWithTag("readoutDetails").assertExists(); rule.onNodeWithText("WIFI").assertExists()
+    @Test fun detailsShowTheValueThePictureAndTiles() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { HudTheme(Settings(), 12, null) { ReadoutDetails(Detail("NET", "4.2 M/S", lines = "WIFI" to "PEAK 9.8 M/S", caption = "LAST MINUTE", pic = Pic.Trace(listOf(.2f, 1f, .5f)), tiles = listOf("CONNECTION" to "WIFI"))) {} } }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.onNodeWithTag("readoutDetails").assertExists(); rule.onNodeWithText("4.2 M/S").assertExists()
+        rule.onNodeWithText("LAST MINUTE").assertExists(); rule.onNodeWithText("CONNECTION").assertExists()
     }
 
     @Test fun monthPeekShowsTheMonthAndLeadsToClockSettings() {

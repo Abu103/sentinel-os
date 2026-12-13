@@ -163,6 +163,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     LaunchedEffect(ui.nav.view == View.SETTINGS) { if (ui.nav.view == View.SETTINGS && s.backupFolder.isNotEmpty()) vm.listBackups() }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val askAlerts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
+    val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) dev.tachyon.sentinel.system.Steps.start(ctx); vm.refreshAccess() }
     val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val grants = Grants(
         isHome = isHome(), home = onSetHome,
@@ -173,6 +174,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         microphone = { askMic.launch(Manifest.permission.RECORD_AUDIO) },
         usage = { dev.tachyon.sentinel.system.openUsageAccess(ctx) },
         alerts = { if (android.os.Build.VERSION.SDK_INT >= 33) askAlerts.launch(Manifest.permission.POST_NOTIFICATIONS) },
+        steps = { askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) },
     )
 
     BackHandler(ui.nav != Nav()) { vm.close() }

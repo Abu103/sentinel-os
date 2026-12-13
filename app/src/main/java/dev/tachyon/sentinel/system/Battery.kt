@@ -23,6 +23,8 @@ object Battery {
     /** Charging past this % posts the charge alert once; 0 is off. Set from settings. */
     @Volatile var alertAt = 0
     private val log = ArrayDeque<Pair<Long, Int>>()
+    /** The levels seen in the last three hours on battery, oldest first; empty while charging. */
+    val levels get() = log.map { it.second }
     private var alerted = false
     private var started = false
 
