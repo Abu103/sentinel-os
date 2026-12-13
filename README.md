@@ -24,7 +24,7 @@ Kotlin · Jetpack Compose · Android 12+
 
 1. Download the APK above and open it, or install it through [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os). Allow installs from your browser or file manager if Android asks.
 2. Open Sentinel and accept the prompt to make it your **home app**.
-3. For notifications, music and double-tap lock, grant access from **Settings → 17 ACCESS**.
+3. For notifications, music and double-tap lock, grant access from **Settings → 18 ACCESS**.
 
 > [!NOTE]
 > Android locks notification and accessibility access for apps installed from an APK. If a switch is greyed out,
