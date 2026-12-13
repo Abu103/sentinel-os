@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.foundation.border
 import dev.tachyon.sentinel.ui.Lucide
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.imePadding
@@ -129,7 +130,7 @@ fun IndexScreen(
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } ?: dismiss() else dismiss() }),
                 decorationBox = { field ->
-                    Row(Modifier.fillMaxSize().background(t.panel, RoundedCornerShape(12.dp)).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxSize().well(RoundedCornerShape(12.dp)).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                         LineIcon(Lucide.SEARCH, size = 16.dp, color = t.dim, stroke = 2f, round = true)
                         Box(Modifier.weight(1f), Alignment.CenterStart) {
                             if (query.isEmpty()) HudText("SEARCH", size = 13.sp, color = t.mute, spacing = 0.15.em)
@@ -211,11 +212,18 @@ fun IndexScreen(
     }
 }
 
+/** The search, its buttons and the switch sit in a tinted field with a hairline edge, so they read on any theme and wallpaper. */
+@Composable
+private fun Modifier.well(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val t = LocalTokens.current
+    return background(t.fg.copy(alpha = .09f), shape).border(1.dp, t.fg.copy(alpha = .22f), shape)
+}
+
 /** A square icon button beside the search; filled while its choices are open or set away from the default. */
 @Composable
 private fun IconTab(path: String, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val t = LocalTokens.current
-    HudButton(onClick, modifier.size(44.dp).background(if (on) t.fg else t.panel, RoundedCornerShape(12.dp)), label = label) {
+    HudButton(onClick, modifier.size(44.dp).then(if (on) Modifier.background(t.fg, RoundedCornerShape(12.dp)) else Modifier.well(RoundedCornerShape(12.dp))), label = label) {
         LineIcon(path, size = 18.dp, color = if (on) t.bg else t.fg, stroke = 2f, round = true)
     }
 }
@@ -225,7 +233,7 @@ private fun IconTab(path: String, label: String, on: Boolean, modifier: Modifier
 private fun Switch2(off: String, on: String, value: Boolean, onPick: (Boolean) -> Unit) {
     val t = LocalTokens.current
     val x by animateFloatAsState(if (value) 1f else 0f, tween(350, easing = Ease), label = "switch")
-    Box(Modifier.fillMaxWidth().height(40.dp).background(t.panel, RoundedCornerShape(12.dp)).padding(3.dp)) {
+    Box(Modifier.fillMaxWidth().height(40.dp).well(RoundedCornerShape(12.dp)).padding(3.dp)) {
         Box(Modifier.fillMaxWidth(.5f).fillMaxHeight().layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { p.place((p.width * x).roundToInt(), 0) } }
             .background(t.fg, RoundedCornerShape(9.dp)))
         Row(Modifier.fillMaxSize()) {
