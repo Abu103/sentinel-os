@@ -204,6 +204,7 @@ fun SystemConfig(
                         if (v > 0 && !access.alerts) grants.alerts()
                         onUpdate { it.copy(chargeAlert = v) }
                     }, 5)
+                    ToggleRow("ICONS · A SMALL BADGE ON EACH READOUT'S LINE", s.readoutIcons) { v -> onUpdate { it.copy(readoutIcons = v) } }
                     Note("TAP A READOUT ON HOME FOR ITS DETAILS")
                 }
             }

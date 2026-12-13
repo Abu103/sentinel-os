@@ -102,6 +102,7 @@ data class Settings(
     val chargeAlert: Int = 0,
     /** A notification when rain is about to start, from the weather forecast. */
     val rainAlert: Boolean = false,
+    val readoutIcons: Boolean = true,
     /** A line under the clock with the next calendar event and how long until it starts. */
     val nextLine: Boolean = false,
     /** Once a day, from 05:00: weather, the day's next event, battery and signals in one card. */

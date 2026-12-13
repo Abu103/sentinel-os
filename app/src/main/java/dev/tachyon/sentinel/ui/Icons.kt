@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui
 
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -34,12 +36,12 @@ object Icons {
 }
 
 @Composable
-fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, color: Color = LocalTokens.current.fg, stroke: Float = 1.5f, fill: Boolean = false) {
+fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, color: Color = LocalTokens.current.fg, stroke: Float = 1.5f, fill: Boolean = false, round: Boolean = false) {
     val p = remember(path) { PathParser().parsePathString(path).toPath() }
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f
         scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-            if (fill) drawPath(p, color) else drawPath(p, color, style = Stroke(stroke))
+            if (fill) drawPath(p, color) else drawPath(p, color, style = if (round) Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round) else Stroke(stroke))
         }
     }
 }

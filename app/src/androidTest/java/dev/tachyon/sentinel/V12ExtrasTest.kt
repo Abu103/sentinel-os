@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.ui.Lucide
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,5 +61,17 @@ class V12ExtrasTest {
         rule.onNodeWithTag("face_DIAL").performClick()
         rule.mainClock.advanceTimeBy(100)
         assertEquals(Face.DIAL, s.face)
+    }
+
+    @Test fun readoutsWearTheirIconsOnTheLine() {
+        var icons by mutableStateOf(true)
+        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.PWR, Readout.NOTIF, Readout.WX), mapOf(Readout.PWR to "76%"), true, power = Power(76, false), icons = icons, sky = "STORM") } }
+        rule.onNodeWithTag("badge_PWR").assertExists(); rule.onNodeWithTag("badge_WX").assertExists()
+        // every Lucide path has to parse, or its badge would draw nothing
+        Lucide::class.java.declaredFields.filter { it.type == String::class.java }.forEach { f ->
+            assert(androidx.compose.ui.graphics.vector.PathParser().parsePathString(f.get(null) as String).toNodes().isNotEmpty()) { f.name }
+        }
+        icons = false
+        rule.onNodeWithTag("badge_PWR").assertDoesNotExist()
     }
 }

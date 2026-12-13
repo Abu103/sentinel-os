@@ -1,5 +1,13 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.readoutIcon
+import dev.tachyon.sentinel.ui.LineIcon
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Box
 import kotlin.math.sin
 import kotlin.math.cos
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -46,17 +54,21 @@ import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
 fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier = Modifier, labels: Map<Readout, String> = emptyMap(), power: Power? = null,
-    heading: State<Float?>? = null, sun: Float? = null, dataUsed: Float? = null, onOpen: ((Readout) -> Unit)? = null,
+    heading: State<Float?>? = null, sun: Float? = null, dataUsed: Float? = null, onOpen: ((Readout) -> Unit)? = null, icons: Boolean = false, sky: String? = null,
 ) {
     val line = LocalTokens.current.line(.3f); val accent = LocalAccent.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) {
-        for (r in slots) Column(
+        for (r in slots) Box(
             // a tap opens the readout's details
             Modifier.weight(1f).then(if (onOpen != null) Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "${r.name} details", role = Role.Button) { onOpen(r) } else Modifier)
-                .testTag("readout_${r.name}").drawBehind { drawLine(if (r == Readout.NOTIF && notifAlert) accent else line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = Gap.S),
+                .testTag("readout_${r.name}"),
+        ) {
+        val bingo = r == Readout.FUEL && power != null && power.level <= BINGO && !power.charging
+        val alert = r == Readout.NOTIF && notifAlert || bingo || (r == Readout.PWR || r == Readout.FUEL) && power?.charging == true
+        Column(
+            Modifier.fillMaxWidth().drawBehind { drawLine(if (r == Readout.NOTIF && notifAlert) accent else line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = Gap.S),
             verticalArrangement = Arrangement.spacedBy(Gap.Xs),
         ) {
-            val bingo = r == Readout.FUEL && power != null && power.level <= BINGO && !power.charging
             when {
                 (r == Readout.PWR || r == Readout.FUEL) && power?.charging == true -> Caption("CHARGING", color = accent)
                 bingo -> Caption("BINGO", color = accent)
@@ -71,6 +83,19 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             if (r == Readout.SUN) SunArc(sun)
             if (r == Readout.DATA) dataUsed?.let { Meter(it) }
             if (r == Readout.HDG && heading != null) HeadingTape(heading)
+        }
+        if (icons) Badge(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), alert, Modifier.align(Alignment.TopEnd).offset(y = (-12).dp).testTag("badge_${r.name}"))
+        }
+    }
+}
+
+/** The readout's icon cut out of a small filled square, sitting on the end of its line with a gap of the background around it. */
+@Composable
+private fun Badge(path: String, alert: Boolean, modifier: Modifier) {
+    val t = LocalTokens.current
+    Box(modifier.background(t.bg).padding(start = 4.dp, end = 0.dp, top = 2.dp, bottom = 2.dp)) {
+        Box(Modifier.size(20.dp).background(if (alert) LocalAccent.current else t.fg, RoundedCornerShape(5.dp)), Alignment.Center) {
+            LineIcon(path, size = 14.dp, color = t.bg, stroke = 2f, round = true)
         }
     }
 }
