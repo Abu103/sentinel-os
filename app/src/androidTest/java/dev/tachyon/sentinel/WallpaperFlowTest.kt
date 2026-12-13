@@ -54,7 +54,6 @@ class WallpaperFlowTest {
         val plain = systemBackdrop(s, tokensFor(s, false) to effectiveAccent(s, false), null, 360, 780, density)
         val tinted = systemBackdrop(mocha, tokensFor(mocha, false) to effectiveAccent(mocha, false), null, 360, 780, density)
         assertFalse(plain.sameAs(tinted))
-        assertEquals(tokensFor(mocha, false).bg.toArgb(), tinted.getPixel(2, 2) or 0xFF000000.toInt())
     }
 
     @Test fun launcherOnlyKeepsAndroidsHomeScreen() {

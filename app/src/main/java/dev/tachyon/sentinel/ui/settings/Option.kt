@@ -132,6 +132,11 @@ fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+/** A sentence under a setting: small and dim, wrapping onto more lines instead of running off the edge. */
+@Composable
+fun Note(text: String, modifier: Modifier = Modifier, color: Color = LocalTokens.current.dim) =
+    HudText(text, modifier, size = 10.sp, color = color, spacing = 0.08.em, maxLines = 4)
+
 /** The switch knob's color on [track]: [light] or [dark], whichever contrasts more. */
 fun switchRing(track: Color, light: Color, dark: Color): Color = if (contrast(light, track) >= contrast(dark, track)) light else dark
 

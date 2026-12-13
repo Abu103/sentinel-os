@@ -158,7 +158,7 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
             }
         }
         val inUse = pick == s.wallpaper
-        lockNote?.let { Caption(it, Modifier.padding(horizontal = Gap.Page)) }
+        lockNote?.let { Note(it, Modifier.padding(horizontal = Gap.Page)) }
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.M), Arrangement.spacedBy(Gap.S)) {
             HudButton({ onUpdate { it.copy(wallpaper = pick, wpApplied = System.currentTimeMillis()) } }, Modifier.weight(1f).height(48.dp)
                 .then(if (inUse) Modifier.border(1.dp, t.line(.2f)) else Modifier.background(t.fg)).testTag("wallApply")) {

@@ -108,7 +108,7 @@ fun PaletteEditor(start: MyPalette, isNew: Boolean, onUpdate: Update, onClose: (
                 }
                 Field("HEX", c.at(sel).hex(), "paletteHex") { typed -> parseHex(typed)?.let(::set) }
                 val low = lowContrast(c)
-                Caption(if (low.isEmpty()) "CONTRAST OK · EVERY TEXT READS ON THE BACKGROUND" else "LOW CONTRAST ON THE BACKGROUND // ${low.joinToString(", ")}",
+                Note(if (low.isEmpty()) "CONTRAST OK · EVERY TEXT READS ON THE BACKGROUND" else "LOW CONTRAST ON THE BACKGROUND // ${low.joinToString(", ")}",
                     color = if (low.isEmpty()) t.dim else Color(0xFFFFB020))
             }
         }

@@ -127,14 +127,10 @@ fun ChronoGroups(s: Settings, onUpdate: Update) {
     if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "IN A ROW") { v -> onUpdate { it.copy(block = v) } }, 2)
     if (s.face == Face.ROLL) WorldTimes(s, onUpdate)
     if (s.face == Face.WORDS) OptionGroup("WORDS", choices(s.words, WordsStyle.PHRASE to "PHRASE", WordsStyle.POSTER to "POSTER", WordsStyle.EXACT to "EXACT") { v -> onUpdate { it.copy(words = v) } }, 3)
-    Pair2(
-        { OptionGroup("FORMAT", choices(s.h24, true to "24H", false to "12H") { v -> onUpdate { it.copy(h24 = v) } }, 2, it) },
-        { ToggleRow("SECONDS", s.secs, it) { v -> onUpdate { it.copy(secs = v) } } },
-    )
-    Pair2(
-        { OptionGroup("DATE", choices(s.date, DateFmt.DMY to "D.M.Y", DateFmt.ISO to "ISO", DateFmt.OFF to "OFF") { v -> onUpdate { it.copy(date = v) } }, 3, it) },
-        { ToggleRow("MOTION", s.motion, it) { v -> onUpdate { it.copy(motion = v) } } },
-    )
+    OptionGroup("FORMAT", choices(s.h24, true to "24H", false to "12H") { v -> onUpdate { it.copy(h24 = v) } }, 2)
+    ToggleRow("SECONDS", s.secs) { v -> onUpdate { it.copy(secs = v) } }
+    OptionGroup("DATE", choices(s.date, DateFmt.DMY to "D.M.Y", DateFmt.ISO to "ISO", DateFmt.OFF to "OFF") { v -> onUpdate { it.copy(date = v) } }, 3)
+    ToggleRow("MOTION", s.motion) { v -> onUpdate { it.copy(motion = v) } }
 }
 
 /** ROLL's places: a row showing them that opens a search for any city plus a few quick picks; up to four, in the order added. */
