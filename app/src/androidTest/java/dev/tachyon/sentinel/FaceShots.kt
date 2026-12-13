@@ -168,7 +168,7 @@ class FaceShots {
         var s by mutableStateOf(base)
         rule.setContent {
             HudTheme(s, 12, null) {
-                androidx.compose.foundation.layout.Box(Modifier.width(360.dp).background(LocalTokens.current.bg).padding(24.dp).testTag("readouts")) {
+                androidx.compose.foundation.layout.Box(Modifier.testTag("readouts").width(360.dp).background(LocalTokens.current.bg).padding(24.dp)) {
                     dev.tachyon.sentinel.ui.home.Readouts(listOf(Readout.PWR, Readout.NOTIF, Readout.WX), mapOf(Readout.PWR to "76%", Readout.NOTIF to "01", Readout.WX to "28°"), true,
                         power = dev.tachyon.sentinel.ui.home.Power(76, false), icons = true, sky = "STORM")
                 }

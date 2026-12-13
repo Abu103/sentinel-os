@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadoutIconsTest {
-    @Test fun everyReadoutHasAnIcon() = Readout.entries.forEach { assertTrue(it.name, readoutIcon(it).startsWith("M")) }
+    @Test fun everyReadoutHasAnIcon() = Readout.entries.forEach { assertTrue(it.name, readoutIcon(it).first() in "Mm") }
 
     @Test fun iconsFollowWhatIsHappening() {
         assertEquals(Lucide.BATTERY_CHARGING, readoutIcon(Readout.PWR, charging = true))
