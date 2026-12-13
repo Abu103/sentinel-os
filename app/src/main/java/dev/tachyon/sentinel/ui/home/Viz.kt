@@ -21,6 +21,15 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.VizColor
 import dev.tachyon.sentinel.data.VizSource
 import dev.tachyon.sentinel.data.VizStyle
+import dev.tachyon.sentinel.data.calm
+import dev.tachyon.sentinel.data.groupLevels
+import dev.tachyon.sentinel.data.lift
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.unit.dp
+import kotlin.math.max
 import dev.tachyon.sentinel.data.beatLevels
 import dev.tachyon.sentinel.data.fftToBands
 import dev.tachyon.sentinel.data.isSilent
@@ -60,21 +69,25 @@ fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: B
     // smoothing state lives outside composition; each frame only redraws, it never recomposes the screen
     // one set of arrays for the player's life: a frame writes into them instead of making new ones
     val levels = remember(bands) { FloatArray(bands) }; val heardNow = remember(bands) { FloatArray(bands) }; val beat = remember(bands) { FloatArray(bands) }
-    val heard = remember { longArrayOf(0) }
+    val heard = remember { longArrayOf(0) }; val groups = remember { FloatArray(10) }
     Canvas(modifier) {
         // live levels only while real sound arrived in the last 1.5 s; silence or no audio yet plays the beat
         val sound = fft.takeIf { reading.value }?.let { fftToBands(it, bands, s.vizGain.k, heardNow) }
         if (sound != null && !isSilent(sound)) heard[0] = time
         val target = sound?.takeIf { time - heard[0] < 1_500_000_000 }
             ?: beatLevels(time / 1e9, bands, playing || preview, beat).also { b -> for (i in b.indices) b[i] = (b[i] * s.vizGain.k).coerceIn(0f, 1f) }
-        smooth(levels, target, out = levels)
-        draw(s.vizStyle, levels, base, peak, t.line(.12f))
+        // the calm styles ease up and settle slowly; the rest follow the beat closely
+        if (s.vizStyle.calm) smooth(levels, target, .14f, .06f, levels) else smooth(levels, target, out = levels)
+        drawViz(s.vizStyle, levels, base, peak, t.line(.12f), groups)
     }
 }
 
-private fun DrawScope.draw(style: VizStyle, l: FloatArray, base: Color, peak: Color, ghost: Color) {
+/** Draws one frame of [style] for the levels [l]; [g] is scratch room for the calm styles' groups (10 or more). */
+internal fun DrawScope.drawViz(style: VizStyle, l: FloatArray, base: Color, peak: Color, ghost: Color, g: FloatArray = FloatArray(10)) {
     val n = l.size; val w = size.width; val h = size.height
     fun tint(v: Float) = if (v > .72f) peak else base
+    // the compact header slot shows fewer, bigger shapes
+    val small = w < 120.dp.toPx()
     when (style) {
         VizStyle.BARS -> { val step = w / n; l.forEachIndexed { i, v -> drawRect(tint(v), Offset(i * step + step * .15f, h * (1 - v)), Size(step * .7f, h * v)) } }
         VizStyle.MIRROR -> { val step = w / n; l.forEachIndexed { i, v -> drawRect(tint(v), Offset(i * step + step * .15f, h / 2 * (1 - v)), Size(step * .7f, h * v)) } }
@@ -111,6 +124,50 @@ private fun DrawScope.draw(style: VizStyle, l: FloatArray, base: Color, peak: Co
                 val on = row < v * rows
                 drawCircle(if (on) (if (row >= rows - 2) peak else base) else ghost, r, Offset(i * step + step / 2, h - (row + .5f) * rh))
             } }
+        }
+        // soft pills that grow from the middle
+        VizStyle.CAPSULES -> {
+            val k = if (small) 4 else 7; groupLevels(l, k, g); val step = w / k; val bw = min(step * .46f, h * .3f)
+            for (i in 0 until k) { val v = g[i]; val bh = max(bw, h * (.14f + .82f * v))
+                drawRoundRect(tint(v), Offset(i * step + (step - bw) / 2, (h - bh) / 2), Size(bw, bh), CornerRadius(bw / 2), alpha = .45f + .55f * v) }
+        }
+        // one smooth hill line with a faint fill under it
+        VizStyle.CURVE -> {
+            val k = if (small) 5 else 10; groupLevels(l, k, g); val pad = h * .08f
+            fun y(i: Int) = h - pad - (h - 2 * pad) * (.08f + .92f * g[i])
+            fun Path.hill() = apply {
+                moveTo(0f, y(0))
+                for (i in 1 until k) { val x0 = w * (i - 1) / (k - 1); val x1 = w * i / (k - 1); val mx = (x0 + x1) / 2; cubicTo(mx, y(i - 1), mx, y(i), x1, y(i)) }
+            }
+            val line = Path().hill(); val fill = Path().hill().apply { lineTo(w, h); lineTo(0f, h); close() }
+            drawPath(fill, Brush.verticalGradient(listOf(base.copy(alpha = .22f * base.alpha), Color.Transparent)))
+            drawPath(line, base, style = Stroke(min(w, h) * .02f + 1.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        // three soft lights for bass, mids and highs
+        VizStyle.GLOW -> {
+            groupLevels(l, 3, g); val r = min(h * .62f, w * .18f)
+            for (i in 0 until 3) {
+                val v = g[i]; val c = if (i == 0) peak else base; val at = Offset(w * (.2f + .3f * i), h / 2); val big = r * (.55f + .45f * v)
+                drawCircle(Brush.radialGradient(0f to c.copy(alpha = .35f + .45f * v), .45f to c.copy(alpha = .12f + .2f * v), 1f to c.copy(alpha = 0f), center = at, radius = big), big, at)
+                drawCircle(c.copy(alpha = .9f), max(2.dp.toPx(), r * .09f), at)
+            }
+        }
+        // dots that hop on a line, with a shadow that shrinks as they rise
+        VizStyle.HOP -> {
+            val k = if (small) 3 else 5; groupLevels(l, k, g); val step = w / k; val r = min(step * .14f, h * .12f); val ground = h * .78f
+            drawLine(ghost, Offset(step * .3f, ground + r + 2), Offset(w - step * .3f, ground + r + 2), 1f)
+            for (i in 0 until k) {
+                val v = g[i]; val cx = i * step + step / 2; val rx = r * (1.2f - .5f * v); val ry = r * .3f
+                drawOval(base.copy(alpha = .18f * (1 - v)), Offset(cx - rx, ground + r + 2 - ry), Size(2 * rx, 2 * ry))
+                drawCircle(tint(v), r, Offset(cx, ground - (ground - r * 1.5f) * v))
+            }
+        }
+        // one line that stretches out from the centre with the loudness
+        VizStyle.LEVEL -> {
+            val v = lift(l.average().toFloat()); val th = (h * .07f).coerceIn(3.dp.toPx(), 6.dp.toPx()); val half = w / 2 * (.06f + .9f * v)
+            drawRoundRect(ghost, Offset(w * .03f, (h - th) / 2), Size(w * .94f, th), CornerRadius(th / 2))
+            drawRoundRect(Brush.horizontalGradient(listOf(base.copy(alpha = .15f), if (v > .72f) peak else base, base.copy(alpha = .15f)), w / 2 - half, w / 2 + half),
+                Offset(w / 2 - half, (h - th) / 2), Size(half * 2, th), CornerRadius(th / 2))
         }
     }
 }
