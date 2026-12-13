@@ -132,7 +132,7 @@ fun IndexScreen(
                     Row(Modifier.fillMaxSize().background(t.panel, RoundedCornerShape(12.dp)).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                         LineIcon(Lucide.SEARCH, size = 16.dp, color = t.dim, stroke = 2f, round = true)
                         Box(Modifier.weight(1f), Alignment.CenterStart) {
-                            if (query.isEmpty()) HudText("SEARCH ${apps.size} UNITS", size = 13.sp, color = t.mute, spacing = 0.15.em)
+                            if (query.isEmpty()) HudText("SEARCH", size = 13.sp, color = t.mute, spacing = 0.15.em)
                             field()
                         }
                     }
