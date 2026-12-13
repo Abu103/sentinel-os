@@ -55,9 +55,9 @@ class SettingsFlowTest {
     @Test fun sectionsStartClosedAndOpenOnTap() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         rule.onNodeWithTag("hexField").assertDoesNotExist()
-        open("DISPLAY")
+        open("PALETTE")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
-        open("DISPLAY") // scrolls back up to the title, then closes
+        open("PALETTE") // scrolls back up to the title, then closes
         rule.onNodeWithTag("hexField").assertDoesNotExist()
     }
 
@@ -78,7 +78,7 @@ class SettingsFlowTest {
 
     @Test fun customHexAppliesAndRejectsInvalid() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
-        open("DISPLAY")
+        open("PALETTE")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
         rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("7B5CFF")
@@ -93,7 +93,7 @@ class SettingsFlowTest {
 
     @Test fun lowContrastAccentShowsWarning() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
-        open("DISPLAY")
+        open("PALETTE")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
         rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("101010")

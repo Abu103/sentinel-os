@@ -148,14 +148,13 @@ fun SystemConfig(
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.2f)))
         CompositionLocalProvider(LocalSettingsSearch provides search) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Gap.Page)) {
+            item { Display(s, onUpdate) }
+            item { PaletteSection(s, onUpdate) { p, new -> editing = p to new } }
             item {
-                Display(s, onUpdate) { p, new -> editing = p to new }
+                Section("03", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoGroups(s, onUpdate) }
             }
             item {
-                Section("02", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoGroups(s, onUpdate) }
-            }
-            item {
-                Section("03", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
+                Section("04", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
                     Pair2({ OptionGroup("WEATHER", choices(s.weather, WxMode.OFF to "OFF", WxMode.LINE to "LINE", WxMode.PANEL to "PANEL") { v -> onUpdate { it.copy(weather = v) } }, 3, it) },
                         { OptionGroup("UNIT", choices(s.wxUnit, WxUnit.C to "°C · KM/H", WxUnit.F to "°F · MPH") { v -> onUpdate { it.copy(wxUnit = v) } }, 2, it) })
                     OptionGroup("SOURCE", choices(s.wxSource, *WxSource.entries.map { it to it.title }.toTypedArray()) { v -> onUpdate { it.copy(wxSource = v) } }, 2)
@@ -164,7 +163,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("04", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") {
+                Section("05", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") {
                     OptionGroup("MEDIA PLAYER · WHILE MUSIC PLAYS", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
                     if (s.media == MediaMode.BAR) OptionGroup("BAR STYLE", choices(s.barStyle, BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM") { v -> onUpdate { it.copy(barStyle = v) } }, 3)
                     if (s.media != MediaMode.OFF) Pair2(
@@ -180,12 +179,12 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("05", "VISUALIZER", "THE MUSIC PLAYER'S LEVELS · SIX STYLES, ON THE BEAT OR THE LIVE SOUND") {
+                Section("06", "VISUALIZER", "THE MUSIC PLAYER'S LEVELS · SIX STYLES, ON THE BEAT OR THE LIVE SOUND") {
                     VisualizerGroup(s, onUpdate, access.microphone, grants.microphone)
                 }
             }
             item {
-                Section("06", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
+                Section("07", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
                     s.slots.forEachIndexed { i, cur ->
                         OptionGroup("SLOT 0${i + 1}", choices(cur, *Readout.entries.map { it to it.name }.toTypedArray()) { v ->
                             onUpdate { it.copy(slots = it.slots.toMutableList().apply { this[i] = v }) }
@@ -194,10 +193,10 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("07", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") { DockEditor(s, apps, onUpdate) }
+                Section("08", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") { DockEditor(s, apps, onUpdate) }
             }
             item {
-                Section("08", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
+                Section("09", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
                     @Composable fun gesture(label: String, current: Action, options: List<Action>, set: (Settings, Action) -> Settings) =
                         OptionGroup(label, options.map { a -> Opt(actions.getValue(a), current == a) { onUpdate { set(it, a) } } }, 3)
                     gesture("SWIPE UP", s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) }
@@ -207,7 +206,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("09", "INDEX", "THE APP LIST AND ITS SEARCH") {
+                Section("10", "INDEX", "THE APP LIST AND ITS SEARCH") {
                     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                         OptionGroup("APP ICONS", choices(s.indexIcons, false to "OFF", true to "ON") { v -> onUpdate { it.copy(indexIcons = v) } }, 2)
                         HudText("ICONS FOLLOW THE DOCK: MONOCHROME OR COLOR AND ICON PACK · HOLD AN APP › ICON TO SWAP ONE, IN THE DOCK OR HERE: IT CHANGES IN BOTH", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
@@ -221,7 +220,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("10", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
+                Section("11", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
                     val byKey = apps.associateBy { it.key }
                     val hidden = s.hidden.mapNotNull { byKey[it] }
                     if (hidden.isEmpty()) Caption("NOTHING HIDDEN // HOLD AN APP › HIDE")
@@ -232,15 +231,15 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("11", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (17)") {
+                Section("12", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (18)") {
                     Pair2({ OptionGroup("BADGES", onOff(s.badges) { v -> onUpdate { it.copy(badges = v) } }, 2, it) },
                         { OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2, it) })
                     OptionGroup("SILENT RUN", onOff(s.silent) { v -> onUpdate { it.copy(silent = v) } }, 2)
-                    Caption("SILENT RUN MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (08)")
+                    Caption("SILENT RUN MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (09)")
                 }
             }
             item {
-                Section("12", "SYSTEM", "LAUNCH FEEL, TAP FEEDBACK AND SYSTEM BARS") {
+                Section("13", "SYSTEM", "LAUNCH FEEL, TAP FEEDBACK AND SYSTEM BARS") {
                     OptionGroup("LAUNCH FX", choices(s.fx, Fx.FULL to "FULL", Fx.FAST to "FAST", Fx.OFF to "OFF") { v -> onUpdate { it.copy(fx = v) } }, 3)
                     Pair2({ OptionGroup("HAPTICS", onOff(s.haptics) { v -> onUpdate { it.copy(haptics = v) } }, 2, it) },
                         { OptionGroup("UI SOUNDS", onOff(s.sound) { v -> onUpdate { it.copy(sound = v) } }, 2, it) })
@@ -252,7 +251,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("13", "WALLPAPER", "BUILT-IN PATTERNS OR YOUR OWN IMAGE, PLUS THE GRID ON TOP") {
+                Section("14", "WALLPAPER", "BUILT-IN PATTERNS OR YOUR OWN IMAGE, PLUS THE GRID ON TOP") {
                     // the wallpapers get a page of their own, with a preview of each to swipe through
                     HudButton({ walls = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openWalls"), label = "Choose a wallpaper") {
                         Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
@@ -263,7 +262,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("14", "TYPEFACE", "THE TYPE OF THE CLOCK, TITLES, LABELS AND READOUTS · OR YOUR OWN FONT") {
+                Section("15", "TYPEFACE", "THE TYPE OF THE CLOCK, TITLES, LABELS AND READOUTS · OR YOUR OWN FONT") {
                     // the typefaces get a page of their own, each shown in itself
                     HudButton({ fonts = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openFonts"), label = "Choose typefaces") {
                         Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
@@ -276,7 +275,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("15", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
+                Section("16", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
                     Field("UNIT ID · SHOWN TOP LEFT", s.unitId, "unitField") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
                     Field("SUBTITLE · UNDER THE UNIT ID, EMPTY HIDES IT", s.unitSub, "subField") { v -> onUpdate { it.copy(unitSub = v.uppercase().take(20)) } }
                     Field("STATUS WORD · NEXT TO THE BLINKING SQUARE", s.statusWord, "statusField") { v -> onUpdate { it.copy(statusWord = v.uppercase().take(10)) } }
@@ -300,24 +299,33 @@ fun SystemConfig(
 }
 
 @Composable
-private fun Display(s: Settings, onUpdate: Update, onEditPalette: (MyPalette, Boolean) -> Unit) =
-    Section("01", "DISPLAY", "THEME AND COLOR OF THE WHOLE HUD") {
+private fun Display(s: Settings, onUpdate: Update) =
+    Section("01", "DISPLAY", "THEME, NIGHT MODE AND MOTION") {
         OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2)
-        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            GroupLabel("ACCENT")
-            HudText("SENTINEL AND CUSTOM CHANGE THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD, IN DARK AND LIGHT", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
-            YouButton(s, onUpdate)
-            MyPaletteList(s, onUpdate, onEditPalette)
-            Palettes.forEach { PaletteList(it, s, onUpdate) }
-        }
-        CustomAccent(s, onUpdate)
         OptionGroup("MOTION", onOff(s.motion) { v -> onUpdate { it.copy(motion = v) } }, 2)
         OptionGroup("NIGHT MODE · DIM RED ON BLACK", choices(s.night, Night.OFF to "OFF", Night.SCHEDULE to "SCHEDULE", Night.ON to "ALWAYS") { v -> onUpdate { it.copy(night = v) } }, 3)
         if (s.night == Night.SCHEDULE) Pair2(
             { OptionGroup("FROM", choices(s.nightFrom, *(20..23).map { h -> h to "$h:00" }.toTypedArray()) { v -> onUpdate { it.copy(nightFrom = v) } }, 2, it) },
             { OptionGroup("UNTIL", choices(s.nightTo, *(5..8).map { h -> h to "0$h:00" }.toTypedArray()) { v -> onUpdate { it.copy(nightTo = v) } }, 2, it) },
         )
+    }
+
+/** PALETTE: the colors of the whole HUD, built-in or your own, and the accent. */
+@Composable
+private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPalette, Boolean) -> Unit) =
+    Section("02", "PALETTE", "THE COLORS OF THE WHOLE HUD · BUILT-IN OR YOUR OWN") {
+        HudText("SENTINEL AND CUSTOM CHANGE THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD, IN DARK AND LIGHT", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
+        YouButton(s, onUpdate)
+        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            GroupLabel("YOURS")
+            MyPaletteList(s, onUpdate, onEditPalette)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            GroupLabel("BUILT-IN")
+            Palettes.forEach { PaletteList(it, s, onUpdate) }
+        }
+        CustomAccent(s, onUpdate)
     }
 
 @Composable
@@ -366,7 +374,7 @@ data class Grants(
 )
 
 @Composable
-private fun AccessSection(access: Access, g: Grants) = Section("17", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
+private fun AccessSection(access: Access, g: Grants) = Section("18", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
     @Composable fun row(name: String, why: String, granted: Boolean, grant: () -> Unit) =
         Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             GroupLabel(name)
@@ -452,7 +460,7 @@ data class BackupUi(
 )
 
 @Composable
-private fun BackupSection(b: BackupUi, s: Settings, onUpdate: Update) = Section("16", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") {
+private fun BackupSection(b: BackupUi, s: Settings, onUpdate: Update) = Section("17", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") {
     ThemeCodeGroup(s, onUpdate)
     val t = LocalTokens.current; val accent = LocalAccent.current
     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
@@ -512,7 +520,7 @@ private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, 
         if (s.viz) Viz(s, playing = true, modifier = Modifier.fillMaxSize().padding(bottom = Gap.L), preview = true)
         HudText(if (s.viz) "PREVIEW · DEMO BEAT" else "OFF · THE PLAYER SHOWS ITS PLAIN BARS", Modifier.align(Alignment.BottomStart), size = 9.sp, color = t.dim, spacing = 0.2.em)
     }
-    if (s.media == MediaMode.OFF) Caption("THE MEDIA PLAYER IS OFF IN HOME (04) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")
+    if (s.media == MediaMode.OFF) Caption("THE MEDIA PLAYER IS OFF IN HOME (05) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")
     OptionGroup("SHOW", onOff(s.viz) { v -> onUpdate { it.copy(viz = v) } }, 2)
     if (!s.viz) return
     OptionGroup("STYLE", choices(s.vizStyle, *VizStyle.entries.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(vizStyle = v) } }, 3)
@@ -520,7 +528,7 @@ private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, 
         if (v == VizSource.LIVE && !micGranted) askMic()
         onUpdate { it.copy(vizSource = v) }
     }, 2)
-    if (s.vizSource == VizSource.LIVE) HudText(if (micGranted) "LIVE · REACTS TO THE SOUND ITSELF" else "LIVE NEEDS MICROPHONE ACCESS (17) · UNTIL THEN IT FOLLOWS THE BEAT",
+    if (s.vizSource == VizSource.LIVE) HudText(if (micGranted) "LIVE · REACTS TO THE SOUND ITSELF" else "LIVE NEEDS MICROPHONE ACCESS (18) · UNTIL THEN IT FOLLOWS THE BEAT",
         size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 2)
     Pair2({ OptionGroup("BARS", choices(s.vizBands, 12 to "12", 24 to "24", 48 to "48") { v -> onUpdate { it.copy(vizBands = v) } }, 3, it) },
         { OptionGroup("SENSITIVITY", choices(s.vizGain, VizGain.LOW to "LOW", VizGain.MID to "MID", VizGain.HIGH to "HIGH") { v -> onUpdate { it.copy(vizGain = v) } }, 3, it) })
