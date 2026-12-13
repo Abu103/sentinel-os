@@ -99,7 +99,7 @@ fun MonthPeek(
     val days = remember(events, only) { events.orEmpty().filter { only == null || it.cal == only }.groupBy { it.date } }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-            HudText("${month.month.name} ${month.year}", size = 20.sp, display = true, spacing = 0.02.em, maxLines = 1)
+            HudText("${month.month.name} ${month.year}", size = 16.sp, display = true, spacing = 0.02.em, maxLines = 1)
             Hatch(Modifier.size(64.dp, 5.dp))
         }
         Tool(Lucide.PREV, "Previous month") { onMonth(-1) }
@@ -135,7 +135,7 @@ private fun DayTile(d: LocalDate, inMonth: Boolean, today: LocalDate, picked: Bo
     val t = LocalTokens.current; val accent = LocalAccent.current; val shape = RoundedCornerShape(10.dp)
     val busy = inMonth && plans.isNotEmpty(); val now = d == today
     Column(
-        modifier.aspectRatio(.82f).alpha(when { !inMonth -> .22f; d.isBefore(today) -> .5f; else -> 1f })
+        modifier.aspectRatio(.76f).alpha(when { !inMonth -> .22f; d.isBefore(today) -> .5f; else -> 1f })
             .then(if (picked && inMonth) Modifier.border(2.dp, accent, RoundedCornerShape(12.dp)).padding(2.dp) else Modifier)
             .clip(shape).background(if (busy) t.fg.copy(alpha = .1f) else t.fg.copy(alpha = .03f))
             .border(if (now) 2.5.dp else if (busy) 2.dp else 1.dp, if (now) t.fg else if (busy) t.fg.copy(alpha = .3f) else t.line(.12f), shape)
