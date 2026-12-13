@@ -33,8 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -50,7 +48,6 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.label
-import dev.tachyon.sentinel.data.IconStyle
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -58,13 +55,13 @@ import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.iconFilter
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.tachyon.sentinel.ui.theme.Gap
 
-private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /** SIGNALS: the notification panel that drops from the top. */
 @Composable
@@ -114,7 +111,7 @@ fun SignalsPanel(
                             Box(Modifier.size(40.dp).border(1.dp, accent), Alignment.Center) {
                                 // apps without a launcher entry (screenshots, system) still have an icon; both are kept, not reloaded each time
                                 val bmp by produceState<ImageBitmap?>(null, app?.key, sig.pkg) { value = withContext(Dispatchers.IO) { icon(app, sig.pkg) } }
-                                bmp?.let { Image(it, null, Modifier.size(22.dp), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
+                                bmp?.let { Image(it, null, Modifier.size(22.dp), colorFilter = iconFilter(s.iconStyle)) }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                                 HudText(name, size = 12.sp, display = true, spacing = 0.06.em)

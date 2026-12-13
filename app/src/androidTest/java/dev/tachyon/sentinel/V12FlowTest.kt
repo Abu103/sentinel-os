@@ -27,6 +27,9 @@ import dev.tachyon.sentinel.ui.launch.bootLines
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import dev.tachyon.sentinel.ui.theme.iconFilter
+import dev.tachyon.sentinel.data.IconStyle
+import dev.tachyon.sentinel.data.Night
 import androidx.compose.ui.test.onAllNodesWithText
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.ui.home.Power
@@ -119,5 +122,15 @@ class V12FlowTest {
         rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.FUEL, Readout.PWR, Readout.NET), mapOf(Readout.FUEL to "43%", Readout.PWR to "43%"), false, power = Power(43, true)) } }
         rule.mainClock.advanceTimeBy(800)
         rule.onAllNodesWithText("CHARGING").assertCountEquals(2)
+    }
+
+    // at night every app icon is tinted red, color or not; by day COLOR icons keep their colors
+    @Test fun nightTintsTheIcons() {
+        var night: androidx.compose.ui.graphics.ColorFilter? = null; var day: androidx.compose.ui.graphics.ColorFilter? = androidx.compose.ui.graphics.ColorFilter.tint(androidx.compose.ui.graphics.Color.Red)
+        rule.setContent {
+            HudTheme(Settings(night = Night.ON, iconStyle = IconStyle.COLOR), 12, null) { night = iconFilter(IconStyle.COLOR) }
+            HudTheme(Settings(night = Night.OFF, iconStyle = IconStyle.COLOR), 12, null) { day = iconFilter(IconStyle.COLOR) }
+        }
+        rule.runOnIdle { assertTrue(night != null); assertEquals(null, day) }
     }
 }

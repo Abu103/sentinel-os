@@ -11,6 +11,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.IconStyle
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import java.io.File
 
 val LocalTokens = staticCompositionLocalOf { DarkTokens }
@@ -19,6 +22,22 @@ val LocalDisplayFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default
 val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
 val LocalMotion = staticCompositionLocalOf { true }
 val LocalLight = staticCompositionLocalOf { false }
+val LocalNight = staticCompositionLocalOf { false }
+
+private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+// night: each icon's brightness, drawn in the night red (D9473F), so color icons stop glaring
+private val nightRed = ColorFilter.colorMatrix(ColorMatrix(FloatArray(20).also { m ->
+    for ((row, k) in listOf(0 to .85f, 1 to .28f, 2 to .25f)) { m[row * 5] = .3f * k; m[row * 5 + 1] = .59f * k; m[row * 5 + 2] = .11f * k }
+    m[18] = 1f
+}))
+
+/** How app icons are drawn: tinted red at night, gray for MONO, as they are for COLOR. */
+@Composable
+fun iconFilter(style: IconStyle): ColorFilter? = when {
+    LocalNight.current -> nightRed
+    style == IconStyle.MONO -> mono
+    else -> null
+}
 
 /** Tap feedback switches: vibration tick and the system click sound. */
 data class Feedback(val haptics: Boolean, val sound: Boolean)
@@ -40,6 +59,7 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         LocalTextFont provides text,
         LocalMotion provides s.motion,
         LocalLight provides light,
+        LocalNight provides night,
         LocalFeedback provides Feedback(s.haptics && !s.silent, s.sound && !s.silent),
         content = content,
     )

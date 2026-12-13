@@ -18,8 +18,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
@@ -29,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.DockLabel
 import dev.tachyon.sentinel.data.DockStyle
-import dev.tachyon.sentinel.data.IconStyle
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -41,10 +38,9 @@ import dev.tachyon.sentinel.ui.brackets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.iconFilter
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
-
-private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 @Composable
 fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit) {
@@ -96,5 +92,5 @@ suspend fun warmIcons(keys: List<String>, s: Settings, icon: (String) -> ImageBi
 fun AppIcon(key: String, s: Settings, icon: (String) -> ImageBitmap?, size: Dp, modifier: Modifier = Modifier) {
     val k = shownKey(key, s)
     val bmp by produceState(shown[k], k) { if (value == null) value = withContext(Dispatchers.IO) { icon(key) }?.also { shown.put(k, it) } }
-    bmp?.let { Image(it, null, modifier.size(size), colorFilter = if (s.iconStyle == IconStyle.MONO) mono else null) }
+    bmp?.let { Image(it, null, modifier.size(size), colorFilter = iconFilter(s.iconStyle)) }
 }

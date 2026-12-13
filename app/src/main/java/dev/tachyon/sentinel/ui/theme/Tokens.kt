@@ -19,6 +19,8 @@ val LightTokens = Tokens(Color(0xFFECEBE6), Color(0xFFE2E1DB), Color(0xFF111111)
 // night mode: dim red on black, easy on dark-adapted eyes, like a cockpit at night
 val NightTokens = Tokens(Color(0xFF000000), Color(0xFF0B0202), Color(0xFFD9473F), Color(0xFFB83A33), Color(0xFFA3332D), Color(0xFFC23A33), Color(0xFFD9473F))
 const val NIGHT_RED = 0xFFF04E45
+/** Screen brightness (0 to 1) while night mode is on and Sentinel is showing. */
+const val NIGHT_BRIGHTNESS = .12f
 
 /** Whether night mode is on at [hour]: always, never, or from nightFrom up to nightTo, across midnight if needed. */
 fun isNight(s: Settings, hour: Int): Boolean = when (s.night) {

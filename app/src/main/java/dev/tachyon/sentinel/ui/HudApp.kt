@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui
 
+import androidx.compose.runtime.DisposableEffect
+import android.view.WindowManager
+import dev.tachyon.sentinel.ui.theme.NIGHT_BRIGHTNESS
+import dev.tachyon.sentinel.ui.theme.isNight
 import androidx.compose.runtime.collectAsState
 import dev.tachyon.sentinel.ui.settings.BackupUi
 import android.net.Uri
@@ -165,6 +169,13 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     )
 
     BackHandler(ui.nav != Nav()) { vm.close() }
+    // night mode also turns the screen down while Sentinel is showing; leaving Sentinel gives Android its brightness back
+    val night = isNight(s, hour)
+    DisposableEffect(night) {
+        val w = (ctx as? android.app.Activity)?.window
+        w?.attributes = w?.attributes?.apply { screenBrightness = if (night) NIGHT_BRIGHTNESS else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
+        onDispose { w?.attributes = w?.attributes?.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE } }
+    }
     HudTheme(s, hour, customFont) {
         // each move between screens has its own sound, and a light tick into and out of the INDEX
         val host = LocalView.current
