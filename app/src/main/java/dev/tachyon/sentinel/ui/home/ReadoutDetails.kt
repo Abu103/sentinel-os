@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -119,9 +123,16 @@ private fun Picture(pic: Pic) {
     val k = rememberReveal()
     when (pic) {
         is Pic.Cells -> Column(verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+            // charging: the charge in the accent and a sweep lighting the cells above it one by one up to full, like the readout on home
+            val sweep = if (pic.charging && LocalMotion.current) rememberInfiniteTransition("charge").animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), "sweep") else null
             Canvas(Modifier.fillMaxWidth().height(14.dp)) {
                 val gap = 3.dp.toPx(); val w = (size.width - gap * 19) / 20; val on = (pic.level / 5f).toInt()
-                for (i in 0 until 20) drawRoundRect(if (i < on && i < 20 * k) fg else faint, Offset(i * (w + gap), 0f), Size(w, size.height), CornerRadius(3.dp.toPx()))
+                val lit = sweep?.let { on + ((20 - on) * it.value).toInt() } ?: on
+                for (i in 0 until 20) drawRoundRect(when {
+                    i < on && i < 20 * k -> if (pic.charging) hi else fg
+                    i < lit -> hi.copy(alpha = .35f)
+                    else -> faint
+                }, Offset(i * (w + gap), 0f), Size(w, size.height), CornerRadius(3.dp.toPx()))
             }
             if (pic.trace.size > 1) Canvas(Modifier.fillMaxWidth().height(48.dp)) {
                 val lo = pic.trace.min() - .02f; val hiV = pic.trace.max() + .02f

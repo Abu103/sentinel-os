@@ -8,8 +8,8 @@ data class Detail(
 
 /** The picture each readout gets. Values are already scaled to 0..1 where they are drawn as heights or positions. */
 sealed interface Pic {
-    /** PWR: the level as 20 cells, and the levels of the last hours as a line. */
-    data class Cells(val level: Int, val trace: List<Float>) : Pic
+    /** PWR: the level as 20 cells, and the levels of the last hours as a line; while [charging] a sweep runs up to full. */
+    data class Cells(val level: Int, val trace: List<Float>, val charging: Boolean = false) : Pic
     /** FUEL: a line from now to empty, with when that is. */
     data class Runway(val level: Int, val nowAt: String, val emptyAt: String) : Pic
     /** NET: the speed of the last minute. */

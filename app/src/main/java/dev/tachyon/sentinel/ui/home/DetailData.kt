@@ -38,7 +38,7 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
     return when (r) {
         Readout.PWR -> b?.let {
             Detail("PWR", "${it.level}%", lines = (if (it.charging) "CHARGING" else "ON BATTERY") to (it.minutes?.let { m -> if (it.charging) "FULL ~${spanText(m)}" else "~${spanText(m)} LEFT" } ?: ""),
-                caption = if (it.charging) "CHARGING" else "LAST 3 HOURS", pic = Pic.Cells(it.level, (Battery.levels + it.level).map { l -> l / 100f }),
+                caption = if (it.charging) "CHARGING" else "LAST 3 HOURS", pic = Pic.Cells(it.level, if (it.charging) emptyList() else (Battery.levels + it.level).map { l -> l / 100f }, it.charging),
                 tiles = listOfNotNull(it.minutes?.let { m -> (if (it.charging) "FULL IN" else "TIME LEFT") to "~${spanText(m)}" }, it.tempC?.let { t -> "TEMPERATURE" to "%.1f°C".format(t) },
                     it.volts?.let { v -> "VOLTAGE" to "%.2f V".format(v) }, "HEALTH" to it.health))
         } ?: Detail("PWR", "--")
