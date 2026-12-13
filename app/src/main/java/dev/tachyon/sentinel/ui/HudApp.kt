@@ -97,7 +97,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     // silent run keeps every signal off the screen until it is turned off
     val ui = state.let { if (it.settings.silent) it.copy(signals = emptyList()) else it }
     val s = ui.settings
-    val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader || s.face == dev.tachyon.sentinel.data.Face.BLOCK)
+    val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader || s.face == dev.tachyon.sentinel.data.Face.BLOCK || s.face == dev.tachyon.sentinel.data.Face.TIDE)
     val now = remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
     // only the views that show the time read these, so the rest of the screen does not redraw every second
     val clock = remember(s) { derivedStateOf { clockState(now.value, s) } }

@@ -12,10 +12,10 @@ import kotlinx.serialization.json.JsonNames
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 /** RADAR left in 1.1 (its phones got DIAL) and came back in 1.2 with blips for unread apps. */
-enum class Face { ORBIT, @JsonNames("ARCS") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB, RADAR }
+enum class Face { ORBIT, @JsonNames("ARCS") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB, RADAR, TIDE }
 
 /** Round faces are drawn in a square; the others are lines of digits or text and only need their own height. */
-val Face.round get() = this == Face.ORBIT || this == Face.DIAL || this == Face.RADAR
+val Face.round get() = this == Face.ORBIT || this == Face.DIAL || this == Face.RADAR || this == Face.TIDE
 
 /** The chosen face's size, 70 to 130 % of normal; each face remembers its own. */
 val Settings.faceScale get() = (faceSizes[face] ?: 100).coerceIn(70, 130) / 100f

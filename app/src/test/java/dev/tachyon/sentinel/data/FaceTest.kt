@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 class FaceTest {
     @Test fun onlyRoundFacesKeepTheSquare() =
-        assertEquals(setOf(Face.ORBIT, Face.DIAL, Face.RADAR), Face.entries.filter { it.round }.toSet())
+        assertEquals(setOf(Face.ORBIT, Face.DIAL, Face.RADAR, Face.TIDE), Face.entries.filter { it.round }.toSet())
 
     @Test fun eachFaceKeepsItsOwnSize() {
         val s = Settings(face = Face.SEGMENT, faceSizes = mapOf(Face.SEGMENT to 125))
