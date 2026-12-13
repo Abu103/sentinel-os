@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalDensity
 import dev.tachyon.sentinel.ui.TintedWallpapers
 import dev.tachyon.sentinel.ui.setAndroidWallpaper
 import dev.tachyon.sentinel.ui.systemBackdrop
+import dev.tachyon.sentinel.ui.androidLook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.animateFloatAsState
@@ -92,12 +93,13 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current; val density = LocalDensity.current
     var lockNote by remember { mutableStateOf<String?>(null) }
+    val look = androidLook(s)
     fun applyToLock() {
         val w = pick; val m = ctx.resources.displayMetrics
         lockNote = "SETTING THE LOCK SCREEN…"
         scope.launch {
             val done = withContext(Dispatchers.Default) {
-                runCatching { setAndroidWallpaper(ctx, systemBackdrop(s.copy(wallpaper = w), image, m.widthPixels, m.heightPixels, density), WallpaperManager.FLAG_LOCK) }.isSuccess
+                runCatching { setAndroidWallpaper(ctx, systemBackdrop(s.copy(wallpaper = w), look, image, m.widthPixels, m.heightPixels, density), WallpaperManager.FLAG_LOCK) }.isSuccess
             }
             lockNote = if (done) "ON THE LOCK SCREEN // ${w.name}" else "COULD NOT SET THE LOCK SCREEN"
         }

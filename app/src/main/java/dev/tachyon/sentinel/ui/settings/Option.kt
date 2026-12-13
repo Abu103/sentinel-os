@@ -58,6 +58,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.stateDescription
 
@@ -120,7 +121,9 @@ fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
     Canvas(modifier.size(52.dp, 30.dp)) {
         val r = size.height / 2
         val ground = track.compositeOver(t.bg)
-        drawRoundRect(ground, cornerRadius = CornerRadius(r))
+        // the track sits a pixel inside the ring's edge, so its smoothed rim never shows round the ring as a thin line
+        val inset = 1.dp.toPx()
+        drawRoundRect(ground, Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), CornerRadius(r - inset))
         // the ring takes whichever of text or background stands out on the track: light on the dark off track, dark on a light accent
         val ring = switchRing(ground, t.fg, t.bg)
         val at = Offset(r + (size.width - 2 * r) * x, r)

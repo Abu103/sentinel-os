@@ -49,8 +49,9 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Tokens
-import dev.tachyon.sentinel.ui.theme.DarkTokens
-import dev.tachyon.sentinel.ui.theme.SENTINEL_RED
+import dev.tachyon.sentinel.ui.theme.isNight
+import dev.tachyon.sentinel.ui.theme.tokensFor
+import dev.tachyon.sentinel.ui.theme.effectiveAccent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -112,12 +113,14 @@ private fun rememberPulse(on: Boolean): State<Float> = produceState(0f, on) {
     }
 }
 
-/**
- * The wallpaper for Android's own home and lock screens: the launcher's picture, always in the SENTINEL colors,
- * since a color palette belongs to the launcher only.
- */
-fun systemBackdrop(s: Settings, image: File?, width: Int, height: Int, density: Density): Bitmap =
-    renderBackdrop(s, DarkTokens, Color(SENTINEL_RED), image, width, height, density)
+/** The colors for Android's own home and lock screens: the launcher's palette and accent, but never night mode's red. */
+@Composable
+fun androidLook(s: Settings): Pair<Tokens, Color> =
+    if (isNight(s, java.time.LocalTime.now().hour)) tokensFor(s, light = false) to effectiveAccent(s, light = false) else LocalTokens.current to LocalAccent.current
+
+/** The wallpaper for Android's own home and lock screens, in [look]: the launcher's picture, dim and grid, in its palette. */
+fun systemBackdrop(s: Settings, look: Pair<Tokens, Color>, image: File?, width: Int, height: Int, density: Density): Bitmap =
+    renderBackdrop(s, look.first, look.second, image, width, height, density)
 
 /**
  * Hands [bmp] to Android as its home or lock wallpaper ([which]). Sent as a JPEG: setBitmap packs a full-screen PNG first,
@@ -136,7 +139,7 @@ fun setAndroidWallpaper(ctx: Context, bmp: Bitmap, which: Int) {
 @Composable
 fun SyncSystemWallpaper(s: Settings, image: File?) {
     if (!s.wpSystem || s.wallpaper == Wallpaper.NONE) return
-    val ctx = LocalContext.current; val density = LocalDensity.current
+    val ctx = LocalContext.current; val density = LocalDensity.current; val look = androidLook(s)
     val m = ctx.resources.displayMetrics
     // only APPLY sends it: changing the accent, dim or grid shows in the launcher at once and on Android's home screen when applied again
     val key = listOf(s.wpApplied, m.widthPixels, m.heightPixels).joinToString("|")
@@ -145,7 +148,7 @@ fun SyncSystemWallpaper(s: Settings, image: File?) {
         if (prefs.getString("system", null) == key) return@LaunchedEffect
         delay(300)
         val done = withContext(Dispatchers.Default) {
-            runCatching { setAndroidWallpaper(ctx, systemBackdrop(s, image, m.widthPixels, m.heightPixels, density), WallpaperManager.FLAG_SYSTEM) }.isSuccess
+            runCatching { setAndroidWallpaper(ctx, systemBackdrop(s, look, image, m.widthPixels, m.heightPixels, density), WallpaperManager.FLAG_SYSTEM) }.isSuccess
         }
         if (done) prefs.edit().putString("system", key).apply()
     }

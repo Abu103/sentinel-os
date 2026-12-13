@@ -17,6 +17,10 @@ import dev.tachyon.sentinel.data.Wallpaper
 import androidx.compose.ui.unit.Density
 import dev.tachyon.sentinel.ui.settings.WallpaperPicker
 import dev.tachyon.sentinel.ui.systemBackdrop
+import dev.tachyon.sentinel.ui.theme.tokensFor
+import dev.tachyon.sentinel.ui.theme.effectiveAccent
+import androidx.compose.ui.graphics.toArgb
+import org.junit.Assert.assertEquals
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,20 +46,15 @@ class WallpaperFlowTest {
         rule.runOnIdle { assertTrue(s.wpAccent) }
     }
 
-    // a color palette is the launcher's own: Android's home and lock screens get the same picture with any palette
-    @Test fun androidsWallpaperIgnoresThePalette() {
+    // Android's home and lock screens get the wallpaper in the palette in use, like the launcher
+    @Test fun androidsWallpaperWearsThePalette() {
         val s = Settings(wallpaper = Wallpaper.LANES, wpAccent = true)
         val density = Density(3f)
-        val plain = systemBackdrop(s, null, 360, 780, density)
-        assertTrue(plain.sameAs(systemBackdrop(s.copy(palette = "MOCHA", accent = 0xFFF38BA8), null, 360, 780, density)))
-    }
-
-    // the accent shows in the launcher at once; Android's home screen takes it only when APPLY is tapped again
-    @Test fun applyingAgainSendsTheWallpaperOnceMore() {
-        var s by mutableStateOf(Settings(wallpaper = Wallpaper.LANES))
-        rule.setContent { HudTheme(s, 12, null) { WallpaperPicker(s, { s = it(s) }, {}, null, null) {} } }
-        rule.onNodeWithTag("wallApply").performClick()
-        rule.runOnIdle { assertTrue(s.wpApplied > 0) }
+        val mocha = s.copy(palette = "CATPPUCCIN · MOCHA", accent = 0xFFF38BA8)
+        val plain = systemBackdrop(s, tokensFor(s, false) to effectiveAccent(s, false), null, 360, 780, density)
+        val tinted = systemBackdrop(mocha, tokensFor(mocha, false) to effectiveAccent(mocha, false), null, 360, 780, density)
+        assertFalse(plain.sameAs(tinted))
+        assertEquals(tokensFor(mocha, false).bg.toArgb(), tinted.getPixel(2, 2) or 0xFF000000.toInt())
     }
 
     @Test fun launcherOnlyKeepsAndroidsHomeScreen() {
