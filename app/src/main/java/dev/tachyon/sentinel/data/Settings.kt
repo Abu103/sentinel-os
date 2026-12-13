@@ -36,7 +36,7 @@ enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
 enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES, CUSTOM }
-enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, FUEL, HDG }
+enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, FUEL, HDG, SUN, COUNT, DATA }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
@@ -89,6 +89,15 @@ data class Settings(
     val showHeader: Boolean = true,
     val showHint: Boolean = true,
     val showSlots: Boolean = true,
+    /** COUNT: days to [countDate] (yyyy-mm-dd), under the name [countName]. */
+    val countName: String = "T-MINUS",
+    val countDate: String = "",
+    /** DATA: a bar against this many GB of mobile data a month; 0 shows the number alone. */
+    val dataLimit: Int = 0,
+    /** A quiet notification when charging reaches this %; 0 is off. */
+    val chargeAlert: Int = 0,
+    /** A notification when rain is about to start, from the weather forecast. */
+    val rainAlert: Boolean = false,
     /** A line under the clock with the next calendar event and how long until it starts. */
     val nextLine: Boolean = false,
     /** Once a day, from 05:00: weather, the day's next event, battery and signals in one card. */

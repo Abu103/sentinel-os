@@ -18,6 +18,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dev.tachyon.sentinel.system.Sounds.load(this)
+        dev.tachyon.sentinel.system.Battery.start(this)
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) {} // home never closes on Back; Compose handlers sit on top
         setContent { HudApp(vm, ::isHome, ::requestHome) }

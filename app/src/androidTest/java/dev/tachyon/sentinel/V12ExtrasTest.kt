@@ -1,0 +1,64 @@
+package dev.tachyon.sentinel
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dev.tachyon.sentinel.data.Face
+import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.ui.faces.clockState
+import dev.tachyon.sentinel.ui.home.FaceSwitcher
+import dev.tachyon.sentinel.ui.home.MonthPeek
+import dev.tachyon.sentinel.ui.home.Power
+import dev.tachyon.sentinel.ui.home.ReadoutDetails
+import dev.tachyon.sentinel.ui.home.Readouts
+import dev.tachyon.sentinel.ui.theme.HudTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/** What the 1.2 picks add on the home screen: readout details, time left, the month peek and the face switcher. */
+class V12ExtrasTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun aReadoutOpensItsDetailsAndFuelSaysTimeLeft() {
+        var opened: Readout? = null
+        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.FUEL, Readout.SUN, Readout.COUNT), mapOf(Readout.FUEL to "62%", Readout.SUN to "SET 19:41", Readout.COUNT to "243 DAYS"),
+            false, labels = mapOf(Readout.COUNT to "TRIP"), power = Power(62, false, 380), sun = .5f, onOpen = { opened = it }) } }
+        rule.onNodeWithText("~6H 20M LEFT").assertExists()
+        rule.onNodeWithText("TRIP").assertExists()
+        rule.onNodeWithTag("readout_SUN").performClick()
+        rule.runOnIdle { assertEquals(Readout.SUN, opened) }
+    }
+
+    @Test fun detailsListTheirRows() {
+        rule.setContent { HudTheme(Settings(), 12, null) { ReadoutDetails(Readout.NET, "NET", listOf("CONNECTION" to "WIFI"), listOf(1f, 4f, 2f)) {} } }
+        rule.onNodeWithTag("readoutDetails").assertExists(); rule.onNodeWithText("WIFI").assertExists()
+    }
+
+    @Test fun monthPeekShowsTheMonthAndLeadsToClockSettings() {
+        var settings = 0
+        rule.setContent { HudTheme(Settings(), 12, null) { MonthPeek(LocalDate.of(2026, 12, 13), setOf(5, 13), { settings++ }) {} } }
+        rule.onNodeWithText("DECEMBER 2026").assertExists(); rule.onNodeWithText("31").assertExists()
+        rule.onNodeWithTag("clockSettings").performClick()
+        rule.runOnIdle { assertEquals(1, settings) }
+    }
+
+    @Test fun theFaceSwitcherWearsTheFaceYouTap() {
+        rule.mainClock.autoAdvance = false // some faces animate
+        var s by mutableStateOf(Settings())
+        val clock = mutableStateOf(clockState(LocalDateTime.of(2026, 12, 13, 8, 23, 5), s))
+        rule.setContent { HudTheme(s, 12, null) { Column { FaceSwitcher(clock, s, { f -> s = s.copy(face = f) }) {} } } }
+        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithTag("face_BLOCK").performClick()
+        rule.mainClock.advanceTimeBy(100)
+        assertEquals(Face.BLOCK, s.face)
+    }
+}

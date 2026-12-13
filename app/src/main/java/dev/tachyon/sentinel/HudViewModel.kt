@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.isRaining
+import dev.tachyon.sentinel.data.rainSoon
+import dev.tachyon.sentinel.system.Battery
+import dev.tachyon.sentinel.system.Alerts
 import android.app.ActivityOptions
 import android.app.Application
 import android.app.SearchManager
@@ -98,6 +102,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // the first start after an update says so once; the details wait pinned in SIGNALS
         if (notice.takeToast()) viewModelScope.launch { delay(1500); toast("UPDATED // v${notice.version} · SWIPE DOWN FOR WHAT'S NEW") }
+        // the charge alert's level follows settings; the battery listener runs for the whole app
+        viewModelScope.launch { store.settings.map { it.chargeAlert }.distinctUntilChanged().collect { Battery.alertAt = it } }
         // weather refreshes every 30 minutes while shown, and at once when its settings or location access change
         viewModelScope.launch {
             combine(store.settings, access) { s, a -> (s.weather != WxMode.OFF || Readout.WX in s.slots).takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource) } }
@@ -105,11 +111,22 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
                 .collectLatest { key ->
                     if (key == null) { atmos.value = null; return@collectLatest }
                     while (true) {
-                        WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it }
+                        WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it; warnRain(it) }
                         delay(if (atmos.value == null) 60_000 else 30 * 60_000)
                     }
                 }
         }
+    }
+
+    /** RAIN SOON: one notification per shower, when the forecast sees rain starting in the next three hours. */
+    private var rainWarned = 0L
+    private suspend fun warnRain(a: Atmos) {
+        if (!store.settings.first().rainAlert) return
+        val now = System.currentTimeMillis()
+        val (mins, chance) = rainSoon(a.weather.rainSlots, now, isRaining(a.weather.cond)) ?: return
+        if (now - rainWarned < 3 * 3_600_000L) return
+        rainWarned = now
+        Alerts.post(getApplication(), Alerts.RAIN, if (mins < 15) "RAIN ANY MINUTE NOW" else "RAIN IN $mins MIN", "$chance% chance · ${a.place}")
     }
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */

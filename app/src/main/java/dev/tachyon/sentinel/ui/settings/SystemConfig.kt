@@ -160,6 +160,10 @@ fun SystemConfig(
                     OptionGroup("SOURCE", choices(s.wxSource, *WxSource.entries.map { it to it.title }.toTypedArray()) { v -> onUpdate { it.copy(wxSource = v) } }, 2)
                     HudText("NO FREE SERVICE PUBLISHES ITS ACCURACY · THE PANEL SHOWS AGREEMENT: HOW MANY OF 4 MAJOR MODELS SEE THE SAME SKY", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
                     Field("CITY · EMPTY FOLLOWS YOUR LOCATION", s.wxCity, "cityField") { v -> onUpdate { it.copy(wxCity = v.take(40)) } }
+                    ToggleRow("RAIN SOON · A NOTIFICATION BEFORE IT RAINS", s.rainAlert) { v ->
+                        if (v && !access.alerts) grants.alerts()
+                        onUpdate { it.copy(rainAlert = v) }
+                    }
                 }
             }
             item {
@@ -189,6 +193,17 @@ fun SystemConfig(
                             onUpdate { it.copy(slots = it.slots.toMutableList().apply { this[i] = v }) }
                         }, 4)
                     }
+                    if (Readout.COUNT in s.slots) Pair2({ Field("COUNT · NAME", s.countName, "countName", it) { v -> onUpdate { st -> st.copy(countName = v.take(16)) } } },
+                        { Field("DATE · YYYY-MM-DD", s.countDate, "countDate", it) { v -> onUpdate { st -> st.copy(countDate = v.take(10)) } } })
+                    if (Readout.DATA in s.slots) {
+                        OptionGroup("DATA · MONTHLY LIMIT", choices(s.dataLimit, 0 to "NONE", 2 to "2 GB", 5 to "5 GB", 10 to "10 GB", 20 to "20 GB", 50 to "50 GB") { v -> onUpdate { it.copy(dataLimit = v) } }, 3)
+                        if (!access.usage) Note("DATA NEEDS USAGE ACCESS (18) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
+                    }
+                    OptionGroup("CHARGE ALERT · A QUIET NOTIFICATION WHEN CHARGING REACHES", choices(s.chargeAlert, 0 to "OFF", 80 to "80%", 85 to "85%", 90 to "90%", 100 to "FULL") { v ->
+                        if (v > 0 && !access.alerts) grants.alerts()
+                        onUpdate { it.copy(chargeAlert = v) }
+                    }, 5)
+                    Note("TAP A READOUT ON HOME FOR ITS DETAILS")
                 }
             }
             item {
@@ -370,6 +385,7 @@ internal fun Field(label: String, value: String, tag: String, modifier: Modifier
 data class Grants(
     val isHome: Boolean = true, val home: () -> Unit = {}, val notifications: () -> Unit = {},
     val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {}, val microphone: () -> Unit = {},
+    val usage: () -> Unit = {}, val alerts: () -> Unit = {},
 )
 
 @Composable
@@ -389,6 +405,8 @@ private fun AccessSection(access: Access, g: Grants) = Section("18", "ACCESS", "
     row("LOCATION", "WEATHER FOR WHERE YOU ARE · ROUGH AREA ONLY · NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location)
     row("MICROPHONE", "LIVE VISUALIZER ONLY · READS THE LEVELS OF THE MUSIC PLAYING, RECORDS NOTHING", access.microphone, g.microphone)
     row("MOBILE NETWORK", "5G / LTE IN THE NET READOUT · WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone)
+    row("USAGE ACCESS", "DATA READOUT · HOW MUCH MOBILE DATA WAS USED, NOTHING ELSE", access.usage, g.usage)
+    row("ALERTS", "CHARGE ALERT AND RAIN SOON · SENTINEL'S OWN QUIET NOTIFICATIONS", access.alerts, g.alerts)
     HudText("IF A SWITCH IS GREYED OUT: APP INFO › ⋮ › ALLOW RESTRICTED SETTINGS", size = 10.sp, color = LocalTokens.current.mute, spacing = 0.08.em, maxLines = 2)
 }
 

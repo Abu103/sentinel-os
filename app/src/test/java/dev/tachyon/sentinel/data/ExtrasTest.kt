@@ -1,0 +1,65 @@
+package dev.tachyon.sentinel.data
+
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ExtrasTest {
+    private val h = 3_600_000L
+
+    @Test fun timeLeftNeedsTwentyMinutesAndADrop() {
+        assertNull(drainRate(listOf(0L to 80, 10 * 60_000L to 78))) // too soon
+        assertNull(drainRate(listOf(0L to 80, h to 79))) // too little drop
+        assertEquals(10f, drainRate(listOf(0L to 80, h to 75, 2 * h to 60)))
+        assertEquals(360L, minutesLeft(60, 10f))
+        assertEquals("6H 05M", spanText(365)); assertEquals("45M", spanText(45))
+    }
+
+    @Test fun countdownCountsDays() {
+        val today = LocalDate.of(2026, 12, 13)
+        assertEquals("243 DAYS", countText("2027-08-13", today)); assertEquals("1 DAY", countText("2026-12-14", today))
+        assertEquals("TODAY", countText("2026-12-13", today)); assertEquals("DONE", countText("2026-12-01", today)); assertEquals("--", countText("soon", today))
+    }
+
+    @Test fun theSunRisesCrossesAndSets() {
+        assertEquals("RISE", sunState(5 * h, 6 * h, 18 * h).label)
+        val noon = sunState(12 * h, 6 * h, 18 * h); assertEquals("SET", noon.label); assertEquals(.5f, noon.day)
+        assertEquals(30 * h, sunState(20 * h, 6 * h, 18 * h).at) // after sunset: tomorrow's sunrise
+    }
+
+    @Test fun dataReadsInGbMbAndKb() {
+        assertEquals("6.4 GB", dataText(6_400_000_000)); assertEquals("850 MB", dataText(850_000_000)); assertEquals("12 KB", dataText(12_000))
+    }
+
+    @Test fun rainSoonFindsTheFirstWetSlotAhead() {
+        val slots = listOf(h to 10, h + 15 * 60_000 to 40, h + 30 * 60_000 to 80, h + 45 * 60_000 to 90)
+        assertEquals(30L to 80, rainSoon(slots, h, raining = false))
+        assertNull(rainSoon(slots, h, raining = true))
+        assertNull(rainSoon(listOf(5 * h to 90), h, raining = false)) // more than three hours away
+        assertTrue(isRaining("DRIZZLE") && !isRaining("CLOUDY"))
+    }
+
+    @Test fun weatherReadsSunAndRainSlots() {
+        val json = """{"utc_offset_seconds":-10800,"current":{"temperature_2m":20,"weather_code":3,"wind_speed_10m":9},
+            "daily":{"temperature_2m_max":[29],"temperature_2m_min":[20],"precipitation_probability_max":[70],"sunrise":["2026-12-13T05:10"],"sunset":["2026-12-13T18:40"]},
+            "minutely_15":{"time":["2026-12-13T14:00","2026-12-13T14:15"],"precipitation_probability":[20,75]}}"""
+        val w = parseWeather(json)!!
+        assertEquals(java.time.Instant.parse("2026-12-13T08:10:00Z").toEpochMilli(), w.sunrise)
+        assertEquals(listOf(20, 75), w.rainSlots.map { it.second })
+        assertEquals(java.time.Instant.parse("2026-12-13T17:15:00Z").toEpochMilli(), w.rainSlots[1].first)
+    }
+
+    @Test fun feedbackPrefillsVersionAndPhone() {
+        val url = feedbackUrl("1.2.0-beta.240", "Pixel 8", "15")
+        assertTrue(url.startsWith("https://github.com/Tachyon-os/sentinel-os/issues/new?body="))
+        assertTrue(java.net.URLDecoder.decode(url.substringAfter("body="), "UTF-8").contains("1.2.0-beta.240") && "Pixel%208" in url)
+    }
+
+    @Test fun monthGridStartsOnMonday() {
+        val dec = monthGrid(LocalDate.of(2026, 12, 13)) // 1 December 2026 is a Tuesday
+        assertEquals(null, dec[0]); assertEquals(1, dec[1]); assertEquals(31, dec.filterNotNull().last())
+        assertEquals(0, dec.size % 7)
+    }
+}

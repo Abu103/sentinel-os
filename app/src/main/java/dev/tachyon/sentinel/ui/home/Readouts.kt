@@ -1,5 +1,16 @@
 package dev.tachyon.sentinel.ui.home
 
+import kotlin.math.sin
+import kotlin.math.cos
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import dev.tachyon.sentinel.data.spanText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,12 +46,14 @@ import dev.tachyon.sentinel.ui.theme.Gap
 
 @Composable
 fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier = Modifier, labels: Map<Readout, String> = emptyMap(), power: Power? = null,
-    heading: State<Float?>? = null,
+    heading: State<Float?>? = null, sun: Float? = null, dataUsed: Float? = null, onOpen: ((Readout) -> Unit)? = null,
 ) {
     val line = LocalTokens.current.line(.3f); val accent = LocalAccent.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) {
         for (r in slots) Column(
-            Modifier.weight(1f).drawBehind { drawLine(if (r == Readout.NOTIF && notifAlert) accent else line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = Gap.S),
+            // a tap opens the readout's details
+            Modifier.weight(1f).then(if (onOpen != null) Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "${r.name} details", role = Role.Button) { onOpen(r) } else Modifier)
+                .testTag("readout_${r.name}").drawBehind { drawLine(if (r == Readout.NOTIF && notifAlert) accent else line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = Gap.S),
             verticalArrangement = Arrangement.spacedBy(Gap.Xs),
         ) {
             val bingo = r == Readout.FUEL && power != null && power.level <= BINGO && !power.charging
@@ -53,6 +66,10 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             else HudText(values[r] ?: "--", size = 16.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert || bingo) accent else LocalTokens.current.fg)
             if (r == Readout.FUEL && power != null) FuelGauge(power.level, bingo, power.charging)
             if (r == Readout.PWR && power?.charging == true) ChargeLine(power.level)
+            // FUEL also says how long: what's left unplugged, or until full while charging
+            if (r == Readout.FUEL) power?.minutes?.let { Caption(if (power.charging) "FULL ~${spanText(it)}" else "~${spanText(it)} LEFT") }
+            if (r == Readout.SUN) SunArc(sun)
+            if (r == Readout.DATA) dataUsed?.let { Meter(it) }
             if (r == Readout.HDG && heading != null) HeadingTape(heading)
         }
     }
@@ -99,5 +116,25 @@ private fun ChargeLine(level: Int) {
     }
 }
 
-/** Battery level and whether it is charging, read live from the battery broadcast. */
-data class Power(val level: Int, val charging: Boolean)
+/** Battery level, whether it is charging, and about how many minutes are left (or until full). */
+data class Power(val level: Int, val charging: Boolean, val minutes: Long? = null)
+
+/** Under SUN: the day as an arc from sunrise to sunset, with the sun on it; flat and empty at night. */
+@Composable
+private fun SunArc(day: Float?) {
+    val t = LocalTokens.current
+    Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+        val w = size.width; val h = size.height
+        drawArc(t.line(.3f), 180f, 180f, false, Offset(0f, 0f), androidx.compose.ui.geometry.Size(w, h * 2), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))))
+        day?.let { d -> val a = Math.PI * (1 + d); drawCircle(Color(0xFFF2C14E), 3.dp.toPx(), Offset(w / 2 + (w / 2 * cos(a)).toFloat(), h + (h * sin(a)).toFloat())) }
+    }
+}
+
+/** A thin bar of [used] (0 to 1), in the accent past 80%. */
+@Composable
+private fun Meter(used: Float) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+        drawRect(t.line(.18f)); drawRect(if (used > .8f) accent else t.fg, size = androidx.compose.ui.geometry.Size(size.width * used.coerceIn(0f, 1f), size.height))
+    }
+}

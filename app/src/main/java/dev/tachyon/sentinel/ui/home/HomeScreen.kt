@@ -1,5 +1,18 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.system.eventDays
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.collectAsState
+import dev.tachyon.sentinel.data.spanText
+import dev.tachyon.sentinel.data.dataText
+import dev.tachyon.sentinel.data.countText
+import dev.tachyon.sentinel.data.sunState
+import dev.tachyon.sentinel.data.Sun
+import dev.tachyon.sentinel.system.dayStart
+import dev.tachyon.sentinel.system.monthStart
+import dev.tachyon.sentinel.system.mobileData
+import dev.tachyon.sentinel.system.BatteryState
+import dev.tachyon.sentinel.system.Battery
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -95,6 +108,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     }
     // NET: the type in the label, the live speed as the value, every two seconds while home is on screen
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // the last minute of speeds, for the NET details
+    val speeds = remember { mutableStateListOf<Float>() }
     val net by produceState<Pair<String, String>?>(null, Readout.NET in s.slots) {
         if (Readout.NET !in s.slots) return@produceState
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -103,29 +118,29 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 val type = withContext(Dispatchers.IO) { network(ctx) }
                 delay(2000)
                 val nowBytes = trafficBytes(); val now = SystemClock.elapsedRealtime()
-                value = type to if (type == "OFF") "--" else speedText(rate(bytes, nowBytes, now - at))
+                val r = rate(bytes, nowBytes, now - at)
+                value = type to if (type == "OFF") "--" else speedText(r)
+                speeds.add(r.toFloat()); if (speeds.size > 30) speeds.removeAt(0)
                 bytes = nowBytes; at = now
             }
         }
     }
-    // battery: the sticky broadcast gives the level at once, then every change while home is on screen
-    var power by remember { mutableStateOf<Power?>(null) }
-    DisposableEffect(Unit) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) {
-                val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / i.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
-                val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-                if (level >= 0) power = Power(level, status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL && i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
-            }
-        }
-        ctx.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { receiver.onReceive(ctx, it) }
-        onDispose { ctx.unregisterReceiver(receiver) }
-    }
+    // battery: one app-wide listener keeps the level, charging, time left and the charge alert
+    LaunchedEffect(Unit) { Battery.start(ctx) }
+    val battery by Battery.state.collectAsState()
+    val power = battery?.let { Power(it.level, it.charging, it.minutes) }
+    // SUN, COUNT and DATA
+    val today = remember(minute) { LocalDate.now() }
+    val sun = ui.atmos?.weather?.takeIf { it.sunrise > 0 }?.let { remember(minute, it) { sunState(System.currentTimeMillis(), it.sunrise, it.sunset) } }
+    val dataBytes by produceState<Long?>(null, Readout.DATA in s.slots, minute) { if (Readout.DATA in s.slots) value = withContext(Dispatchers.IO) { mobileData(ctx, monthStart()) } }
+    var detail by remember { mutableStateOf<Readout?>(null) }
+    // tap the clock for this month, hold it to switch faces
+    var peek by remember { mutableStateOf(false) }
+    var faces by remember { mutableStateOf(false) }
     val heading = rememberHeading(s.showSlots && Readout.HDG in s.slots)
     // the daily briefing: due once a day from 05:00, gone for the day once tapped
     val briefs = remember { ctx.getSharedPreferences("briefing", Context.MODE_PRIVATE) }
     var briefed by remember { mutableStateOf(briefs.getString("day", null)) }
-    val today = remember(minute) { LocalDate.now() }
     val due = s.briefing && briefingDue(briefed, today, remember(minute) { LocalTime.now().hour })
     val todayNext by produceState<NextEvent?>(null, due) {
         if (due) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) }?.takeIf { Instant.ofEpochMilli(it.begin).atZone(ZoneId.systemDefault()).toLocalDate() == today }
@@ -163,7 +178,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)
             else CompositionLocalProvider(LocalBlips provides remember(ui.signals) { ui.signals.map { it.pkg }.distinct() }) {
-                LiveClock(clock, s, { vm.openQuick(QuickTab.CHRONO) }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl))
+                LiveClock(clock, s, { peek = true }, { faces = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl))
             }
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
             // the weather line sits right on top of the readouts, as one group close under the clock (its button adds its own touch room)
@@ -171,9 +186,11 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             next?.let { NextLine(it, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" },
-                power?.let { Readout.PWR to "${it.level}%" }, power?.let { Readout.FUEL to "${it.level}%" }),
+                power?.let { Readout.PWR to "${it.level}%" }, power?.let { Readout.FUEL to "${it.level}%" }, sun?.let { Readout.SUN to "${it.label} ${clockOf(it.at)}" },
+                Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) }),
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else 48.dp),
-                labels = net?.let { mapOf(Readout.NET to "NET · ${it.first}") } ?: emptyMap(), power = power, heading = heading)
+                labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
+                power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { detail = it })
             if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit, vm::openWeather) }
             Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
                 if (due) Briefing(today, briefingRows(ui.atmos?.weather, todayNext?.let { nextEventText(it, System.currentTimeMillis(), ::clockOf) }, power?.level, ui.signals.sumOf { it.count })) {
@@ -193,7 +210,35 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 }
             }
         }
+        if (peek) {
+            val days by produceState(emptySet<Int>(), today) { value = withContext(Dispatchers.IO) { eventDays(ctx, today) } }
+            MonthPeek(today, days, { peek = false; vm.openQuick(QuickTab.CHRONO) }) { peek = false }
+        }
+        if (faces) FaceSwitcher(clock, s, { f -> vm.update { it.copy(face = f) }; faces = false }) { faces = false }
+        detail?.let { r ->
+            val rows by produceState(emptyList<Pair<String, String>>(), r, battery, net, minute) { value = withContext(Dispatchers.IO) { detailRows(r, ctx, s, battery, ui, next, today, sun, net) } }
+            ReadoutDetails(r, if (r == Readout.COUNT) s.countName.uppercase().ifBlank { "T-MINUS" } else r.name, rows, speeds.toList().takeIf { r == Readout.NET }) { detail = null }
+        }
     }
+}
+
+/** The detail rows for a readout: what the one-line value leaves out. */
+private fun detailRows(r: Readout, ctx: Context, s: dev.tachyon.sentinel.data.Settings, battery: BatteryState?, ui: UiState, next: NextEvent?, today: LocalDate, sun: Sun?, net: Pair<String, String>?): List<Pair<String, String>> = when (r) {
+    Readout.PWR, Readout.FUEL -> battery?.let { b -> listOfNotNull(
+        "LEVEL" to "${b.level}%", "STATE" to if (b.charging) "CHARGING" else "ON BATTERY",
+        b.minutes?.let { (if (b.charging) "FULL IN" else "TIME LEFT") to "~${spanText(it)}" }, b.tempC?.let { "TEMPERATURE" to "${"%.1f".format(it)}°C" },
+        b.volts?.let { "VOLTAGE" to "${"%.2f".format(it)} V" }, "HEALTH" to b.health,
+    ) }.orEmpty()
+    Readout.NET -> listOfNotNull(net?.let { "CONNECTION" to it.first }, net?.let { "SPEED NOW" to it.second })
+    Readout.STOR -> runCatching { android.os.StatFs(android.os.Environment.getDataDirectory().path).run { listOf("USED" to dataText(totalBytes - availableBytes), "FREE" to dataText(availableBytes), "TOTAL" to dataText(totalBytes)) } }.getOrDefault(emptyList())
+    Readout.DATA -> if (!ui.access.usage) listOf("NEEDS" to "USAGE ACCESS (18)") else listOfNotNull(
+        mobileData(ctx, dayStart())?.let { "TODAY" to dataText(it) }, mobileData(ctx, monthStart())?.let { "THIS MONTH" to dataText(it) }, s.dataLimit.takeIf { it > 0 }?.let { "LIMIT" to "$it GB" })
+    Readout.SUN -> ui.atmos?.weather?.takeIf { it.sunrise > 0 }?.let { w -> listOf("SUNRISE" to clockOf(w.sunrise), "SUNSET" to clockOf(w.sunset), "DAYLIGHT" to spanText((w.sunset - w.sunrise) / 60_000), "NEXT" to (sun?.let { "${it.label} ${clockOf(it.at)}" } ?: "--")) }.orEmpty()
+    Readout.COUNT -> listOf("NAME" to s.countName.uppercase(), "DATE" to s.countDate.ifBlank { "SET IN READOUTS (07)" }, "LEFT" to countText(s.countDate, today))
+    Readout.NEXT -> next?.let { listOf("EVENT" to it.title.uppercase().ifBlank { "--" }, "AT" to clockOf(it.begin)) } ?: listOf("NEXT" to "NOTHING THIS WEEK")
+    Readout.WX -> ui.atmos?.let { a -> listOf("PLACE" to a.place, "NOW" to "${a.weather.temp}° ${a.weather.cond}", "HIGH · LOW" to "${a.weather.hi}° · ${a.weather.lo}°", "RAIN" to "${a.weather.rain}%", "WIND" to "${a.weather.wind}") }.orEmpty()
+    Readout.NOTIF -> listOf("SIGNALS" to ui.signals.sumOf { it.count }.toString(), "APPS" to ui.signals.map { it.pkg }.distinct().size.toString())
+    Readout.ALARM, Readout.STEPS, Readout.HDG -> listOf(r.name to readout(r, ctx))
 }
 
 /** The daily briefing card; a tap puts it away until tomorrow. */
@@ -226,5 +271,5 @@ private fun NextLine(e: NextEvent, modifier: Modifier) {
 
 /** Reads the clock state itself, so only the face redraws when the time changes. */
 @Composable
-private fun LiveClock(clock: State<ClockState>, s: dev.tachyon.sentinel.data.Settings, onClick: () -> Unit, modifier: Modifier) =
-    ClockFace(clock.value, s, onClick, modifier)
+private fun LiveClock(clock: State<ClockState>, s: dev.tachyon.sentinel.data.Settings, onClick: () -> Unit, onHold: () -> Unit, modifier: Modifier) =
+    ClockFace(clock.value, s, onClick, modifier, onHold)

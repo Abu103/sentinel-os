@@ -16,6 +16,7 @@ import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 import dev.tachyon.sentinel.data.NextEvent
 import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.dataText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -31,9 +32,21 @@ fun readout(r: Readout, ctx: Context): String = runCatching {
         Readout.STOR -> StatFs(Environment.getDataDirectory().path).run { "${100 - availableBytes * 100 / totalBytes}%" }
         Readout.ALARM -> ctx.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime?.clock() ?: "--"
         Readout.NEXT -> nextEvent(ctx)
-        Readout.NOTIF, Readout.STEPS, Readout.WX, Readout.FUEL, Readout.HDG -> "--"
+        Readout.DATA -> mobileData(ctx, monthStart())?.let(::dataText) ?: "--"
+        Readout.NOTIF, Readout.STEPS, Readout.WX, Readout.FUEL, Readout.HDG, Readout.SUN, Readout.COUNT -> "--"
     }
 }.getOrDefault("--")
+
+/** Mobile data used (down and up) since [from], in bytes; null without usage access. */
+@Suppress("DEPRECATION")
+fun mobileData(ctx: Context, from: Long): Long? = runCatching {
+    if (!usageAllowed(ctx)) return null
+    ctx.getSystemService(android.app.usage.NetworkStatsManager::class.java)
+        .querySummaryForDevice(ConnectivityManager.TYPE_MOBILE, null, from, System.currentTimeMillis()).run { rxBytes + txBytes }
+}.getOrNull()
+
+fun monthStart(): Long = java.time.LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+fun dayStart(): Long = java.time.LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 /** Connection type: WIFI, ETHERNET, 5G / 4G+ / LTE / 3G / 2G (MOBILE without phone-state access), or OFF. */
 fun network(ctx: Context): String {
@@ -96,6 +109,19 @@ fun nextEventInfo(ctx: Context): NextEvent? {
         ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.TITLE), "${CalendarContract.Instances.BEGIN} >= ?", arrayOf("$now"),
             "${CalendarContract.Instances.BEGIN} ASC")?.use { if (it.moveToFirst()) NextEvent(it.getLong(0), it.getString(1).orEmpty()) else null }
     }.getOrNull()
+}
+
+/** Days of [day]'s month that have a calendar event; empty without calendar access. */
+fun eventDays(ctx: Context, day: java.time.LocalDate): Set<Int> {
+    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return emptySet()
+    val zone = ZoneId.systemDefault(); val from = day.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    val to = day.withDayOfMonth(1).plusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { android.content.ContentUris.appendId(it, from); android.content.ContentUris.appendId(it, to) }.build()
+    return runCatching {
+        ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.BEGIN), null, null, null)?.use { c ->
+            buildSet { while (c.moveToNext()) Instant.ofEpochMilli(c.getLong(0)).atZone(zone).toLocalDate().takeIf { it.month == day.month }?.let { add(it.dayOfMonth) } }
+        }.orEmpty()
+    }.getOrDefault(emptySet())
 }
 
 /** The clock time of [ms] as HH:mm, for the NEXT line. */
