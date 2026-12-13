@@ -8,6 +8,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.Settings
@@ -57,6 +59,8 @@ class V12ExtrasTest {
         val clock = mutableStateOf(clockState(LocalDateTime.of(2026, 12, 13, 8, 23, 5), s))
         rule.setContent { HudTheme(s, 12, null) { Column { FaceSwitcher(clock, s, { f -> s = s.copy(face = f) }) {} } } }
         rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithTag("faceRow").performScrollToNode(hasTestTag("face_BLOCK"))
+        rule.mainClock.advanceTimeBy(300)
         rule.onNodeWithTag("face_BLOCK").performClick()
         rule.mainClock.advanceTimeBy(100)
         assertEquals(Face.BLOCK, s.face)

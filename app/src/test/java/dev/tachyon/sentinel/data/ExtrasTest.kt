@@ -62,4 +62,14 @@ class ExtrasTest {
         assertEquals(null, dec[0]); assertEquals(1, dec[1]); assertEquals(31, dec.filterNotNull().last())
         assertEquals(0, dec.size % 7)
     }
+
+    @Test fun upNextIsTheItemAfterTheActiveOne() {
+        val q = listOf(1L to "A SIDE", 2L to "B SIDE", 3L to "C SIDE")
+        assertEquals("B SIDE", upNext(q, 1)); assertEquals("", upNext(q, 3)); assertEquals("", upNext(q, 9)); assertEquals("", upNext(emptyList(), 1))
+    }
+
+    @Test fun sleepTimerEnds() {
+        assertEquals(null, sleepAt(0, 1000, 5000)); assertEquals(1000 + 15 * 60_000L, sleepAt(15, 1000, null))
+        assertEquals(6000L, sleepAt(-1, 1000, 5000)); assertEquals(null, sleepAt(-1, 1000, null))
+    }
 }

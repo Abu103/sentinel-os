@@ -162,6 +162,7 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
                     { OptionGroup("BLUR", choices(s.wpBlur, 0 to "OFF", 4 to "SOFT", 12 to "HEAVY") { v -> onUpdate { it.copy(wpBlur = v) } }, 3, it) })
                 if (pick in TintedWallpapers) ToggleRow("ACCENT · ${pick.name}", s.wpAccent) { v -> onUpdate { it.copy(wpAccent = v) } }
                 ToggleRow("REACT TO MUSIC · EACH WALLPAPER MOVES ITS OWN WAY", s.wpReact) { v -> onUpdate { it.copy(wpReact = v) } }
+                ToggleRow("ALBUM ART · THE SONG'S COVER WHILE IT PLAYS", s.wpArt) { v -> onUpdate { it.copy(wpArt = v) } }
                 OptionGroup("ANDROID HOME SCREEN", choices(s.wpSystem, true to "SAME WALLPAPER", false to "LAUNCHER ONLY") { v -> onUpdate { it.copy(wpSystem = v) } }, 2,
                     Modifier.testTag("wallSystem"))
                 OptionGroup("BACKDROP · OVER THE WALLPAPER", choices(s.backdrop, Backdrop.DOTS to "DOTS", Backdrop.LINES to "LINES", Backdrop.OFF to "OFF") { v -> onUpdate { it.copy(backdrop = v) } }, 3)

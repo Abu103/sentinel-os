@@ -82,6 +82,7 @@ data class Settings(
     val wpSystem: Boolean = true,
     /** REACT TO MUSIC: while a song plays, each wallpaper moves its own part (LANES' slot, LOOP's cone, TILES' meter…). */
     val wpReact: Boolean = false,
+    val wpArt: Boolean = false,
     /** When APPLY was last tapped: Android's home screen takes the wallpaper, with its accent and dim, only then. */
     val wpApplied: Long = 0,
     // home

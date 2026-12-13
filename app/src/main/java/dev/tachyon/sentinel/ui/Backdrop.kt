@@ -65,7 +65,7 @@ import dev.tachyon.sentinel.ui.theme.LocalMotion
  * With REACT TO MUSIC on and a song [playing], each wallpaper moves its own part with the music.
  */
 @Composable
-fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modifier, playing: Boolean = false) {
+fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modifier, playing: Boolean = false, art: Bitmap? = null) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val bitmap by produceState<ImageBitmap?>(null, image, version, s.wallpaper) {
         value = if (s.wallpaper == Wallpaper.CUSTOM && image != null) withContext(Dispatchers.IO) { decode(image) } else null
@@ -73,9 +73,11 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) { drawRect(t.bg) }
         val blurred = if (s.wpBlur > 0) Modifier.fillMaxSize().blur(s.wpBlur.dp) else Modifier.fillMaxSize()
-        val shown = bitmap
+        // ALBUM ART: the cover of what is playing takes over, softened so the home stays readable
+        val cover = remember(art) { art?.asImageBitmap() }.takeIf { s.wpArt && playing }
+        val shown = cover ?: bitmap
         when {
-            shown != null -> Image(shown, null, blurred, contentScale = ContentScale.Crop)
+            shown != null -> Image(shown, null, if (cover != null) Modifier.fillMaxSize().blur(maxOf(s.wpBlur, 24).dp) else blurred, contentScale = ContentScale.Crop)
             // detailed patterns are painted once into a bitmap, not on every frame
             s.wallpaper in PaintedWallpapers -> Spacer(remember(s.wallpaper, t, accent, s.wpBlur, s.wpAccent) { blurred.drawWithCache {
                 val bmp = Bitmap.createBitmap(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
@@ -91,7 +93,8 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
             Canvas(blurred) { tick.value; wallpaperMusic(s.wallpaper, beat, t.ink, t.bg, accent) }
         }
         Canvas(Modifier.fillMaxSize()) {
-            if (s.wallpaper != Wallpaper.NONE) drawRect(t.bg.copy(alpha = s.wpDim))
+            if (cover != null) drawRect(t.bg.copy(alpha = maxOf(s.wpDim, .55f)))
+            else if (s.wallpaper != Wallpaper.NONE) drawRect(t.bg.copy(alpha = s.wpDim))
             grid(s.backdrop, t)
         }
     }

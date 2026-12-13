@@ -138,13 +138,6 @@ internal fun Control(action: MediaAction, playing: Boolean, size: Dp, onMedia: (
     }
 }
 
-@Composable
-internal fun Progress(value: Float) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    Box(Modifier.fillMaxWidth().height(2.dp).background(t.line(.15f))) {
-        Box(Modifier.fillMaxWidth(value.coerceIn(0f, 1f)).fillMaxHeight().background(accent))
-    }
-}
 
 /** Swiping the bar sideways past a quarter of its width dismisses it; a shorter swipe springs back. */
 @Composable
@@ -336,8 +329,8 @@ private fun ColumnScope.ClassicPlayer(track: Track, video: Boolean, onMedia: (Me
         if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
     }
     if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(72.dp), preview = preview)
-    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-        Progress(track.progress(at))
+    Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+        Progress(track.progress(at), track.seeker(preview))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Caption(clockText(at)); if (track.duration > 0) Caption(clockText(track.duration))
         }
@@ -347,7 +340,12 @@ private fun ColumnScope.ClassicPlayer(track: Track, video: Boolean, onMedia: (Me
         Control(MediaAction.TOGGLE, track.playing, 64.dp, onMedia, filled = true)
         Control(MediaAction.NEXT, track.playing, 52.dp, onMedia)
     }
+    PlayerExtras(track, preview)
     HudButton(onOpen, Modifier.fillMaxWidth().height(44.dp).drawBehind {
         drawRect(t.line(.3f), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())), cap = StrokeCap.Butt))
     }) { HudText("OPEN $app →", size = 10.sp, color = t.soft, spacing = 0.25.em) }
 }
+
+/** Seeking for a real player; previews and streams without a length can't seek. */
+internal fun Track.seeker(preview: Boolean): ((Float) -> Unit)? =
+    if (preview || duration <= 0) null else { f -> dev.tachyon.sentinel.system.SignalsListener.seek((f * duration).toLong()) }

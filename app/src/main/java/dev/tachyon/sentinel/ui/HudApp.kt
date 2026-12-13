@@ -191,7 +191,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             seen = now
         }
         Box(Modifier.fillMaxSize()) {
-            Backdrop(s, wallpaper, version, playing = ui.track?.playing == true)
+            Backdrop(s, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
             SyncSystemWallpaper(s, wallpaper)
             // home stays alive under the launch effect, so it is ready and listening the moment you come back
             if (ui.nav.view == View.HOME || ui.nav.view == View.LAUNCH) HomeScreen(ui, clock, vm)

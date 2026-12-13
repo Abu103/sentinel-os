@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -77,8 +78,8 @@ internal fun ColumnScope.ImmersePlayer(track: Track, onMedia: (MediaAction) -> U
         }
     }
     if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(48.dp), preview = preview)
-    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-        Progress(track.progress(at))
+    Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+        Progress(track.progress(at), track.seeker(preview))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Caption(clockText(at)); if (track.duration > 0) Caption(clockText(track.duration)) }
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.L, Alignment.CenterHorizontally), Alignment.CenterVertically) {
@@ -86,6 +87,7 @@ internal fun ColumnScope.ImmersePlayer(track: Track, onMedia: (MediaAction) -> U
         Control(MediaAction.TOGGLE, track.playing, 68.dp, onMedia, filled = true, round = true)
         Control(MediaAction.NEXT, track.playing, 52.dp, onMedia, round = true)
     }
+    PlayerExtras(track, preview)
     HudButton(onOpen, Modifier.fillMaxWidth().height(44.dp)) { HudText("OPEN ${track.app.uppercase()} →", size = 10.sp, color = t.soft, spacing = 0.25.em) }
 }
 
@@ -114,11 +116,11 @@ internal fun ColumnScope.ConsolePlayer(track: Track, onMedia: (MediaAction) -> U
     if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(48.dp), preview = preview)
     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         val done = track.progress(at)
-        Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(28.dp).testTag("seek").scrub(track.seeker(preview))) {
             val n = 56; val gap = 2.dp.toPx(); val w = (size.width - gap * (n - 1)) / n; val now = (done * n).toInt().coerceIn(0, n - 1)
             for (i in 0 until n) {
-                val h = if (i == now) size.height else size.height * .45f
-                drawRect(when { i == now -> accent; i < now -> t.fg; else -> t.line(.17f) }, Offset(i * (w + gap), size.height - h), Size(w, h))
+                val full = 14.dp.toPx(); val h = if (i == now) full else full * .45f
+                drawRect(when { i == now -> accent; i < now -> t.fg; else -> t.line(.17f) }, Offset(i * (w + gap), (size.height + full) / 2 - h), Size(w, h))
             }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -133,6 +135,7 @@ internal fun ColumnScope.ConsolePlayer(track: Track, onMedia: (MediaAction) -> U
         Box(Modifier.width(1.dp).fillMaxHeight().background(t.line(.3f)))
         Segment(MediaAction.NEXT, track.playing, 1f, onMedia)
     }
+    PlayerExtras(track, preview)
     HudButton(onOpen, Modifier.fillMaxWidth().height(44.dp)) { HudText("[ OPEN ${track.app.uppercase()} ]", size = 10.sp, color = t.soft, spacing = 0.25.em) }
 }
 
