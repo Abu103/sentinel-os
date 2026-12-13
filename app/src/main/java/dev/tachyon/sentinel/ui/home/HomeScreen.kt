@@ -106,6 +106,7 @@ import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.faces.ClockFace
 import dev.tachyon.sentinel.ui.faces.LocalBlips
+import dev.tachyon.sentinel.ui.faces.LocalWeather
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.tachyon.sentinel.ui.faces.ClockState
 import dev.tachyon.sentinel.ui.theme.LocalTokens
@@ -200,7 +201,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.showHeader && s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)
-            else CompositionLocalProvider(LocalBlips provides remember(ui.signals) { ui.signals.map { it.pkg }.distinct() }) {
+            else CompositionLocalProvider(LocalBlips provides remember(ui.signals) { ui.signals.map { it.pkg }.distinct() }, LocalWeather provides ui.atmos?.weather) {
                 LiveClock(clock, s, { peek = true }, { faces = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl))
             }
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))

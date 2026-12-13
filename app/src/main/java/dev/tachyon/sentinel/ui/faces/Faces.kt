@@ -71,5 +71,11 @@ private fun FaceBody(state: ClockState, s: Settings) {
         Face.RADAR -> RadarFace(state, s)
         Face.TIDE -> TideFace(state, s)
         Face.ECLIPSE -> EclipseFace(state, s)
+        Face.PENDULUM -> PendulumFace(state, s)
+        Face.VINYL -> VinylFace(state, s)
+        Face.HORIZON -> HorizonFace(state, s)
+        Face.BOARD -> BoardFace(state, s)
+        Face.CASSETTE -> CassetteFace(state, s)
+        Face.LAVA -> LavaFace(state, s)
     }
 }
