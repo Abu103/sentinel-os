@@ -101,7 +101,7 @@ class V12FlowTest {
         rule.setContent { HudTheme(Settings(), 12, null) { Column { PlayerBody(track, video, { pressed += it }, {}, {}, Settings(playerLook = look)) } } }
         for ((l, open) in listOf(PlayerLook.CLASSIC to "OPEN MUSIC →", PlayerLook.IMMERSE to "OPEN MUSIC →", PlayerLook.CONSOLE to "[ OPEN MUSIC ]")) {
             look = l; rule.mainClock.advanceTimeBy(500)
-            rule.onNodeWithText(open).assertExists(); rule.onNodeWithText("HALCYON 9", substring = true).assertExists()
+            rule.onNodeWithText(open).assertExists(); rule.onNodeWithText("HALCYON 9").assertExists()
             rule.onNodeWithContentDescription("Pause").performClick()
         }
         assertEquals(List(3) { MediaAction.TOGGLE }, pressed)
