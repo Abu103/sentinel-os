@@ -1,67 +1,69 @@
 package dev.tachyon.sentinel.ui.faces
 
-
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
-import dev.tachyon.sentinel.ui.theme.Gap
 
-
-/** ROLL: each digit on its own tile, rolling with a short blur when it changes, with four world times underneath. */
+/** ROLL: four split-flap tiles, hours over minutes, that flap over when they change, with the world times underneath. */
 @Composable
 fun RollFace(c: ClockState, s: Settings) {
     val t = LocalTokens.current
-    val pairs = listOfNotNull(c.hh, c.mm, c.ss.takeIf { s.secs })
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.L)) {
-        if (c.date != null) HudText("${c.dayName} · ${c.month} ${c.dayOfMonth}", size = 11.sp, color = t.dim, spacing = 0.25.em)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-            pairs.forEachIndexed { i, pair ->
-                if (i > 0) Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) { repeat(2) { Box(Modifier.size(4.dp).background(t.dim)) } }
-                Row(horizontalArrangement = Arrangement.spacedBy(Gap.Xs)) { pair.forEach { Tile(it) } }
-            }
-            if (c.ampm.isNotEmpty()) HudText(c.ampm, Modifier.align(Alignment.Top).padding(top = Gap.S), size = 9.sp, color = t.dim, display = true)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        if (c.date != null || c.ampm.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
+            HudText(c.date?.let { "${c.dayName} · ${c.month} ${c.dayOfMonth}" } ?: "", Modifier.weight(1f), size = 10.sp, color = t.dim, spacing = 0.25.em)
+            HudText(c.ampm, size = 10.sp, color = t.dim, spacing = 0.25.em)
+        }
+        listOf(c.hh, c.mm).forEach { pair ->
+            Row(Modifier.fillMaxWidth().height(104.dp), Arrangement.spacedBy(Gap.S)) { pair.forEach { Flap(it, Modifier.weight(1f)) } }
+        }
+        if (s.secs) Box(Modifier.fillMaxWidth().height(2.dp).background(t.line(.12f))) {
+            Box(Modifier.fillMaxWidth(c.second / 59f).fillMaxHeight().background(LocalAccent.current))
         }
         // other zones only change on the minute
         val zones = remember(c.mm, s.h24, s.worldTimes) {
             val fmt = DateTimeFormatter.ofPattern(if (s.h24) "HH:mm" else "h:mm a")
             s.worldTimes.mapNotNull { city -> runCatching { city.name to ZonedDateTime.now(ZoneId.of(city.zone)).format(fmt) }.getOrNull() }
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) {
+        Row(Modifier.fillMaxWidth().padding(top = Gap.Xs), Arrangement.spacedBy(Gap.Xs)) {
             zones.forEach { (name, time) ->
                 Column(Modifier.weight(1f).background(t.panel).border(1.dp, t.line(.05f)).padding(vertical = Gap.S), horizontalAlignment = Alignment.CenterHorizontally) {
                     HudText(name, size = 8.sp, color = t.mute, spacing = 0.12.em)
@@ -72,18 +74,33 @@ fun RollFace(c: ClockState, s: Settings) {
     }
 }
 
-@OptIn(ExperimentalAnimationApi::class)
+/** One split-flap tile: on a change its top half falls over the hinge, showing the new digit underneath. */
 @Composable
-private fun Tile(digit: Char) {
-    val t = LocalTokens.current; val motion = LocalMotion.current
-    Box(Modifier.size(44.dp, 62.dp).background(t.panel).border(1.dp, t.line(.06f)), Alignment.Center) {
-        AnimatedContent(digit, transitionSpec = {
-            if (motion) (slideInVertically(tween(450)) { -it / 2 } + fadeIn(tween(450))) togetherWith (slideOutVertically(tween(450)) { it / 2 } + fadeOut(tween(450)))
-            else EnterTransition.None togetherWith ExitTransition.None
-        }, label = "roll") { d ->
-            // the digit is blurred while it moves
-            val blur by transition.animateFloat({ tween(450) }, label = "blur") { if (it == EnterExitState.Visible) 0f else 12f }
-            HudText(d.toString(), Modifier.graphicsLayer { renderEffect = if (blur > .5f) BlurEffect(blur, blur) else null }, size = 38.sp, display = true, spacing = 0.em)
-        }
+private fun Flap(digit: Char, modifier: Modifier) {
+    val t = LocalTokens.current; val accent = LocalAccent.current; val motion = LocalMotion.current
+    val display = typefaceOf(LocalDisplayFont.current)
+    var shown by remember { mutableStateOf(digit) }; var prev by remember { mutableStateOf(digit) }
+    val flip = remember { Animatable(1f) }
+    LaunchedEffect(digit) {
+        if (digit == shown) return@LaunchedEffect
+        prev = shown; shown = digit
+        if (motion) { flip.snapTo(0f); flip.animateTo(1f, tween(360, easing = LinearEasing)) }
     }
+    Box(modifier.fillMaxHeight().drawWithCache {
+        val mid = size.height / 2; val corner = CornerRadius(14.dp.toPx())
+        val glyph = { d: Char -> inkPath(d.toString(), display, size.height * .62f, size.width * .8f, Offset(size.width / 2, mid)) }
+        val now = glyph(shown); val was = glyph(prev)
+        fun DrawScope.half(ink: Path, top: Boolean) = clipRect(top = if (top) 0f else mid, bottom = if (top) mid else size.height) {
+            drawRoundRect(t.panel, cornerRadius = corner); drawPath(ink, t.fg)
+        }
+        onDrawBehind {
+            val k = flip.value
+            half(now, true); half(if (k < .5f) was else now, false)
+            // the falling flap: the old top half folding down, then the new bottom half opening out
+            if (k < 1f) scale(1f, if (k < .5f) 1 - k * 2 else (k - .5f) * 2, Offset(size.width / 2, mid)) { half(if (k < .5f) was else now, k < .5f) }
+            val hinge = 3.dp.toPx()
+            drawRect(t.bg, Offset(0f, mid - hinge / 2), Size(size.width, hinge))
+            drawCircle(accent, hinge, Offset(hinge, mid)); drawCircle(accent, hinge, Offset(size.width - hinge, mid))
+        }
+    })
 }
