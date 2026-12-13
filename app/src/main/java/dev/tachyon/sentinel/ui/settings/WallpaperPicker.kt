@@ -33,6 +33,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import dev.tachyon.sentinel.ui.ReactiveWallpapers
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -123,6 +125,14 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
                         Column(Modifier.width(CardW).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (near) 1f else .55f },
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                             val shape = RoundedCornerShape(16.dp)
+                            // REACTIVE sits above every wallpaper that moves with the music, in the accent
+                            Box(Modifier.height(22.dp), Alignment.Center) {
+                                if (w in ReactiveWallpapers) Row(Modifier.border(1.dp, accent, RoundedCornerShape(11.dp)).padding(horizontal = Gap.S, vertical = 3.dp).testTag("reactive"),
+                                    Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+                                    Box(Modifier.size(5.dp).background(accent, CircleShape))
+                                    HudText("REACTIVE", size = 9.sp, color = accent, spacing = 0.25.em)
+                                }
+                            }
                             HudButton({
                                 if (w == null) onUpload() else pick = w
                                 scope.launch { rail.animateScrollToItem(i) }
@@ -151,7 +161,7 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
                 Pair2({ OptionGroup("DIM", choices(s.wpDim, 0f to "0%", .4f to "40%", .7f to "70%") { v -> onUpdate { it.copy(wpDim = v) } }, 3, it) },
                     { OptionGroup("BLUR", choices(s.wpBlur, 0 to "OFF", 4 to "SOFT", 12 to "HEAVY") { v -> onUpdate { it.copy(wpBlur = v) } }, 3, it) })
                 if (pick in TintedWallpapers) ToggleRow("ACCENT · ${pick.name}", s.wpAccent) { v -> onUpdate { it.copy(wpAccent = v) } }
-                ToggleRow("REACT TO MUSIC · BREATHES WITH THE BASS", s.wpReact) { v -> onUpdate { it.copy(wpReact = v) } }
+                ToggleRow("REACT TO MUSIC · EACH WALLPAPER MOVES ITS OWN WAY", s.wpReact) { v -> onUpdate { it.copy(wpReact = v) } }
                 OptionGroup("ANDROID HOME SCREEN", choices(s.wpSystem, true to "SAME WALLPAPER", false to "LAUNCHER ONLY") { v -> onUpdate { it.copy(wpSystem = v) } }, 2,
                     Modifier.testTag("wallSystem"))
                 OptionGroup("BACKDROP · OVER THE WALLPAPER", choices(s.backdrop, Backdrop.DOTS to "DOTS", Backdrop.LINES to "LINES", Backdrop.OFF to "OFF") { v -> onUpdate { it.copy(backdrop = v) } }, 3)

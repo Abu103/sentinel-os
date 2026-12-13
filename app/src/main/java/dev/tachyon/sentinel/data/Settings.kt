@@ -80,7 +80,7 @@ data class Settings(
     val wpAccent: Boolean = false,
     // off: the wallpaper shows only in the launcher, and Android's home screen keeps its own
     val wpSystem: Boolean = true,
-    /** REACT TO MUSIC: the wallpaper breathes with the bass while a song plays. */
+    /** REACT TO MUSIC: while a song plays, each wallpaper moves its own part (LANES' slot, LOOP's cone, TILES' meter…). */
     val wpReact: Boolean = false,
     /** When APPLY was last tapped: Android's home screen takes the wallpaper, with its accent and dim, only then. */
     val wpApplied: Long = 0,
