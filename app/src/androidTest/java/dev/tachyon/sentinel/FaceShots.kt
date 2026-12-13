@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel
 
+import androidx.compose.foundation.layout.height
 import dev.tachyon.sentinel.data.Theme
 import dev.tachyon.sentinel.data.Readout
 import android.graphics.Bitmap
@@ -175,6 +176,20 @@ class FaceShots {
             }
         }
         for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.waitForIdle(); save(dir, "readouts_${theme.name}", "readouts") }
+    }
+
+    @Test fun indexHeaderDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        var s by mutableStateOf(base)
+        val apps = listOf("Calculator", "Calendar", "Camera", "Discord", "Gmail", "Maps", "Spotify", "WhatsApp").map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                androidx.compose.foundation.layout.Box(Modifier.testTag("index").width(360.dp).height(700.dp)) {
+                    dev.tachyon.sentinel.ui.index.IndexScreen(apps, s, emptyMap(), { null }, {}, {}, {}, {})
+                }
+            }
+        }
+        for (bottom in listOf(false, true)) { s = base.copy(searchBottom = bottom, autoFocus = false); rule.waitForIdle(); save(dir, "index_${if (bottom) "BOTTOM" else "TOP"}", "index") }
     }
 
     // a stand-in app icon: a filled circle, so the icon frames show something

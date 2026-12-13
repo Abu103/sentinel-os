@@ -1,5 +1,11 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.Lucide
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animate
 import kotlin.math.roundToInt
 import dev.tachyon.sentinel.ui.home.warmIcons
@@ -109,53 +115,62 @@ fun IndexScreen(
         cur.copy(order = base.move(key, dir))
     }
 
-    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
-            HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
+    // TYPE and SORT open as a row of choices under the header; picking one closes it
+    val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
+    var tab by rememberSaveable { mutableStateOf<String?>(null) }
+    val watch = remember { FilterFold() }
+    // the search field with SORT and TYPE beside it
+    val search = @Composable {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+            BasicTextField(
+                query, { query = it }, Modifier.weight(1f).height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
+                textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
+                cursorBrush = SolidColor(t.fg),
+                keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } ?: dismiss() else dismiss() }),
+                decorationBox = { field ->
+                    Row(Modifier.fillMaxSize().background(t.panel, RoundedCornerShape(12.dp)).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                        LineIcon(Lucide.SEARCH, size = 16.dp, color = t.dim, stroke = 2f, round = true)
+                        Box(Modifier.weight(1f), Alignment.CenterStart) {
+                            if (query.isEmpty()) HudText("SEARCH ${apps.size} UNITS", size = 13.sp, color = t.mute, spacing = 0.15.em)
+                            field()
+                        }
+                    }
+                },
+            )
+            IconTab(Lucide.SORT, "Sort: ${sorts.first { it.first == s.sort }.second}", tab == "SORT" || s.sort != Sort.AZ, Modifier.testTag("sortTab")) { tab = if (tab == "SORT") null else "SORT" }
+            IconTab(Lucide.FILTER, "Type: ${s.catFilter?.title ?: "all"}", tab == "TYPE" || s.catFilter != null, Modifier.testTag("typeTab")) { tab = if (tab == "TYPE") null else "TYPE" }
         }
-        Caption("${list.size} OF ${apps.size} UNITS · HOLD A UNIT FOR OPTIONS", Modifier.padding(top = Gap.S))
-        Caption("QUERY", Modifier.padding(top = Gap.L))
-        BasicTextField(
-            query, { query = it }, Modifier.fillMaxWidth().height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
-            textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
-            cursorBrush = SolidColor(t.fg),
-            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } ?: dismiss() else dismiss() }),
-            decorationBox = { field ->
-                Box(Modifier.fillMaxSize(), Alignment.CenterStart) {
-                    if (query.isEmpty()) HudText("TYPE TO FILTER", size = 14.sp, color = t.mute, spacing = 0.15.em)
-                    field()
-                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(t.line(.35f)))
+    }
+    // ALL or FAVORITES, what is set, and the open choices; they slide away with the finger as the list scrolls
+    val filters = @Composable {
+        Column(Modifier.foldAway(watch), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            Switch2("ALL UNITS", "★ FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
+            listOfNotNull(s.catFilter?.title, sorts.first { it.first == s.sort }.second.takeIf { s.sort != Sort.AZ }).takeIf { it.isNotEmpty() }?.let { Caption(it.joinToString(" · ")) }
+            // categories present on this phone, filled in automatically; tap again to clear
+            AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
+                    OptionButton(Opt("ALL", s.catFilter == null) { onUpdate { it.copy(catFilter = null) }; tab = null })
+                    AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
+                        OptionButton(Opt("${c.title} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) }; tab = null })
+                    }
                 }
-            },
-        )
-        // the filters slide away with the finger as the list scrolls down and slide back on the way up; let go between and they settle
-        val watch = remember { FilterFold() }
-        Column(Modifier.foldAway(watch)) {
-        ControlRow("SHOW", listOf(Opt("ALL UNITS", !s.favFilter) { onUpdate { it.copy(favFilter = false) } }, Opt("★ FAVORITES", s.favFilter) { onUpdate { it.copy(favFilter = true) } }), Gap.M)
-        // TYPE and SORT fold into two tabs that show the current choice; picking an option folds them back
-        val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
-        var tab by rememberSaveable { mutableStateOf<String?>(null) }
-        fun tab(name: String, value: String) = Opt("$name · $value ${if (tab == name) "▴" else "▾"}", tab == name) { tab = if (tab == name) null else name }
-        Row(Modifier.fillMaxWidth().padding(top = Gap.Xs), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
-            Caption("VIEW", Modifier.width(44.dp))
-            OptionButton(tab("TYPE", s.catFilter?.title ?: "ALL"), Modifier.weight(1f).testTag("typeTab"))
-            OptionButton(tab("SORT", sorts.first { it.first == s.sort }.second), Modifier.weight(1f).testTag("sortTab"))
-        }
-        // categories present on this phone, filled in automatically; tap again to clear
-        AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
-        Row(Modifier.fillMaxWidth().padding(top = Gap.Xs, start = 48.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
-            OptionButton(Opt("ALL", s.catFilter == null) { onUpdate { it.copy(catFilter = null) }; tab = null })
-            AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
-                OptionButton(Opt("${c.title} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) }; tab = null })
+            }
+            AnimatedVisibility(tab == "SORT", enter = unfold(), exit = fold()) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) { sorts.forEach { (o, text) -> OptionButton(Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null }, Modifier.weight(1f)) } }
             }
         }
+    }
+
+    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
+                HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
+                Caption("${list.size} OF ${apps.size}", Modifier.padding(bottom = 2.dp).testTag("indexCount"))
+            }
+            HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
         }
-        AnimatedVisibility(tab == "SORT", enter = unfold(), exit = fold()) {
-            ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, Gap.Xs)
-        }
-        }
+        if (!s.searchBottom) Column(Modifier.padding(top = Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.S)) { search(); filters() }
         // folders sit at the top while browsing everything; searching or filtering lists their apps like any other
         val folders = if (query.isBlank() && !s.favFilter && s.catFilter == null) s.folders.mapValues { (_, keys) -> list.filter { it.key in keys } }.filterValues { it.isNotEmpty() } else emptyMap()
         val loose = remember(list, folders) { folders.values.flatten().map { it.key }.toSet().let { inside -> list.filter { it.key !in inside } } }
@@ -191,15 +206,35 @@ fun IndexScreen(
         if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = Gap.S).brackets(t.line(.3f))) {
             HudText("${s.hidden.size} HIDDEN · ${if (s.listHidden) "CONCEAL" else "REVEAL"}", size = 10.sp, color = t.soft, spacing = 0.25.em)
         }
+        // at the bottom the search sits last, under the thumb and right above the keyboard
+        if (s.searchBottom) Column(Modifier.padding(top = Gap.S).imePadding(), verticalArrangement = Arrangement.spacedBy(Gap.S)) { filters(); search() }
     }
 }
 
+/** A square icon button beside the search; filled while its choices are open or set away from the default. */
 @Composable
-private fun ControlRow(label: String, options: List<Opt>, top: androidx.compose.ui.unit.Dp) =
-    Row(Modifier.fillMaxWidth().padding(top = top), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
-        Caption(label, Modifier.width(44.dp))
-        options.forEach { OptionButton(it, Modifier.weight(1f)) }
+private fun IconTab(path: String, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onClick, modifier.size(44.dp).background(if (on) t.fg else t.panel, RoundedCornerShape(12.dp)), label = label) {
+        LineIcon(path, size = 18.dp, color = if (on) t.bg else t.fg, stroke = 2f, round = true)
     }
+}
+
+/** Two choices in one track, the picked one under a sliding fill. */
+@Composable
+private fun Switch2(off: String, on: String, value: Boolean, onPick: (Boolean) -> Unit) {
+    val t = LocalTokens.current
+    val x by animateFloatAsState(if (value) 1f else 0f, tween(350, easing = Ease), label = "switch")
+    Box(Modifier.fillMaxWidth().height(40.dp).background(t.panel, RoundedCornerShape(12.dp)).padding(3.dp)) {
+        Box(Modifier.fillMaxWidth(.5f).fillMaxHeight().layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { p.place((p.width * x).roundToInt(), 0) } }
+            .background(t.fg, RoundedCornerShape(9.dp)))
+        Row(Modifier.fillMaxSize()) {
+            for ((text, pick) in listOf(off to false, on to true)) HudButton({ onPick(pick) }, Modifier.weight(1f).fillMaxHeight().testTag(if (pick) "showFavs" else "showAll"), label = text) {
+                HudText(text, size = 10.sp, color = if (value == pick) t.bg else t.fg, spacing = 0.2.em)
+            }
+        }
+    }
+}
 
 /** Widens the content by [edge] on each side, into the page margins, so it can reach the screen edges. */
 private fun Modifier.bleed(edge: Dp) = layout { m, c ->

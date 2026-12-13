@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel
 
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,5 +109,14 @@ class IndexFlowTest {
         rule.onNodeWithContentDescription("Move CALCULATOR down").performClick()
         rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("CALENDAR")
         rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[1].assertTextEquals("CALCULATOR")
+    }
+
+    @Test fun searchCanSitAtTheBottomAndFavoritesSwitch() {
+        host(Settings(searchBottom = true, favs = listOf(app("Maps").key)))
+        val search = rule.onNodeWithTag("query").getUnclippedBoundsInRoot()
+        val first = rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
+        assertTrue(search.top > first.top)
+        rule.onNodeWithTag("showFavs").performClick()
+        rule.onNodeWithTag("indexCount").assertTextEquals("1 OF ${apps.size}")
     }
 }

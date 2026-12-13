@@ -227,6 +227,7 @@ fun SystemConfig(
                 Section("10", "INDEX", "THE APP LIST AND ITS SEARCH") {
                     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                         ToggleRow("APP ICONS", s.indexIcons) { v -> onUpdate { it.copy(indexIcons = v) } }
+                        OptionGroup("SEARCH BAR", choices(s.searchBottom, false to "TOP", true to "BOTTOM · NEAR THE THUMB") { v -> onUpdate { it.copy(searchBottom = v) } }, 2, Modifier.testTag("searchPlace"))
                         HudText("ICONS FOLLOW THE DOCK: MONOCHROME OR COLOR AND ICON PACK · HOLD AN APP › ICON TO SWAP ONE, IN THE DOCK OR HERE: IT CHANGES IN BOTH", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
                     }
                     OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 3)
