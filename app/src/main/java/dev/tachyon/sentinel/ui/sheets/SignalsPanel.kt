@@ -87,12 +87,9 @@ fun SignalsPanel(
                 .statusBarsPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.M),
             verticalArrangement = Arrangement.spacedBy(Gap.M),
         ) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                    HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
-                    Caption("${signals.size.toString().padStart(2, '0')} ACTIVE", color = accent)
-                }
-                HudButton(onClear, Modifier.brackets(t.fg)) { HudText("CLEAR", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
+            Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
+                Caption("${signals.size.toString().padStart(2, '0')} ACTIVE", color = accent)
             }
             update?.let { PinnedUpdate(it) }
             if (signals.isEmpty()) Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = Gap.L))
@@ -129,9 +126,15 @@ fun SignalsPanel(
                     }
                 }
             }
-            HudButton(onClose, Modifier.fillMaxWidth()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon(Icons.UP, size = 14.dp, color = t.dim); Caption("CLOSE")
+            // CLEAR sits at the bottom right, where the thumb already is, beside CLOSE
+            Box(Modifier.fillMaxWidth(), Alignment.Center) {
+                HudButton(onClose, Modifier.fillMaxWidth().height(48.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+                        LineIcon(Icons.UP, size = 14.dp, color = t.dim); Caption("CLOSE")
+                    }
+                }
+                if (signals.isNotEmpty()) HudButton(onClear, Modifier.align(Alignment.CenterEnd).height(48.dp).brackets(t.fg).testTag("clearSignals")) {
+                    HudText("CLEAR", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em)
                 }
             }
         }
