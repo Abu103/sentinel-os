@@ -83,8 +83,11 @@ class V12FlowTest {
 
     // the picker shows every look as a card, and a tap picks it
     @Test fun playerLookPickerPicksALook() {
+        // the demo track plays forever, so the clock only moves when the test moves it
+        rule.mainClock.autoAdvance = false
         var s by mutableStateOf(Settings())
         rule.setContent { HudTheme(s, 12, null) { PlayerLookGroup(s, { s = it(s) }) } }
+        rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithTag("player_CONSOLE").performClick()
         assertEquals(PlayerLook.CONSOLE, s.playerLook)
     }
@@ -94,14 +97,15 @@ class V12FlowTest {
         val track = Track("Low Orbit", "Halcyon 9", null, playing = true, app = "Music", duration = 254_000, position = 83_000, updatedAt = android.os.SystemClock.elapsedRealtime())
         var look by mutableStateOf(PlayerLook.CLASSIC); var video by mutableStateOf(false)
         val pressed = mutableListOf<MediaAction>()
+        rule.mainClock.autoAdvance = false
         rule.setContent { HudTheme(Settings(), 12, null) { Column { PlayerBody(track, video, { pressed += it }, {}, {}, Settings(playerLook = look)) } } }
         for ((l, open) in listOf(PlayerLook.CLASSIC to "OPEN MUSIC →", PlayerLook.IMMERSE to "OPEN MUSIC →", PlayerLook.CONSOLE to "[ OPEN MUSIC ]")) {
-            look = l; rule.waitForIdle()
+            look = l; rule.mainClock.advanceTimeBy(500)
             rule.onNodeWithText(open).assertExists(); rule.onNodeWithText("HALCYON 9", substring = true).assertExists()
             rule.onNodeWithContentDescription("Pause").performClick()
         }
         assertEquals(List(3) { MediaAction.TOGGLE }, pressed)
-        look = PlayerLook.CONSOLE; video = true; rule.waitForIdle()
+        look = PlayerLook.CONSOLE; video = true; rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("OPEN MUSIC →").assertExists()
     }
 }

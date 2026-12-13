@@ -152,12 +152,13 @@ class FaceShots {
         val track = Track("The Long Way Back Through the Static", "Mira K.", art, playing = true, app = "Mochy", duration = 344_000, position = 102_000, updatedAt = android.os.SystemClock.elapsedRealtime())
         var s by mutableStateOf(base.copy(viz = true, vizStyle = VizStyle.LEVEL))
         var picker by mutableStateOf(false)
+        rule.mainClock.autoAdvance = false // the track plays forever, so the test moves the clock itself
         rule.setContent { HudTheme(s, 12, null) {
             if (picker) Box(Modifier.width(392.dp).background(LocalTokens.current.bg).padding(24.dp).testTag("looks")) { PlayerLookGroup(s) {} }
             else Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("player")) { PlayerSheet(track, false, {}, {}, {}, s) }
         } }
-        for (look in PlayerLook.entries) { s = s.copy(playerLook = look); rule.waitForIdle(); save(dir, "player_${look.name}", "player") }
-        picker = true; rule.waitForIdle(); save(dir, "settings_PLAYER", "looks")
+        for (look in PlayerLook.entries) { s = s.copy(playerLook = look); rule.mainClock.advanceTimeBy(800); save(dir, "player_${look.name}", "player") }
+        picker = true; rule.mainClock.advanceTimeBy(800); save(dir, "settings_PLAYER", "looks")
     }
 
     // a stand-in app icon: a filled circle, so the icon frames show something
