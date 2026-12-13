@@ -130,7 +130,7 @@ fun setAndroidWallpaper(ctx: Context, bmp: Bitmap, which: Int) {
 }
 
 /**
- * Keeps Android's own home-screen wallpaper the same picture as the launcher's, unless LAUNCHER ONLY is picked.
+ * Puts the launcher's wallpaper on Android's own home screen each time APPLY is tapped (and once after an update), unless LAUNCHER ONLY is picked.
  * Waits a moment after the last change, and never sets the same picture twice, so Android doesn't redo its colors for nothing.
  */
 @Composable
@@ -138,7 +138,8 @@ fun SyncSystemWallpaper(s: Settings, image: File?) {
     if (!s.wpSystem || s.wallpaper == Wallpaper.NONE) return
     val ctx = LocalContext.current; val density = LocalDensity.current
     val m = ctx.resources.displayMetrics
-    val key = listOf(s.wallpaper, s.wpDim, s.wpAccent, s.backdrop, image?.lastModified(), m.widthPixels, m.heightPixels).joinToString("|")
+    // only APPLY sends it: changing the accent, dim or grid shows in the launcher at once and on Android's home screen when applied again
+    val key = listOf(s.wpApplied, m.widthPixels, m.heightPixels).joinToString("|")
     LaunchedEffect(key) {
         val prefs = ctx.getSharedPreferences("wallpaper", Context.MODE_PRIVATE)
         if (prefs.getString("system", null) == key) return@LaunchedEffect

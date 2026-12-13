@@ -82,6 +82,8 @@ data class Settings(
     val wpSystem: Boolean = true,
     /** REACT TO MUSIC: the wallpaper breathes with the bass while a song plays. */
     val wpReact: Boolean = false,
+    /** When APPLY was last tapped: Android's home screen takes the wallpaper, with its accent and dim, only then. */
+    val wpApplied: Long = 0,
     // home
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
     val showHeader: Boolean = true,
