@@ -36,5 +36,7 @@ cat <<'TXT'
 ### Install
 Download the APK below and open it on your phone. It installs over an older copy as an update and keeps your settings.
 
+Or get it on [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os).
+
 If a permission switch is greyed out in Android settings, open **App info → ⋮ → Allow restricted settings**, then try again.
 TXT
