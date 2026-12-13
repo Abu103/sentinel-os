@@ -43,6 +43,7 @@ import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.data.searchMatches
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
@@ -108,7 +109,7 @@ fun Section(num: String, title: String, desc: String, content: @Composable Colum
     val t = LocalTokens.current
     // the settings search hides sections that do not match and opens the ones that do
     val query = LocalSettingsSearch.current.trim()
-    if (query.isNotEmpty() && !"$title $desc ${sectionWords[title].orEmpty()}".contains(query, ignoreCase = true)) return
+    if (query.isNotEmpty() && !searchMatches(query, "$title $desc ${sectionWords[title].orEmpty()}")) return
     // closed by default so the page reads as a short index; tap the title to open
     var open by rememberSaveable(title) { mutableStateOf(false) }
     Column(
@@ -139,24 +140,24 @@ val LocalSettingsSearch = compositionLocalOf { "" }
 
 /** Words for the settings inside each section, so the search finds a section by what it changes. */
 private val sectionWords = mapOf(
-    "DISPLAY" to "night mode red dim schedule theme dark light auto motion animation",
-    "PALETTE" to "palette palettes my own custom new editor yours built-in accent color colour catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest herb hex material you dynamic wallpaper colors",
-    "CHRONO" to "clock face watch radar sweep blips contacts block orbit dial tape words phrase poster exact binary segment terminal matrix roll slab world times cities zones 24h 12h seconds date format size bigger smaller scale",
-    "ATMOS" to "weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon",
-    "HOME" to "media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels next event calendar agenda daily briefing morning summary",
+    "DISPLAY" to "dark mode light mode brightness eyes bedtime sleep night mode red dim schedule theme dark light auto motion animation",
+    "PALETTE" to "colours look skin style palette palettes my own custom new editor yours built-in accent color colour catppuccin dracula nord gruvbox tokyo rose pine solarized one everforest herb hex material you dynamic wallpaper colors",
+    "CHRONO" to "time hours minutes clock face watch radar sweep blips contacts block orbit dial tape words phrase poster exact binary segment terminal matrix roll slab world times cities zones 24h 12h seconds date format size bigger smaller scale",
+    "ATMOS" to "rain sun climate weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon",
+    "HOME" to "home screen main screen meeting appointment schedule media player music dock bar style classic cover slim clock tab expand header hint readouts dock labels next event calendar agenda daily briefing morning summary",
     "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview",
-    "READOUTS" to "slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar fuel gauge bingo heading compass hdg",
+    "READOUTS" to "direction north percent battery level slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar fuel gauge bingo heading compass hdg",
     "DOCK" to "favorites favourites dock style brackets rail minimal slots icon size pack color colour monochrome",
-    "GESTURES" to "swipe up down double tap hold lock signals quick",
-    "INDEX" to "folders folder group app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip",
+    "GESTURES" to "shortcut shortcuts actions swipe up down double tap hold lock signals quick",
+    "INDEX" to "app list all apps find folders folder group app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip",
     "HIDDEN UNITS" to "hide hidden apps unhide",
-    "SIGNALS" to "notifications badges dots preview text silent run do not disturb dnd mute quiet",
-    "SYSTEM" to "update updates check github new version beta haptics vibration sound sounds ui tap launch fx animation status bar navigation nav bar boot sequence start startup",
-    "WALLPAPER" to "image photo background backdrop dots lines grid dim blur",
-    "TYPEFACE" to "font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron",
-    "IDENTITY" to "unit id name subtitle status live word seconds counter hatch bar header reset defaults",
-    "BACKUP" to "theme code share copy paste look backup export import restore save zip file folder copy",
-    "ACCESS" to "permissions home app notification access lock accessibility calendar location mobile network restricted",
+    "SIGNALS" to "dont disturb focus silence stealth unread messages alerts notifications badges dots preview text silent run do not disturb dnd mute quiet",
+    "SYSTEM" to "vibrate click beep noise noises audio intro splash upgrade newer download update updates check github new version beta haptics vibration sound sounds ui tap launch fx animation status bar navigation nav bar boot sequence start startup",
+    "WALLPAPER" to "picture react pulse beat bass music lock screen android home screen accent pattern image photo background backdrop dots lines grid dim blur",
+    "TYPEFACE" to "writing lettering font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron",
+    "IDENTITY" to "rename title unit id name subtitle status live word seconds counter hatch bar header reset defaults",
+    "BACKUP" to "transfer new phone move theme code share copy paste look backup export import restore save zip file folder copy",
+    "ACCESS" to "allow grant privacy default launcher permissions home app notification access lock accessibility calendar location mobile network restricted",
 )
 
 /** Two option groups side by side. */
