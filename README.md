@@ -8,7 +8,10 @@
 <img src="docs/screenshots/home-mocha.jpg" width="250" alt="Orbit face on the Catppuccin palette with the weather line">&nbsp;
 <img src="docs/screenshots/home-block.jpg" width="250" alt="Block face while charging, with the battery bar">
 
-[**Download the newest release**](https://github.com/Tachyon-os/sentinel-os/releases/latest) · [beta builds](https://github.com/Tachyon-os/sentinel-os/releases) (batches of changes, before they ship)
+[![Download the APK](https://img.shields.io/badge/Download-APK-fbfaf2?style=for-the-badge&labelColor=0a0a0b)](https://github.com/Tachyon-os/sentinel-os/releases/latest)&nbsp;
+[![Get it on Orion Store](https://img.shields.io/badge/Get_it_on-Orion_Store-ff5a60?style=for-the-badge&labelColor=0a0a0b)](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os)
+
+[beta builds](https://github.com/Tachyon-os/sentinel-os/releases) (batches of changes, before they ship)
 
 Kotlin · Jetpack Compose · Android 12+
 
@@ -18,7 +21,7 @@ Kotlin · Jetpack Compose · Android 12+
 
 ## Install
 
-1. Download the APK above and open it. Allow installs from your browser or file manager if Android asks.
+1. Download the APK above and open it, or install it through [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os). Allow installs from your browser or file manager if Android asks.
 2. Open Sentinel and accept the prompt to make it your **home app**.
 3. For notifications, music and double-tap lock, grant access from **Settings → 18 ACCESS**.
 
