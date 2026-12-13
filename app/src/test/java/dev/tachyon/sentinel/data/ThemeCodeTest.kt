@@ -16,6 +16,11 @@ class ThemeCodeTest {
         assertEquals(mine.copy(face = Face.RADAR, accent = 0xFF3AD6E0, palette = "NORD", font = FontId.ORBITRON, wallpaper = Wallpaper.LANES, wpAccent = true, night = Night.SCHEDULE), worn)
     }
 
+    @Test fun aCodeCarriesThePlayerLook() {
+        assertEquals(PlayerLook.CLASSIC, Settings().playerLook)
+        assertEquals(PlayerLook.IMMERSE, applyThemeCode(Settings(), themeCode(Settings(playerLook = PlayerLook.IMMERSE)))?.playerLook)
+    }
+
     @Test fun ownImagesAndFontsStayHome() {
         val worn = applyThemeCode(Settings(), themeCode(Settings(wallpaper = Wallpaper.CUSTOM, font = FontId.CUSTOM)))
         assertEquals(Wallpaper.NONE, worn?.wallpaper); assertEquals(FontId.MICHROMA, worn?.font)

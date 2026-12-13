@@ -42,6 +42,11 @@ import dev.tachyon.sentinel.ui.index.IndexScreen
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import org.junit.Rule
+import dev.tachyon.sentinel.data.PlayerLook
+import dev.tachyon.sentinel.data.Track
+import dev.tachyon.sentinel.data.VizStyle
+import dev.tachyon.sentinel.ui.home.PlayerSheet
+import dev.tachyon.sentinel.ui.settings.PlayerLookGroup
 import org.junit.Test
 import java.io.File
 import java.time.LocalDateTime
@@ -139,6 +144,20 @@ class FaceShots {
         rule.setContent { HudTheme(base, 12, null) { Box(Modifier.size(392.dp, 820.dp).testTag("picker")) { WallpaperPicker(base.copy(wallpaper = Wallpaper.TOPO), {}, {}, null, null) {} } } }
         rule.waitForIdle()
         save(dir, "screen_WALLPAPERS", "picker")
+    }
+
+    @Test fun playerLooksDraw() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val art = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).also { android.graphics.Canvas(it).drawColor(0xFF6A3A2E.toInt()) }
+        val track = Track("The Long Way Back Through the Static", "Mira K.", art, playing = true, app = "Mochy", duration = 344_000, position = 102_000, updatedAt = android.os.SystemClock.elapsedRealtime())
+        var s by mutableStateOf(base.copy(viz = true, vizStyle = VizStyle.LEVEL))
+        var picker by mutableStateOf(false)
+        rule.setContent { HudTheme(s, 12, null) {
+            if (picker) Box(Modifier.width(392.dp).background(LocalTokens.current.bg).padding(24.dp).testTag("looks")) { PlayerLookGroup(s) {} }
+            else Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("player")) { PlayerSheet(track, false, {}, {}, {}, s) }
+        } }
+        for (look in PlayerLook.entries) { s = s.copy(playerLook = look); rule.waitForIdle(); save(dir, "player_${look.name}", "player") }
+        picker = true; rule.waitForIdle(); save(dir, "settings_PLAYER", "looks")
     }
 
     // a stand-in app icon: a filled circle, so the icon frames show something

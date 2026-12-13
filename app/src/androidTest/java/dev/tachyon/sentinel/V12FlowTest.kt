@@ -27,6 +27,12 @@ import dev.tachyon.sentinel.ui.launch.bootLines
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import androidx.compose.foundation.layout.Column
+import dev.tachyon.sentinel.data.MediaAction
+import dev.tachyon.sentinel.data.Track
+import dev.tachyon.sentinel.data.PlayerLook
+import dev.tachyon.sentinel.ui.home.PlayerBody
+import dev.tachyon.sentinel.ui.settings.PlayerLookGroup
 import org.junit.Test
 
 /** What 1.2 adds on screen: the boot sequence, the palette editor and folders. */
@@ -73,5 +79,29 @@ class V12FlowTest {
         rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true).assertCountEquals(1)
         rule.onNodeWithTag("folder_MEDIA").performClick()
         rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true).assertCountEquals(2)
+    }
+
+    // the picker shows every look as a card, and a tap picks it
+    @Test fun playerLookPickerPicksALook() {
+        var s by mutableStateOf(Settings())
+        rule.setContent { HudTheme(s, 12, null) { PlayerLookGroup(s, { s = it(s) }) } }
+        rule.onNodeWithTag("player_CONSOLE").performClick()
+        assertEquals(PlayerLook.CONSOLE, s.playerLook)
+    }
+
+    // each look shows the track and works its controls; video keeps CLASSIC
+    @Test fun everyPlayerLookPlays() {
+        val track = Track("Low Orbit", "Halcyon 9", null, playing = true, app = "Music", duration = 254_000, position = 83_000, updatedAt = android.os.SystemClock.elapsedRealtime())
+        var look by mutableStateOf(PlayerLook.CLASSIC); var video by mutableStateOf(false)
+        val pressed = mutableListOf<MediaAction>()
+        rule.setContent { HudTheme(Settings(), 12, null) { Column { PlayerBody(track, video, { pressed += it }, {}, {}, Settings(playerLook = look)) } } }
+        for ((l, open) in listOf(PlayerLook.CLASSIC to "OPEN MUSIC →", PlayerLook.IMMERSE to "OPEN MUSIC →", PlayerLook.CONSOLE to "[ OPEN MUSIC ]")) {
+            look = l; rule.waitForIdle()
+            rule.onNodeWithText(open).assertExists(); rule.onNodeWithText("HALCYON 9", substring = true).assertExists()
+            rule.onNodeWithContentDescription("Pause").performClick()
+        }
+        assertEquals(List(3) { MediaAction.TOGGLE }, pressed)
+        look = PlayerLook.CONSOLE; video = true; rule.waitForIdle()
+        rule.onNodeWithText("OPEN MUSIC →").assertExists()
     }
 }

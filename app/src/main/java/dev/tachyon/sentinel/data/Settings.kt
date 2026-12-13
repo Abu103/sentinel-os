@@ -153,6 +153,7 @@ data class Settings(
     val mediaAuto: Boolean = true,
     val mediaExpand: Boolean = true,
     val barStyle: BarStyle = BarStyle.CLASSIC,
+    val playerLook: PlayerLook = PlayerLook.CLASSIC,
     // visualizer in the music player
     val viz: Boolean = true,
     val vizStyle: VizStyle = VizStyle.BARS,

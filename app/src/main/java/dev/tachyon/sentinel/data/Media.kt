@@ -8,6 +8,9 @@ enum class MediaMode { OFF, BAR, TAB }
 /** How the DOCK BAR player looks: the original strip, a card with the cover, or one thin line. */
 enum class BarStyle { CLASSIC, COVER, SLIM }
 
+/** How the full player looks: the original HUD sheet, art that fills the top and fades, or the tidy console. Video always uses CLASSIC. */
+enum class PlayerLook { CLASSIC, IMMERSE, CONSOLE }
+
 enum class MediaAction { PREV, TOGGLE, NEXT, STOP }
 
 /** What the phone is playing. Times are in ms; [updatedAt] is on the elapsed-realtime clock, like Android's playback state. */

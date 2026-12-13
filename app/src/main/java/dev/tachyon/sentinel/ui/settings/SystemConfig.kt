@@ -177,7 +177,8 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("06", "VISUALIZER", "THE MUSIC PLAYER'S LEVELS · SIX STYLES, ON THE BEAT OR THE LIVE SOUND") {
+                Section("06", "VISUALIZER", "THE FULL PLAYER'S LOOK AND THE MUSIC'S LEVELS · ON THE BEAT OR THE LIVE SOUND") {
+                    PlayerLookGroup(s, onUpdate)
                     VisualizerGroup(s, onUpdate, access.microphone, grants.microphone)
                 }
             }
