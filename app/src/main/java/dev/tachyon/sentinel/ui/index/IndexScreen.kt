@@ -186,7 +186,7 @@ fun IndexScreen(
         val letters = remember(loose, s.labels, folders.size) { letterIndex(loose.map { it.label(s) }).mapValues { it.value + folders.size } }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
         // the list keeps the same edges in every view, whether or not the strip shows
-        Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }) {
+        Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
         LazyColumn(Modifier.fillMaxSize().padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }

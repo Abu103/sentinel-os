@@ -124,9 +124,9 @@ class IndexFlowTest {
 
     @Test fun swipingTheListShowsFavorites() {
         host(Settings(favs = listOf(app("Maps").key)))
-        rule.onNodeWithText("CALCULATOR").performTouchInput { swipeLeft() }
+        rule.onNodeWithTag("indexList").performTouchInput { swipeLeft() }
         rule.onNodeWithTag("indexCount").assertTextEquals("1 OF ${apps.size}")
-        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].performTouchInput { swipeRight() }
+        rule.onNodeWithTag("indexList").performTouchInput { swipeRight() }
         rule.onNodeWithTag("indexCount").assertTextEquals("${apps.size} OF ${apps.size}")
     }
 }
