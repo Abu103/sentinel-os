@@ -86,7 +86,7 @@ private fun FontRow(label: String, fonts: List<Pair<FontId, String>>, current: F
                             Sample("PWR 63% · NOTIF 00", family, 12, t.fg)
                             Sample("HOLD A UNIT FOR OPTIONS", family, 10, t.dim)
                         } else {
-                            Sample("UNIT // TACHY-01", family, 9, t.dim)
+                            Sample("UNIT // ${s.unitId}", family, 9, t.dim)
                             Sample("19:28", family, 34, t.fg)
                         }
                         HudText(name, size = 9.sp, color = if (on) t.fg else t.dim, spacing = 0.2.em)

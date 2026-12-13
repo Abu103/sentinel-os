@@ -138,7 +138,7 @@ private fun Preview(c: Colors5) {
     val bg = Color(c.bg); val text = Color(c.text); val dim = Color(c.dim); val accent = Color(c.accent)
     Column(Modifier.fillMaxWidth().height(170.dp).background(bg).border(1.dp, Color.White.copy(alpha = .2f)).padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            HudText("UNIT // TACHY-01", size = 9.sp, color = text)
+            HudText("UNIT // USER-01", size = 9.sp, color = text)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(5.dp).background(accent)); HudText("LIVE", size = 9.sp, color = dim) }
         }
         HudText("14:09", Modifier.align(Alignment.CenterHorizontally), size = 34.sp, display = true, color = text, spacing = 0.em)

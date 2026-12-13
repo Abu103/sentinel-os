@@ -9,7 +9,7 @@ class SettingsTest {
         assertEquals(Face.ORBIT, s.face)
         assertEquals(0xFFFF5A60, s.accent)
         assertEquals(listOf(Readout.PWR, Readout.NOTIF, Readout.NET), s.slots)
-        assertEquals("TACHY-01", s.unitId)
+        assertEquals("USER-01", s.unitId)
         assertEquals(Fx.FULL, s.fx)
         assertEquals(Action.INDEX, s.swipeUp)
         assertEquals(Action.QUICK, s.hold)

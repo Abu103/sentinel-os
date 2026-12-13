@@ -94,7 +94,7 @@ data class Settings(
     /** Once a day, from 05:00: weather, the day's next event, battery and signals in one card. */
     val briefing: Boolean = true,
     val dockLabel: DockLabel = DockLabel.BOTH,
-    val unitId: String = "TACHY-01",
+    val unitId: String = "USER-01",
     // identity: the rest of the header
     val unitSub: String = "SEC_HOME RCN.002",
     val statusWord: String = "LIVE",
