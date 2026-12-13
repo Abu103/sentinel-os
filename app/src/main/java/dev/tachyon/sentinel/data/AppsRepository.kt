@@ -28,7 +28,8 @@ class AppsRepository(private val context: Context, private val settings: Setting
     private val users = context.getSystemService(UserManager::class.java)
     @Volatile private var targets = emptyMap<String, Pair<ComponentName, UserHandle>>()
     private val io = Dispatchers.IO.limitedParallelism(1) // refreshes run one at a time, in order
-    private val icons = LruCache<String, ImageBitmap>(300)
+    // sized by memory, not count: about 100 dock-size icons, so a long app list can't push the heap into long GC pauses
+    private val icons = object : LruCache<String, ImageBitmap>(12 shl 20) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps
 
@@ -81,7 +82,7 @@ class AppsRepository(private val context: Context, private val settings: Setting
         val drawable = picked?.let(::parseIconRef)?.let { (pkg, name) -> packFor(pkg)?.named(name) }
             ?: packFor(iconPack)?.icon("${c.packageName}/${c.className}")
             ?: launcher.resolveActivity(Intent().setComponent(c), user)?.getBadgedIcon(0)
-        drawable?.toBitmap(192, 192)?.asImageBitmap()?.also { icons.put("$iconPack|$picked|$key", it) }
+        drawable?.toBitmap(ICON_PX, ICON_PX)?.asImageBitmap()?.also { icons.put("$iconPack|$picked|$key", it) }
     }
 
     /** A notification's icon: its app's, or for apps with no launcher entry (screenshots, system) the package's. Kept like the others. */
@@ -127,3 +128,6 @@ class AppsRepository(private val context: Context, private val settings: Setting
 
 /** One action from an app's shortcut list, as the hold menu shows it. */
 data class AppShortcut(val id: String, val label: String)
+
+/** The biggest icon is the XL dock at 60 dp: 180 px covers it at 3x. */
+private const val ICON_PX = 180

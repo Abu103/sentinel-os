@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -120,7 +122,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // the last minute of speeds, for the NET details
     val speeds = remember { mutableStateListOf<Float>() }
-    val net by produceState<Pair<String, String>?>(null, Readout.NET in s.slots) {
+    // kept as a State and read only where it shows, so the speed changing every 2 s redraws the readouts, not all of home
+    val netState = produceState<Pair<String, String>?>(null, Readout.NET in s.slots) {
         if (Readout.NET !in s.slots) return@produceState
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var bytes = trafficBytes(); var at = SystemClock.elapsedRealtime()
@@ -137,8 +140,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     }
     // battery: one app-wide listener keeps the level, charging, time left and the charge alert
     LaunchedEffect(Unit) { Battery.start(ctx) }
-    val battery by Battery.state.collectAsState()
-    val power = battery?.let { Power(it.level, it.charging, it.minutes) }
+    // home only follows the level, charging and time left; temperature and voltage change every few seconds and only the details read them
+    val power by remember { Battery.state.map { b -> b?.let { Power(it.level, it.charging, it.minutes) } }.distinctUntilChanged() }.collectAsState(null)
     // SUN, COUNT and DATA
     val today = remember(minute) { LocalDate.now() }
     val sun = ui.atmos?.weather?.takeIf { it.sunrise > 0 }?.let { remember(minute, it) { sunState(System.currentTimeMillis(), it.sunrise, it.sunset) } }
@@ -151,8 +154,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     var link by remember { mutableStateOf(false) }
     var wasCharging by remember { mutableStateOf<Boolean?>(null) }
     val motion = dev.tachyon.sentinel.ui.theme.LocalMotion.current
-    LaunchedEffect(battery?.charging) {
-        val now = battery?.charging ?: return@LaunchedEffect
+    LaunchedEffect(power?.charging) {
+        val now = power?.charging ?: return@LaunchedEffect
         if (wasCharging == false && now && s.plugAnim && motion) link = true
         wasCharging = now
     }
@@ -207,6 +210,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             val wxLine = ui.atmos?.takeIf { s.weather == WxMode.LINE }
             wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             next?.let { NextLine(it, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
+            val net = netState.value
             if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" },
                 power?.let { Readout.PWR to "${it.level}%" }, power?.let { Readout.FUEL to "${it.level}%" }, sun?.let { Readout.SUN to "${it.label} ${clockOf(it.at)}" },
                 Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) }),
@@ -241,7 +245,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 Column(Modifier.weight(1f).fillMaxHeight()) { bottom() }
             } else Column(Modifier.fillMaxSize()) { top(); bottom() }
         }
-        if (link) battery?.let { PowerLink(it.level) { link = false } }
+        if (link) power?.let { PowerLink(it.level) { link = false } }
         if (peek) {
             var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
             val plans by produceState<List<dev.tachyon.sentinel.data.CalEvent>?>(emptyList(), month) { value = withContext(Dispatchers.IO) { monthEvents(ctx, month) } }
@@ -249,6 +253,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         }
         if (faces) FaceSwitcher(clock, s, { f -> vm.update { it.copy(face = f) }; faces = false }) { faces = false }
         detail?.let { r ->
+            val battery by Battery.state.collectAsState(); val net = netState.value
             val rows by produceState(emptyList<Pair<String, String>>(), r, battery, net, minute) { value = withContext(Dispatchers.IO) { detailRows(r, ctx, s, battery, ui, next, today, sun, net) } }
             ReadoutDetails(r, if (r == Readout.COUNT) s.countName.uppercase().ifBlank { "T-MINUS" } else r.name, rows, speeds.toList().takeIf { r == Readout.NET }) { detail = null }
         }

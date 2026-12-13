@@ -92,7 +92,8 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
         // REACT TO MUSIC: each wallpaper moves its own part on a layer of its own, so a beat redraws only that layer
         if (s.wpReact && playing && LocalMotion.current && s.wallpaper in ReactiveWallpapers) {
             val (beat, tick) = rememberBeat(true)
-            Canvas(blurred) { tick.value; wallpaperMusic(s.wallpaper, beat, t.ink, t.bg, accent) }
+            // never blurred: a blur here would run on the whole screen every frame of the music
+            Canvas(Modifier.fillMaxSize()) { tick.value; wallpaperMusic(s.wallpaper, beat, t.ink, t.bg, accent) }
         }
         Canvas(Modifier.fillMaxSize()) {
             if (cover != null) drawRect(t.bg.copy(alpha = maxOf(s.wpDim, .55f)))

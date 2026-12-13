@@ -79,7 +79,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
 }
 
 /** Icons already loaded, by app and look: a row scrolled back into view shows its icon at once, with no trip off the main thread. */
-private val shown = LruCache<String, ImageBitmap>(400)
+private val shown = object : LruCache<String, ImageBitmap>(16 shl 20) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
 private fun shownKey(key: String, s: Settings) = "${s.iconPack}|${s.customIcons[key]}|$key"
 
 /** Loads [keys]' icons ahead, off the main thread, so a long list scrolls without loading any. */
