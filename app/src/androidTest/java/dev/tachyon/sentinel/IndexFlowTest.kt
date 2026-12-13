@@ -126,7 +126,7 @@ class IndexFlowTest {
         host(Settings(favs = listOf(app("Maps").key)))
         rule.onNodeWithText("CALCULATOR").performTouchInput { swipeLeft() }
         rule.onNodeWithTag("indexCount").assertTextEquals("1 OF ${apps.size}")
-        rule.onNodeWithText("MAPS").performTouchInput { swipeRight() }
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].performTouchInput { swipeRight() }
         rule.onNodeWithTag("indexCount").assertTextEquals("${apps.size} OF ${apps.size}")
     }
 }
