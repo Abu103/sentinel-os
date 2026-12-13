@@ -156,13 +156,19 @@ fun IndexScreen(
             ControlRow("", sorts.map { (o, text) -> Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null } }, Gap.Xs)
         }
         }
-        val letters = remember(list, s.labels) { letterIndex(list.map { it.label(s) }) }
+        // folders sit at the top while browsing everything; searching or filtering lists their apps like any other
+        val folders = if (query.isBlank() && !s.favFilter && s.catFilter == null) s.folders.mapValues { (_, keys) -> list.filter { it.key in keys } }.filterValues { it.isNotEmpty() } else emptyMap()
+        val loose = remember(list, folders) { folders.values.flatten().map { it.key }.toSet().let { inside -> list.filter { it.key !in inside } } }
+        val letters = remember(loose, s.labels, folders.size) { letterIndex(loose.map { it.label(s) }).mapValues { it.value + folders.size } }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
         // the list keeps the same edges in every view, whether or not the strip shows
         Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch)) {
         LazyColumn(Modifier.fillMaxSize().padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
-            itemsIndexed(list, key = { _, a -> a.key }) { i, a ->
-                if (s.sort == Sort.TYPE && a.type(s) != list.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
+            folders.forEach { (name, inside) ->
+                item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
+            }
+            itemsIndexed(loose, key = { _, a -> a.key }) { i, a ->
+                if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
                 IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
             }
             // settings live at the very end of the list, after the last app
@@ -180,7 +186,7 @@ fun IndexScreen(
                     Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
-        if (strip) AlphabetBar(letters, listState, s.alphabet, list.size.takeIf { query.isBlank() })
+        if (strip) AlphabetBar(letters, listState, s.alphabet, (folders.size + loose.size).takeIf { query.isBlank() })
         }
         if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = Gap.S).brackets(t.line(.3f))) {
             HudText("${s.hidden.size} HIDDEN · ${if (s.listHidden) "CONCEAL" else "REVEAL"}", size = 10.sp, color = t.soft, spacing = 0.25.em)

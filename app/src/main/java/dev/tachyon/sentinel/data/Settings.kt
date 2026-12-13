@@ -107,6 +107,8 @@ data class Settings(
     val categories: Map<String, AppCategory> = emptyMap(),
     val hidden: List<String> = emptyList(),
     val order: List<String> = emptyList(),
+    /** Folders in the INDEX, by name, each with its apps in order. */
+    val folders: Map<String, List<String>> = emptyMap(),
     // gestures
     val swipeUp: Action = Action.INDEX,
     val swipeDown: Action = Action.SIGNALS,

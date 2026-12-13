@@ -9,9 +9,18 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.tachyon.sentinel.ui.settings.NewPalette
+import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.ui.index.IndexScreen
+import dev.tachyon.sentinel.ui.sheets.UnitMenu
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertCountEquals
 import dev.tachyon.sentinel.ui.settings.PaletteEditor
 import org.junit.Assert.assertEquals
-import androidx.compose.ui.test.onNodeWithText
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.ui.launch.BootSequence
 import dev.tachyon.sentinel.ui.launch.bootLines
@@ -20,7 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** What 1.2 adds on screen: the boot sequence and the palette editor. */
+/** What 1.2 adds on screen: the boot sequence, the palette editor and folders. */
 class V12FlowTest {
     @get:Rule val rule = createComposeRule()
 
@@ -42,5 +51,27 @@ class V12FlowTest {
         rule.onNodeWithContentDescription("#FFB020").performScrollTo().performClick()
         rule.onNodeWithTag("paletteSave").performClick()
         rule.runOnIdle { assertEquals("MY · NIGHT OPS", s.palette); assertEquals(0xFFFFB020, s.accent); assertEquals(1, s.myPalettes.size) }
+    }
+
+    @Test fun anAppGoesIntoANewFolderAndTheIndexShowsIt() {
+        var s by mutableStateOf(Settings())
+        val camera = AppEntry("pkg.camera/.Main#0", "pkg.camera", "Camera", 0)
+        rule.setContent { HudTheme(s, 12, null) { Box(Modifier.fillMaxSize()) { UnitMenu(camera, s, { s = it(s) }, {}, {}, {}) } } }
+        rule.onNodeWithTag("newFolder").performClick()
+        rule.onNodeWithTag("folderName").performTextInput("media")
+        rule.onNodeWithTag("folderSave").performClick()
+        rule.runOnIdle { assertEquals(mapOf("MEDIA" to listOf(camera.key)), s.folders) }
+    }
+
+    @Test fun foldersSitAtTheTopOfTheIndex() {
+        val camera = AppEntry("pkg.camera/.Main#0", "pkg.camera", "Camera", 0)
+        val music = AppEntry("pkg.music/.Main#0", "pkg.music", "Music", 0)
+        val s = Settings(folders = mapOf("MEDIA" to listOf(camera.key)))
+        rule.setContent { HudTheme(s, 12, null) { IndexScreen(listOf(camera, music), s, emptyMap(), { null }, {}, {}, {}, {}) } }
+        // MUSIC lies loose; CAMERA waits inside MEDIA until it opens
+        rule.onNodeWithTag("folder_MEDIA").assertExists()
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true).assertCountEquals(1)
+        rule.onNodeWithTag("folder_MEDIA").performClick()
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true).assertCountEquals(2)
     }
 }
