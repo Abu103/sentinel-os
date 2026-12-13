@@ -38,8 +38,7 @@ class WallpaperFlowTest {
         rule.onNodeWithText("ACCENT · HORIZON").assertDoesNotExist()
         pick(Wallpaper.LANES)
         rule.onNodeWithText("ACCENT · LANES").performScrollTo()
-        // REACT TO MUSIC has an ON too: take the one in the accent switch
-        rule.onNode(hasText("ON") and hasAnyAncestor(hasTestTag("wallAccent"))).performScrollTo().performClick()
+        rule.onNodeWithTag("toggle_ACCENT").performScrollTo().performClick()
         rule.runOnIdle { assertTrue(s.wpAccent) }
     }
 
@@ -49,6 +48,14 @@ class WallpaperFlowTest {
         val density = Density(3f)
         val plain = systemBackdrop(s, null, 360, 780, density)
         assertTrue(plain.sameAs(systemBackdrop(s.copy(palette = "MOCHA", accent = 0xFFF38BA8), null, 360, 780, density)))
+    }
+
+    // the accent shows in the launcher at once; Android's home screen takes it only when APPLY is tapped again
+    @Test fun applyingAgainSendsTheWallpaperOnceMore() {
+        var s by mutableStateOf(Settings(wallpaper = Wallpaper.LANES))
+        rule.setContent { HudTheme(s, 12, null) { WallpaperPicker(s, { s = it(s) }, {}, null, null) {} } }
+        rule.onNodeWithTag("wallApply").performClick()
+        rule.runOnIdle { assertTrue(s.wpApplied > 0) }
     }
 
     @Test fun launcherOnlyKeepsAndroidsHomeScreen() {

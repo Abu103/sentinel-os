@@ -148,8 +148,8 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
             Column(Modifier.padding(horizontal = Gap.Page, vertical = Gap.M), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
                 Pair2({ OptionGroup("DIM", choices(s.wpDim, 0f to "0%", .4f to "40%", .7f to "70%") { v -> onUpdate { it.copy(wpDim = v) } }, 3, it) },
                     { OptionGroup("BLUR", choices(s.wpBlur, 0 to "OFF", 4 to "SOFT", 12 to "HEAVY") { v -> onUpdate { it.copy(wpBlur = v) } }, 3, it) })
-                if (pick in TintedWallpapers) OptionGroup("ACCENT · ${pick.name}", onOff(s.wpAccent) { v -> onUpdate { it.copy(wpAccent = v) } }, 2, Modifier.testTag("wallAccent"))
-                OptionGroup("REACT TO MUSIC · BREATHES WITH THE BASS", onOff(s.wpReact) { v -> onUpdate { it.copy(wpReact = v) } }, 2)
+                if (pick in TintedWallpapers) ToggleRow("ACCENT · ${pick.name}", s.wpAccent) { v -> onUpdate { it.copy(wpAccent = v) } }
+                ToggleRow("REACT TO MUSIC · BREATHES WITH THE BASS", s.wpReact) { v -> onUpdate { it.copy(wpReact = v) } }
                 OptionGroup("ANDROID HOME SCREEN", choices(s.wpSystem, true to "SAME WALLPAPER", false to "LAUNCHER ONLY") { v -> onUpdate { it.copy(wpSystem = v) } }, 2,
                     Modifier.testTag("wallSystem"))
                 OptionGroup("BACKDROP · OVER THE WALLPAPER", choices(s.backdrop, Backdrop.DOTS to "DOTS", Backdrop.LINES to "LINES", Backdrop.OFF to "OFF") { v -> onUpdate { it.copy(backdrop = v) } }, 3)
@@ -158,9 +158,9 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
         val inUse = pick == s.wallpaper
         lockNote?.let { Caption(it, Modifier.padding(horizontal = Gap.Page)) }
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.M), Arrangement.spacedBy(Gap.S)) {
-            HudButton({ if (!inUse) onUpdate { it.copy(wallpaper = pick) } }, Modifier.weight(1f).height(48.dp)
+            HudButton({ onUpdate { it.copy(wallpaper = pick, wpApplied = System.currentTimeMillis()) } }, Modifier.weight(1f).height(48.dp)
                 .then(if (inUse) Modifier.border(1.dp, t.line(.2f)) else Modifier.background(t.fg)).testTag("wallApply")) {
-                HudText(if (inUse) "${pick.name} · IN USE" else "APPLY ${pick.name}", color = if (inUse) t.dim else t.bg, spacing = 0.2.em)
+                HudText(if (inUse) "IN USE · APPLY AGAIN" else "APPLY ${pick.name}", color = if (inUse) t.soft else t.bg, spacing = 0.2.em)
             }
             // the same picture, with its dim and grid, on the lock screen too
             HudButton(::applyToLock, Modifier.size(48.dp).border(1.dp, t.line(.35f)).testTag("wallLock"), label = "Apply to the lock screen") { LineIcon(Icons.LOCK, size = 18.dp) }

@@ -167,15 +167,15 @@ fun SystemConfig(
                     OptionGroup("MEDIA PLAYER · WHILE MUSIC PLAYS", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
                     if (s.media == MediaMode.BAR) OptionGroup("BAR STYLE", choices(s.barStyle, BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM") { v -> onUpdate { it.copy(barStyle = v) } }, 3)
                     if (s.media != MediaMode.OFF) Pair2(
-                        { OptionGroup("TAP TO EXPAND", onOff(s.mediaExpand) { v -> onUpdate { it.copy(mediaExpand = v) } }, 2, it) },
-                        { if (s.media == MediaMode.TAB) OptionGroup("SWITCH TO MEDIA ON PLAY", onOff(s.mediaAuto) { v -> onUpdate { it.copy(mediaAuto = v) } }, 2, it) },
+                        { ToggleRow("TAP TO EXPAND", s.mediaExpand, it) { v -> onUpdate { it.copy(mediaExpand = v) } } },
+                        { if (s.media == MediaMode.TAB) ToggleRow("SWITCH TO MEDIA ON PLAY", s.mediaAuto, it) { v -> onUpdate { it.copy(mediaAuto = v) } } },
                     )
-                    Pair2({ OptionGroup("HEADER", onOff(s.showHeader) { v -> onUpdate { it.copy(showHeader = v) } }, 2, it) },
-                        { OptionGroup("GESTURE HINT", onOff(s.showHint) { v -> onUpdate { it.copy(showHint = v) } }, 2, it) })
-                    Pair2({ OptionGroup("READOUTS", onOff(s.showSlots) { v -> onUpdate { it.copy(showSlots = v) } }, 2, it) },
+                    Pair2({ ToggleRow("HEADER", s.showHeader, it) { v -> onUpdate { it.copy(showHeader = v) } } },
+                        { ToggleRow("GESTURE HINT", s.showHint, it) { v -> onUpdate { it.copy(showHint = v) } } })
+                    Pair2({ ToggleRow("READOUTS", s.showSlots, it) { v -> onUpdate { it.copy(showSlots = v) } } },
                         { OptionGroup("DOCK LABELS", choices(s.dockLabel, DockLabel.BOTH to "BOTH", DockLabel.ICON to "ICON", DockLabel.NAME to "NAME") { v -> onUpdate { it.copy(dockLabel = v) } }, 3, it) })
-                    Pair2({ OptionGroup("NEXT EVENT · CALENDAR", onOff(s.nextLine) { v -> onUpdate { it.copy(nextLine = v) } }, 2, it) },
-                        { OptionGroup("DAILY BRIEFING", onOff(s.briefing) { v -> onUpdate { it.copy(briefing = v) } }, 2, it) })
+                    Pair2({ ToggleRow("NEXT EVENT · CALENDAR", s.nextLine, it) { v -> onUpdate { it.copy(nextLine = v) } } },
+                        { ToggleRow("DAILY BRIEFING", s.briefing, it) { v -> onUpdate { it.copy(briefing = v) } } })
                 }
             }
             item {
@@ -208,14 +208,14 @@ fun SystemConfig(
             item {
                 Section("10", "INDEX", "THE APP LIST AND ITS SEARCH") {
                     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-                        OptionGroup("APP ICONS", choices(s.indexIcons, false to "OFF", true to "ON") { v -> onUpdate { it.copy(indexIcons = v) } }, 2)
+                        ToggleRow("APP ICONS", s.indexIcons) { v -> onUpdate { it.copy(indexIcons = v) } }
                         HudText("ICONS FOLLOW THE DOCK: MONOCHROME OR COLOR AND ICON PACK · HOLD AN APP › ICON TO SWAP ONE, IN THE DOCK OR HERE: IT CHANGES IN BOTH", size = 10.sp, color = LocalTokens.current.dim, spacing = 0.08.em, maxLines = 3)
                     }
                     OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 3)
-                    Pair2({ OptionGroup("PACKAGES", onOff(s.showPkg) { v -> onUpdate { it.copy(showPkg = v) } }, 2, it) },
-                        { OptionGroup("OPEN KEYBOARD", onOff(s.autoFocus) { v -> onUpdate { it.copy(autoFocus = v) } }, 2, it) })
-                    Pair2({ OptionGroup("ENTER LAUNCHES 1ST", onOff(s.enterLaunch) { v -> onUpdate { it.copy(enterLaunch = v) } }, 2, it) },
-                        { OptionGroup("REMEMBER FILTERS", onOff(s.keepFilters) { v -> onUpdate { it.copy(keepFilters = v) } }, 2, it) })
+                    Pair2({ ToggleRow("PACKAGES", s.showPkg, it) { v -> onUpdate { it.copy(showPkg = v) } } },
+                        { ToggleRow("OPEN KEYBOARD", s.autoFocus, it) { v -> onUpdate { it.copy(autoFocus = v) } } })
+                    Pair2({ ToggleRow("ENTER LAUNCHES 1ST", s.enterLaunch, it) { v -> onUpdate { it.copy(enterLaunch = v) } } },
+                        { ToggleRow("REMEMBER FILTERS", s.keepFilters, it) { v -> onUpdate { it.copy(keepFilters = v) } } })
                     OptionGroup("ALPHABET STRIP", choices(s.alphabet, AlphaMode.OFF to "OFF", AlphaMode.TOUCH to "ON TOUCH", AlphaMode.ALWAYS to "ALWAYS") { v -> onUpdate { it.copy(alphabet = v) } }, 3)
                 }
             }
@@ -225,25 +225,25 @@ fun SystemConfig(
                     val hidden = s.hidden.mapNotNull { byKey[it] }
                     if (hidden.isEmpty()) Caption("NOTHING HIDDEN // HOLD AN APP › HIDE")
                     else OptionGroup("TAP TO UNHIDE", hidden.map { a -> Opt(a.label(s), false) { onUpdate { it.copy(hidden = it.hidden - a.key) } } }, 3)
-                    Pair2({ OptionGroup("FOUND BY SEARCH", onOff(s.hiddenSearch) { v -> onUpdate { it.copy(hiddenSearch = v) } }, 2, it) },
+                    Pair2({ ToggleRow("FOUND BY SEARCH", s.hiddenSearch, it) { v -> onUpdate { it.copy(hiddenSearch = v) } } },
                         { OptionGroup("LIST IN INDEX", choices(s.listHidden, true to "DIMMED", false to "NEVER") { v -> onUpdate { it.copy(listHidden = v) } }, 2, it) })
                     if (hidden.isNotEmpty()) OptionGrid(listOf(Opt("UNHIDE ALL", false) { onUpdate { it.copy(hidden = emptyList()) } }), 1)
                 }
             }
             item {
                 Section("12", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (18)") {
-                    Pair2({ OptionGroup("BADGES", onOff(s.badges) { v -> onUpdate { it.copy(badges = v) } }, 2, it) },
+                    Pair2({ ToggleRow("BADGES", s.badges, it) { v -> onUpdate { it.copy(badges = v) } } },
                         { OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2, it) })
-                    OptionGroup("SILENT RUN", onOff(s.silent) { v -> onUpdate { it.copy(silent = v) } }, 2)
+                    ToggleRow("SILENT RUN", s.silent) { v -> onUpdate { it.copy(silent = v) } }
                     Caption("SILENT RUN MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (09)")
                 }
             }
             item {
                 Section("13", "SYSTEM", "LAUNCH FEEL, TAP FEEDBACK AND SYSTEM BARS") {
                     OptionGroup("LAUNCH FX", choices(s.fx, Fx.FULL to "FULL", Fx.FAST to "FAST", Fx.OFF to "OFF") { v -> onUpdate { it.copy(fx = v) } }, 3)
-                    Pair2({ OptionGroup("HAPTICS", onOff(s.haptics) { v -> onUpdate { it.copy(haptics = v) } }, 2, it) },
-                        { OptionGroup("UI SOUNDS", onOff(s.sound) { v -> onUpdate { it.copy(sound = v) } }, 2, it) })
-                    OptionGroup("BOOT SEQUENCE · WHEN SENTINEL STARTS", onOff(s.boot) { v -> onUpdate { it.copy(boot = v) } }, 2)
+                    Pair2({ ToggleRow("HAPTICS", s.haptics, it) { v -> onUpdate { it.copy(haptics = v) } } },
+                        { ToggleRow("UI SOUNDS", s.sound, it) { v -> onUpdate { it.copy(sound = v) } } })
+                    ToggleRow("BOOT SEQUENCE · WHEN SENTINEL STARTS", s.boot) { v -> onUpdate { it.copy(boot = v) } }
                     OptionGroup("UPDATE CHECK · ON GITHUB, TWICE A DAY", choices(s.updates, UpdateChannel.OFF to "OFF", UpdateChannel.STABLE to "STABLE", UpdateChannel.BETA to "BETAS TOO") { v -> onUpdate { it.copy(updates = v) } }, 3)
                     Pair2({ OptionGroup("STATUS BAR", choices(s.hideStatusBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideStatusBar = v) } }, 2, it) },
                         { OptionGroup("NAV BAR", choices(s.hideNavBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideNavBar = v) } }, 2, it) })
@@ -279,9 +279,9 @@ fun SystemConfig(
                     Field("UNIT ID · SHOWN TOP LEFT", s.unitId, "unitField") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
                     Field("SUBTITLE · UNDER THE UNIT ID, EMPTY HIDES IT", s.unitSub, "subField") { v -> onUpdate { it.copy(unitSub = v.uppercase().take(20)) } }
                     Field("STATUS WORD · NEXT TO THE BLINKING SQUARE", s.statusWord, "statusField") { v -> onUpdate { it.copy(statusWord = v.uppercase().take(10)) } }
-                    Pair2({ OptionGroup("SECONDS COUNTER", onOff(s.headerSecs) { v -> onUpdate { it.copy(headerSecs = v) } }, 2, it) },
-                        { OptionGroup("STATUS", onOff(s.headerStatus) { v -> onUpdate { it.copy(headerStatus = v) } }, 2, it) })
-                    OptionGroup("HATCH BAR", onOff(s.hatch) { v -> onUpdate { it.copy(hatch = v) } }, 2)
+                    Pair2({ ToggleRow("SECONDS COUNTER", s.headerSecs, it) { v -> onUpdate { it.copy(headerSecs = v) } } },
+                        { ToggleRow("STATUS", s.headerStatus, it) { v -> onUpdate { it.copy(headerStatus = v) } } })
+                    ToggleRow("HATCH BAR", s.hatch) { v -> onUpdate { it.copy(hatch = v) } }
                     val accent = LocalAccent.current
                     var armed by remember { mutableStateOf(false) }
                     LaunchedEffect(armed) { if (armed) { delay(3000); armed = false } }
@@ -303,7 +303,7 @@ private fun Display(s: Settings, onUpdate: Update) =
     Section("01", "DISPLAY", "THEME, NIGHT MODE AND MOTION") {
         OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
         if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2)
-        OptionGroup("MOTION", onOff(s.motion) { v -> onUpdate { it.copy(motion = v) } }, 2)
+        ToggleRow("MOTION", s.motion) { v -> onUpdate { it.copy(motion = v) } }
         OptionGroup("NIGHT MODE · DIM RED ON BLACK", choices(s.night, Night.OFF to "OFF", Night.SCHEDULE to "SCHEDULE", Night.ON to "ALWAYS") { v -> onUpdate { it.copy(night = v) } }, 3)
         if (s.night == Night.SCHEDULE) Pair2(
             { OptionGroup("FROM", choices(s.nightFrom, *(20..23).map { h -> h to "$h:00" }.toTypedArray()) { v -> onUpdate { it.copy(nightFrom = v) } }, 2, it) },
@@ -521,7 +521,7 @@ private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, 
         HudText(if (s.viz) "PREVIEW · DEMO BEAT" else "OFF · THE PLAYER SHOWS ITS PLAIN BARS", Modifier.align(Alignment.BottomStart), size = 9.sp, color = t.dim, spacing = 0.2.em)
     }
     if (s.media == MediaMode.OFF) Caption("THE MEDIA PLAYER IS OFF IN HOME (05) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")
-    OptionGroup("SHOW", onOff(s.viz) { v -> onUpdate { it.copy(viz = v) } }, 2)
+    ToggleRow("SHOW", s.viz) { v -> onUpdate { it.copy(viz = v) } }
     if (!s.viz) return
     OptionGroup("STYLE", choices(s.vizStyle, *VizStyle.entries.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(vizStyle = v) } }, 3)
     OptionGroup("SOURCE", choices(s.vizSource, VizSource.BEAT to "BEAT", VizSource.LIVE to "LIVE AUDIO") { v ->

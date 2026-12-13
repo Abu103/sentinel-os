@@ -69,7 +69,7 @@ import dev.tachyon.sentinel.ui.settings.OptionButton
 import dev.tachyon.sentinel.ui.settings.OptionGroup
 import dev.tachyon.sentinel.ui.settings.Pair2
 import dev.tachyon.sentinel.ui.settings.choices
-import dev.tachyon.sentinel.ui.settings.onOff
+import dev.tachyon.sentinel.ui.settings.ToggleRow
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
@@ -129,11 +129,11 @@ fun ChronoGroups(s: Settings, onUpdate: Update) {
     if (s.face == Face.WORDS) OptionGroup("WORDS", choices(s.words, WordsStyle.PHRASE to "PHRASE", WordsStyle.POSTER to "POSTER", WordsStyle.EXACT to "EXACT") { v -> onUpdate { it.copy(words = v) } }, 3)
     Pair2(
         { OptionGroup("FORMAT", choices(s.h24, true to "24H", false to "12H") { v -> onUpdate { it.copy(h24 = v) } }, 2, it) },
-        { OptionGroup("SECONDS", onOff(s.secs) { v -> onUpdate { it.copy(secs = v) } }, 2, it) },
+        { ToggleRow("SECONDS", s.secs, it) { v -> onUpdate { it.copy(secs = v) } } },
     )
     Pair2(
         { OptionGroup("DATE", choices(s.date, DateFmt.DMY to "D.M.Y", DateFmt.ISO to "ISO", DateFmt.OFF to "OFF") { v -> onUpdate { it.copy(date = v) } }, 3, it) },
-        { OptionGroup("MOTION", onOff(s.motion) { v -> onUpdate { it.copy(motion = v) } }, 2, it) },
+        { ToggleRow("MOTION", s.motion, it) { v -> onUpdate { it.copy(motion = v) } } },
     )
 }
 

@@ -54,6 +54,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.stateDescription
 
 /** One choice in a segmented group. [swatch] adds a color square, [font] previews a typeface. */
 data class Opt(val text: String, val selected: Boolean, val swatch: Color? = null, val font: FontFamily? = null, val onClick: () -> Unit)
@@ -101,7 +106,39 @@ fun OptionGroup(label: String, options: List<Opt>, columns: Int, modifier: Modif
 
 fun <T> choices(current: T, vararg options: Pair<T, String>, set: (T) -> Unit) = options.map { (v, text) -> Opt(text, current == v) { set(v) } }
 
-fun onOff(current: Boolean, set: (Boolean) -> Unit) = choices(current, true to "ON", false to "OFF", set = set)
+/**
+ * An ON/OFF switch: a pill track with a thick ring for a knob that slides across; the track fills with the accent when on.
+ * Tap anywhere on its row to flip it.
+ */
+@Composable
+fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val x by animateFloatAsState(if (on) 1f else 0f, motion(), label = "switch")
+    val track by animateColorAsState(if (on) accent else t.line(.16f), motion(), label = "track")
+    Canvas(modifier.size(52.dp, 30.dp)) {
+        val r = size.height / 2
+        drawRoundRect(track, cornerRadius = CornerRadius(r))
+        val at = Offset(r + (size.width - 2 * r) * x, r)
+        drawCircle(t.fg, r, at)
+        drawCircle(track.compositeOver(t.bg), r * .45f, at)
+    }
+}
+
+/** A setting that is either on or off: its name, and a switch at the end of the row. */
+@Composable
+fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    val t = LocalTokens.current
+    HudButton({ onChange(!on) }, modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { stateDescription = if (on) "On" else "Off" }
+        .testTag("toggle_" + label.substringBefore(" ·")), label = label) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                Box(Modifier.size(2.dp, 10.dp).background(LocalAccent.current))
+                HudText(label, size = 10.sp, color = if (on) t.fg else t.dim, spacing = 0.3.em, maxLines = 2)
+            }
+            HudSwitch(on)
+        }
+    }
+}
 
 /** Numbered settings section: "01 DISPLAY", a description, then its blocks 24 dp apart. */
 @Composable
