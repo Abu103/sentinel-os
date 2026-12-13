@@ -1,48 +1,69 @@
 package dev.tachyon.sentinel.ui.faces
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.center
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.spin
+import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
-import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
-import dev.tachyon.sentinel.ui.theme.LocalMotion
-import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-/** ORBIT: hours over minutes, and a moon that circles them once a minute, flipping the digits it passes over. A dot on its path marks the minute. */
+/** ORBIT, drawn bold like the app's logo: a thick planet ring round the time, and a band that passes behind it and in front of it. */
 @Composable
 fun OrbitFace(c: ClockState, s: Settings) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val motion = LocalMotion.current
-    val display = typefaceOf(LocalDisplayFont.current); val text = typefaceOf(LocalTextFont.current)
-    // the spin starts where the seconds are, so the moon keeps time
-    val start = remember { System.currentTimeMillis() % 60_000 * .006f }
-    val turn by spin(60_000)
-    Spacer(Modifier.fillMaxSize().drawWithCache {
-        val k = size.width / 300f; val mid = size.center
-        val ink = listOfNotNull(
-            inkPath(c.hh, display, 100f * k, 230f * k, Offset(mid.x, 76f * k)),
-            inkPath(c.mm, display, 100f * k, 230f * k, Offset(mid.x, 226f * k)),
-            c.ampm.ifEmpty { null }?.let { inkPath(it, text, 7f * k, 60f * k, Offset(mid.x, 10f * k)) },
-            c.date?.let { inkPath(it, text, 7f * k, 200f * k, Offset(mid.x, 290f * k)) },
-        )
-        val path = Stroke(k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f * k, 6f * k)))
-        onDrawBehind {
-            drawCircle(t.line(.35f), 120f * k, mid, style = path)
-            drawCircle(accent, 4f * k, polar(c.minute * 6f, 120f))
-            val moon = Path().apply { addOval(Rect(polar(if (motion) start + turn else c.secDeg, 120f), 60f * k)) }
-            flipUnder(moon, t.fg, t.bg) { color -> ink.forEach { drawPath(it, color) } }
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val fast by spin(24_000); val slow by spin(70_000, reverse = true)
+    Box(Modifier.fillMaxSize(), Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            ring(t.line(.16f), 147f, 2f)
+            rotate(fast) { ring(t.fg, 133f, 2.5f, floatArrayOf(3f, 8f)) }
+            rotate(slow) { drawArc(accent, -90f, 19.8f, false, Offset(17 * u, 17 * u), Size(266 * u, 266 * u), style = Stroke(5 * u, cap = StrokeCap.Round)) }
+            crossTicks(t.fg, 136f, 150f, 2.5f)
+            // the band: its far half goes behind the planet, its near half crosses in front, cut out of the ring like the logo
+            rotate(slow - 18f) { band(t.fg, 180f) }
+            ring(t.fg, 110f, 14f)
+            val inside = Path().apply { addOval(Rect(center, 96f * u)) }
+            clipPath(inside, ClipOp.Difference) {
+                rotate(slow - 18f) {
+                    band(t.bg, 0f, 17f); band(t.fg, 0f)
+                    drawCircle(t.bg, 10f * u, Offset(8 * u, 150 * u)); drawCircle(accent, 7f * u, Offset(8 * u, 150 * u))
+                }
+            }
         }
-    })
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            Caption("LOCAL TIME ${c.ampm}".trim())
+            Row(verticalAlignment = Alignment.Bottom) {
+                HudText(c.time, size = 40.sp, display = true, spacing = 0.em)
+                if (s.secs) HudText(" ${c.ss}", size = 16.sp, color = accent)
+            }
+            c.date?.let { HudText(it, size = 12.sp, spacing = 0.2.em) }
+        }
+    }
 }
+
+/** Half of the tilted orbit, from [start] degrees, [width] units thick. */
+private fun DrawScope.band(color: Color, start: Float, width: Float = 9f) =
+    drawArc(color, start, 180f, false, Offset(1 * u, 112 * u), Size(298 * u, 76 * u), style = Stroke(width * u, cap = StrokeCap.Round))
