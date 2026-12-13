@@ -4,9 +4,10 @@
 
 **A HUD launcher for Android.** Monochrome by default, deeply customizable, and built to stay out of your way, This is a passion project,I'm still learning so I hope we can see it improve even more as time goes on
 
-<img src="docs/screenshots/home-orbit.jpg" width="250" alt="Orbit face with the weather panel and colored dock icons">&nbsp;
-<img src="docs/screenshots/home-mocha.jpg" width="250" alt="Orbit face on the Catppuccin palette with the weather line">&nbsp;
-<img src="docs/screenshots/home-block.jpg" width="250" alt="Block face while charging, with the battery bar">
+<img src="docs/screenshots/home-orbit.jpg" width="200" alt="Home screen with the rolling clock, weather, fuel gauge readout and dock, on the LANES wallpaper">&nbsp;
+<img src="docs/screenshots/home-mocha.jpg" width="200" alt="The IMMERSE player, with the album art fading into the controls and the DOTS visualizer">&nbsp;
+<img src="docs/screenshots/home-block.jpg" width="200" alt="The wallpaper picker, with phone-shaped previews and the REACTIVE tag">&nbsp;
+<img src="docs/screenshots/settings.jpg" width="200" alt="System Config, with numbered settings sections">
 
 [![Download the APK](https://img.shields.io/badge/Download-APK-fbfaf2?style=for-the-badge&labelColor=0a0a0b)](https://github.com/Tachyon-os/sentinel-os/releases/latest)&nbsp;
 [![Get it on Orion Store](https://img.shields.io/badge/Get_it_on-Orion_Store-ff5a60?style=for-the-badge&labelColor=0a0a0b)](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os)
@@ -23,7 +24,7 @@ Kotlin · Jetpack Compose · Android 12+
 
 1. Download the APK above and open it, or install it through [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os). Allow installs from your browser or file manager if Android asks.
 2. Open Sentinel and accept the prompt to make it your **home app**.
-3. For notifications, music and double-tap lock, grant access from **Settings → 18 ACCESS**.
+3. For notifications, music and double-tap lock, grant access from **Settings → 17 ACCESS**.
 
 > [!NOTE]
 > Android locks notification and accessibility access for apps installed from an APK. If a switch is greyed out,
