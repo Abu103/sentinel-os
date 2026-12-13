@@ -58,10 +58,17 @@ fun feedbackUrl(version: String, model: String, android: String): String {
     return "https://github.com/Tachyon-os/sentinel-os/issues/new?body=" + java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")
 }
 
-/** The month around [day] as weeks from Monday: day numbers, with nulls before the 1st and after the last day. */
-fun monthGrid(day: LocalDate): List<Int?> {
-    val first = day.withDayOfMonth(1); val lead = first.dayOfWeek.value - 1
-    val days = (1..day.lengthOfMonth()).map<Int, Int?> { it }
-    val cells = List<Int?>(lead) { null } + days
-    return cells + List((7 - cells.size % 7) % 7) { null }
+/** The month as whole weeks from Monday: the days before the 1st and after the last come from the months around it. */
+fun monthDates(month: java.time.YearMonth): List<LocalDate> {
+    val from = month.atDay(1).let { it.minusDays(it.dayOfWeek.value - 1L) }
+    val to = month.atEndOfMonth().let { it.plusDays(7L - it.dayOfWeek.value) }
+    return generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.toList()
 }
+
+/** One plan from the phone's calendars, on the day it starts. */
+data class CalEvent(val date: LocalDate, val begin: Long, val title: String, val cal: String, val color: Int, val allDay: Boolean = false)
+
+/** The calendars among [events] with their colors and how many plans each has in [month], busiest first. */
+fun calendarsIn(events: List<CalEvent>, month: java.time.YearMonth): List<Triple<String, Int, Int>> =
+    events.filter { java.time.YearMonth.from(it.date) == month }.groupBy { it.cal }
+        .map { (name, list) -> Triple(name, list.first().color, list.size) }.sortedByDescending { it.third }

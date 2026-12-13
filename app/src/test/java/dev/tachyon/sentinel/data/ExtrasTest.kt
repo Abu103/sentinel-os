@@ -57,10 +57,16 @@ class ExtrasTest {
         assertTrue(java.net.URLDecoder.decode(url.substringAfter("body="), "UTF-8").contains("1.2.0-beta.240") && "Pixel%208" in url)
     }
 
-    @Test fun monthGridStartsOnMonday() {
-        val dec = monthGrid(LocalDate.of(2026, 12, 13)) // 1 December 2026 is a Tuesday
-        assertEquals(null, dec[0]); assertEquals(1, dec[1]); assertEquals(31, dec.filterNotNull().last())
+    @Test fun monthIsWholeWeeksFromMonday() {
+        val dec = monthDates(java.time.YearMonth.of(2026, 12)) // 1 December 2026 is a Tuesday
+        assertEquals(LocalDate.of(2026, 11, 30), dec.first()); assertEquals(LocalDate.of(2027, 1, 3), dec.last())
         assertEquals(0, dec.size % 7)
+    }
+
+    @Test fun calendarsAreCountedForTheMonth() {
+        val d = LocalDate.of(2026, 12, 13)
+        val e = listOf(CalEvent(d, 0, "Gym", "GYM", 1), CalEvent(d, 0, "Run", "GYM", 1), CalEvent(d, 0, "Ship", "WORK", 2), CalEvent(d.plusMonths(1), 0, "Later", "WORK", 2))
+        assertEquals(listOf(Triple("GYM", 1, 2), Triple("WORK", 2, 1)), calendarsIn(e, java.time.YearMonth.of(2026, 12)))
     }
 
     @Test fun upNextIsTheItemAfterTheActiveOne() {

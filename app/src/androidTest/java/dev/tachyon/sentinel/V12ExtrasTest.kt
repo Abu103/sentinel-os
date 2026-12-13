@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.CalEvent
 import dev.tachyon.sentinel.ui.Lucide
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
@@ -45,11 +46,16 @@ class V12ExtrasTest {
     }
 
     @Test fun monthPeekShowsTheMonthAndLeadsToClockSettings() {
-        var settings = 0
-        rule.setContent { HudTheme(Settings(), 12, null) { MonthPeek(LocalDate.of(2026, 12, 13), setOf(5, 13), { settings++ }) {} } }
-        rule.onNodeWithText("DECEMBER 2026").assertExists(); rule.onNodeWithText("31").assertExists()
+        var settings = 0; var moved = 0; val today = LocalDate.of(2026, 12, 13)
+        val plans = listOf(CalEvent(today, 0, "Ship v1.2", "WORK", 0xFF6FB6FF.toInt()), CalEvent(today.minusDays(4), 0, "Gym", "GYM", 0xFF7AD37A.toInt()))
+        rule.setContent { HudTheme(Settings(), 12, null) { MonthPeek(today, java.time.YearMonth.of(2026, 12), plans, { moved += it }, {}, { settings++ }) {} } }
+        rule.onNodeWithText("DECEMBER 2026").assertExists()
+        rule.onNodeWithTag("dayPlans").assertExists(); rule.onNodeWithText("1 PLAN").assertExists()
+        rule.onNodeWithTag("day_2026-12-09").performClick(); rule.onNodeWithText("WED 9 DEC").assertExists()
+        rule.onNodeWithTag("cal_WORK").performClick(); rule.onNodeWithText("NOTHING PLANNED").assertExists()
+        rule.onNodeWithTag("nextMonth").performClick()
         rule.onNodeWithTag("clockSettings").performClick()
-        rule.runOnIdle { assertEquals(1, settings) }
+        rule.runOnIdle { assertEquals(1, settings); assertEquals(1, moved) }
     }
 
     @Test fun theFaceSwitcherWearsTheFaceYouTap() {

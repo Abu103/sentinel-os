@@ -7,7 +7,8 @@ import dev.tachyon.sentinel.data.Action
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
-import dev.tachyon.sentinel.system.eventDays
+import dev.tachyon.sentinel.system.monthEvents
+import dev.tachyon.sentinel.system.addEvent
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.collectAsState
 import dev.tachyon.sentinel.data.spanText
@@ -238,8 +239,9 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         }
         if (link) battery?.let { PowerLink(it.level) { link = false } }
         if (peek) {
-            val days by produceState(emptySet<Int>(), today) { value = withContext(Dispatchers.IO) { eventDays(ctx, today) } }
-            MonthPeek(today, days, { peek = false; vm.openQuick(QuickTab.CHRONO) }) { peek = false }
+            var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
+            val plans by produceState<List<dev.tachyon.sentinel.data.CalEvent>?>(emptyList(), month) { value = withContext(Dispatchers.IO) { monthEvents(ctx, month) } }
+            MonthPeek(today, month, plans, { month = month.plusMonths(it.toLong()) }, { addEvent(ctx, it) }, { peek = false; vm.openQuick(QuickTab.CHRONO) }) { peek = false }
         }
         if (faces) FaceSwitcher(clock, s, { f -> vm.update { it.copy(face = f) }; faces = false }) { faces = false }
         detail?.let { r ->

@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.system
 
+import dev.tachyon.sentinel.data.monthDates
+import dev.tachyon.sentinel.data.CalEvent
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
@@ -111,17 +113,30 @@ fun nextEventInfo(ctx: Context): NextEvent? {
     }.getOrNull()
 }
 
-/** Days of [day]'s month that have a calendar event; empty without calendar access. */
-fun eventDays(ctx: Context, day: java.time.LocalDate): Set<Int> {
-    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return emptySet()
-    val zone = ZoneId.systemDefault(); val from = day.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    val to = day.withDayOfMonth(1).plusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli()
+/** Every plan shown on [month]'s weeks, from all the phone's calendars; null without calendar access. */
+fun monthEvents(ctx: Context, month: java.time.YearMonth): List<CalEvent>? {
+    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return null
+    val zone = ZoneId.systemDefault(); val days = monthDates(month)
+    val from = days.first().atStartOfDay(zone).toInstant().toEpochMilli(); val to = days.last().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { android.content.ContentUris.appendId(it, from); android.content.ContentUris.appendId(it, to) }.build()
+    val cols = arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.TITLE, CalendarContract.Instances.CALENDAR_DISPLAY_NAME, CalendarContract.Instances.DISPLAY_COLOR, CalendarContract.Instances.ALL_DAY)
     return runCatching {
-        ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.BEGIN), null, null, null)?.use { c ->
-            buildSet { while (c.moveToNext()) Instant.ofEpochMilli(c.getLong(0)).atZone(zone).toLocalDate().takeIf { it.month == day.month }?.let { add(it.dayOfMonth) } }
+        ctx.contentResolver.query(uri, cols, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
+            buildList { while (c.moveToNext()) {
+                val allDay = c.getInt(4) == 1
+                // all-day plans are stored at midnight UTC, so they belong to that date wherever the phone is
+                val date = Instant.ofEpochMilli(c.getLong(0)).atZone(if (allDay) java.time.ZoneOffset.UTC else zone).toLocalDate()
+                add(CalEvent(date, c.getLong(0), c.getString(1).orEmpty().ifBlank { "Busy" }, c.getString(2).orEmpty().uppercase().ifBlank { "CALENDAR" }, c.getInt(3), allDay))
+            } }
         }.orEmpty()
-    }.getOrDefault(emptySet())
+    }.getOrDefault(emptyList())
+}
+
+/** Opens the calendar app on a new plan for [day], at 09:00. */
+fun addEvent(ctx: Context, day: java.time.LocalDate) = runCatching {
+    val at = day.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, at).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, at + 3_600_000).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 /** The clock time of [ms] as HH:mm, for the NEXT line. */

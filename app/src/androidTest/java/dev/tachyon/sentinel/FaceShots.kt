@@ -192,6 +192,22 @@ class FaceShots {
         for (bottom in listOf(false, true)) { s = base.copy(searchBottom = bottom, autoFocus = false); rule.waitForIdle(); save(dir, "index_${if (bottom) "BOTTOM" else "TOP"}", "index") }
     }
 
+    @Test fun monthPeekDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        var s by mutableStateOf(base)
+        val today = java.time.LocalDate.of(2026, 12, 13)
+        val plans = listOf(1 to "Standup", 4 to "Dentist", 4 to "Dinner", 6 to "Abu Dhabi GP", 9 to "Standup", 9 to "Lunch", 9 to "Groceries", 13 to "Ship v1.2", 13 to "Gym", 24 to "Christmas Eve", 31 to "New Year")
+            .mapIndexed { i, (d, name) -> dev.tachyon.sentinel.data.CalEvent(today.withDayOfMonth(d), 0L + i, name, listOf("WORK", "LIFE", "F1")[i % 3], listOf(0xFF6FB6FF, 0xFFF2C14E, 0xFFFF5A60)[i % 3].toInt()) }
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                androidx.compose.foundation.layout.Box(Modifier.testTag("month").width(360.dp).height(780.dp)) {
+                    dev.tachyon.sentinel.ui.home.MonthPeek(today, java.time.YearMonth.of(2026, 12), plans, {}, {}, {}) {}
+                }
+            }
+        }
+        for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.mainClock.advanceTimeBy(800); save(dir, "month_${theme.name}", "month") }
+    }
+
     // a stand-in app icon: a filled circle, so the icon frames show something
     private val icon = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).also {
         android.graphics.Canvas(it).drawCircle(48f, 48f, 36f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3DDC84.toInt() })

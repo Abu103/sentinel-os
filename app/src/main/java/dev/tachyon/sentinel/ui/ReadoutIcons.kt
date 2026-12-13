@@ -10,6 +10,11 @@ import dev.tachyon.sentinel.data.Readout
  * notice and this permission notice appear in all copies.
  */
 object Lucide {
+    const val LIST = "M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13"
+    const val GRID = "M5 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2ZM15 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2ZM5 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2ZM15 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2Z"
+    const val PREV = "m15 18-6-6 6-6"
+    const val NEXT = "m9 18 6-6-6-6"
+    const val PLUS = "M5 12h14M12 5v14"
     const val SEARCH = "m21 21-4.34-4.34M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"
     const val SORT = "m3 16 4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"
     const val FILTER = "M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"
