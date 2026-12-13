@@ -43,7 +43,8 @@ fun OrbitFace(c: ClockState, s: Settings) {
             rotate(slow) { drawArc(accent, -90f, 19.8f, false, Offset(17 * u, 17 * u), Size(266 * u, 266 * u), style = Stroke(5 * u, cap = StrokeCap.Round)) }
             crossTicks(t.fg, 136f, 150f, 2.5f)
             // the band: its far half goes behind the planet, its near half crosses in front, cut out of the ring like the logo
-            rotate(slow - 18f) { band(t.fg, 180f) }
+            val planet = Path().apply { addOval(Rect(center, 117f * u)) }
+            clipPath(planet, ClipOp.Difference) { rotate(slow - 18f) { band(t.fg, 180f) } }
             ring(t.fg, 110f, 14f)
             val inside = Path().apply { addOval(Rect(center, 96f * u)) }
             clipPath(inside, ClipOp.Difference) {
