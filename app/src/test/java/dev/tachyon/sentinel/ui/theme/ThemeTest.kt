@@ -133,4 +133,15 @@ class SwitchTest {
         assertEquals(light, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFF1A1A1A), light, dark))
         assertEquals(dark, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFFFF5A60), light, dark))
     }
+
+    @Test fun mossyLeadsWithMatchaOnDeepGreen() {
+        val mossy = Palettes.first { it.name == "MOSSY" }
+        assertEquals("MATCHA" to 0xFFA9C93E, mossy.colors.first())
+        val s = pick(Settings(), mossy, 0xFFA9C93E)
+        assertEquals(Color(0xFF0F2A12), tokensFor(s, light = false).bg)
+        assertEquals(Color(0xFFFFF4E6), tokensFor(s, light = true).bg)
+        // the bright green stays itself on the deep side and turns to its darker twin on the cream one
+        assertEquals(Color(0xFFA9C93E), paletteAccent(s, light = false))
+        assertEquals(Color(0xFF5E7A10), paletteAccent(s, light = true))
+    }
 }

@@ -61,6 +61,11 @@ private val plain = listOf(
     p("EVERFOREST", surfaces(0xFF2D353B, 0xFF343F44, 0xFFD3C6AA, 0xFFA3AEA6, 0xFF97A29A, 0xFFC5B9A0),
         surfaces(0xFFFDF6E3, 0xFFF4F0D9, 0xFF4B565C, 0xFF6A767D, 0xFF6F7A80, 0xFF5C6A72),
         "RED" to 0xFFE67E80, "ORANGE" to 0xFFE69875, "YELLOW" to 0xFFDBBC7F, "GREEN" to 0xFFA7C080, "AQUA" to 0xFF83C092, "BLUE" to 0xFF7FBBB3, "PURPLE" to 0xFFD699B6),
+    // MOSSY, a matcha brand board by kraieva.design: matcha green first, deep green and cream for the surfaces
+    Palette("MOSSY", listOf("MATCHA" to 0xFFA9C93E, "STRAW" to 0xFFFF4F6D, "PINK" to 0xFFFFB8C6),
+        surfaces(0xFF0F2A12, 0xFF15331A, 0xFFFFF4E6, 0xFFB3BBA6, 0xFF9DA78F, 0xFFE3DFCE),
+        surfaces(0xFFFFF4E6, 0xFFF6E8D4, 0xFF0F2A12, 0xFF4E5F45, 0xFF5B6B52, 0xFF26391F),
+        lightHex = listOf(0xFF5E7A10, 0xFFD92B4B, 0xFFC2476A)),
 )
 
 // Abstract Herbs palettes (abstractherbs.com): each keeps its HERB number; twins swap a color that would vanish on one side
@@ -103,7 +108,7 @@ private val hues = mapOf(
     "CATPPUCCIN · FRAPPÉ" to (0xFF8CAAEE to 0xFF1E66F5), "CATPPUCCIN · LATTE" to (0xFFCBA6F7 to 0xFF8839EF),
     "DRACULA" to (0xFFBD93F9 to 0xFF644AC9), "NORD" to (0xFF88C0D0 to 0xFF5E81AC), "GRUVBOX" to (0xFFFABD2F to 0xFFB57614),
     "TOKYO NIGHT" to (0xFF7AA2F7 to 0xFF2E7DE9), "ROSÉ PINE" to (0xFFC4A7E7 to 0xFF907AA9), "SOLARIZED" to (0xFF2AA198 to 0xFF2AA198),
-    "ONE DARK" to (0xFF61AFEF to 0xFF4078F2), "EVERFOREST" to (0xFFA7C080 to 0xFF8DA101),
+    "ONE DARK" to (0xFF61AFEF to 0xFF4078F2), "EVERFOREST" to (0xFFA7C080 to 0xFF8DA101), "MOSSY" to (0xFFA9C93E to 0xFF5E7A10),
     "HERB 1924" to (0xFF8A65A8 to 0xFF39214F), "HERB 1959" to (0xFF9E0160 to 0xFF270B7F), "HERB 2132" to (0xFFB09069 to 0xFF616065),
     "HERB 2102" to (0xFF4B8A80 to 0xFF4B8A80), "HERB 1873" to (0xFFADF9D3 to 0xFF4F5553),
     "HERB 2254" to (0xFFA99B7E to 0xFF73551E), "HERB 1668" to (0xFF6481FF to 0xFF2F3C80),
