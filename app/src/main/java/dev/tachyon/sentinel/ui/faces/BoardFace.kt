@@ -30,7 +30,7 @@ fun BoardFace(c: ClockState, s: Settings) {
             fun lit(j: Int) = (i == 2 && s.secs && j >= 7) || (i == 3 && wx != null && j <= row.indexOf('°'))
             val cells = if (i == 0) row else row.padEnd(9)
             Row(Modifier.fillMaxWidth().height(if (i == 0) 84.dp else 52.dp), Arrangement.spacedBy(if (i == 0) 5.dp else 4.dp)) {
-                cells.forEachIndexed { j, ch -> Flap(ch, Modifier.weight(1f), if (lit(j)) accent else t.fg, if (i == 0) 10.dp else 6.dp) }
+                cells.forEachIndexed { j, ch -> Flap(ch, Modifier.weight(1f), if (lit(j)) accent else t.fg, if (i == 0) 10.dp else 6.dp, pins = false) }
             }
         }
     }

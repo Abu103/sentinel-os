@@ -78,7 +78,7 @@ fun RollFace(c: ClockState, s: Settings) {
 
 /** One split-flap tile: on a change its top half falls over the hinge, showing the new character underneath. */
 @Composable
-fun Flap(digit: Char, modifier: Modifier, ink: Color = LocalTokens.current.fg, round: Dp = 14.dp) {
+fun Flap(digit: Char, modifier: Modifier, ink: Color = LocalTokens.current.fg, round: Dp = 14.dp, pins: Boolean = true) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val motion = LocalMotion.current
     val display = typefaceOf(LocalDisplayFont.current)
     var shown by remember { mutableStateOf(digit) }; var prev by remember { mutableStateOf(digit) }
@@ -102,7 +102,7 @@ fun Flap(digit: Char, modifier: Modifier, ink: Color = LocalTokens.current.fg, r
             if (k < 1f) scale(1f, if (k < .5f) 1 - k * 2 else (k - .5f) * 2, Offset(size.width / 2, mid)) { half(if (k < .5f) was else now, k < .5f) }
             val hinge = 3.dp.toPx()
             drawRect(t.bg, Offset(0f, mid - hinge / 2), Size(size.width, hinge))
-            drawCircle(accent, hinge, Offset(hinge, mid)); drawCircle(accent, hinge, Offset(size.width - hinge, mid))
+            if (pins) { drawCircle(accent, hinge, Offset(hinge, mid)); drawCircle(accent, hinge, Offset(size.width - hinge, mid)) }
         }
     })
 }
