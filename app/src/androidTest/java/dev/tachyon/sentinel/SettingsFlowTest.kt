@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -118,9 +119,9 @@ class SettingsFlowTest {
 
     @Test fun dockTabReordersAndRemoves() {
         host(Settings(favs = apps.map { it.key })) { s, update -> QuickConfig(QuickTab.DOCK, s, apps, {}, update, {}, {}) }
-        rule.onNodeWithContentDescription("Move PHONE left").performClick()
+        rule.onNodeWithContentDescription("Move PHONE left").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf("Camera", "Phone", "Chrome").map { app(it).key }, current.dockKeys) }
-        rule.onNodeWithContentDescription("Remove CAMERA").performClick()
+        rule.onNodeWithContentDescription("Remove CAMERA").performScrollTo().performClick()
         rule.runOnIdle {
             assertEquals(listOf("Phone", "Chrome").map { app(it).key }, current.dockKeys)
             assertEquals(apps.map { it.key }, current.favs) // still a favorite
