@@ -34,9 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.Icons
@@ -47,32 +44,40 @@ import dev.tachyon.sentinel.data.searchMatches
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
-import dev.tachyon.sentinel.ui.theme.fold
-import dev.tachyon.sentinel.ui.theme.unfold
 import dev.tachyon.sentinel.ui.theme.motion
 import dev.tachyon.sentinel.ui.theme.contrast
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import dev.tachyon.sentinel.ui.Hatch
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.ui.brackets
 
 /** One choice in a segmented group. [swatch] adds a color square, [font] previews a typeface. */
 data class Opt(val text: String, val selected: Boolean, val swatch: Color? = null, val font: FontFamily? = null, val onClick: () -> Unit)
 
+/** One option: a rounded chip on its own, or a plain cell when [joined] into a strip that draws the edge. */
 @Composable
-fun OptionButton(o: Opt, modifier: Modifier = Modifier) {
+fun OptionButton(o: Opt, modifier: Modifier = Modifier, joined: Boolean = false) {
     val t = LocalTokens.current
     // picking an option fills it in over a moment instead of snapping
-    val fill by animateColorAsState(if (o.selected) t.fg else Color.Transparent, motion(), label = "option")
-    val edge by animateColorAsState(if (o.selected) t.fg else t.line(.3f), motion(), label = "option")
+    val fill by animateColorAsState(if (o.selected) t.fg else if (joined) Color.Transparent else t.panel, motion(), label = "option")
+    val edge by animateColorAsState(if (o.selected) t.fg else t.line(.22f), motion(), label = "option")
     val ink by animateColorAsState(if (o.selected) t.bg else t.soft, motion(), label = "option")
-    HudButton(o.onClick, modifier.height(44.dp).background(fill).border(1.dp, edge), label = o.text) {
+    val shape = RoundedCornerShape(if (joined) 0.dp else 5.dp)
+    HudButton(o.onClick, modifier.height(44.dp).clip(shape).background(fill).then(if (joined) Modifier else Modifier.border(1.dp, edge, shape)), label = o.text) {
         Row(Modifier.padding(horizontal = Gap.S), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
             o.swatch?.let { Box(Modifier.size(8.dp).background(it)) }
             HudText(o.text, size = 10.sp, color = ink, spacing = if (o.font != null) 0.02.em else 0.12.em,
@@ -81,15 +86,29 @@ fun OptionButton(o: Opt, modifier: Modifier = Modifier) {
     }
 }
 
-/** Options laid out in rows of [columns] equal cells. */
+/** Options in rows of [columns] equal cells: one joined strip when they all fit a row, rounded chips when they wrap. */
 @Composable
-fun OptionGrid(options: List<Opt>, columns: Int, modifier: Modifier = Modifier) =
+fun OptionGrid(options: List<Opt>, columns: Int, modifier: Modifier = Modifier) {
+    if (options.size <= columns) return OptionStrip(options, modifier)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
         for (row in options.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Gap.Xs)) {
             row.forEach { OptionButton(it, Modifier.weight(1f)) }
             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
+}
+
+/** Options as one strip with a rounded edge and hairlines between them; the picked one fills solid. */
+@Composable
+fun OptionStrip(options: List<Opt>, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(6.dp)
+    Row(modifier.fillMaxWidth().clip(shape).background(t.panel).border(1.dp, t.line(.22f), shape)) {
+        options.forEachIndexed { i, o ->
+            val divider = if (i > 0 && !o.selected && !options[i - 1].selected) Modifier.drawBehind { drawLine(t.line(.16f), Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx()) } else Modifier
+            OptionButton(o, Modifier.weight(1f).then(divider), joined = true)
+        }
+    }
+}
 
 /** Block header: accent tick, label, hairline to the edge. */
 @Composable
@@ -109,26 +128,21 @@ fun OptionGroup(label: String, options: List<Opt>, columns: Int, modifier: Modif
 fun <T> choices(current: T, vararg options: Pair<T, String>, set: (T) -> Unit) = options.map { (v, text) -> Opt(text, current == v) { set(v) } }
 
 /**
- * An ON/OFF switch: a pill track with a thick ring for a knob that slides across; the track fills with the accent when on.
+ * An ON/OFF switch: a rounded-square track with a square knob that slides across; the track fills with ink when on.
  * Tap anywhere on its row to flip it.
  */
 @Composable
 fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    // an unhurried slide, so the ring is seen travelling across
-    val x by animateFloatAsState(if (on) 1f else 0f, motion(420), label = "switch")
-    val track by animateColorAsState(if (on) accent else t.line(.16f), motion(420), label = "track")
-    Canvas(modifier.size(52.dp, 30.dp)) {
-        val r = size.height / 2
-        val ground = track.compositeOver(t.bg)
-        // the track sits a pixel inside the ring's edge, so its smoothed rim never shows round the ring as a thin line
-        val inset = 1.dp.toPx()
-        drawRoundRect(ground, Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), CornerRadius(r - inset))
-        // the ring takes whichever of text or background stands out on the track: light on the dark off track, dark on a light accent
-        val ring = switchRing(ground, t.fg, t.bg)
-        val at = Offset(r + (size.width - 2 * r) * x, r)
-        drawCircle(ring, r, at)
-        drawCircle(ground, r * .45f, at)
+    val t = LocalTokens.current
+    // an unhurried slide, so the knob is seen travelling across
+    val x by animateFloatAsState(if (on) 1f else 0f, motion(380), label = "switch")
+    val track by animateColorAsState(if (on) t.fg else t.line(.16f).compositeOver(t.bg), motion(380), label = "track")
+    Canvas(modifier.size(50.dp, 28.dp)) {
+        val pad = 3.dp.toPx(); val knob = size.height - 2 * pad
+        drawRoundRect(track, cornerRadius = CornerRadius(6.dp.toPx()))
+        if (!on) drawRoundRect(t.line(.15f), cornerRadius = CornerRadius(6.dp.toPx()), style = Stroke(1.dp.toPx()))
+        // the knob takes whichever of text or background stands out on the track
+        drawRoundRect(switchRing(track, t.fg, t.bg), Offset(pad + (size.width - 2 * pad - knob) * x, pad), Size(knob, knob), CornerRadius(4.dp.toPx()))
     }
 }
 
@@ -156,36 +170,96 @@ fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, onChang
     }
 }
 
-/** Numbered settings section: "01 DISPLAY", a description, then its blocks 24 dp apart. */
+/** Which settings page is open (null for the list of sections), and how to open or close one. */
+data class SettingsNav(val open: String? = null, val go: (String?) -> Unit = {})
+val LocalSettingsNav = compositionLocalOf { SettingsNav() }
+
+/**
+ * Numbered settings section. In the list it is one row of its group's card: an icon, "01 DISPLAY" and a description;
+ * tapping it opens the section on its own page, with its blocks in a card 24 dp apart.
+ */
 @Composable
 fun Section(num: String, title: String, desc: String, content: @Composable ColumnScope.() -> Unit) {
-    val t = LocalTokens.current
-    // the settings search hides sections that do not match and opens the ones that do
+    val nav = LocalSettingsNav.current
+    if (nav.open == title) return SectionPage(num, title, desc, { nav.go(null) }, content)
+    if (nav.open != null) return
+    // the settings search keeps only the sections that match, each on its own
     val query = LocalSettingsSearch.current.trim()
     if (query.isNotEmpty() && !searchMatches(query, "$title $desc ${sectionWords[title].orEmpty()}")) return
-    // closed by default so the page reads as a short index; tap the title to open
-    var open by rememberSaveable(title) { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxWidth().drawBehind { drawLine(t.line(.12f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }.padding(vertical = Gap.L),
-        verticalArrangement = Arrangement.spacedBy(Gap.Xl),
-    ) {
-        HudButton({ open = !open }, Modifier.fillMaxWidth().testTag("section_$title"), label = "${if (open) "Close" else "Open"} $title") {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.M)) {
-                        HudText(num, size = 11.sp, color = LocalAccent.current)
-                        HudText(title, size = 14.sp, display = true, spacing = 0.1.em)
-                    }
-                    HudText(desc, size = 10.sp, color = t.dim, maxLines = 3)
+    val place = sectionGroups.entries.firstNotNullOfOrNull { (group, titles) -> titles.indexOf(title).takeIf { it >= 0 }?.let { Triple(group, it == 0, it == titles.lastIndex) } }
+    val (group, first, last) = if (query.isEmpty() && place != null) place else Triple("", true, true)
+    SectionRow(num, title, desc, group.takeIf { first && it.isNotEmpty() }, first, last) { nav.go(title) }
+}
+
+/** The groups the sections sit in, in order; each group is one card in the list. */
+val sectionGroups = linkedMapOf(
+    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "WALLPAPER"),
+    "HOME" to listOf("ATMOS", "HOME", "READOUTS", "DOCK", "VISUALIZER"),
+    "APPS" to listOf("GESTURES", "INDEX", "HIDDEN UNITS", "SIGNALS"),
+    "SYSTEM" to listOf("SYSTEM", "IDENTITY", "BACKUP", "ACCESS"),
+)
+
+private val sectionIcons = mapOf(
+    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "WALLPAPER" to Lucide.IMAGE,
+    "ATMOS" to Lucide.ATMOS, "HOME" to Lucide.HOME, "READOUTS" to Lucide.GAUGE, "DOCK" to Lucide.DOCK, "VISUALIZER" to Lucide.VISUALIZER,
+    "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
+    "SYSTEM" to Lucide.SYSTEM, "IDENTITY" to Lucide.USER, "BACKUP" to Lucide.ARCHIVE, "ACCESS" to Lucide.SHIELD,
+)
+
+/** One section in the list: a row of its group's card, with the group's label above the first row. */
+@Composable
+private fun SectionRow(num: String, title: String, desc: String, group: String?, first: Boolean, last: Boolean, onOpen: () -> Unit) {
+    val t = LocalTokens.current
+    Column(Modifier.padding(top = if (group != null) Gap.L else if (first) Gap.S else 0.dp), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        group?.let { GroupLabel(it) }
+        HudButton(onOpen, Modifier.fillMaxWidth().card(t.panel, t.line(.14f), first, last).testTag("section_$title"), label = "Open $title") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M, vertical = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp).border(1.5.dp, t.line(.2f), RoundedCornerShape(4.dp)), Alignment.Center) {
+                    sectionIcons[title]?.let { LineIcon(it, size = 17.dp, stroke = 2f, round = true) }
                 }
-                val turn by animateFloatAsState(if (open) 180f else 0f, motion(), label = "chevron")
-                LineIcon(Icons.DOWN, Modifier.graphicsLayer { rotationZ = turn }, size = 16.dp, color = if (open) LocalAccent.current else t.dim)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
+                        HudText(num, size = 9.sp, color = t.mute)
+                        HudText(title, size = 13.sp, display = true, spacing = 0.06.em)
+                    }
+                    HudText(desc, size = 8.sp, color = t.dim, spacing = 0.14.em, maxLines = 1)
+                }
+                LineIcon(Lucide.NEXT, size = 15.dp, color = t.mute, stroke = 2f, round = true)
             }
         }
-        AnimatedVisibility(open || query.isNotEmpty(), enter = unfold(), exit = fold()) {
-            Column(verticalArrangement = Arrangement.spacedBy(Gap.Xl), content = content)
-        }
     }
+}
+
+/** A section on its own page: the back brackets, "01 DISPLAY", its description, the hatch, then its blocks in a card. */
+@Composable
+private fun SectionPage(num: String, title: String, desc: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val t = LocalTokens.current
+    Column(Modifier.fillMaxWidth().padding(bottom = Gap.Xl), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
+        Row(Modifier.fillMaxWidth().padding(top = Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
+            HudButton(onBack, Modifier.size(44.dp).brackets(t.fg).testTag("sectionBack"), label = "Back to all settings") { LineIcon(Icons.LEFT) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
+                    HudText(num, size = 11.sp, color = LocalAccent.current)
+                    HudText(title, size = 18.sp, display = true, spacing = 0.06.em)
+                }
+                HudText(desc, size = 9.sp, color = t.dim, spacing = 0.14.em, maxLines = 3)
+            }
+        }
+        Hatch(Modifier.width(88.dp), height = 6.dp)
+        Column(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.Xl), content = content)
+    }
+}
+
+/**
+ * One piece of a rounded card: filled, with the card's edge and rounded corners only at its [first] and [last] ends.
+ * Pieces stacked one under another share their edges, so a column of them reads as one card with hairlines between.
+ */
+fun Modifier.card(fill: Color, edge: Color, first: Boolean, last: Boolean): Modifier = drawBehind {
+    val r = 6.dp.toPx(); val top = CornerRadius(if (first) r else 0f); val bottom = CornerRadius(if (last) r else 0f)
+    val shape = RoundRect(0f, 0f, size.width, size.height, top, top, bottom, bottom)
+    drawPath(Path().apply { addRoundRect(shape) }, fill)
+    // a piece below another leaves out its top edge, so the two never draw a double line
+    clipRect { drawPath(Path().apply { addRoundRect(shape.copy(top = if (first) .5.dp.toPx() else -2.dp.toPx(), bottom = size.height - .5.dp.toPx())) }, edge, style = Stroke(1.dp.toPx())) }
 }
 
 /** What the settings search box holds; empty shows every section. */
@@ -218,10 +292,10 @@ private val sectionWords = mapOf(
 fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) =
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
 
-/** A stepped slider: a thin track, the filled part in accent and a bracket for the thumb. Drag or tap anywhere on it. */
+/** A stepped slider: a thin track, the filled part in ink and a solid handle with grip lines. Drag or tap anywhere on it. */
 @Composable
 fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: String = "", onChange: (Int) -> Unit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current
     val change by rememberUpdatedState(onChange)
     val span = (range.last - range.first).toFloat()
     fun at(x: Float, width: Int) = (range.first + (x / width).coerceIn(0f, 1f) * span).let { (it / step).roundToInt() * step }.coerceIn(range)
@@ -240,11 +314,13 @@ fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: Strin
                 .pointerInput(range, step) { detectHorizontalDragGestures { c, _ -> c.consume(); change(at(c.position.x, size.width)) } }
                 .drawBehind {
                     val y = size.height / 2; val x = (value - range.first) / span * size.width
-                    drawLine(t.line(.3f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-                    drawLine(accent, Offset(0f, y), Offset(x, y), 2.dp.toPx())
-                    val h = 9.dp.toPx(); val w = 4.dp.toPx(); val s = 1.5.dp.toPx()
-                    drawLine(t.fg, Offset(x - w, y - h), Offset(x - w, y + h), s)
-                    drawLine(t.fg, Offset(x + w, y - h), Offset(x + w, y + h), s)
+                    drawLine(t.line(.3f), Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+                    drawLine(t.fg, Offset(0f, y), Offset(x, y), 2.dp.toPx())
+                    // the handle stays inside the track's ends
+                    val w = 9.dp.toPx(); val h = 13.dp.toPx(); val cx = x.coerceIn(w, size.width - w)
+                    drawRoundRect(t.fg, Offset(cx - w, y - h), Size(2 * w, 2 * h), CornerRadius(4.dp.toPx()))
+                    val g = 2.dp.toPx(); val l = 5.dp.toPx()
+                    for (dx in listOf(-g, g)) drawLine(t.bg, Offset(cx + dx, y - l), Offset(cx + dx, y + l), 1.5.dp.toPx())
                 },
         )
     }

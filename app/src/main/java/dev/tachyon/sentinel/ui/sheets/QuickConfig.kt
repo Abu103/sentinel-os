@@ -65,7 +65,10 @@ import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.settings.Opt
-import dev.tachyon.sentinel.ui.settings.OptionButton
+import dev.tachyon.sentinel.ui.settings.OptionStrip
+import dev.tachyon.sentinel.ui.settings.Note
+import dev.tachyon.sentinel.ui.settings.card
+import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.tachyon.sentinel.ui.settings.OptionGroup
 import dev.tachyon.sentinel.ui.settings.Pair2
 import dev.tachyon.sentinel.ui.settings.choices
@@ -76,21 +79,17 @@ import dev.tachyon.sentinel.ui.theme.Gap
 
 typealias Update = ((Settings) -> Settings) -> Unit
 
-val faceNames = Face.entries.map { it to it.name }
-
 /** Quick config sheet: hold on home or tap the clock. */
 @Composable
 fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickTab) -> Unit, onUpdate: Update, onFull: () -> Unit, onClose: () -> Unit) {
     val t = LocalTokens.current
     Sheet(onClose) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.Xs)) {
-                QuickTab.entries.forEach { OptionButton(Opt(it.name, it == tab) { onTab(it) }, Modifier.weight(1f)) }
-            }
+            OptionStrip(QuickTab.entries.map { Opt(it.name, it == tab) { onTab(it) } }, Modifier.weight(1f))
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Done") { LineIcon(Icons.CHECK) }
         }
         Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
-            when (tab) {
+            Column(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.Xl)) { when (tab) {
                 QuickTab.CHRONO -> ChronoGroups(s, onUpdate)
                 QuickTab.VIEW -> {
                     OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
@@ -104,25 +103,22 @@ fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickT
                     }
                 }
                 QuickTab.DOCK -> DockEditor(s, apps, onUpdate)
-            }
-            HudButton(onFull, Modifier.fillMaxWidth().border(1.dp, t.line(.3f))) { HudText("FULL SYSTEM CONFIG →", size = 10.sp, color = t.soft, spacing = 0.25.em) }
+            } }
+            HudButton(onFull, Modifier.fillMaxWidth().border(1.dp, t.line(.3f), RoundedCornerShape(6.dp))) { HudText("FULL SYSTEM CONFIG →", size = 10.sp, color = t.soft, spacing = 0.25.em) }
         }
     }
 }
 
 @Composable
 fun ChronoGroups(s: Settings, onUpdate: Update) {
-    // FACE folds into one row showing the current face; it opens on tap and closes on a pick
-    var faces by remember { mutableStateOf(false) }
-    val t = LocalTokens.current
-    HudButton({ faces = !faces }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (faces) LocalAccent.current else t.line(.3f)).testTag("faceList"), label = "Faces") {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+    // faces are switched on home by holding the clock, so this only says which one is worn
+    Column(Modifier.fillMaxWidth().testTag("faceHint"), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Caption("FACE", Modifier.weight(1f))
-            HudText(s.face.name, size = 11.sp, spacing = 0.2.em)
-            LineIcon(if (faces) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
+            HudText(s.face.name, size = 13.sp, display = true, spacing = 0.06.em)
         }
+        Note("SWITCH IT ON HOME · HOLD THE CLOCK")
     }
-    if (faces) OptionGrid(choices(s.face, *faceNames.toTypedArray()) { v -> onUpdate { it.copy(face = v) }; faces = false }, 3)
     HudSlider("SIZE · ${s.face.name}", s.faceSizes[s.face] ?: 100, 70..130, 5, "%") { v -> onUpdate { it.copy(faceSizes = it.faceSizes + (it.face to v)) } }
     if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "IN A ROW") { v -> onUpdate { it.copy(block = v) } }, 2)
     if (s.face == Face.ROLL) WorldTimes(s, onUpdate)
@@ -138,7 +134,7 @@ fun ChronoGroups(s: Settings, onUpdate: Update) {
 private fun WorldTimes(s: Settings, onUpdate: Update) {
     var open by remember { mutableStateOf(false) }
     val t = LocalTokens.current; val scope = rememberCoroutineScope()
-    HudButton({ open = !open }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (open) LocalAccent.current else t.line(.3f)).testTag("worldTimes"), label = "World times") {
+    HudButton({ open = !open }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (open) LocalAccent.current else t.line(.3f), RoundedCornerShape(6.dp)).testTag("worldTimes"), label = "World times") {
         Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Caption("WORLD TIMES")
             HudText(s.worldTimes.joinToString(" · ") { it.name }, Modifier.weight(1f), size = 10.sp, spacing = 0.1.em)
@@ -176,8 +172,8 @@ private fun Cycler(label: String, value: String, step: (Int) -> Unit) {
     val t = LocalTokens.current
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
         Caption(label, Modifier.width(72.dp))
-        HudButton({ step(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Previous") { LineIcon(Icons.LEFT, size = 14.dp) }
+        HudButton({ step(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f), RoundedCornerShape(5.dp)), label = "Previous") { LineIcon(Icons.LEFT, size = 14.dp) }
         Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(value) }
-        HudButton({ step(1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Next") { LineIcon(Icons.RIGHT, size = 14.dp) }
+        HudButton({ step(1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f), RoundedCornerShape(5.dp)), label = "Next") { LineIcon(Icons.RIGHT, size = 14.dp) }
     }
 }

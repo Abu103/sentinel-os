@@ -46,34 +46,37 @@ class SettingsFlowTest {
         HudTheme(s, 12, null) { screen(s) { change -> s = change(s) } }
     }
 
-    /** Sections start closed; this scrolls to one and opens it. */
+    /** Sections start as a list; this scrolls to one and opens its page. */
     private fun open(title: String) {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
         rule.onNodeWithTag("section_$title").performClick()
     }
 
-    @Test fun sectionsStartClosedAndOpenOnTap() {
+    @Test fun sectionsOpenOnTheirOwnPageAndBackReturnsToTheList() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         rule.onNodeWithTag("hexField").assertDoesNotExist()
         open("PALETTE")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
-        open("PALETTE") // scrolls back up to the title, then closes
+        rule.onNodeWithTag("section_DISPLAY").assertDoesNotExist()
+        rule.onNodeWithTag("settingsSearch").assertDoesNotExist()
+        rule.onNodeWithTag("sectionBack").performClick()
         rule.onNodeWithTag("hexField").assertDoesNotExist()
+        rule.onNodeWithTag("section_PALETTE").assertExists()
     }
 
-    @Test fun searchShowsAndOpensMatchingSections() {
+    @Test fun searchKeepsTheMatchingSections() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         rule.onNodeWithTag("settingsSearch").performTextInput("weather")
-        rule.onNodeWithTag("section_ATMOS").assertExists()
-        rule.onNodeWithTag("cityField").assertExists()
         rule.onNodeWithTag("section_DISPLAY").assertDoesNotExist()
+        rule.onNodeWithTag("section_ATMOS").performClick()
+        rule.onNodeWithTag("cityField").assertExists()
     }
 
-    @Test fun quickConfigSwitchesFaceLive() {
-        host(Settings()) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
-        rule.onNodeWithTag("faceList").performClick()
-        rule.onNodeWithText("SLAB").performClick()
-        rule.runOnIdle { assertEquals(Face.SLAB, current.face) }
+    @Test fun quickConfigShowsTheWornFaceWithoutAPicker() {
+        host(Settings(face = Face.SLAB)) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithTag("faceHint").assertExists()
+        rule.onNodeWithText("SLAB").assertExists()
+        rule.onNodeWithText("ORBIT").assertDoesNotExist()
     }
 
     @Test fun customHexAppliesAndRejectsInvalid() {

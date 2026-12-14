@@ -100,13 +100,19 @@ import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.data.WxUnit
 import dev.tachyon.sentinel.data.WxSource
 import java.io.File
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.ui.theme.Gap
 
 val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.AUDIOWIDE to "AUDIOWIDE", FontId.OXANIUM to "OXANIUM", FontId.GSANS to "GOOGLE SANS", FontId.ARCHIVO to "ARCHIVO BLACK", FontId.PLEX to "PLEX MONO", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
 val textFonts = listOf(FontId.SHARE to "SHARE MONO", FontId.JET to "JB MONO", FontId.SPACE to "SPACE MONO", FontId.PLEX to "PLEX MONO", FontId.VT323 to "VT323", FontId.GSANS to "GOOGLE SANS", FontId.INTER to "INTER", FontId.SYSTEM to "SYSTEM")
 private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.NONE to "NONE")
 
-/** The full SYSTEM CONFIG page, sections 01–13. */
+/** The full SYSTEM CONFIG page: sections 01–18 in four groups, each opening on its own page. */
 @Composable
 fun SystemConfig(
     s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit,
@@ -120,41 +126,70 @@ fun SystemConfig(
     // the palette editor: a palette of yours to change, or a new one
     var editing by remember { mutableStateOf<Pair<MyPalette, Boolean>?>(null) }
     editing?.let { (p, new) -> return PaletteEditor(p, new, onUpdate) { editing = null } }
+    // the open section, or null for the list; back closes the section first
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(open != null) { open = null }
+    var search by rememberSaveable { mutableStateOf("") }
+    val list = rememberLazyListState(); val page = remember(open) { LazyListState() }
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
+        if (open == null) Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SYSTEM CONFIG", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("BUILD ${dev.tachyon.sentinel.BuildConfig.VERSION_NAME} // CHANGES APPLY LIVE")
             }
         }
-        var search by rememberSaveable { mutableStateOf("") }
         val keyboard = LocalSoftwareKeyboardController.current
-        BasicTextField(
-            search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = Gap.Page).height(44.dp).testTag("settingsSearch"), singleLine = true,
+        val well = RoundedCornerShape(6.dp)
+        if (open == null) BasicTextField(
+            search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = Gap.Page).height(44.dp).clip(well).background(t.panel).border(1.dp, t.line(.14f), well).testTag("settingsSearch"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
             decorationBox = { field ->
-                Row(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxSize().padding(start = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                    LineIcon(Lucide.SEARCH, size = 15.dp, color = t.dim, stroke = 2f, round = true)
                     Box(Modifier.weight(1f), Alignment.CenterStart) {
-                        if (search.isEmpty()) HudText("SEARCH SETTINGS", size = 14.sp, color = t.mute, spacing = 0.15.em)
+                        if (search.isEmpty()) HudText("SEARCH SETTINGS", size = 12.sp, color = t.dim, spacing = 0.2.em)
                         field()
                     }
                     if (search.isNotEmpty()) HudButton({ search = "" }, Modifier.size(44.dp), label = "Clear search") { LineIcon(Icons.CLOSE, size = 14.dp, color = t.dim) }
                 }
             },
         )
-        Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.2f)))
-        CompositionLocalProvider(LocalSettingsSearch provides search) {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = Gap.Page)) {
+        CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(open) { open = it }) {
+        LazyColumn(Modifier.weight(1f), if (open == null) list else page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
             item { Display(s, onUpdate) }
             item { PaletteSection(s, onUpdate) { p, new -> editing = p to new } }
             item {
                 Section("03", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoGroups(s, onUpdate) }
             }
             item {
-                Section("04", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
+                Section("04", "TYPEFACE", "THE TYPE OF THE CLOCK, TITLES, LABELS AND READOUTS · OR YOUR OWN FONT") {
+                    // the typefaces get a page of their own, each shown in itself
+                    HudButton({ fonts = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openFonts"), label = "Choose typefaces") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                                Caption("IN USE"); HudText("${fontLabel(s.font)} · ${fontLabel(s.body)}", size = 12.sp, display = true, spacing = 0.08.em)
+                            }
+                            HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
+                        }
+                    }
+                }
+            }
+            item {
+                Section("05", "WALLPAPER", "BUILT-IN PATTERNS OR YOUR OWN IMAGE, PLUS THE GRID ON TOP") {
+                    // the wallpapers get a page of their own, with a preview of each to swipe through
+                    HudButton({ walls = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openWalls"), label = "Choose a wallpaper") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) { Caption("IN USE"); HudText(s.wallpaper.name, size = 14.sp, display = true, spacing = 0.1.em) }
+                            HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
+                        }
+                    }
+                }
+            }
+            item {
+                Section("06", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
                     Pair2({ OptionGroup("WEATHER", choices(s.weather, WxMode.OFF to "OFF", WxMode.LINE to "LINE", WxMode.PANEL to "PANEL") { v -> onUpdate { it.copy(weather = v) } }, 3, it) },
                         { OptionGroup("UNIT", choices(s.wxUnit, WxUnit.C to "°C · KM/H", WxUnit.F to "°F · MPH") { v -> onUpdate { it.copy(wxUnit = v) } }, 2, it) })
                     OptionGroup("SOURCE", choices(s.wxSource, *WxSource.entries.map { it to it.title }.toTypedArray()) { v -> onUpdate { it.copy(wxSource = v) } }, 2)
@@ -167,7 +202,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("05", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") {
+                Section("07", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") {
                     OptionGroup("MEDIA PLAYER · WHILE MUSIC PLAYS", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
                     if (s.media == MediaMode.BAR) OptionGroup("BAR STYLE", choices(s.barStyle, BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM") { v -> onUpdate { it.copy(barStyle = v) } }, 3)
                     if (s.media != MediaMode.OFF) ToggleRow("TAP TO EXPAND", s.mediaExpand) { v -> onUpdate { it.copy(mediaExpand = v) } }
@@ -181,13 +216,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("06", "VISUALIZER", "THE FULL PLAYER'S LOOK AND THE MUSIC'S LEVELS · ON THE BEAT OR THE LIVE SOUND") {
-                    PlayerLookGroup(s, onUpdate)
-                    VisualizerGroup(s, onUpdate, access.microphone, grants.microphone)
-                }
-            }
-            item {
-                Section("07", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
+                Section("08", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
                     s.slots.forEachIndexed { i, cur ->
                         OptionGroup("SLOT 0${i + 1}", choices(cur, *Readout.entries.map { it to it.name }.toTypedArray()) { v ->
                             onUpdate { it.copy(slots = it.slots.toMutableList().apply { this[i] = v }) }
@@ -208,10 +237,16 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("08", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") { DockEditor(s, apps, onUpdate) }
+                Section("09", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") { DockEditor(s, apps, onUpdate) }
             }
             item {
-                Section("09", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
+                Section("10", "VISUALIZER", "THE FULL PLAYER'S LOOK AND THE MUSIC'S LEVELS · ON THE BEAT OR THE LIVE SOUND") {
+                    PlayerLookGroup(s, onUpdate)
+                    VisualizerGroup(s, onUpdate, access.microphone, grants.microphone)
+                }
+            }
+            item {
+                Section("11", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
                     @Composable fun gesture(label: String, current: Action, options: List<Action>, set: (Settings, Action) -> Settings) =
                         OptionGroup(label, options.map { a -> Opt(actions.getValue(a), current == a) { onUpdate { set(it, a) } } }, 3)
                     gesture("SWIPE UP", s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) }
@@ -223,7 +258,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("10", "INDEX", "THE APP LIST AND ITS SEARCH") {
+                Section("12", "INDEX", "THE APP LIST AND ITS SEARCH") {
                     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                         ToggleRow("APP ICONS", s.indexIcons) { v -> onUpdate { it.copy(indexIcons = v) } }
                         OptionGroup("SEARCH BAR", choices(s.searchBottom, false to "TOP", true to "BOTTOM · NEAR THE THUMB") { v -> onUpdate { it.copy(searchBottom = v) } }, 2, Modifier.testTag("searchPlace"))
@@ -238,7 +273,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("11", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
+                Section("13", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
                     val byKey = apps.associateBy { it.key }
                     val hidden = s.hidden.mapNotNull { byKey[it] }
                     if (hidden.isEmpty()) Caption("NOTHING HIDDEN // HOLD AN APP › HIDE")
@@ -249,7 +284,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("12", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (18)") {
+                Section("14", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (18)") {
                     ToggleRow("BADGES", s.badges) { v -> onUpdate { it.copy(badges = v) } }
                     OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2)
                     ToggleRow("GROUP BY APP · TAP A GROUP TO OPEN IT", s.groupSignals) { v -> onUpdate { it.copy(groupSignals = v) } }
@@ -258,7 +293,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("13", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") {
+                Section("15", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") {
                     ToggleRow("HAPTICS", s.haptics) { v -> onUpdate { it.copy(haptics = v) } }
                     ToggleRow("UI SOUNDS", s.sound) { v -> onUpdate { it.copy(sound = v) } }
                     ToggleRow("BOOT SEQUENCE · WHEN SENTINEL STARTS", s.boot) { v -> onUpdate { it.copy(boot = v) } }
@@ -268,30 +303,6 @@ fun SystemConfig(
                     Pair2({ OptionGroup("STATUS BAR", choices(s.hideStatusBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideStatusBar = v) } }, 2, it) },
                         { OptionGroup("NAV BAR", choices(s.hideNavBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideNavBar = v) } }, 2, it) })
                     Note("HIDDEN BARS COME BACK FOR A MOMENT WHEN YOU SWIPE FROM THE EDGE")
-                }
-            }
-            item {
-                Section("14", "WALLPAPER", "BUILT-IN PATTERNS OR YOUR OWN IMAGE, PLUS THE GRID ON TOP") {
-                    // the wallpapers get a page of their own, with a preview of each to swipe through
-                    HudButton({ walls = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openWalls"), label = "Choose a wallpaper") {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) { Caption("IN USE"); HudText(s.wallpaper.name, size = 14.sp, display = true, spacing = 0.1.em) }
-                            HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
-                        }
-                    }
-                }
-            }
-            item {
-                Section("15", "TYPEFACE", "THE TYPE OF THE CLOCK, TITLES, LABELS AND READOUTS · OR YOUR OWN FONT") {
-                    // the typefaces get a page of their own, each shown in itself
-                    HudButton({ fonts = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openFonts"), label = "Choose typefaces") {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                                Caption("IN USE"); HudText("${fontLabel(s.font)} · ${fontLabel(s.body)}", size = 12.sp, display = true, spacing = 0.08.em)
-                            }
-                            HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
-                        }
-                    }
                 }
             }
             item {
@@ -312,7 +323,7 @@ fun SystemConfig(
             }
             item { BackupSection(backup, s, onUpdate) }
             item { AccessSection(access, grants) }
-            item { CreatorCard() }
+            if (open == null) item { CreatorCard() }
         }
         }
     }
