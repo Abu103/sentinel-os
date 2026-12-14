@@ -176,10 +176,10 @@ val LocalSettingsNav = compositionLocalOf { SettingsNav() }
 
 /**
  * Numbered settings section. In the list it is one row of its group's card: an icon, "01 DISPLAY" and a description;
- * tapping it opens the section on its own page, with its blocks in a card 24 dp apart.
+ * tapping it opens the section on its own page, with its blocks in a card 24 dp apart, or calls [onOpen] instead.
  */
 @Composable
-fun Section(num: String, title: String, desc: String, content: @Composable ColumnScope.() -> Unit) {
+fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {}) {
     val nav = LocalSettingsNav.current
     if (nav.open == title) return SectionPage(num, title, desc, { nav.go(null) }, content)
     if (nav.open != null) return
@@ -188,7 +188,7 @@ fun Section(num: String, title: String, desc: String, content: @Composable Colum
     if (query.isNotEmpty() && !searchMatches(query, "$title $desc ${sectionWords[title].orEmpty()}")) return
     val place = sectionGroups.entries.firstNotNullOfOrNull { (group, titles) -> titles.indexOf(title).takeIf { it >= 0 }?.let { Triple(group, it == 0, it == titles.lastIndex) } }
     val (group, first, last) = if (query.isEmpty() && place != null) place else Triple("", true, true)
-    SectionRow(num, title, desc, group.takeIf { first && it.isNotEmpty() }, first, last) { nav.go(title) }
+    SectionRow(num, title, desc, group.takeIf { first && it.isNotEmpty() }, first, last) { if (onOpen != null) onOpen() else nav.go(title) }
 }
 
 /** The groups the sections sit in, in order; each group is one card in the list. */

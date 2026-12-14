@@ -165,28 +165,11 @@ fun SystemConfig(
                 Section("03", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoGroups(s, onUpdate) }
             }
             item {
-                Section("04", "TYPEFACE", "THE TYPE OF THE CLOCK, TITLES, LABELS AND READOUTS · OR YOUR OWN FONT") {
-                    // the typefaces get a page of their own, each shown in itself
-                    HudButton({ fonts = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openFonts"), label = "Choose typefaces") {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                                Caption("IN USE"); HudText("${fontLabel(s.font)} · ${fontLabel(s.body)}", size = 12.sp, display = true, spacing = 0.08.em)
-                            }
-                            HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
-                        }
-                    }
-                }
+                // the typefaces and the wallpapers have pages of their own, so their rows open those straight away
+                Section("04", "TYPEFACE", "IN USE · ${fontLabel(s.font)} · ${fontLabel(s.body)}", onOpen = { fonts = true })
             }
             item {
-                Section("05", "WALLPAPER", "BUILT-IN PATTERNS OR YOUR OWN IMAGE, PLUS THE GRID ON TOP") {
-                    // the wallpapers get a page of their own, with a preview of each to swipe through
-                    HudButton({ walls = true }, Modifier.fillMaxWidth().height(56.dp).border(1.dp, t.line(.35f)).testTag("openWalls"), label = "Choose a wallpaper") {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) { Caption("IN USE"); HudText(s.wallpaper.name, size = 14.sp, display = true, spacing = 0.1.em) }
-                            HudText("CHOOSE ›", size = 10.sp, spacing = 0.25.em)
-                        }
-                    }
-                }
+                Section("05", "WALLPAPER", "IN USE · ${s.wallpaper.name}", onOpen = { walls = true })
             }
             item {
                 Section("06", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
