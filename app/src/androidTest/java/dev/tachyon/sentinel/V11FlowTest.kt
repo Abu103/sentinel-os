@@ -27,6 +27,10 @@ import dev.tachyon.sentinel.ui.sheets.UnitMenu
 import dev.tachyon.sentinel.ui.sheets.UpdateCard
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertEquals
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import dev.tachyon.sentinel.ui.settings.CreatorCard
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -97,5 +101,14 @@ class V11FlowTest {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("indexSettings"))
         rule.onNodeWithTag("indexSettings").performClick()
         rule.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test fun creatorCardOpensKoFiAndCoffee() {
+        val opened = mutableListOf<String>()
+        val links = object : UriHandler { override fun openUri(uri: String) { opened += uri } }
+        rule.setContent { HudTheme(Settings(), 12, null) { CompositionLocalProvider(LocalUriHandler provides links) { CreatorCard() } } }
+        rule.onNodeWithTag("support_KO-FI").performClick()
+        rule.onNodeWithTag("support_COFFEE").performClick()
+        rule.runOnIdle { assertEquals(listOf("https://ko-fi.com/tachyonos", "https://buymeacoffee.com/Tachyonos"), opened) }
     }
 }

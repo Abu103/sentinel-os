@@ -81,6 +81,7 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 
 - Weather data by [Open-Meteo.com](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Typefaces under the SIL Open Font License: Michroma, Orbitron, Chakra Petch, Rajdhani, Audiowide, Oxanium, Google Sans, Archivo Black, Share Tech Mono, Inter, JetBrains Mono, Space Mono, IBM Plex Mono and VT323. Their licenses ship in `app/src/main/assets/licenses`.
+- The Ko-fi logo from [SuperTinyIcons](https://github.com/edent/SuperTinyIcons) and the Buy Me a Coffee logo from [svgl](https://github.com/pheralb/svgl), both under the MIT license (also in `app/src/main/assets/licenses`)
 
 Made by [Tachyon](https://github.com/Tachyon-os). If Sentinel is on your phone and you'd like to help keep it going:
 
