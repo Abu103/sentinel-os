@@ -259,7 +259,7 @@ fun Modifier.card(fill: Color, edge: Color, first: Boolean, last: Boolean): Modi
     val shape = RoundRect(0f, 0f, size.width, size.height, top, top, bottom, bottom)
     drawPath(Path().apply { addRoundRect(shape) }, fill)
     // a piece below another leaves out its top edge, so the two never draw a double line
-    clipRect { drawPath(Path().apply { addRoundRect(shape.copy(top = if (first) .5.dp.toPx() else -2.dp.toPx(), bottom = size.height - .5.dp.toPx())) }, edge, style = Stroke(1.dp.toPx())) }
+    clipRect { drawPath(Path().apply { addRoundRect(shape.copy(top = if (first) 0.5.dp.toPx() else -2.dp.toPx(), bottom = size.height - 0.5.dp.toPx())) }, edge, style = Stroke(1.dp.toPx())) }
 }
 
 /** What the settings search box holds; empty shows every section. */
