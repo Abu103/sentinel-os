@@ -9,6 +9,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -78,6 +81,8 @@ class V12ExtrasTest {
         var icons by mutableStateOf(true)
         rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.PWR, Readout.NOTIF, Readout.WX), mapOf(Readout.PWR to "76%"), true, power = Power(76, false), icons = icons, sky = "STORM") } }
         rule.onNodeWithTag("badge_PWR").assertExists(); rule.onNodeWithTag("badge_WX").assertExists()
+        // the badge is only its own square: no patch of the theme's background around it to show on a wallpaper
+        rule.onNodeWithTag("badge_PWR").assertWidthIsEqualTo(20.dp).assertHeightIsEqualTo(20.dp)
         // every Lucide path has to parse, or its badge would draw nothing
         Lucide::class.java.declaredFields.filter { it.type == String::class.java }.forEach { f ->
             assert(androidx.compose.ui.graphics.vector.PathParser().parsePathString(f.get(null) as String).toNodes().isNotEmpty()) { f.name }

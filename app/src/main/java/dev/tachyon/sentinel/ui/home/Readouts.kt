@@ -66,7 +66,10 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
         val bingo = r == Readout.FUEL && power != null && power.level <= BINGO && !power.charging
         val alert = r == Readout.NOTIF && notifAlert || bingo || (r == Readout.PWR || r == Readout.FUEL) && power?.charging == true
         Column(
-            Modifier.fillMaxWidth().drawBehind { drawLine(if (r == Readout.NOTIF && notifAlert) accent else line, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = Gap.S),
+            // with a badge the line stops short of it, so the gap is real and whatever is behind shows through
+            Modifier.fillMaxWidth().drawBehind {
+                drawLine(if (r == Readout.NOTIF && notifAlert) accent else line, Offset.Zero, Offset(size.width - if (icons) 24.dp.toPx() else 0f, 0f), 1.dp.toPx())
+            }.padding(top = Gap.S),
             verticalArrangement = Arrangement.spacedBy(Gap.Xs),
         ) {
             when {
@@ -84,19 +87,17 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             if (r == Readout.DATA) dataUsed?.let { Meter(it) }
             if (r == Readout.HDG && heading != null) HeadingTape(heading)
         }
-        if (icons) Badge(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), alert, Modifier.align(Alignment.TopEnd).offset(y = (-12).dp).testTag("badge_${r.name}"))
+        if (icons) Badge(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), alert, Modifier.align(Alignment.TopEnd).offset(y = (-10).dp).testTag("badge_${r.name}"))
         }
     }
 }
 
-/** The readout's icon cut out of a small filled square, sitting on the end of its line with a gap of the background around it. */
+/** The readout's icon cut out of a small filled square, sitting at the end of its line. */
 @Composable
 private fun Badge(path: String, alert: Boolean, modifier: Modifier) {
     val t = LocalTokens.current
-    Box(modifier.background(t.bg).padding(start = 4.dp, end = 0.dp, top = 2.dp, bottom = 2.dp)) {
-        Box(Modifier.size(20.dp).background(if (alert) LocalAccent.current else t.fg, RoundedCornerShape(5.dp)), Alignment.Center) {
-            LineIcon(path, size = 14.dp, color = t.bg, stroke = 2f, round = true)
-        }
+    Box(modifier.size(20.dp).background(if (alert) LocalAccent.current else t.fg, RoundedCornerShape(5.dp)), Alignment.Center) {
+        LineIcon(path, size = 14.dp, color = t.bg, stroke = 2f, round = true)
     }
 }
 
