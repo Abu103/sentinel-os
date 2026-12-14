@@ -28,9 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -76,9 +74,9 @@ fun RollFace(c: ClockState, s: Settings) {
     }
 }
 
-/** One split-flap tile: on a change its top half falls over the hinge, showing the new character underneath. */
+/** One split-flap tile: on a change its top half falls over the hinge, showing the new digit underneath. */
 @Composable
-fun Flap(digit: Char, modifier: Modifier, ink: Color = LocalTokens.current.fg, round: Dp = 14.dp, pins: Boolean = true) {
+private fun Flap(digit: Char, modifier: Modifier) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val motion = LocalMotion.current
     val display = typefaceOf(LocalDisplayFont.current)
     var shown by remember { mutableStateOf(digit) }; var prev by remember { mutableStateOf(digit) }
@@ -89,11 +87,11 @@ fun Flap(digit: Char, modifier: Modifier, ink: Color = LocalTokens.current.fg, r
         if (motion) { flip.snapTo(0f); flip.animateTo(1f, tween(360, easing = LinearEasing)) }
     }
     Box(modifier.fillMaxHeight().drawWithCache {
-        val mid = size.height / 2; val corner = CornerRadius(round.toPx())
-        val shape = { d: Char -> inkPath(d.toString(), display, size.height * .62f, size.width * .8f, Offset(size.width / 2, mid)) }
-        val now = shape(shown); val was = shape(prev)
-        fun DrawScope.half(glyph: Path, top: Boolean) = clipRect(top = if (top) 0f else mid, bottom = if (top) mid else size.height) {
-            drawRoundRect(t.panel, cornerRadius = corner); drawPath(glyph, ink)
+        val mid = size.height / 2; val corner = CornerRadius(14.dp.toPx())
+        val glyph = { d: Char -> inkPath(d.toString(), display, size.height * .62f, size.width * .8f, Offset(size.width / 2, mid)) }
+        val now = glyph(shown); val was = glyph(prev)
+        fun DrawScope.half(ink: Path, top: Boolean) = clipRect(top = if (top) 0f else mid, bottom = if (top) mid else size.height) {
+            drawRoundRect(t.panel, cornerRadius = corner); drawPath(ink, t.fg)
         }
         onDrawBehind {
             val k = flip.value
@@ -102,7 +100,7 @@ fun Flap(digit: Char, modifier: Modifier, ink: Color = LocalTokens.current.fg, r
             if (k < 1f) scale(1f, if (k < .5f) 1 - k * 2 else (k - .5f) * 2, Offset(size.width / 2, mid)) { half(if (k < .5f) was else now, k < .5f) }
             val hinge = 3.dp.toPx()
             drawRect(t.bg, Offset(0f, mid - hinge / 2), Size(size.width, hinge))
-            if (pins) { drawCircle(accent, hinge, Offset(hinge, mid)); drawCircle(accent, hinge, Offset(size.width - hinge, mid)) }
+            drawCircle(accent, hinge, Offset(hinge, mid)); drawCircle(accent, hinge, Offset(size.width - hinge, mid))
         }
     })
 }

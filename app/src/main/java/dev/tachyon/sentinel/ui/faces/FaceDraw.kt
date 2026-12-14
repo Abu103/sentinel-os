@@ -4,10 +4,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import dev.tachyon.sentinel.ui.spin
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -49,24 +46,6 @@ fun inkPath(text: String, typeface: Typeface, height: Float, maxWidth: Float, at
     paint.textSize = 100f * minOf(height / ink.height().coerceAtLeast(1), maxWidth / paint.measureText(text).coerceAtLeast(1f))
     paint.getTextBounds("0123456789", 0, 10, ink)
     return android.graphics.Path().also { paint.getTextPath(text, 0, text.length, at.x - paint.measureText(text) / 2, at.y - ink.exactCenterY(), it) }.asComposePath()
-}
-
-/** Hours over minutes on a square face: two pairs of digits [height] px tall, centred on its top and bottom halves. */
-fun stackedTime(c: ClockState, typeface: Typeface, size: Size, height: Float = size.width / 3f) = listOf(
-    inkPath(c.hh, typeface, height, size.width * .77f, Offset(size.width / 2, size.height * .255f)),
-    inkPath(c.mm, typeface, height, size.width * .77f, Offset(size.width / 2, size.height * .755f)),
-)
-
-/** The date and AM/PM as small print along the foot of a square face; null when both are off. */
-fun footnote(c: ClockState, typeface: Typeface, size: Size): Path? =
-    listOfNotNull(c.date, c.ampm.ifEmpty { null }).joinToString(" · ").ifEmpty { null }
-        ?.let { inkPath(it, typeface, size.width * 7f / 300f, size.width * .7f, Offset(size.width / 2, size.height * .967f)) }
-
-/** The wall clock in ms, read in a draw block so it redraws every frame while motion is on; it stays still when motion is off. */
-@Composable
-fun frameClock(): () -> Long {
-    val tick by spin(1_000)
-    return { tick.let { System.currentTimeMillis() } }
 }
 
 /** [draw] in [ink], then again in [page] over a solid [shape]: the shape flips the colours of whatever it covers. */
