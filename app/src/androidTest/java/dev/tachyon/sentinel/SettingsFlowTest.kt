@@ -59,6 +59,7 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
         rule.onNodeWithTag("section_DISPLAY").assertDoesNotExist()
         rule.onNodeWithTag("settingsSearch").assertDoesNotExist()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("sectionBack")) // the page has scrolled past its header
         rule.onNodeWithTag("sectionBack").performClick()
         rule.onNodeWithTag("hexField").assertDoesNotExist()
         rule.onNodeWithTag("section_PALETTE").assertExists()
