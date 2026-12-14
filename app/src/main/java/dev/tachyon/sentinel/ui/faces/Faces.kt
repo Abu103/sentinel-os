@@ -69,7 +69,6 @@ private fun FaceBody(state: ClockState, s: Settings) {
         Face.ROLL -> RollFace(state, s)
         Face.SLAB -> SlabFace(state, s)
         Face.RADAR -> RadarFace(state, s)
-        Face.TIDE -> TideFace(state, s)
         Face.ECLIPSE -> EclipseFace(state, s)
     }
 }

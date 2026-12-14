@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 class FaceTest {
     @Test fun onlyRoundFacesKeepTheSquare() =
-        assertEquals(setOf(Face.ORBIT, Face.DIAL, Face.RADAR, Face.TIDE, Face.ECLIPSE), Face.entries.filter { it.round }.toSet())
+        assertEquals(setOf(Face.ORBIT, Face.DIAL, Face.RADAR, Face.ECLIPSE), Face.entries.filter { it.round }.toSet())
 
     @Test fun eachFaceKeepsItsOwnSize() {
         val s = Settings(face = Face.SEGMENT, faceSizes = mapOf(Face.SEGMENT to 125))
@@ -30,5 +30,7 @@ class FaceTest {
         assertEquals(mapOf(Face.DIAL to 120, Face.SLAB to 90), s.faceSizes)
         // RADAR came back in 1.2
         assertEquals(Face.RADAR, decodeSettings("""{"face":"RADAR"}""").face)
+        // TIDE was only in the 1.2 beta
+        assertEquals(Settings(face = Face.ECLIPSE, faceSizes = mapOf(Face.ECLIPSE to 110)).let { it.face to it.faceSizes }, decodeSettings("""{"face":"TIDE","faceSizes":{"TIDE":110}}""").let { it.face to it.faceSizes })
     }
 }
