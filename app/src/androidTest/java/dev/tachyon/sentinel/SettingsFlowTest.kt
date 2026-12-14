@@ -65,6 +65,17 @@ class SettingsFlowTest {
         rule.onNodeWithTag("section_PALETTE").assertExists()
     }
 
+    @Test fun aPaletteFoldsOpenOnItsOwnAccents() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("PALETTE")
+        rule.onNodeWithContentDescription("NORD FROST 3").assertDoesNotExist()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NORD"))
+        rule.onNodeWithTag("palette_NORD").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("NORD FROST 3"))
+        rule.onNodeWithContentDescription("NORD FROST 3").performClick()
+        rule.runOnIdle { assertEquals("NORD", current.palette); assertEquals(0xFF81A1C1, current.accent) }
+    }
+
     @Test fun searchKeepsTheMatchingSections() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         rule.onNodeWithTag("settingsSearch").performTextInput("weather")

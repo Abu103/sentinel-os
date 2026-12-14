@@ -57,21 +57,35 @@ import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.settings.SettingRow
+import dev.tachyon.sentinel.ui.settings.RowLabel
 
-/** The dock in order (move left, remove), plus a search to add more. Removing keeps the favorite. Shared by quick and full config. */
+/** The dock's look, then its apps. Shared by quick and full config. */
 @Composable
 fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    val byKey = remember(apps) { apps.associateBy { it.key } }
-    val docked = s.dockKeys.mapNotNull { byKey[it] }
+    DockLook(s, onUpdate)
+    DockApps(s, apps, onUpdate)
+}
+
+/** How the dock looks: its style, and the icons' color, pack and size. */
+@Composable
+fun DockLook(s: Settings, onUpdate: Update) {
     OptionGroup("DOCK STYLE", choices(s.dockStyle, DockStyle.BRACKETS to "BRACKETS", DockStyle.RAIL to "RAIL", DockStyle.MINIMAL to "MINIMAL") { v -> onUpdate { it.copy(dockStyle = v) } }, 3)
     OptionGroup("ICON COLOR", choices(s.iconStyle, IconStyle.MONO to "MONOCHROME", IconStyle.COLOR to "COLOR") { v -> onUpdate { it.copy(iconStyle = v) } }, 2)
     val ctx = LocalContext.current
     val packs = remember { IconPacks.installed(ctx) }
-    if (packs.isEmpty()) Caption("ICON PACK // NONE INSTALLED · PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE")
+    if (packs.isEmpty()) SettingRow("NONE INSTALLED · PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE") { RowLabel("ICON PACK") }
     else OptionGroup("ICON PACK", (listOf("" to "APP ICONS") + packs).map { (pkg, name) -> Opt(name.uppercase(), s.iconPack == pkg) { onUpdate { it.copy(iconPack = pkg) } } }, 2)
     OptionGroup("ICON SIZE", choices(s.iconSize, IconSize.S to "SMALL", IconSize.M to "MEDIUM", IconSize.L to "LARGE", IconSize.XL to "HUGE") { v -> onUpdate { it.copy(iconSize = v) } }, 4)
-    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+}
+
+/** The dock in order (move left, remove), plus a search to add more. Removing keeps the favorite. */
+@Composable
+fun DockApps(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val byKey = remember(apps) { apps.associateBy { it.key } }
+    val docked = s.dockKeys.mapNotNull { byKey[it] }
+    SettingRow {
         Caption("DOCK // ${docked.size} OF $MAX_DOCK · LEFT TO RIGHT")
         if (docked.isEmpty()) Caption("DOCK EMPTY // SEARCH BELOW TO ADD", color = t.mute)
         docked.forEachIndexed { i, a ->
@@ -83,7 +97,7 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 HudButton({ onUpdate { it.toggleDock(a.key) } }, Modifier.size(44.dp).border(1.dp, accent), label = "Remove $name") { LineIcon(Icons.CLOSE, size = 14.dp, color = accent) }
             }
         }
-        if (docked.count { it.key !in s.hidden } >= MAX_DOCK) { Caption("DOCK FULL // REMOVE ONE TO ADD ANOTHER"); return@Column }
+        if (docked.count { it.key !in s.hidden } >= MAX_DOCK) { Caption("DOCK FULL // REMOVE ONE TO ADD ANOTHER"); return@SettingRow }
 
         var query by remember { mutableStateOf("") }
         val keyboard = LocalSoftwareKeyboardController.current

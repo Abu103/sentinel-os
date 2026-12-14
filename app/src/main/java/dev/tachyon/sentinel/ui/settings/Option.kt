@@ -35,6 +35,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
+import dev.tachyon.sentinel.ui.theme.Tokens
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
@@ -121,9 +125,82 @@ fun GroupLabel(text: String) {
     }
 }
 
+/** A choice: its name, then the options; in a [Group] the picked one is named at the end when the options wrap. */
 @Composable
-fun OptionGroup(label: String, options: List<Opt>, columns: Int, modifier: Modifier = Modifier) =
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Gap.S)) { GroupLabel(label); OptionGrid(options, columns) }
+fun OptionGroup(label: String, options: List<Opt>, columns: Int, modifier: Modifier = Modifier, hint: String? = null) =
+    if (LocalSeat.current != Seat.GROUP) Column(modifier, verticalArrangement = Arrangement.spacedBy(Gap.S)) { GroupLabel(label); OptionGrid(options, columns); hint?.let { Note(it) } }
+    else SettingRow(hint, modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RowLabel(label, Modifier.weight(1f))
+            if (options.size > columns) options.firstOrNull { it.selected }?.let { Picked(it.text) }
+        }
+        OptionGrid(options, columns)
+    }
+
+/** Where a setting sits: on its own, straight in a [Group] (where it draws as one row of the card), or inside such a row. */
+enum class Seat { ALONE, GROUP, ROW }
+val LocalSeat = compositionLocalOf { Seat.ALONE }
+
+/** Settings that belong together on a section's page: a label, then one card with a hairline between each two rows. */
+@Composable
+fun Group(label: String?, content: @Composable ColumnScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+    val t = LocalTokens.current
+    label?.let { GroupLabel(it) }
+    // every row draws a hairline over itself; the rows sit one hairline higher, so the first one hides under the card's edge
+    Column(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).clip(RoundedCornerShape(6.dp)).layout { m, c ->
+        val p = m.measure(c); val h = 1.dp.roundToPx()
+        layout(p.width, (p.height - h).coerceAtLeast(0)) { p.place(0, -h) }
+    }) { CompositionLocalProvider(LocalSeat provides Seat.GROUP) { content() } }
+}
+
+/** One setting. In a [Group] it is a padded row with a hairline above; elsewhere a plain column. [hint] is a dim line of help under it. */
+@Composable
+fun SettingRow(hint: String? = null, modifier: Modifier = Modifier, gap: Dp = Gap.S, content: @Composable ColumnScope.() -> Unit) {
+    val t = LocalTokens.current; val seat = LocalSeat.current
+    val row = if (seat == Seat.GROUP) Modifier.fillMaxWidth().hairline(t.line(.08f)).padding(14.dp, Gap.M) else Modifier
+    Column(modifier.then(row), verticalArrangement = Arrangement.spacedBy(gap)) {
+        // what a row holds never becomes a row of its own
+        CompositionLocalProvider(LocalSeat provides if (seat == Seat.ALONE) seat else Seat.ROW) { content() }
+        hint?.let { Note(it) }
+    }
+}
+
+/** The hairline along the top of a row. */
+fun Modifier.hairline(color: Color) = drawBehind { drawRect(color, size = Size(size.width, 1.dp.toPx())) }
+
+/** A setting's name: plain ink in a [Group], the dim caption elsewhere. */
+@Composable
+fun RowLabel(text: String, modifier: Modifier = Modifier) =
+    if (LocalSeat.current != Seat.ALONE) HudText(text, modifier, size = 10.sp, spacing = 0.24.em, maxLines = 2) else Caption(text, modifier)
+
+/** What is picked, at the end of a setting's name. */
+@Composable
+fun Picked(text: String) = HudText(text, size = 12.sp, display = true, spacing = 0.04.em)
+
+/** A setting stepped through with arrows: its name, then ‹ value ›. */
+@Composable
+fun CycleRow(label: String, value: String, step: (Int) -> Unit) = SettingRow {
+    val t = LocalTokens.current; val key = RoundedCornerShape(5.dp)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+        RowLabel(label, Modifier.weight(1f))
+        HudButton({ step(-1) }, Modifier.size(40.dp).border(1.dp, t.line(.25f), key), label = "Previous $label") { LineIcon(Icons.LEFT, size = 14.dp) }
+        Box(Modifier.width(76.dp), Alignment.Center) { Picked(value) }
+        HudButton({ step(1) }, Modifier.size(40.dp).border(1.dp, t.line(.25f), key), label = "Next $label") { LineIcon(Icons.RIGHT, size = 14.dp) }
+    }
+}
+
+/** Blocks 24 dp apart in one card: the pages that keep their own look, and the quick config. */
+@Composable
+fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val t = LocalTokens.current
+    Column(modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.Xl), content = content)
+}
+
+/** A button's face in a settings row: rounded, solid ink when [solid], else outlined. */
+fun Modifier.face(t: Tokens, solid: Boolean = false, edge: Color = t.line(.3f)): Modifier {
+    val shape = RoundedCornerShape(5.dp)
+    return fillMaxWidth().height(44.dp).clip(shape).then(if (solid) Modifier.background(t.fg) else Modifier.border(1.dp, edge, shape))
+}
 
 fun <T> choices(current: T, vararg options: Pair<T, String>, set: (T) -> Unit) = options.map { (v, text) -> Opt(text, current == v) { set(v) } }
 
@@ -156,16 +233,18 @@ fun switchRing(track: Color, light: Color, dark: Color): Color = if (contrast(li
 
 /** A setting that is either on or off: its name, and a switch at the end of the row. */
 @Composable
-fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
-    val t = LocalTokens.current
+fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, hint: String? = null, onChange: (Boolean) -> Unit) {
+    val t = LocalTokens.current; val rows = LocalSeat.current != Seat.ALONE
     HudButton({ onChange(!on) }, modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { stateDescription = if (on) "On" else "Off" }
         .testTag("toggle_" + label.substringBefore(" ·")), label = label) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-                Box(Modifier.size(2.dp, 10.dp).background(LocalAccent.current))
-                HudText(label, size = 10.sp, color = if (on) t.fg else t.dim, spacing = 0.3.em, maxLines = 2)
+        SettingRow(hint) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                    if (!rows) Box(Modifier.size(2.dp, 10.dp).background(LocalAccent.current))
+                    HudText(label, size = 10.sp, color = if (on || rows) t.fg else t.dim, spacing = if (rows) 0.24.em else 0.3.em, maxLines = 2)
+                }
+                HudSwitch(on)
             }
-            HudSwitch(on)
         }
     }
 }
@@ -176,7 +255,7 @@ val LocalSettingsNav = compositionLocalOf { SettingsNav() }
 
 /**
  * Numbered settings section. In the list it is one row of its group's card: an icon, "01 DISPLAY" and a description;
- * tapping it opens the section on its own page, with its blocks in a card 24 dp apart, or calls [onOpen] instead.
+ * tapping it opens the section on its own page, its settings in labelled [Group]s, or calls [onOpen] instead.
  */
 @Composable
 fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit = {}) {
@@ -230,7 +309,7 @@ private fun SectionRow(num: String, title: String, desc: String, group: String?,
     }
 }
 
-/** A section on its own page: the back brackets, "01 DISPLAY", its description, the hatch, then its blocks in a card. */
+/** A section on its own page: the back brackets, "01 DISPLAY", its description, the hatch, then its groups. */
 @Composable
 private fun SectionPage(num: String, title: String, desc: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val t = LocalTokens.current
@@ -246,7 +325,7 @@ private fun SectionPage(num: String, title: String, desc: String, onBack: () -> 
             }
         }
         Hatch(Modifier.width(88.dp), height = 6.dp)
-        Column(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.Xl), content = content)
+        content()
     }
 }
 
@@ -294,14 +373,14 @@ fun Pair2(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) 
 
 /** A stepped slider: a thin track, the filled part in ink and a solid handle with grip lines. Drag or tap anywhere on it. */
 @Composable
-fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: String = "", onChange: (Int) -> Unit) {
+fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: String = "", hint: String? = null, onChange: (Int) -> Unit) {
     val t = LocalTokens.current
     val change by rememberUpdatedState(onChange)
     val span = (range.last - range.first).toFloat()
     fun at(x: Float, width: Int) = (range.first + (x / width).coerceIn(0f, 1f) * span).let { (it / step).roundToInt() * step }.coerceIn(range)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    SettingRow(hint, gap = 2.dp) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Caption(label, Modifier.weight(1f))
+            RowLabel(label, Modifier.weight(1f))
             HudText("$value$unit", size = 11.sp, spacing = 0.15.em)
         }
         Box(

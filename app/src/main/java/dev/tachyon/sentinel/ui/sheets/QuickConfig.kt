@@ -67,12 +67,14 @@ import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.settings.Opt
 import dev.tachyon.sentinel.ui.settings.OptionStrip
 import dev.tachyon.sentinel.ui.settings.Note
-import dev.tachyon.sentinel.ui.settings.card
 import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.tachyon.sentinel.ui.settings.OptionGroup
 import dev.tachyon.sentinel.ui.settings.Pair2
 import dev.tachyon.sentinel.ui.settings.choices
 import dev.tachyon.sentinel.ui.settings.ToggleRow
+import dev.tachyon.sentinel.ui.settings.Panel
+import dev.tachyon.sentinel.ui.settings.SettingRow
+import dev.tachyon.sentinel.ui.settings.RowLabel
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
@@ -89,8 +91,12 @@ fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickT
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Done") { LineIcon(Icons.CHECK) }
         }
         Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
-            Column(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.Xl)) { when (tab) {
-                QuickTab.CHRONO -> ChronoGroups(s, onUpdate)
+            Panel { when (tab) {
+                QuickTab.CHRONO -> {
+                    ChronoFace(s, onUpdate)
+                    ChronoFormat(s, onUpdate)
+                    ToggleRow("MOTION", s.motion) { v -> onUpdate { it.copy(motion = v) } }
+                }
                 QuickTab.VIEW -> {
                     OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
                     OptionGroup("MEDIA PLAYER", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
@@ -109,24 +115,28 @@ fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickT
     }
 }
 
+/** The worn face and how it sits: its size, and what only some faces have. */
 @Composable
-fun ChronoGroups(s: Settings, onUpdate: Update) {
+fun ChronoFace(s: Settings, onUpdate: Update) {
     // faces are switched on home by holding the clock, so this only says which one is worn
-    Column(Modifier.fillMaxWidth().testTag("faceHint"), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+    SettingRow("SWITCH IT ON HOME · HOLD THE CLOCK", Modifier.fillMaxWidth().testTag("faceHint")) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Caption("FACE", Modifier.weight(1f))
+            RowLabel("FACE", Modifier.weight(1f))
             HudText(s.face.name, size = 13.sp, display = true, spacing = 0.06.em)
         }
-        Note("SWITCH IT ON HOME · HOLD THE CLOCK")
     }
     HudSlider("SIZE · ${s.face.name}", s.faceSizes[s.face] ?: 100, 70..130, 5, "%") { v -> onUpdate { it.copy(faceSizes = it.faceSizes + (it.face to v)) } }
     if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "IN A ROW") { v -> onUpdate { it.copy(block = v) } }, 2)
-    if (s.face == Face.ROLL) WorldTimes(s, onUpdate)
+    if (s.face == Face.ROLL) SettingRow { WorldTimes(s, onUpdate) }
     if (s.face == Face.WORDS) OptionGroup("WORDS", choices(s.words, WordsStyle.PHRASE to "PHRASE", WordsStyle.POSTER to "POSTER", WordsStyle.EXACT to "EXACT") { v -> onUpdate { it.copy(words = v) } }, 3)
+}
+
+/** How the time reads: 24 or 12 hours, seconds and the date. */
+@Composable
+fun ChronoFormat(s: Settings, onUpdate: Update) {
     OptionGroup("FORMAT", choices(s.h24, true to "24H", false to "12H") { v -> onUpdate { it.copy(h24 = v) } }, 2)
     ToggleRow("SECONDS", s.secs) { v -> onUpdate { it.copy(secs = v) } }
     OptionGroup("DATE", choices(s.date, DateFmt.DMY to "D.M.Y", DateFmt.ISO to "ISO", DateFmt.OFF to "OFF") { v -> onUpdate { it.copy(date = v) } }, 3)
-    ToggleRow("MOTION", s.motion) { v -> onUpdate { it.copy(motion = v) } }
 }
 
 /** ROLL's places: a row showing them that opens a search for any city plus a few quick picks; up to four, in the order added. */

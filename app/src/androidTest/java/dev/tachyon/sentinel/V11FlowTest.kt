@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppShortcut
@@ -85,8 +86,8 @@ class V11FlowTest {
     @Test fun fontPickerSetsBothTypefaces() {
         var s by mutableStateOf(Settings())
         rule.setContent { HudTheme(s, 12, null) { FontPicker(s, { s = it(s) }, {}, null) {} } }
-        rule.onNodeWithTag("font_ORBITRON_display").performClick()
-        rule.onNodeWithTag("font_JET_text").performClick()
+        rule.onNodeWithTag("font_ORBITRON_display").performScrollTo().performClick()
+        rule.onNodeWithTag("font_JET_text").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(FontId.ORBITRON, s.font); assertEquals(FontId.JET, s.body) }
     }
 

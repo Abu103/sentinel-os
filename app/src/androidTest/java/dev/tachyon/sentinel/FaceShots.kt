@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performClick
+import dev.tachyon.sentinel.ui.settings.FontPicker
 import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.WhatsNew
 import dev.tachyon.sentinel.data.Wallpaper
@@ -126,6 +129,34 @@ class FaceShots {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("creator"))
         rule.waitForIdle()
         save(dir, "screen_CREATOR", "screen")
+    }
+
+    @Test fun settingsPagesDraw() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        var fonts by mutableStateOf(false)
+        rule.setContent {
+            HudTheme(base, 12, null) {
+                Box(Modifier.size(392.dp, 820.dp).background(LocalTokens.current.bg).testTag("settings")) {
+                    if (fonts) FontPicker(base, {}, {}, null) {} else SystemConfig(base, emptyList(), {}, {})
+                }
+            }
+        }
+        for (title in listOf("DISPLAY", "PALETTE", "READOUTS", "SIGNALS", "IDENTITY")) {
+            rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
+            rule.onNodeWithTag("section_$title").performClick()
+            rule.waitForIdle()
+            save(dir, "settings_$title", "settings")
+            if (title == "PALETTE") {
+                rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NORD"))
+                rule.waitForIdle()
+                save(dir, "settings_PALETTE_LIST", "settings")
+            }
+            rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("sectionBack"))
+            rule.onNodeWithTag("sectionBack").performClick()
+        }
+        fonts = true
+        rule.waitForIdle()
+        save(dir, "settings_TYPEFACE", "settings")
     }
 
     @Test fun everyWallpaperPaints() {

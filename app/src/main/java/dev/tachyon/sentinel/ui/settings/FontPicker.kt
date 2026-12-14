@@ -1,19 +1,15 @@
 package dev.tachyon.sentinel.ui.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
@@ -38,11 +34,12 @@ import dev.tachyon.sentinel.ui.sheets.Update
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.fontFamily
+import androidx.compose.ui.graphics.Color
 import java.io.File
 
 /**
- * TYPEFACE as its own page: a row of cards for the display type (the clock and titles) and one for the text type (labels
- * and readouts), each drawn in its own typeface. A tap sets it at once; your own font file joins both rows.
+ * TYPEFACE as its own page: one list for the display type (the clock and titles) and one for the text type (labels and
+ * readouts), each name drawn in its own typeface with a sample. A tap sets it at once; your own font file joins both lists.
  */
 @Composable
 fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: File?, onClose: () -> Unit) {
@@ -57,14 +54,19 @@ fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: 
                 Caption("${fontLabel(s.font)} · ${fontLabel(s.body)}")
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.Xl)) {
-            FontRow("DISPLAY · THE CLOCK AND TITLES", mine(displayFonts), s.font, customFont) { id -> onUpdate { it.copy(font = id) } }
-            FontRow("TEXT · LABELS AND READOUTS", mine(textFonts), s.body, customFont, text = true) { id -> onUpdate { it.copy(body = id) } }
-            Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-                GroupLabel("YOUR OWN FONT · TTF OTF WOFF")
-                HudButton(onUpload, Modifier.fillMaxWidth().padding(bottom = Gap.L).border(1.dp, t.line(.35f)).testTag("uploadFont")) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                        LineIcon(Icons.UPLOAD, size = 14.dp); HudText(if (customFont != null) "REPLACE FONT FILE" else "UPLOAD FONT FILE", size = 10.sp, spacing = 0.2.em)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
+            Group("CLOCK AND TITLES") {
+                mine(displayFonts).forEach { (id, name) -> FontRow(id, name, "19:28", id == s.font, customFont, "font_${id.name}_display") { onUpdate { it.copy(font = id) } } }
+            }
+            Group("LABELS AND READOUTS") {
+                mine(textFonts).forEach { (id, name) -> FontRow(id, name, "PWR 63%", id == s.body, customFont, "font_${id.name}_text") { onUpdate { it.copy(body = id) } } }
+            }
+            Group("YOUR OWN · TTF OTF WOFF") {
+                SettingRow("IT JOINS BOTH LISTS") {
+                    HudButton(onUpload, Modifier.face(t).testTag("uploadFont")) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+                            LineIcon(Icons.UPLOAD, size = 14.dp); HudText(if (customFont != null) "REPLACE FONT FILE" else "UPLOAD FONT FILE", size = 10.sp, spacing = 0.2.em)
+                        }
                     }
                 }
             }
@@ -72,26 +74,19 @@ fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: 
     }
 }
 
+/** One typeface: its name in itself, where it comes from, a sample, and a tick on the one in use. */
 @Composable
-private fun FontRow(label: String, fonts: List<Pair<FontId, String>>, current: FontId, customFont: File?, text: Boolean = false, pick: (FontId) -> Unit) {
-    val t = LocalTokens.current
-    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-        Box(Modifier.padding(horizontal = Gap.Page)) { GroupLabel(label) }
-        LazyRow(contentPadding = PaddingValues(horizontal = Gap.Page), horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-            items(fonts, key = { it.first }) { (id, name) ->
-                val family = fontFamily(id, customFont); val on = id == current
-                HudButton({ pick(id) }, Modifier.size(150.dp, 132.dp).border(if (on) 2.dp else 1.dp, if (on) t.fg else t.line(.25f)).testTag("font_${id.name}_${if (text) "text" else "display"}"), label = name) {
-                    Column(Modifier.fillMaxSize().padding(Gap.M), verticalArrangement = Arrangement.SpaceBetween) {
-                        if (text) {
-                            Sample("PWR 63% · NOTIF 00", family, 12, t.fg)
-                            Sample("HOLD A UNIT FOR OPTIONS", family, 10, t.dim)
-                        } else {
-                            Sample("UNIT // USER-01", family, 9, t.dim)
-                            Sample("19:28", family, 34, t.fg)
-                        }
-                        HudText(name, size = 9.sp, color = if (on) t.fg else t.dim, spacing = 0.2.em)
-                    }
+private fun FontRow(id: FontId, name: String, sample: String, on: Boolean, customFont: File?, tag: String, pick: () -> Unit) {
+    val t = LocalTokens.current; val family = fontFamily(id, customFont)
+    HudButton(pick, Modifier.fillMaxWidth().testTag(tag), label = name) {
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Sample(name, family, 15, t.fg)
+                    HudText(when (id) { FontId.SYSTEM -> "SYSTEM FONT"; FontId.CUSTOM -> "YOUR FILE"; else -> "BUILT IN" }, size = 8.sp, color = t.dim, spacing = 0.14.em)
                 }
+                Sample(sample, family, 18, if (on) t.fg else t.dim)
+                Box(Modifier.size(18.dp), Alignment.Center) { if (on) LineIcon(Icons.CHECK, size = 16.dp) }
             }
         }
     }
@@ -99,7 +94,7 @@ private fun FontRow(label: String, fonts: List<Pair<FontId, String>>, current: F
 
 /** A line set in the font being shown, not the one in use. */
 @Composable
-private fun Sample(text: String, family: FontFamily, size: Int, color: androidx.compose.ui.graphics.Color) =
-    Text(text, color = color, fontFamily = family, fontSize = size.sp, maxLines = 2, lineHeight = (size * 1.2).sp, letterSpacing = 0.04.em)
+private fun Sample(text: String, family: FontFamily, size: Int, color: Color) =
+    Text(text, color = color, fontFamily = family, fontSize = size.sp, maxLines = 1, lineHeight = (size * 1.2).sp, letterSpacing = 0.04.em)
 
 fun fontLabel(id: FontId) = (displayFonts + textFonts).firstOrNull { it.first == id }?.second ?: if (id == FontId.CUSTOM) "YOUR FONT" else id.name
