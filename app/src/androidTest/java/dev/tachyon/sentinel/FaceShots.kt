@@ -34,7 +34,6 @@ import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.WhatsNew
 import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.ui.Backdrop
-import dev.tachyon.sentinel.ui.TintedWallpapers
 import dev.tachyon.sentinel.ui.settings.WallpaperPicker
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
@@ -218,8 +217,9 @@ class FaceShots {
             rule.waitForIdle()
             save(dir, "wall_${w.name}", "wall")
         }
-        for (w in TintedWallpapers) {
-            s = base.copy(wallpaper = w, wpAccent = true)
+        // ACCENT on every wallpaper, on VOLT's lime: the four new ones paint one part, the rest draw in it
+        for (w in Wallpaper.entries - Wallpaper.CUSTOM - Wallpaper.NONE) {
+            s = base.copy(wallpaper = w, wpAccent = true, palette = "VOLT", accent = 0xFFD1FF00)
             rule.waitForIdle()
             save(dir, "wall_${w.name}_ACCENT", "wall")
         }

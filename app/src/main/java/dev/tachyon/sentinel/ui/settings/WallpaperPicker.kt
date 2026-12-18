@@ -163,7 +163,8 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
                     { OptionGroup("BLUR", choices(s.wpBlur, 0 to "OFF", 4 to "SOFT", 12 to "HEAVY") { v -> onUpdate { it.copy(wpBlur = v) } }, 3, it) })
                 if (pick == Wallpaper.CUSTOM) OptionGroup("PHOTO AS · REDRAWN IN YOUR INK", choices(s.wpPattern, PhotoPattern.OFF to "PHOTO", PhotoPattern.DOTS to "DOTS",
                     PhotoPattern.LINES to "LINES", PhotoPattern.DITHER to "DITHER") { v -> onUpdate { it.copy(wpPattern = v) } }, 4, Modifier.testTag("photoPattern"))
-                if (pick in TintedWallpapers) ToggleRow("ACCENT · ${pick.name}", s.wpAccent) { v -> onUpdate { it.copy(wpAccent = v) } }
+                if (pick != Wallpaper.NONE && pick != Wallpaper.CUSTOM)
+                    ToggleRow("ACCENT · ${pick.name}", s.wpAccent, hint = if (pick in TintedWallpapers) "ONE PART IN THE ACCENT" else "DRAWN IN THE ACCENT") { v -> onUpdate { it.copy(wpAccent = v) } }
                 ToggleRow("REACT TO MUSIC · THE NEW WALLPAPERS MOVE WITH IT", s.wpReact) { v -> onUpdate { it.copy(wpReact = v) } }
                 ToggleRow("ALBUM ART · THE SONG'S COVER WHILE IT PLAYS", s.wpArt) { v -> onUpdate { it.copy(wpArt = v) } }
                 OptionGroup("ANDROID HOME SCREEN", choices(s.wpSystem, true to "SAME WALLPAPER", false to "LAUNCHER ONLY") { v -> onUpdate { it.copy(wpSystem = v) } }, 2,

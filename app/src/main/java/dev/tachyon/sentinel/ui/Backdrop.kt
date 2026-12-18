@@ -68,7 +68,7 @@ import dev.tachyon.sentinel.ui.theme.LocalMotion
  */
 @Composable
 fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modifier, playing: Boolean = false, art: Bitmap? = null) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val accent = LocalAccent.current; val look = LocalTokens.current; val t = inked(s, look, accent)
     val bitmap by produceState<ImageBitmap?>(null, image, version, s.wallpaper, s.wpPattern, t, accent) {
         value = if (s.wallpaper == Wallpaper.CUSTOM && image != null) withContext(Dispatchers.IO) { decode(image, s.wpPattern, t.ink.toArgb(), t.bg.toArgb()) } else null
     }
@@ -98,7 +98,7 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
         Canvas(Modifier.fillMaxSize()) {
             if (cover != null) drawRect(t.bg.copy(alpha = maxOf(s.wpDim, .55f)))
             else if (s.wallpaper != Wallpaper.NONE) drawRect(t.bg.copy(alpha = s.wpDim))
-            grid(s.backdrop, t)
+            grid(s.backdrop, look)
         }
     }
 }
@@ -148,7 +148,8 @@ fun SyncSystemWallpaper(s: Settings, image: File?) {
  * The wallpaper as one picture of [width] × [height] px, as home draws it (pattern or image, dim, grid), for the lock screen.
  * Blur stays a home-screen effect. Runs off the main thread.
  */
-fun renderBackdrop(s: Settings, t: Tokens, accent: Color, image: File?, width: Int, height: Int, density: Density): Bitmap {
+fun renderBackdrop(s: Settings, look: Tokens, accent: Color, image: File?, width: Int, height: Int, density: Density): Bitmap {
+    val t = inked(s, look, accent)
     val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bmp)
     canvas.drawColor(t.bg.toArgb())
@@ -162,10 +163,17 @@ fun renderBackdrop(s: Settings, t: Tokens, accent: Color, image: File?, width: I
     CanvasDrawScope().draw(density, LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width.toFloat(), height.toFloat())) {
         if (photo == null && s.wallpaper !in PaintedWallpapers && s.wallpaper != Wallpaper.NONE) pattern(s.wallpaper, t, accent)
         if (s.wallpaper != Wallpaper.NONE) drawRect(t.bg.copy(alpha = s.wpDim))
-        grid(s.backdrop, t)
+        grid(s.backdrop, look)
     }
     return bmp
 }
+
+/**
+ * With ACCENT on, the wallpapers that have no accent part of their own (all but the four in [TintedWallpapers]) draw in the accent:
+ * their ink becomes the accent, so every palette's color reaches them too.
+ */
+fun inked(s: Settings, t: Tokens, accent: Color) =
+    if (s.wpAccent && s.wallpaper !in TintedWallpapers && s.wallpaper != Wallpaper.CUSTOM) t.copy(ink = accent) else t
 
 /** The CUSTOM photo, at most about 1440 px wide, redrawn as [pattern] in [ink] on [bg] when that is on. */
 private fun decode(f: File, pattern: PhotoPattern = PhotoPattern.OFF, ink: Int = 0, bg: Int = 0): ImageBitmap? = runCatching {
