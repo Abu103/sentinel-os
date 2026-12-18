@@ -39,4 +39,22 @@ class AlphabetFlowTest {
         rule.onNodeWithTag("alphabet").performTouchInput { up() }
         rule.onNodeWithTag("alphabetBig").assertDoesNotExist()
     }
+
+    @Test fun theRingMarksTheLetterOfTheFirstAppShowing() {
+        val names = ('A'..'Z').map { "$it app" }
+        lateinit var list: androidx.compose.foundation.lazy.LazyListState
+        rule.setContent {
+            HudTheme(Settings(), 12, null) {
+                Box(Modifier.fillMaxSize()) {
+                    list = rememberLazyListState()
+                    LazyColumn(Modifier.fillMaxSize(), list) { items(names) { HudText(it) } }
+                    AlphabetBar(names.withIndex().associate { (i, n) -> n[0] to i }, list, AlphaMode.ALWAYS)
+                }
+            }
+        }
+        rule.onNodeWithTag("alphabetMark_A").assertExists()
+        rule.runOnIdle { kotlinx.coroutines.runBlocking { list.scrollToItem(5) } }
+        rule.onNodeWithTag("alphabetMark_F").assertExists()
+        rule.onNodeWithTag("alphabetMark_A").assertDoesNotExist()
+    }
 }
