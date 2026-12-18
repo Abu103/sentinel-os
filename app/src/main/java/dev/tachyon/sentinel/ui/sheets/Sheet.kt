@@ -20,8 +20,6 @@ import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,8 +87,8 @@ fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), con
                 .graphicsLayer { translationY = size.height * rise.value + pulled }
                 .nestedScroll(nested)
                 .draggable(rememberDraggableState { d -> pulled = (pulled + d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
+                // the drag also keeps taps inside the sheet from reaching the scrim behind it
                 .background(t.panel).drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
-                .pointerInput(Unit) { detectTapGestures { } } // taps inside the sheet must not reach the scrim
                 .navigationBarsPadding().imePadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.Xl).testTag("sheet"),
             verticalArrangement = Arrangement.spacedBy(Gap.L), content = content,
         )

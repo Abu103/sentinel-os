@@ -11,6 +11,11 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTouchInput
 import androidx.activity.OnBackPressedDispatcher
@@ -184,8 +189,9 @@ class SettingsFlowTest {
 
     @Test fun pullingASheetDownClosesIt() {
         var open by mutableStateOf(true)
-        rule.setContent { HudTheme(Settings(), 12, null) { if (open) Sheet({ open = false }) { HudText("DECEMBER 2026") } } }
-        rule.onNodeWithTag("sheet").performTouchInput { swipeDown(startY = top + 5f, endY = bottom - 5f, durationMillis = 200) }
+        rule.setContent { HudTheme(Settings(), 12, null) { if (open) Sheet({ open = false }) { Box(Modifier.fillMaxWidth().height(320.dp)) } } }
+        // pulled most of its height: well past the quarter that closes it
+        rule.onNodeWithTag("sheet").performTouchInput { swipeDown(startY = top + 5f, endY = bottom - 5f, durationMillis = 300) }
         rule.waitForIdle()
         rule.runOnIdle { assertFalse(open) }
     }
