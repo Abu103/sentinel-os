@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.launch.Boot
 import dev.tachyon.sentinel.ui.theme.favorites
 import dev.tachyon.sentinel.data.starred
 import kotlinx.coroutines.withContext
@@ -353,7 +354,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("17", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
+                Section("17", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") {
                     Group("THE HEADER") {
                         Field("UNIT ID", s.unitId, "unitField", hint = "SHOWN TOP LEFT") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
                         Field("SUBTITLE", s.unitSub, "subField", hint = "UNDER THE UNIT ID · EMPTY HIDES IT") { v -> onUpdate { it.copy(unitSub = v.uppercase().take(20)) } }
@@ -362,7 +363,12 @@ fun SystemConfig(
                         ToggleRow("STATUS", s.headerStatus) { v -> onUpdate { it.copy(headerStatus = v) } }
                         ToggleRow("HATCH BAR", s.hatch) { v -> onUpdate { it.copy(hatch = v) } }
                     }
-                    Group("WELCOME TOUR") {
+                    Group("REPLAY") {
+                        SettingRow("THE HORIZON MARK DRAWING ITSELF AND YOUR UNIT COMING ONLINE · OVER HOME") {
+                            HudButton({ Boot.replays.intValue++; onClose() }, Modifier.face(t).testTag("replayBoot")) {
+                                HudText("REPLAY THE START-UP", size = 10.sp, spacing = 0.25.em)
+                            }
+                        }
                         SettingRow("SEVEN STEPS: CALL SIGN, ACCENT, GESTURES, READOUTS, ACCESS, SUPPORT · IT STARTS ON HOME") {
                             HudButton({ onUpdate { it.copy(toured = false) }; onClose() }, Modifier.face(t).testTag("replayTour")) {
                                 HudText("REPLAY THE WELCOME TOUR", size = 10.sp, spacing = 0.25.em)

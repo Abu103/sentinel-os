@@ -41,7 +41,7 @@ import org.junit.Test
 class WallpaperFlowTest {
     @get:Rule val rule = createComposeRule()
 
-    @Test fun accentSwitchShowsForTheNewOnesOnly() {
+    @Test fun accentSwitchShowsForEveryWallpaper() {
         var s by mutableStateOf(Settings())
         rule.setContent { HudTheme(s, 12, null) { WallpaperPicker(s, { s = it(s) }, {}, null, null) {} } }
         fun pick(w: Wallpaper) {
@@ -49,7 +49,8 @@ class WallpaperFlowTest {
             rule.onNodeWithTag("wall_${w.name}").performClick()
         }
         pick(Wallpaper.HORIZON)
-        rule.onNodeWithText("ACCENT · HORIZON").assertDoesNotExist()
+        rule.onNodeWithText("ACCENT · HORIZON").assertExists()
+        rule.onNodeWithText("DRAWN IN THE ACCENT").assertExists()
         pick(Wallpaper.LANES)
         rule.onNodeWithText("ACCENT · LANES").performScrollTo()
         rule.onNodeWithTag("toggle_ACCENT").performScrollTo().performClick()

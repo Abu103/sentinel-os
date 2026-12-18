@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,8 +47,8 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-/** Only the first start of the app's process boots; coming back to Sentinel later goes straight home. */
-object Boot { var pending = true }
+/** Only the first start of the app's process boots; coming back to Sentinel later goes straight home. [replays] counts REPLAY THE START-UP taps. */
+object Boot { var pending = true; val replays = mutableIntStateOf(0); var played = 0 }
 
 /** The one status line under the name. */
 fun bootStatus(signals: Int) = "CORE · SENSORS · SIGNALS ${signals.toString().padStart(2, '0')} · OK"

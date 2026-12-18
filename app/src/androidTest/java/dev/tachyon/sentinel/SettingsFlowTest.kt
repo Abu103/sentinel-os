@@ -231,4 +231,14 @@ class SettingsFlowTest {
         rule.onNodeWithTag("quickFav_NORD").performClick()
         rule.runOnIdle { assertEquals("NORD", current.palette) }
     }
+
+    @Test fun theStartUpCanBeReplayed() {
+        var closed = false
+        val before = dev.tachyon.sentinel.ui.launch.Boot.replays.intValue
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, { closed = true }) }
+        open("IDENTITY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("replayBoot"))
+        rule.onNodeWithTag("replayBoot").performClick()
+        rule.runOnIdle { assertEquals(before + 1, dev.tachyon.sentinel.ui.launch.Boot.replays.intValue); assertTrue(closed) }
+    }
 }
