@@ -177,4 +177,15 @@ class SwitchTest {
         assertEquals(Color.Black, t.bg)
         assertEquals(Color(0xFFFFFFFF), t.fg)
     }
+
+    @Test fun favoritesResolveInStarOrderAndWearWithTheirFirstAccent() {
+        val s = Settings(favPalettes = listOf("VOLT", "GONE", "SENTINEL"), palette = "VOLT", accent = 0xFFD1FF00)
+        val favs = favorites(s)
+        // a palette that no longer exists drops out
+        assertEquals(listOf("VOLT", "SENTINEL"), favs.map { it.key })
+        assertEquals(listOf(true, false), favs.map { it.worn })
+        val worn = favs[1].wear(s)
+        assertEquals("", worn.palette)
+        assertEquals(SENTINEL_RED, worn.accent)
+    }
 }

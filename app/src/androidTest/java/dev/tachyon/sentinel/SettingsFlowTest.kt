@@ -215,4 +215,20 @@ class SettingsFlowTest {
         rule.onNodeWithTag("replayTour").performClick()
         rule.runOnIdle { assertEquals(false, current.toured); assertTrue(closed) }
     }
+
+    @Test fun aStarredPaletteSitsInFavoritesAndInQuickConfig() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("PALETTE")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("star_NORD"))
+        rule.onNodeWithTag("star_NORD").performClick()
+        rule.runOnIdle { assertEquals(listOf("NORD"), current.favPalettes) }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("fav_palette_NORD"))
+        rule.onNodeWithTag("fav_palette_NORD").assertExists()
+    }
+
+    @Test fun quickConfigWearsAFavoriteInOneTap() {
+        host(Settings(favPalettes = listOf("NORD"))) { s, update -> QuickConfig(QuickTab.VIEW, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithTag("quickFav_NORD").performClick()
+        rule.runOnIdle { assertEquals("NORD", current.palette) }
+    }
 }

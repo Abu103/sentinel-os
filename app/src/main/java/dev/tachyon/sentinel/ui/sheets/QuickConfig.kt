@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import androidx.compose.foundation.horizontalScroll
+import dev.tachyon.sentinel.ui.settings.Tile
+import dev.tachyon.sentinel.ui.theme.favorites
 import dev.tachyon.sentinel.data.MAX_CITIES
 import dev.tachyon.sentinel.data.WorldCities
 import dev.tachyon.sentinel.data.toggleCity
@@ -99,6 +102,7 @@ fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickT
                 }
                 QuickTab.VIEW -> {
                     OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
+                    FavoritePalettes(s, onUpdate)
                     OptionGroup("MEDIA PLAYER", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
                     OptionGroup("WALLPAPER", choices(s.wallpaper, *Wallpaper.entries.filter { it != Wallpaper.CUSTOM }.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(wallpaper = v) } }, 4)
                 }
@@ -185,5 +189,27 @@ private fun Cycler(label: String, value: String, step: (Int) -> Unit) {
         HudButton({ step(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f), RoundedCornerShape(5.dp)), label = "Previous") { LineIcon(Icons.LEFT, size = 14.dp) }
         Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(value) }
         HudButton({ step(1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f), RoundedCornerShape(5.dp)), label = "Next") { LineIcon(Icons.RIGHT, size = 14.dp) }
+    }
+}
+
+/** The starred palettes as tiles: one tap wears a palette with its first accent. */
+@Composable
+private fun FavoritePalettes(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current; val favs = favorites(s)
+    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        Caption("FAVORITE PALETTES")
+        if (favs.isEmpty()) Note("STAR PALETTES IN SETTINGS › PALETTE TO SWITCH BETWEEN THEM HERE")
+        else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
+            favs.forEach { f ->
+                HudButton({ onUpdate(f.wear) }, Modifier.width(76.dp).testTag("quickFav_${f.key}"), label = "Wear ${f.name}") {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.then(if (f.worn) Modifier.border(2.dp, t.fg, RoundedCornerShape(8.dp)).padding(4.dp) else Modifier.padding(4.dp))) {
+                            Tile(f.bg, f.fg, if (f.worn) LocalAccent.current else f.accent, 44.dp)
+                        }
+                        HudText(f.name, size = 7.sp, color = if (f.worn) t.fg else t.dim, spacing = 0.12.em)
+                    }
+                }
+            }
+        }
     }
 }

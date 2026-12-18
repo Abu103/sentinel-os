@@ -217,3 +217,16 @@ fun paletteAccent(s: Settings, light: Boolean): Color? {
 
 /** Choosing a color: a themed palette takes over the surfaces, a Sentinel color goes back to black and white. */
 fun pick(s: Settings, p: Palette, color: Long) = s.copy(accent = color, accent2 = null, palette = if (p.dark == null) "" else p.name)
+
+/** A starred palette, built-in or yours: how it looks in small, whether it is worn, and what wearing it does. */
+class Fav(val key: String, val name: String, val bg: Color, val fg: Color, val accent: Color, val worn: Boolean, val wear: (Settings) -> Settings)
+
+/** The starred palettes that still exist, in star order; one of yours renamed or deleted drops out. */
+fun favorites(s: Settings): List<Fav> = s.favPalettes.mapNotNull { k ->
+    Palettes.firstOrNull { it.name == k }?.let { p ->
+        val look = p.dark ?: DarkTokens; val first = p.colors.first().second
+        Fav(k, p.name, look.bg, look.fg, Color(first or 0xFF000000), s.palette == (if (p.dark == null) "" else p.name)) { pick(it, p, first) }
+    } ?: s.myPalettes.firstOrNull { it.key == k }?.let { m ->
+        Fav(k, m.name, Color(m.dark.bg or 0xFF000000), Color(m.dark.text or 0xFF000000), Color(m.dark.accent or 0xFF000000), s.palette == m.key) { it.copy(palette = m.key, accent = m.dark.accent) }
+    }
+}

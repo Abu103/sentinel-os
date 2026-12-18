@@ -166,6 +166,8 @@ data class Settings(
     val customIcons: Map<String, String> = emptyMap(),
     // a themed palette (Catppuccin, Nord…) repaints the surfaces; empty keeps the Sentinel black and white
     val palette: String = "",
+    /** Starred palettes, newest first: built-in names and your own palettes' keys. */
+    val favPalettes: List<String> = emptyList(),
     /** Palettes you made; one is in use when [palette] is its key ("MY · NAME"). */
     val myPalettes: List<MyPalette> = emptyList(),
     // weather
@@ -221,3 +223,6 @@ fun decodeSettings(text: String?): Settings =
     if (text == null) Settings(toured = false)
     // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one
     else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+
+/** Starring a starred palette unstars it; a new star goes first. */
+fun starred(favs: List<String>, key: String) = if (key in favs) favs - key else listOf(key) + favs

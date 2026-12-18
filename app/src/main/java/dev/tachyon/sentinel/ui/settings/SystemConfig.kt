@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.theme.favorites
+import dev.tachyon.sentinel.data.starred
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.platform.LocalContext
@@ -477,6 +479,18 @@ private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPale
             }
             if (s.twoAccents) paletteFor(s)?.let { SecondPicker(it, s, onUpdate) }
         }
+        // starred ones first, built-in or yours, each kept in its own list too
+        Group("FAVORITES · ${favorites(s).size}") {
+            val favs = favorites(s)
+            if (favs.isEmpty()) SettingRow { Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
+                LineIcon(Lucide.STAR, size = 16.dp, color = LocalTokens.current.dim, round = true)
+                Note("STAR A PALETTE BELOW TO KEEP IT HERE, AND IN QUICK CONFIG")
+            } }
+            favs.forEach { f ->
+                Palettes.firstOrNull { it.name == f.key }?.let { PaletteRow(it, s, onUpdate, "fav_palette_") }
+                    ?: s.myPalettes.firstOrNull { it.key == f.key }?.let { MyRow(it, s, onUpdate, onEditPalette, "fav_my_") }
+            }
+        }
         Group("YOURS") { MyPaletteList(s, onUpdate, onEditPalette) }
         Group("BUILT-IN · ${Palettes.size}") { Palettes.forEach { PaletteRow(it, s, onUpdate) } }
         Group("CUSTOM ACCENT") { CustomAccent(s, onUpdate) }
@@ -503,7 +517,7 @@ private fun InUse(s: Settings) {
 
 /** A palette in small: its background with "Aa" in its text color, and its accent along the foot, split with the [second] one. */
 @Composable
-private fun Tile(bg: Color, fg: Color, accent: Color, size: Dp = 36.dp, second: Color? = null) {
+internal fun Tile(bg: Color, fg: Color, accent: Color, size: Dp = 36.dp, second: Color? = null) {
     val shape = RoundedCornerShape(5.dp)
     Box(Modifier.size(size).clip(shape).background(bg).border(1.dp, LocalTokens.current.line(.16f), shape), Alignment.Center) {
         HudText("Aa", size = (size.value * .36f).sp, color = fg, display = true, spacing = 0.em)
@@ -547,23 +561,26 @@ private fun Modifier.listRow(line: Color, mark: Color?) = drawBehind {
 /** One built-in palette: a row that folds open on all of its own accents. The one in use starts open. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PaletteRow(p: Palette, s: Settings, onUpdate: Update) {
+private fun PaletteRow(p: Palette, s: Settings, onUpdate: Update, tag: String = "palette_") {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val inUse = s.palette == (if (p.dark == null) "" else p.name)
     var open by rememberSaveable(p.name) { mutableStateOf(inUse) }
     val surface = p.dark ?: DarkTokens
     Column(Modifier.fillMaxWidth().listRow(t.line(.08f), accent.takeIf { inUse })) {
-        HudButton({ open = !open }, Modifier.fillMaxWidth().testTag("palette_${p.name}"), label = "${if (open) "Close" else "Open"} ${p.name}") {
-            Row(Modifier.fillMaxWidth().padding(14.dp, Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                val first = if (inUse) s.accent else p.colors.first().second
-                Tile(surface.bg, surface.fg, if (inUse) accent else Color(first), second = if (s.twoAccents) Color(if (inUse) s.accent2 ?: pairFor(p, first) else pairFor(p, first)) else null)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    HudText(p.name, size = 12.sp, display = true, spacing = 0.04.em)
-                    HudText(if (inUse) "IN USE · ${p.colors.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"}" else "${p.colors.size} ACCENTS · ${if (p.dark == null) "ACCENT ONLY" else "DARK AND LIGHT"}",
-                        size = 8.sp, color = t.dim, spacing = 0.14.em)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HudButton({ open = !open }, Modifier.weight(1f).testTag("$tag${p.name}"), label = "${if (open) "Close" else "Open"} ${p.name}") {
+                Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = Gap.M, bottom = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                    val first = if (inUse) s.accent else p.colors.first().second
+                    Tile(surface.bg, surface.fg, if (inUse) accent else Color(first), second = if (s.twoAccents) Color(if (inUse) s.accent2 ?: pairFor(p, first) else pairFor(p, first)) else null)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        HudText(p.name, size = 12.sp, display = true, spacing = 0.04.em)
+                        HudText(if (inUse) "IN USE · ${p.colors.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"}" else "${p.colors.size} ACCENTS · ${if (p.dark == null) "ACCENT ONLY" else "DARK AND LIGHT"}",
+                            size = 8.sp, color = t.dim, spacing = 0.14.em)
+                    }
                 }
-                LineIcon(if (open) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
             }
+            FavStar(p.name, p.name, s, onUpdate)
+            LineIcon(if (open) Icons.UP else Icons.DOWN, Modifier.padding(end = 14.dp), size = 14.dp, color = t.dim)
         }
         // every accent of the palette as a swatch to tap; the one worn is ringed
         if (open) FlowRow(Modifier.padding(start = 62.dp, end = 14.dp, bottom = Gap.M), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -575,26 +592,41 @@ private fun PaletteRow(p: Palette, s: Settings, onUpdate: Update) {
 /** YOURS: your own palettes, each to use with a tap or change with EDIT, and + NEW PALETTE. */
 @Composable
 private fun MyPaletteList(s: Settings, onUpdate: Update, onEdit: (MyPalette, Boolean) -> Unit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    s.myPalettes.forEach { p ->
-        val inUse = s.palette == p.key
-        Row(Modifier.fillMaxWidth().listRow(t.line(.08f), accent.takeIf { inUse }), verticalAlignment = Alignment.CenterVertically) {
-            HudButton({ onUpdate { it.copy(palette = p.key, accent = p.dark.accent) } }, Modifier.weight(1f).testTag("my_${p.name}"), label = "Use ${p.name}") {
-                Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = Gap.M, bottom = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                    Tile(Color(p.dark.bg), Color(p.dark.text), Color(p.dark.accent))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        HudText(p.name, size = 12.sp, display = true, spacing = 0.04.em)
-                        HudText(if (inUse) "IN USE · MADE BY YOU" else "MADE BY YOU", size = 8.sp, color = t.dim, spacing = 0.14.em)
-                    }
-                }
-            }
-            HudButton({ onEdit(p, false) }, Modifier.padding(horizontal = 14.dp).height(36.dp).border(1.dp, t.line(.3f), RoundedCornerShape(5.dp)), label = "Edit ${p.name}") {
-                HudText("EDIT", Modifier.padding(horizontal = Gap.M), size = 10.sp, spacing = 0.15.em)
-            }
-        }
-    }
+    val t = LocalTokens.current
+    s.myPalettes.forEach { p -> MyRow(p, s, onUpdate, onEdit) }
     SettingRow {
         HudButton({ onEdit(NewPalette, true) }, Modifier.face(t).testTag("newPalette"), label = "Make a new palette") { HudText("+ NEW PALETTE", size = 10.sp, spacing = 0.2.em) }
+    }
+}
+
+/** One of your palettes: tap to wear it, star it, or EDIT it. */
+@Composable
+private fun MyRow(p: MyPalette, s: Settings, onUpdate: Update, onEdit: (MyPalette, Boolean) -> Unit, tag: String = "my_") {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val inUse = s.palette == p.key
+    Row(Modifier.fillMaxWidth().listRow(t.line(.08f), accent.takeIf { inUse }), verticalAlignment = Alignment.CenterVertically) {
+        HudButton({ onUpdate { it.copy(palette = p.key, accent = p.dark.accent) } }, Modifier.weight(1f).testTag("$tag${p.name}"), label = "Use ${p.name}") {
+            Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = Gap.M, bottom = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Tile(Color(p.dark.bg), Color(p.dark.text), Color(p.dark.accent))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    HudText(p.name, size = 12.sp, display = true, spacing = 0.04.em)
+                    HudText(if (inUse) "IN USE · MADE BY YOU" else "MADE BY YOU", size = 8.sp, color = t.dim, spacing = 0.14.em)
+                }
+            }
+        }
+        FavStar(p.key, p.name, s, onUpdate)
+        HudButton({ onEdit(p, false) }, Modifier.padding(end = 14.dp).height(36.dp).border(1.dp, t.line(.3f), RoundedCornerShape(5.dp)), label = "Edit ${p.name}") {
+            HudText("EDIT", Modifier.padding(horizontal = Gap.M), size = 10.sp, spacing = 0.15.em)
+        }
+    }
+}
+
+/** The star on a palette row: it keeps the palette in FAVORITES and in QUICK CONFIG. */
+@Composable
+private fun FavStar(key: String, name: String, s: Settings, onUpdate: Update) {
+    val on = key in s.favPalettes
+    HudButton({ onUpdate { it.copy(favPalettes = starred(it.favPalettes, key)) } }, Modifier.size(44.dp).testTag("star_$key"), label = if (on) "Unstar $name" else "Star $name") {
+        LineIcon(Lucide.STAR, size = 17.dp, color = if (on) LocalAccent.current else LocalTokens.current.dim, fill = on, round = true)
     }
 }
 

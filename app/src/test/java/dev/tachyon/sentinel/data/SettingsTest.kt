@@ -129,4 +129,10 @@ class SettingsTest {
         val pins = listOf(Pin("k", "pkg.parcel", 0, "Out for delivery", "14:00 to 18:00", 5, "Parcel"))
         assertEquals(pins, decodeSettings(encodeSettings(Settings(pins = pins))).pins)
     }
+
+    @Test fun starringAPaletteTwiceUnstarsItAndNewStarsGoFirst() {
+        val favs = starred(starred(emptyList(), "NORD"), "VOLT")
+        assertEquals(listOf("VOLT", "NORD"), favs)
+        assertEquals(listOf("NORD"), starred(favs, "VOLT"))
+    }
 }
