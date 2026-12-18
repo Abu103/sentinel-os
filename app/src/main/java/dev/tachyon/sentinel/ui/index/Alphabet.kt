@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.Icons
 
@@ -122,8 +127,12 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     }
     current?.let { c ->
         val half = with(LocalDensity.current) { 32.dp.toPx() }
+        // a solid disc with an accent ring keeps the letter readable over whatever row it lands on; it pops in with the letter
+        val pop = remember { Animatable(.7f) }
+        LaunchedEffect(Unit) { pop.animateTo(1f, motion(180)) }
         Box(Modifier.align(Alignment.TopEnd).padding(end = 88.dp).offset { IntOffset(0, (fingerY - half).roundToInt()) }
-            .size(64.dp), Alignment.Center) {
+            .size(64.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.shadow(12.dp, CircleShape)
+            .background(t.bg, CircleShape).border(2.dp, accent, CircleShape).testTag("alphabetBig"), Alignment.Center) {
             if (c == GEAR) LineIcon(Icons.GEAR, size = 34.dp, color = accent) else HudText(c.toString(), size = 34.sp, display = true, spacing = 0.em, color = accent)
         }
     }
