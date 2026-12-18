@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui
 
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.Lifecycle
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import androidx.compose.ui.graphics.toArgb
 import dev.tachyon.sentinel.data.themeCode
@@ -140,10 +143,19 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         if (!SilentRun.apply(ctx, s.silent) && s.silent && SilentRun.askOnce(ctx)) vm.toast("ALLOW DO NOT DISTURB FOR SILENT RUN")
     }
     // a newer version on GitHub: pinned in SIGNALS, with a toast the first time it is found
+    // a launcher runs for days, so it looks again each time home comes back and every half hour while it stays up;
+    // the answer is kept two hours, so most looks never reach the network
     var available by remember { mutableStateOf<Release?>(null) }
+    var told by remember { mutableStateOf<String?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(s.updates) {
-        available = UpdateCheck.check(ctx, s.updates, BuildConfig.VERSION_NAME)
-        available?.let { vm.toast("UPDATE AVAILABLE · ${it.tag.uppercase()}") }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                available = UpdateCheck.check(ctx, s.updates, BuildConfig.VERSION_NAME)
+                available?.takeIf { it.tag != told }?.let { told = it.tag; vm.toast("UPDATE AVAILABLE · ${it.tag.uppercase()}") }
+                delay(30 * 60_000L)
+            }
+        }
     }
     val wantsCalendar = Readout.NEXT in s.slots || s.nextLine
     LaunchedEffect(wantsCalendar) {

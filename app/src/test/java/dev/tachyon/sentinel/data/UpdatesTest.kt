@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.data
 
+import kotlin.test.assertFalse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -21,5 +22,15 @@ class UpdatesTest {
         assertNull(pickUpdate(list, "1.2.0-beta.201"))
         assertEquals(listOf(Release("v1.1.0", "a")), parseReleases("""{"tag_name":"v1.1.0","html_url":"a"}"""))
         assertEquals(emptyList(), parseReleases("not json"))
+    }
+
+    // an answer, found or not, is trusted for two hours; a channel switch or a clock set back asks again
+    @Test fun aCheckIsDueAfterTwoHoursOrAChannelSwitch() {
+        val at = 10_000_000_000L
+        assertFalse(checkDue(at, at + 3_600_000, sameChannel = true))
+        assertTrue(checkDue(at, at + UPDATE_EVERY, sameChannel = true))
+        assertTrue(checkDue(at, at + 60_000, sameChannel = false))
+        assertTrue(checkDue(at, at - 60_000, sameChannel = true))
+        assertTrue(checkDue(0, at, sameChannel = true))
     }
 }

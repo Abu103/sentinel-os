@@ -35,3 +35,9 @@ fun parseReleases(text: String): List<Release> = runCatching {
 /** The newest of [releases] when it is newer than the [current] version, else null. */
 fun pickUpdate(releases: List<Release>, current: String): Release? =
     releases.maxWithOrNull { a, b -> compareVersions(a.tag, b.tag) }?.takeIf { compareVersions(it.tag, current) > 0 }
+
+/** How long a check's answer, found or not, is trusted before GitHub is asked again. */
+const val UPDATE_EVERY = 2 * 3_600_000L
+
+/** Whether to ask GitHub again: the last answer is older than [UPDATE_EVERY], or was for another channel. */
+fun checkDue(lastAt: Long, now: Long, sameChannel: Boolean) = !sameChannel || now - lastAt !in 0 until UPDATE_EVERY
