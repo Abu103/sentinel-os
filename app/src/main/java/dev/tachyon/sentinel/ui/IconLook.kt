@@ -20,6 +20,8 @@ class IconPack(private val art: Map<String, Map<String, List<IconPart>>>) {
         fun parse(text: String) = IconPack(json.decodeFromString(text))
         // read once and kept: the file is parsed off the main thread the first time a Keyline style is worn
         @Volatile private var keyline: IconPack? = null
+        /** Keyline's art if it has been read already, without reading it. */
+        val loaded get() = keyline
         fun keyline(ctx: Context): IconPack = keyline ?: parse(ctx.assets.open("icons/keyline.json").bufferedReader().use { it.readText() }).also { keyline = it }
     }
 }

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.ui.IconPack
 import dev.tachyon.sentinel.data.Pic
 import dev.tachyon.sentinel.data.Detail
 import androidx.compose.foundation.layout.height
@@ -141,6 +142,7 @@ class FaceShots {
                 }
             }
         }
+        IconPack.keyline(InstrumentationRegistry.getInstrumentation().targetContext) // ICONS draws every style on its first frame
         for (title in listOf("DISPLAY", "PALETTE", "ICONS", "READOUTS", "SIGNALS", "IDENTITY")) {
             rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
             rule.onNodeWithTag("section_$title").performClick()

@@ -438,7 +438,7 @@ private val sampleIcons = listOf(Lucide.DISPLAY, Lucide.PALETTE, Lucide.CLOCK, L
 @Composable
 private fun StyleTiles(s: Settings, onUpdate: Update) {
     val t = LocalTokens.current; val look = LocalIconLook.current; val ctx = LocalContext.current
-    val pack by produceState(look.pack) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() } }
+    val pack by produceState(look.pack ?: IconPack.loaded) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() } }
     val shape = RoundedCornerShape(6.dp)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
         UiIcons.entries.forEach { style ->
