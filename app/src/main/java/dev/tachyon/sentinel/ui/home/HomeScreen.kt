@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.unitCount
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.border
@@ -235,7 +236,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).border(1.dp, t.fg.copy(alpha = .18f), CircleShape).padding(horizontal = Gap.M, vertical = 5.dp),
                     horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(Icons.UP, size = 10.dp, color = t.soft)
-                    HudText("${ui.apps.size} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
+                    HudText("${unitCount(ui.apps, s)} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
                 }
             }
         }

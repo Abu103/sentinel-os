@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.unitCount
 import android.app.AlarmManager
 import android.content.Context
 import android.os.Environment
@@ -56,7 +57,7 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
         Readout.STOR -> runCatching { StatFs(Environment.getDataDirectory().path) }.getOrNull()?.let { f ->
             val used = f.totalBytes - f.availableBytes; val pct = (used * 100 / f.totalBytes.coerceAtLeast(1)).toInt()
             Detail("STOR", dataText(f.availableBytes), "FREE", "OF ${dataText(f.totalBytes)}" to "$pct% USED", "STORAGE", Pic.Ring(pct / 100f, dataText(used), dataText(f.availableBytes)),
-                listOf("USED" to dataText(used), "FREE" to dataText(f.availableBytes), "TOTAL" to dataText(f.totalBytes), "APPS" to "${ui.apps.size} UNITS"))
+                listOf("USED" to dataText(used), "FREE" to dataText(f.availableBytes), "TOTAL" to dataText(f.totalBytes), "APPS" to "${unitCount(ui.apps, s)} UNITS"))
         } ?: Detail("STOR", "--")
         Readout.DATA -> if (!ui.access.usage) Detail("DATA", "--", lines = "NEEDS" to "USAGE ACCESS (18)") else {
             val zone = ZoneId.systemDefault()

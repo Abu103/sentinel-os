@@ -8,6 +8,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -72,7 +74,8 @@ fun PowerLink(level: Int, onDone: () -> Unit) {
             }
         }
         val tag = part(.5f, .62f)
-        Box(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp).offset(y = (-6 * (1 - tag)).dp)
+        // below the status bar and the camera cut-out, so a hidden bar never puts the tag on the hole
+        Box(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)).padding(top = 8.dp).offset(y = (-6 * (1 - tag)).dp)
             .graphicsLayer { alpha = tag }.width(150.dp).height(26.dp).background(t.bg).brackets(accent, 7.dp), Alignment.Center) {
             HudText("LINK · $level%", size = 11.sp, spacing = 0.25.em)
         }
