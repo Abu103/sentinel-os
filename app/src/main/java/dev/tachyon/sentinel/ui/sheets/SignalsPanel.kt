@@ -32,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +81,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import kotlin.math.sign
 
 /** A row of the list: a section label, the update card, or a signal. */
 private sealed interface Item { val key: String }
@@ -240,7 +242,9 @@ private fun SignalCard(
     val card = t.line(.05f).compositeOver(t.panel)
     val dx = remember { Animatable(0f) }
     var width by remember { mutableFloatStateOf(1f) }
-    val reach = (abs(dx.value) / (width / 3)).coerceIn(0f, 1f)
+    // the card moves and the reveal fades in the draw phase; only the side of the swipe recomposes, not every frame
+    val side by remember { derivedStateOf { sign(dx.value) } }
+    fun reach() = (abs(dx.value) / (width / 3)).coerceIn(0f, 1f)
     val dismissLabel = if (head) "Dismiss all ${row.group} from $name" else "Dismiss $name"
     Box(modifier.fillMaxWidth().padding(start = if (kid) 22.dp else 0.dp, bottom = if (head && !expanded) 16.dp else 6.dp)) {
         if (head && !expanded) {
@@ -249,16 +253,16 @@ private fun SignalCard(
             Box(Modifier.matchParentSize().padding(horizontal = 9.dp).offset(y = 5.dp).clip(shape).background(t.line(.04f).compositeOver(t.panel)).border(1.dp, t.line(.06f), shape))
         }
         // what the swipe will do, under the card
-        Row(Modifier.matchParentSize().clip(shape).background(if (dx.value > 0) accent.copy(alpha = .2f * reach) else t.line(.07f * reach)).padding(horizontal = 18.dp),
-            Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-            if (dx.value > 0 && !head) {
-                LineIcon(if (pinned) Lucide.PIN_OFF else Lucide.PIN, size = 16.dp, color = accent.copy(alpha = reach), round = true)
-                HudText(if (pinned) "UNPIN" else "PIN", size = 9.sp, color = accent.copy(alpha = reach), spacing = 0.24.em)
+        if (side != 0f) Row(Modifier.matchParentSize().graphicsLayer { alpha = reach() }.clip(shape).background(if (side > 0) accent.copy(alpha = .2f) else t.line(.07f))
+            .padding(horizontal = 18.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+            if (side > 0 && !head) {
+                LineIcon(if (pinned) Lucide.PIN_OFF else Lucide.PIN, size = 16.dp, color = accent, round = true)
+                HudText(if (pinned) "UNPIN" else "PIN", size = 9.sp, color = accent, spacing = 0.24.em)
             }
             Box(Modifier.weight(1f))
-            if (dx.value < 0) {
-                HudText(if (head) "DISMISS ${row.group}" else "DISMISS", size = 9.sp, color = t.fg.copy(alpha = reach), spacing = 0.24.em)
-                LineIcon(Icons.CLOSE, size = 14.dp, color = t.fg.copy(alpha = reach))
+            if (side < 0) {
+                HudText(if (head) "DISMISS ${row.group}" else "DISMISS", size = 9.sp, spacing = 0.24.em)
+                LineIcon(Icons.CLOSE, size = 14.dp)
             }
         }
         HudButton(onTap, Modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }

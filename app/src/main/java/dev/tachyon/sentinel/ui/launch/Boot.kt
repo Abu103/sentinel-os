@@ -81,7 +81,7 @@ fun BootSequence(unit: String, signals: Int, onDone: () -> Unit) {
         fade.animateTo(0f, tween(280, easing = Out))
         onDone()
     }
-    // how far one part has got, from its start for its length, through its curve
+    // how far one part has got, from its start for its length, through its curve; read only while drawing, so the 1.8 s never recompose
     fun part(start: Float, length: Float, curve: Easing = Out) = curve.transform(((time.value - start) / length).coerceIn(0f, 1f))
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(t.bg).testTag("boot").pointerInput(Unit) { detectTapGestures { skip = true } }) {
         Column(Modifier.align(BiasAlignment(0f, .2f)), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -103,15 +103,14 @@ fun BootSequence(unit: String, signals: Int, onDone: () -> Unit) {
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 "SENTINEL".forEachIndexed { i, c ->
-                    val p = part(820f + i * 35f, 300f)
-                    HudText(c.toString(), Modifier.graphicsLayer { alpha = p; translationY = (1f - p) * 8.dp.toPx() }, size = 17.sp, display = true, spacing = 0.em)
+                    HudText(c.toString(), Modifier.graphicsLayer { val p = part(820f + i * 35f, 300f); alpha = p; translationY = (1f - p) * 8.dp.toPx() },
+                        size = 17.sp, display = true, spacing = 0.em)
                 }
             }
             Spacer(Modifier.height(18.dp))
             HudText(bootStatus(signals), Modifier.graphicsLayer { alpha = part(1120f, 200f) }, size = 10.sp, color = t.dim, spacing = 0.16.em)
             Spacer(Modifier.height(6.dp))
-            val online = part(1280f, 240f)
-            HudText("UNIT $unit ONLINE", Modifier.graphicsLayer { alpha = online; translationY = (1f - online) * 4.dp.toPx() }, size = 10.sp, color = accent, spacing = 0.16.em)
+            HudText("UNIT $unit ONLINE", Modifier.graphicsLayer { val p = part(1280f, 240f); alpha = p; translationY = (1f - p) * 4.dp.toPx() }, size = 10.sp, color = accent, spacing = 0.16.em)
         }
         HudText("TAP TO SKIP", Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 30.dp), size = 8.sp, color = t.line(.3f), spacing = 0.3.em)
     }

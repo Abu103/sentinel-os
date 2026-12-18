@@ -86,7 +86,8 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 /** Parts of home the tour points at report where they are on screen. */
 object Spots { val at = mutableStateMapOf<String, Rect>() }
 
-fun Modifier.spot(name: String) = onGloballyPositioned { Spots.at[name] = it.boundsInRoot() }
+// written only when the place changes, so a relayout (the header's seconds, a moving clock) costs nothing
+fun Modifier.spot(name: String) = onGloballyPositioned { c -> c.boundsInRoot().let { if (Spots.at[name] != it) Spots.at[name] = it } }
 
 /** The steps of the welcome tour, each with the parts of home it lights up (none: home stays half visible). */
 enum class TourStep(val spots: List<String>) {

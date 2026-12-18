@@ -42,7 +42,7 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
     val look = LocalIconLook.current
     val w = stroke * look.weight / 2f
     val art = if (fill) null else look.art(path)
-    val parts = remember(path, art) {
+    val parts = remember(path, art, fill) {
         art?.map { it to PathParser().parsePathString(it.d).toPath().apply { fillType = if (it.e) PathFillType.EvenOdd else PathFillType.NonZero } }
             ?: listOf(IconPart(path, if (fill) 1f else 0f, !fill) to PathParser().parsePathString(path).toPath())
     }
