@@ -162,9 +162,9 @@ fun SignalsPanel(
                 }
                 if (items.isEmpty()) item("empty") { Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = Gap.L, horizontal = 4.dp)) }
             }
-            // the bottom edge is the handle: pull it up to close; CLEAR sits where the thumb already is and leaves pins alone
-            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = Gap.S), Alignment.Center) {
-                HudButton(onClose, Modifier.height(48.dp).testTag("closeSignals"), label = "Close signals") {
+            // the bottom edge is the handle: pull it up to close; CLEAR sits at its right, where the thumb already is, and leaves pins alone
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                HudButton(onClose, Modifier.weight(1f).height(48.dp).testTag("closeSignals"), label = "Close signals") {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(36.dp, 4.dp).background(t.line(.25f), RoundedCornerShape(2.dp)))
                         HudText("PULL UP TO CLOSE", size = 8.sp, color = t.dim, spacing = 0.26.em)
@@ -172,7 +172,7 @@ fun SignalsPanel(
                 }
                 if (signals.size > s.pins.count { p -> signals.any { it.key == p.key } }) {
                     val shape = RoundedCornerShape(8.dp)
-                    HudButton(onClear, Modifier.align(Alignment.CenterEnd).height(36.dp).clip(shape).border(1.dp, t.line(.18f), shape).testTag("clearSignals")) {
+                    HudButton(onClear, Modifier.height(36.dp).clip(shape).border(1.dp, t.line(.18f), shape).testTag("clearSignals")) {
                         HudText(if (s.pins.isEmpty()) "CLEAR" else "CLEAR · KEEPS PINS", Modifier.padding(horizontal = Gap.M), size = 9.sp, color = t.soft, spacing = 0.2.em)
                     }
                 }
