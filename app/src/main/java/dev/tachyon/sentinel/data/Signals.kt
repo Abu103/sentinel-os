@@ -1,11 +1,15 @@
 package dev.tachyon.sentinel.data
 
+import kotlinx.serialization.Serializable
+
 /** One notification, reduced to what the launcher shows. [userId] uses the same serial numbers as [AppEntry.userId]. */
 data class Signal(
     val key: String, val pkg: String, val userId: Int, val title: String, val text: String,
     val time: Long, val ongoing: Boolean, val summary: Boolean, val media: Boolean = false, val app: String = "",
     /** How many messages it holds: a chat app posts one notification per chat, however many messages are in it. */
     val count: Int = 1,
+    /** A pinned copy whose notification the app has since cleared. */
+    val gone: Boolean = false,
 )
 
 /** Messages in one notification: the count the app gives, else the messages it lists, and at least one. */
@@ -37,3 +41,27 @@ fun signalRows(list: List<Signal>, open: Set<String>, grouped: Boolean): List<Si
     else list.groupBy { "${it.pkg}/${it.userId}" }.flatMap { (id, g) ->
         if (g.size == 1) listOf(SignalRow(g[0])) else listOf(SignalRow(g[0], g.size)) + if (id in open) g.map { SignalRow(it, inGroup = true) } else emptyList()
     }
+
+/** A pinned signal, kept as a copy so it stays on top of SIGNALS after the app clears it, until it is unpinned. */
+@Serializable
+data class Pin(val key: String, val pkg: String, val userId: Int, val title: String, val text: String, val time: Long, val app: String = "")
+
+fun Signal.pin() = Pin(key, pkg, userId, title, text, time, app)
+
+/** Pinning a pinned signal unpins it; a new pin goes on top. */
+fun togglePin(pins: List<Pin>, sig: Signal) = if (pins.any { it.key == sig.key }) pins.filter { it.key != sig.key } else listOf(sig.pin()) + pins
+
+/** The pinned signals, live where the notification is still there and the kept copy where it is gone, then the rest. */
+fun pinnedFirst(live: List<Signal>, pins: List<Pin>): Pair<List<Signal>, List<Signal>> {
+    val byKey = live.associateBy { it.key }; val keys = pins.mapTo(HashSet()) { it.key }
+    return pins.map { p -> byKey[p.key] ?: Signal(p.key, p.pkg, p.userId, p.title, p.text, p.time, ongoing = false, summary = false, app = p.app, gone = true) } to
+        live.filter { it.key !in keys }
+}
+
+/** What CLEAR takes away: everything that is not pinned. */
+fun toClear(live: List<Signal>, pins: List<Pin>): List<Signal> = pins.mapTo(HashSet()) { it.key }.let { keys -> live.filter { it.key !in keys } }
+
+/** How long ago, as SIGNALS shows it: NOW, 12M, 3H, 2D. */
+fun agoText(now: Long, time: Long): String = ((now - time) / 60_000).coerceAtLeast(0).let { m ->
+    when { m < 1 -> "NOW"; m < 60 -> "${m}M"; m < 1440 -> "${m / 60}H"; else -> "${m / 1440}D" }
+}

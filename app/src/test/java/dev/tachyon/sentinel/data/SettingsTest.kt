@@ -116,4 +116,16 @@ class SettingsTest {
         assertEquals(true, Settings().mediaAuto)
         assertEquals(true, Settings().mediaExpand)
     }
+
+    // only a fresh install meets the welcome tour; an update keeps its settings and goes straight home
+    @Test fun onlyAFreshInstallGetsTheTour() {
+        assertEquals(false, decodeSettings(null).toured)
+        assertEquals(true, decodeSettings("""{"face":"TAPE"}""").toured)
+        assertEquals(false, decodeSettings(encodeSettings(Settings(toured = false))).toured)
+    }
+
+    @Test fun pinsSurviveSaving() {
+        val pins = listOf(Pin("k", "pkg.parcel", 0, "Out for delivery", "14:00 to 18:00", 5, "Parcel"))
+        assertEquals(pins, decodeSettings(encodeSettings(Settings(pins = pins))).pins)
+    }
 }

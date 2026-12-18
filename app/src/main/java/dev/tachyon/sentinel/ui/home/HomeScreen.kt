@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.launch.spot
 import dev.tachyon.sentinel.data.unitCount
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -202,7 +203,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)
             else CompositionLocalProvider(LocalBlips provides remember(ui.signals) { ui.signals.map { it.pkg }.distinct() }) {
-                LiveClock(clock, s, { peek = true }, { faces = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl))
+                LiveClock(clock, s, { peek = true }, { faces = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl).spot("clock"))
             }
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
         }
@@ -215,7 +216,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" },
                 power?.let { Readout.PWR to "${it.level}%" }, power?.let { Readout.FUEL to "${it.level}%" }, sun?.let { Readout.SUN to "${it.label} ${clockOf(it.at)}" },
                 Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) }),
-                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else 48.dp),
+                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
                 power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { detail = it },
                     icons = s.readoutIcons, sky = ui.atmos?.weather?.cond)

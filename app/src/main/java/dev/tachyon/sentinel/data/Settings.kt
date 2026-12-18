@@ -192,6 +192,10 @@ data class Settings(
     /** SILENT RUN: no Sentinel sounds, haptics, badges or signals, and Do Not Disturb on, until it is turned off. */
     val silent: Boolean = false,
     val groupSignals: Boolean = true,
+    /** Pinned signals, newest first; each a copy that outlives its notification until unpinned. */
+    val pins: List<Pin> = emptyList(),
+    /** The welcome tour has been seen or skipped. A fresh install starts without it (see [decodeSettings]). */
+    val toured: Boolean = true,
     val rotate: Boolean = false,
     val plugAnim: Boolean = true,
     // system
@@ -213,6 +217,7 @@ fun encodeSettings(s: Settings): String = json.encodeToString(s)
 private val renamedAccents = mapOf(0xFFE8E8E8 to WHITE_ACCENT, 0xFFE5322D to SENTINEL_RED)
 
 fun decodeSettings(text: String?): Settings =
-    if (text == null) Settings()
+    // nothing saved yet is a fresh install: it gets the welcome tour; updates keep their settings and skip it
+    if (text == null) Settings(toured = false)
     // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one
     else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }

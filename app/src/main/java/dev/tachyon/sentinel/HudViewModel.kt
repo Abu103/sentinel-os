@@ -13,6 +13,7 @@ import android.content.Intent
 import android.provider.DocumentsContract
 import dev.tachyon.sentinel.data.backupName
 import dev.tachyon.sentinel.data.decodeSettings
+import dev.tachyon.sentinel.data.toClear
 import dev.tachyon.sentinel.data.encodeSettings
 import dev.tachyon.sentinel.data.nextBackupNumber
 import dev.tachyon.sentinel.data.readBackup
@@ -215,13 +216,21 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         nav.update { Nav() }
     }
 
-    fun clearSignals() = SignalsListener.dismissAll()
+    /** CLEAR leaves pinned signals alone; with nothing pinned it clears in one go. */
+    fun clearSignals() {
+        val pins = ui.value.settings.pins
+        if (pins.isEmpty()) SignalsListener.dismissAll() else toClear(ui.value.signals, pins).forEach { SignalsListener.dismiss(it.key) }
+    }
     fun openChangelog() = openUrl(changelogUrl(notice.version))
     fun markUpdateRead() = notice.markRead()
 
     /** A web page in the browser. */
     fun openUrl(url: String) { runCatching { getApplication<Application>().startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-    fun dismissSignal(sig: Signal) { SignalsListener.dismiss(sig.key) }
+    /** Dismissing a pinned signal unpins it too; a kept copy only needs unpinning. */
+    fun dismissSignal(sig: Signal) {
+        if (!sig.gone) SignalsListener.dismiss(sig.key)
+        if (ui.value.settings.pins.any { it.key == sig.key }) update { it.copy(pins = it.pins.filter { p -> p.key != sig.key }) }
+    }
     fun media(action: MediaAction) { SignalsListener.media(action) }
 
     /** Backups in the chosen folder, newest first, as (file name, document URI). */

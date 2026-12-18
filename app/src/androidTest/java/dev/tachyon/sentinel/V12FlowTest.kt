@@ -23,7 +23,6 @@ import dev.tachyon.sentinel.ui.settings.PaletteEditor
 import org.junit.Assert.assertEquals
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.ui.launch.BootSequence
-import dev.tachyon.sentinel.ui.launch.bootLines
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,11 +48,12 @@ class V12FlowTest {
     @Test fun bootShowsEachLineThenHandsOverToHome() {
         var done = false
         rule.mainClock.autoAdvance = false
-        rule.setContent { HudTheme(Settings(), 12, null) { BootSequence(bootLines("1.2.0", 3, "TACHY-01")) { done = true } } }
-        rule.mainClock.advanceTimeBy(1_000)
-        rule.onNodeWithText("SIGNALS ......... 03").assertExists()
+        rule.setContent { HudTheme(Settings(), 12, null) { BootSequence("TACHY-01", 3) { done = true } } }
+        rule.mainClock.advanceTimeBy(1_600)
+        rule.onNodeWithText("CORE · SENSORS · SIGNALS 03 · OK").assertExists()
         rule.onNodeWithText("UNIT TACHY-01 ONLINE").assertExists()
-        rule.mainClock.advanceTimeBy(1_000)
+        assertTrue(!done)
+        rule.mainClock.advanceTimeBy(700)
         assertTrue(done)
     }
 

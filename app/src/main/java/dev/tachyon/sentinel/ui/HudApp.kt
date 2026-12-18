@@ -64,7 +64,7 @@ import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.ui.launch.Boot
 import androidx.compose.runtime.SideEffect
 import dev.tachyon.sentinel.ui.launch.BootSequence
-import dev.tachyon.sentinel.ui.launch.bootLines
+import dev.tachyon.sentinel.ui.launch.WelcomeTour
 import dev.tachyon.sentinel.BuildConfig
 import dev.tachyon.sentinel.system.cueFor
 import android.view.HapticFeedbackConstants
@@ -233,7 +233,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                         { vm.openUrl(r.url) }, { UpdateCheck.dismiss(ctx, r.tag); available = null }, note = "AVAILABLE", primary = "GET UPDATE", secondary = "LATER")
                 }
                 SignalsPanel(ui.signals, ui.apps, s, { app: AppEntry?, pkg: String -> vm.repo.signalIcon(app?.key, pkg, s.iconPack, app?.let { s.customIcons[it.key] }) },
-                    vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update)
+                    vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update, onPins = { f -> vm.update { it.copy(pins = f(it.pins)) } })
             }
             // sheets slide up on their own; leaving, they fade instead of vanishing
             val sheetIn = fadeIn(motion(120))
@@ -255,11 +255,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     Box(Modifier.background(LocalTokens.current.panel).brackets(LocalTokens.current.fg).padding(Gap.L, Gap.M)) { HudText(text) }
                 }
             }
-            // the start-up sequence, once per fresh start, over everything
+            // the start-up sequence, once per fresh start, over everything; a fresh install then gets the welcome tour on home
             var booting by remember { mutableStateOf(Boot.pending && s.boot && s.motion) }
+            if (!booting && !s.toured && ui.nav == Nav()) WelcomeTour(s, ui.access, grants, vm::update) { vm.update { it.copy(toured = true) } }
             if (booting) {
                 LaunchedEffect(Unit) { if (s.sound && !s.silent) Sounds.play(Cue.ON) }
-                BootSequence(remember { bootLines(BuildConfig.VERSION_NAME, ui.signals.size, s.unitId) }) { booting = false; Boot.pending = false }
+                BootSequence(s.unitId, remember { ui.signals.size }) { booting = false; Boot.pending = false }
             } else SideEffect { Boot.pending = false }
         }
     }

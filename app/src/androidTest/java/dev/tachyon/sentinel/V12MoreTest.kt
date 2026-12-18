@@ -12,6 +12,8 @@ import dev.tachyon.sentinel.ui.sheets.SignalsPanel
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import org.junit.Test
 
 /** GROUPED SIGNALS and the POWER LINK sweep. */
@@ -26,7 +28,9 @@ class V12MoreTest {
         rule.onNodeWithText("×2 ▾").assertExists()
         rule.onNodeWithTag("group_com.chat").performClick()
         rule.onNodeWithText("×2 ▴").assertExists()
-        rule.onNodeWithContentDescription("Dismiss all 2 from CHAT").performClick()
+        // a group's head folds back, then swiping it left dismisses the whole group
+        rule.onNodeWithTag("group_com.chat").performClick()
+        rule.onNodeWithTag("group_com.chat").performTouchInput { swipeLeft() }
         rule.runOnIdle { assertEquals(listOf("a1", "a2"), gone) }
     }
 

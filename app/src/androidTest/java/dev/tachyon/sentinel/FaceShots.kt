@@ -1,5 +1,12 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.ui.launch.BootSequence
+import dev.tachyon.sentinel.ui.launch.WelcomeTour
+import dev.tachyon.sentinel.ui.settings.Grants
+import dev.tachyon.sentinel.system.Access
+import dev.tachyon.sentinel.data.pin
+import dev.tachyon.sentinel.data.Pin
+import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.ui.IconPack
 import dev.tachyon.sentinel.data.Pic
 import dev.tachyon.sentinel.data.Detail
@@ -130,6 +137,44 @@ class FaceShots {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("creator"))
         rule.waitForIdle()
         save(dir, "screen_CREATOR", "screen")
+    }
+
+    @Test fun signalsAndTourDraw() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val now = 10_000_000_000L
+        fun sig(k: String, pkg: String, app: String, title: String, text: String, ago: Long) = Signal(k, pkg, 0, title, text, now - ago * 60_000, ongoing = false, summary = false, app = app)
+        val list = listOf(sig("c1", "pkg.chat", "Chat", "Ana", "are we still on for tonight?", 2), sig("g1", "pkg.github", "GitHub", "sentinel-os", "CI passed on v1.2", 3),
+            sig("c2", "pkg.chat", "Chat", "Ana", "bring the tripod, the light is great", 5), sig("a1", "pkg.agenda", "Agenda", "Standup in 10 min", "Room 2", 9),
+            sig("c3", "pkg.chat", "Chat", "Leo", "sent a photo", 12), sig("p1", "pkg.parcel", "Parcel", "Out for delivery", "Arriving today, 14:00 to 18:00", 25),
+            sig("m1", "pkg.mail", "Mail", "Ko-fi", "Someone bought you a coffee", 80))
+        val pinned = base.copy(pins = listOf(list[5].pin(), Pin("w1", "pkg.weather", 0, "Rain from 16:00", "80% · take the long coat", now - 7_200_000, "Weather")))
+        var screen by mutableStateOf("signals")
+        rule.setContent {
+            HudTheme(base, 12, null) {
+                Box(Modifier.size(392.dp, 760.dp).background(LocalTokens.current.bg).testTag("screen")) {
+                    if (screen == "signals") SignalsPanel(list, emptyList(), pinned, { _, _ -> icon }, {}, {}, {}, now = now)
+                    else WelcomeTour(base.copy(toured = false), Access(), Grants(), {}) {}
+                }
+            }
+        }
+        rule.waitForIdle()
+        save(dir, "screen_SIGNALS_PINS", "screen")
+        screen = "tour"
+        rule.waitForIdle()
+        save(dir, "screen_TOUR", "screen")
+    }
+
+    // the start-up at three moments: the ring and band drawing, the star landing, the unit online
+    @Test fun bootDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            HudTheme(base, 12, null) { Box(Modifier.size(392.dp, 760.dp).background(LocalTokens.current.bg).testTag("screen")) { BootSequence("TACHY-01", 9) {} } }
+        }
+        for ((name, step) in listOf("650" to 650L, "1000" to 350L, "1700" to 700L)) {
+            rule.mainClock.advanceTimeBy(step)
+            save(dir, "boot_$name", "screen")
+        }
     }
 
     @Test fun settingsPagesDraw() {

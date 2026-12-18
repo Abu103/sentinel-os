@@ -1,18 +1,18 @@
 package dev.tachyon.sentinel.ui.sheets
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import dev.tachyon.sentinel.data.signalRows
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.layout.height
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,129 +20,286 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.sign
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.Pin
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
+import dev.tachyon.sentinel.data.SignalRow
+import dev.tachyon.sentinel.data.agoText
 import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.pinnedFirst
+import dev.tachyon.sentinel.data.signalRows
+import dev.tachyon.sentinel.data.togglePin
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
-import dev.tachyon.sentinel.ui.brackets
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
-import dev.tachyon.sentinel.ui.theme.iconFilter
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.iconFilter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.tachyon.sentinel.ui.theme.Gap
+import kotlin.math.abs
 
+/** A row of the list: a section label, the update card, or a signal. */
+private sealed interface Item { val key: String }
+private data class Heading(val text: String) : Item { override val key get() = "label:$text" }
+private data object News : Item { override val key = "update" }
+private data class Entry(val row: SignalRow, val pinned: Boolean) : Item { override val key get() = row.key }
 
-/** SIGNALS: the notification panel that drops from the top. */
+/**
+ * SIGNALS: the notification panel that drops from the top. Pinned signals sit on top and outlive their notification;
+ * the rest fall under LAST HOUR and EARLIER. Swipe right to pin, left to dismiss; pull the panel up to close it.
+ */
 @Composable
 fun SignalsPanel(
     signals: List<Signal>, apps: List<AppEntry>, s: Settings, icon: (AppEntry?, String) -> ImageBitmap?,
     onOpen: (Signal) -> Unit, onClear: () -> Unit, onClose: () -> Unit, onDismiss: (Signal) -> Unit = {}, update: UpdateCard? = null,
+    onPins: ((List<Pin>) -> List<Pin>) -> Unit = {}, now: Long = remember { System.currentTimeMillis() },
 ) {
+    val t = LocalTokens.current; val accent = LocalAccent.current; val motion = LocalMotion.current
     val scope = rememberCoroutineScope()
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    val motion = LocalMotion.current
     val drop = remember { Animatable(if (motion) 1f else 0f) }
-    LaunchedEffect(Unit) { drop.animateTo(0f, tween(400, easing = CubicBezierEasing(.2f, .8f, .2f, 1f))) }
+    LaunchedEffect(Unit) { drop.animateTo(0f, tween(400, easing = CubicBezierEasing(.32f, .72f, 0f, 1f))) }
+    // pulled up past a quarter of its height, or flung, it closes; otherwise it settles back
+    var pulled by remember { mutableFloatStateOf(0f) }
+    var height by remember { mutableFloatStateOf(1f) }
+    fun settle(speed: Float) = scope.launch {
+        if (pulled > height / 4 || speed < -1800f) onClose() else animate(pulled, 0f, animationSpec = tween(220)) { v, _ -> pulled = v }
+    }
     val appFor = remember(apps) { apps.associateBy { it.pkg to it.userId } }
+    fun nameOf(sig: Signal) = appFor[sig.pkg to sig.userId]?.label(s) ?: sig.app.ifBlank { sig.pkg }.uppercase()
     var open by remember { mutableStateOf(emptySet<String>()) }
-    val rows = remember(signals, open, s.groupSignals) { signalRows(signals, open, s.groupSignals) }
+    var only by remember { mutableStateOf<String?>(null) }
+    val (pinned, rest) = remember(signals, s.pins) { pinnedFirst(signals, s.pins) }
+    val chips = remember(pinned, rest) { (pinned + rest).groupBy { "${it.pkg}/${it.userId}" }.map { (id, g) -> Triple(id, g.first(), g.size) } }
+    // an app whose signals all went no longer filters
+    val filter = only?.takeIf { id -> chips.any { it.first == id } }
+    val items = remember(pinned, rest, open, filter, s.groupSignals, update != null, now) {
+        fun shown(l: List<Signal>) = l.filter { filter == null || "${it.pkg}/${it.userId}" == filter }
+        val (recent, older) = shown(rest).partition { now - it.time < 3_600_000 }
+        buildList {
+            val top = shown(pinned)
+            if (top.isNotEmpty() || (update != null && filter == null)) add(Heading("PINNED"))
+            if (update != null && filter == null) add(News)
+            top.forEach { add(Entry(SignalRow(it), true)) }
+            if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); signalRows(recent, open, s.groupSignals).forEach { add(Entry(it, false)) } }
+            if (older.isNotEmpty()) { add(Heading("EARLIER")); signalRows(older, open, s.groupSignals).forEach { add(Entry(it, false)) } }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .6f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close signals", onClick = onClose))
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - (pulled / height).coerceIn(0f, 1f) }.background(Color.Black.copy(alpha = .6f))
+            .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close signals", onClick = onClose))
         Column(
-            Modifier.fillMaxWidth().graphicsLayer { translationY = -size.height * drop.value }.background(t.panel)
-                .pointerInput(Unit) { detectTapGestures { } }
-                .drawBehind { drawLine(t.line(.35f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
-                .statusBarsPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.M),
-            verticalArrangement = Arrangement.spacedBy(Gap.M),
+            Modifier.fillMaxWidth().onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
+                .graphicsLayer { translationY = -size.height * drop.value - pulled }
+                .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).background(t.panel)
+                .draggable(rememberDraggableState { d -> pulled = (pulled - d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
+                .testTag("signals").statusBarsPadding().padding(top = Gap.L),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+            Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
-                Caption("${signals.size.toString().padStart(2, '0')} ACTIVE", color = accent)
+                Caption("${signals.size.toString().padStart(2, '0')} ACTIVE" + if (s.pins.isEmpty()) "" else " · ${s.pins.size.toString().padStart(2, '0')} PINNED", color = accent)
             }
-            update?.let { PinnedUpdate(it) }
-            if (signals.isEmpty()) Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = Gap.L))
-            LazyColumn(Modifier.heightIn(max = 460.dp)) {
-                items(rows, key = { it.key }) { row ->
-                    val sig = row.sig; val head = row.group > 0
-                    val dismiss = { if (head) signals.filter { "${it.pkg}/${it.userId}" == row.id }.forEach(onDismiss) else onDismiss(sig) }
-                    val app = appFor[sig.pkg to sig.userId]
-                    val name = app?.label(s) ?: sig.app.ifBlank { sig.pkg }.uppercase()
-                    // swipe sideways past a third of the width to dismiss; a shorter swipe springs back
-                    val dx = remember { Animatable(0f) }
-                    HudButton({ if (head) open = if (row.id in open) open - row.id else open + row.id else onOpen(sig) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                        .padding(start = if (row.inGroup) 28.dp else 0.dp).then(if (head) Modifier.testTag("group_${sig.pkg}") else Modifier)
-                        .graphicsLayer { translationX = dx.value; alpha = 1f - (abs(dx.value) / size.width).coerceIn(0f, 1f) }
-                        .pointerInput(sig.key) {
-                            detectHorizontalDragGestures(
-                                onDragEnd = { scope.launch {
-                                    if (abs(dx.value) > size.width / 3f) { dx.animateTo(sign(dx.value) * size.width); dismiss() } else dx.animateTo(0f)
-                                } },
-                                onDragCancel = { scope.launch { dx.animateTo(0f) } },
-                            ) { change, d -> change.consume(); scope.launch { dx.snapTo(dx.value + d) } }
-                        }
-                        .drawBehind { drawLine(t.line(.1f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }) {
-                        Row(Modifier.fillMaxWidth().padding(vertical = Gap.S), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                            Box(Modifier.size(if (row.inGroup) 32.dp else 40.dp).border(1.dp, if (row.inGroup) t.line(.3f) else accent), Alignment.Center) {
-                                // apps without a launcher entry (screenshots, system) still have an icon; both are kept, not reloaded each time
-                                val bmp by produceState<ImageBitmap?>(null, app?.key, sig.pkg) { value = withContext(Dispatchers.IO) { icon(app, sig.pkg) } }
-                                bmp?.let { Image(it, null, Modifier.size(22.dp), colorFilter = iconFilter(s.iconStyle)) }
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                                if (!row.inGroup) Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                                    HudText(name, size = 12.sp, display = true, spacing = 0.06.em)
-                                    if (head) HudText("×${row.group} ${if (row.id in open) "▴" else "▾"}", size = 10.sp, color = accent, spacing = 0.1.em)
-                                }
-                                HudText(if (s.previews) listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — ") else "CONTENT HIDDEN",
-                                    size = 11.sp, color = t.dim, spacing = 0.02.em, maxLines = 2)
-                            }
-                            HudButton(dismiss, Modifier.size(44.dp), label = if (head) "Dismiss all ${row.group} from $name" else "Dismiss $name") { LineIcon(Icons.CLOSE, size = 14.dp, color = t.dim) }
+            if (chips.size > 1) Chips(chips, filter, { only = it }, ::nameOf, icon, appFor, s)
+            else Box(Modifier.height(Gap.M))
+            LazyColumn(Modifier.heightIn(max = 470.dp).padding(horizontal = 14.dp)) {
+                items(items, key = { it.key }) { item ->
+                    when (item) {
+                        is Heading -> SectionLabel(item.text)
+                        is News -> update?.let { PinnedUpdate(it) }
+                        is Entry -> {
+                            val row = item.row; val sig = row.sig; val head = row.group > 0
+                            // a folded group dismisses its own signals; pinned ones from that app stay
+                            val all = if (head) rest.filter { "${it.pkg}/${it.userId}" == row.id } else listOf(sig)
+                            SignalCard(row, nameOf(sig), item.pinned, agoText(now, sig.time), s, icon, appFor[sig.pkg to sig.userId],
+                                expanded = row.id in open,
+                                onTap = { if (head) open = if (row.id in open) open - row.id else open + row.id else if (!sig.gone) onOpen(sig) },
+                                onPin = { onPins { togglePin(it, sig) } },
+                                onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem())
                         }
                     }
                 }
+                if (items.isEmpty()) item("empty") { Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = Gap.L, horizontal = 4.dp)) }
             }
-            // CLEAR sits at the bottom right, where the thumb already is, beside CLOSE
-            Box(Modifier.fillMaxWidth(), Alignment.Center) {
-                HudButton(onClose, Modifier.fillMaxWidth().height(48.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                        LineIcon(Icons.UP, size = 14.dp, color = t.dim); Caption("CLOSE")
+            // the bottom edge is the handle: pull it up to close; CLEAR sits where the thumb already is and leaves pins alone
+            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = Gap.S), Alignment.Center) {
+                HudButton(onClose, Modifier.height(48.dp).testTag("closeSignals"), label = "Close signals") {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(36.dp, 4.dp).background(t.line(.25f), RoundedCornerShape(2.dp)))
+                        HudText("PULL UP TO CLOSE", size = 8.sp, color = t.dim, spacing = 0.26.em)
                     }
                 }
-                if (signals.isNotEmpty()) HudButton(onClear, Modifier.align(Alignment.CenterEnd).height(48.dp).brackets(t.fg).testTag("clearSignals")) {
-                    HudText("CLEAR", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em)
+                if (signals.size > s.pins.count { p -> signals.any { it.key == p.key } }) {
+                    val shape = RoundedCornerShape(8.dp)
+                    HudButton(onClear, Modifier.align(Alignment.CenterEnd).height(36.dp).clip(shape).border(1.dp, t.line(.18f), shape).testTag("clearSignals")) {
+                        HudText(if (s.pins.isEmpty()) "CLEAR" else "CLEAR · KEEPS PINS", Modifier.padding(horizontal = Gap.M), size = 9.sp, color = t.soft, spacing = 0.2.em)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One chip per app with how many it has; tapping one shows only that app, tapping it again shows all. */
+@Composable
+private fun Chips(
+    chips: List<Triple<String, Signal, Int>>, only: String?, onPick: (String?) -> Unit, nameOf: (Signal) -> String,
+    icon: (AppEntry?, String) -> ImageBitmap?, appFor: Map<Pair<String, Int>, AppEntry>, s: Settings,
+) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = Gap.M), Arrangement.spacedBy(6.dp)) {
+        @Composable fun chip(id: String?, text: String, count: Int, sig: Signal?) {
+            val on = only == id; val shape = RoundedCornerShape(8.dp)
+            HudButton({ onPick(if (on) null else id) }, Modifier.height(32.dp).clip(shape).background(if (on) t.fg else Color.Transparent)
+                .border(1.dp, if (on) t.fg else t.line(.14f), shape).testTag("chip_${id ?: "all"}"), label = "Only $text") {
+                Row(Modifier.padding(start = if (sig == null) 10.dp else 4.dp, end = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    if (sig != null) AppTile(sig, appFor[sig.pkg to sig.userId], icon, s, 22.dp)
+                    HudText(text, size = 9.sp, color = if (on) t.bg else t.soft, spacing = 0.16.em)
+                    HudText("$count", size = 9.sp, color = (if (on) t.bg else t.soft).copy(alpha = .6f), spacing = 0.1.em)
+                }
+            }
+        }
+        chip(null, "ALL", chips.sumOf { it.third }, null)
+        chips.forEach { (id, sig, n) -> chip(id, nameOf(sig), n, sig) }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = Gap.M, bottom = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+        Box(Modifier.size(3.dp, 11.dp).background(LocalAccent.current))
+        HudText(text, size = 9.sp, color = t.dim, spacing = 0.28.em)
+        Box(Modifier.weight(1f).height(1.dp).background(t.line(.1f)))
+    }
+}
+
+/** The app's icon in a small rounded tile; apps without a launcher entry (screenshots, system) still have one. */
+@Composable
+private fun AppTile(sig: Signal, app: AppEntry?, icon: (AppEntry?, String) -> ImageBitmap?, s: Settings, size: androidx.compose.ui.unit.Dp) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(size / 4)
+    Box(Modifier.size(size).clip(shape).background(t.line(.04f)).border(1.dp, t.line(.2f), shape), Alignment.Center) {
+        val bmp by produceState<ImageBitmap?>(null, app?.key, sig.pkg) { value = withContext(Dispatchers.IO) { icon(app, sig.pkg) } }
+        bmp?.let { Image(it, null, Modifier.size(size * .6f), colorFilter = iconFilter(s.iconStyle)) }
+    }
+}
+
+/**
+ * A signal as a card. Swiping sideways shows what letting go will do: right pins (or unpins), left dismisses;
+ * past a third of the width it happens, a shorter swipe springs back. A folded group shows its stack behind it.
+ */
+@Composable
+private fun SignalCard(
+    row: SignalRow, name: String, pinned: Boolean, ago: String, s: Settings, icon: (AppEntry?, String) -> ImageBitmap?, app: AppEntry?,
+    expanded: Boolean, onTap: () -> Unit, onPin: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier,
+) {
+    val t = LocalTokens.current; val accent = LocalAccent.current; val scope = rememberCoroutineScope()
+    val sig = row.sig; val head = row.group > 0; val kid = row.inGroup
+    val shape = RoundedCornerShape(12.dp)
+    val card = t.line(.05f).compositeOver(t.panel)
+    val dx = remember { Animatable(0f) }
+    var width by remember { mutableFloatStateOf(1f) }
+    val reach = (abs(dx.value) / (width / 3)).coerceIn(0f, 1f)
+    val dismissLabel = if (head) "Dismiss all ${row.group} from $name" else "Dismiss $name"
+    Box(modifier.fillMaxWidth().padding(start = if (kid) 22.dp else 0.dp, bottom = if (head && !expanded) 16.dp else 6.dp)) {
+        if (head && !expanded) {
+            // the stack: two edges under the card, each a little narrower
+            Box(Modifier.matchParentSize().padding(horizontal = 18.dp).offset(y = 10.dp).clip(shape).background(t.line(.025f).compositeOver(t.panel)))
+            Box(Modifier.matchParentSize().padding(horizontal = 9.dp).offset(y = 5.dp).clip(shape).background(t.line(.04f).compositeOver(t.panel)).border(1.dp, t.line(.06f), shape))
+        }
+        // what the swipe will do, under the card
+        Row(Modifier.matchParentSize().clip(shape).background(if (dx.value > 0) accent.copy(alpha = .2f * reach) else t.line(.07f * reach)).padding(horizontal = 18.dp),
+            Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+            if (dx.value > 0 && !head) {
+                LineIcon(if (pinned) Lucide.PIN_OFF else Lucide.PIN, size = 16.dp, color = accent.copy(alpha = reach), round = true)
+                HudText(if (pinned) "UNPIN" else "PIN", size = 9.sp, color = accent.copy(alpha = reach), spacing = 0.24.em)
+            }
+            Box(Modifier.weight(1f))
+            if (dx.value < 0) {
+                HudText(if (head) "DISMISS ${row.group}" else "DISMISS", size = 9.sp, color = t.fg.copy(alpha = reach), spacing = 0.24.em)
+                LineIcon(Icons.CLOSE, size = 14.dp, color = t.fg.copy(alpha = reach))
+            }
+        }
+        HudButton(onTap, Modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+            .graphicsLayer { translationX = dx.value }.clip(shape).background(card)
+            .border(1.dp, if (pinned) accent.copy(alpha = .55f) else t.line(.08f), shape)
+            .then(if (head) Modifier.testTag("group_${sig.pkg}") else Modifier.testTag("signal_${sig.key}"))
+            .semantics {
+                customActions = listOfNotNull(
+                    CustomAccessibilityAction(dismissLabel) { onDismiss(); true },
+                    if (head) null else CustomAccessibilityAction(if (pinned) "Unpin" else "Pin") { onPin(); true },
+                )
+            }
+            .pointerInput(sig.key, head, pinned) {
+                detectHorizontalDragGestures(
+                    onDragEnd = { scope.launch {
+                        when {
+                            dx.value < -width / 3 -> { dx.animateTo(-width * 1.1f, tween(180)); onDismiss() }
+                            dx.value > width / 3 && !head -> { dx.animateTo(0f, tween(200)); onPin() }
+                            else -> dx.animateTo(0f, tween(200))
+                        }
+                    } },
+                    onDragCancel = { scope.launch { dx.animateTo(0f) } },
+                    // a group's head cannot be pinned, so it only gives a little to the right
+                ) { change, d -> change.consume(); scope.launch { dx.snapTo(dx.value + if (head && dx.value + d > 0) d / 4 else d) } }
+            }) {
+            Row(Modifier.fillMaxWidth().padding(start = 11.dp, top = 11.dp, bottom = 11.dp, end = if (head) 11.dp else 0.dp), Arrangement.spacedBy(11.dp), Alignment.Top) {
+                AppTile(sig, app, icon, s, if (kid) 26.dp else 34.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (!kid) Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                            HudText(name, Modifier.weight(1f, fill = false), size = 10.sp, display = true, spacing = 0.08.em)
+                            if (head) HudText("×${row.group} ${if (expanded) "▴" else "▾"}", size = 9.sp, color = accent, spacing = 0.1.em)
+                        }
+                        HudText(ago, size = 9.sp, color = t.dim, spacing = 0.14.em)
+                    }
+                    HudText(if (s.previews) listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — ") else "CONTENT HIDDEN",
+                        size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
+                    if (sig.gone) HudText("CLEARED BY THE APP · KEPT", size = 8.sp, color = accent, spacing = 0.22.em)
+                }
+                if (!head) HudButton(onPin, Modifier.size(40.dp), label = if (pinned) "Unpin $name" else "Pin $name") {
+                    LineIcon(Lucide.PIN, size = 14.dp, color = if (pinned) accent else t.dim, round = true, stroke = if (pinned) 2f else 1.5f)
                 }
             }
         }
@@ -158,22 +315,24 @@ class UpdateCard(
 @Composable
 private fun PinnedUpdate(u: UpdateCard) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    Column(Modifier.fillMaxWidth().background(t.bg).border(1.dp, accent).padding(Gap.M).testTag("pinnedUpdate"), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).border(1.dp, accent), Alignment.Center) { LineIcon(Icons.UPDATE, size = 20.dp) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                HudText("SENTINEL OS · v${u.version}", size = 12.sp, display = true, spacing = 0.06.em)
-                HudText("${u.updated} · ${u.note}", size = 11.sp, color = t.dim, spacing = 0.04.em, maxLines = 2)
+    val shape = RoundedCornerShape(12.dp); val small = RoundedCornerShape(8.dp)
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(shape).background(t.line(.05f).compositeOver(t.panel)).border(1.dp, accent.copy(alpha = .55f), shape)
+        .padding(11.dp).testTag("pinnedUpdate"), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, t.line(.2f), RoundedCornerShape(8.dp)), Alignment.Center) { LineIcon(Icons.UPDATE, size = 18.dp) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                HudText("SENTINEL OS · v${u.version}", size = 10.sp, display = true, spacing = 0.08.em)
+                HudText("${u.updated} · ${u.note}", size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
             }
         }
         // the lines and buttons sit under the title, clear of the icon
-        Column(Modifier.padding(start = 52.dp), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        Column(Modifier.padding(start = 45.dp), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             u.lines.forEach { line ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) { HudText("›", size = 11.sp, color = accent); HudText(line, size = 11.sp, color = t.soft, spacing = 0.04.em, maxLines = 2) }
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) { HudText("›", size = 11.sp, color = accent); HudText(line, size = 10.sp, color = t.soft, spacing = 0.04.em, maxLines = 2) }
             }
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                HudButton(u.onChangelog, Modifier.weight(1.4f).height(44.dp).background(t.fg)) { HudText(u.primary, size = 10.sp, color = t.bg, spacing = 0.2.em) }
-                HudButton(u.onRead, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)).testTag("markRead")) { HudText(u.secondary, size = 10.sp, spacing = 0.2.em) }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                HudButton(u.onChangelog, Modifier.weight(1.4f).height(40.dp).clip(small).background(t.fg)) { HudText(u.primary, size = 9.sp, color = t.bg, spacing = 0.2.em) }
+                HudButton(u.onRead, Modifier.weight(1f).height(40.dp).clip(small).border(1.dp, t.line(.3f), small).testTag("markRead")) { HudText(u.secondary, size = 9.sp, spacing = 0.2.em) }
             }
         }
     }

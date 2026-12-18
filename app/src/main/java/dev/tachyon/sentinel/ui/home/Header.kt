@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.launch.spot
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.data.Settings
 import androidx.compose.foundation.background
@@ -26,7 +27,7 @@ fun Header(s: Settings, seconds: () -> String) {
     val t = LocalTokens.current
     val shown = Modifier.alpha(if (s.showHeader) 1f else 0f)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
-        Column(shown, verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+        Column(shown.spot("unit"), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
             HudText("UNIT // ${s.unitId}")
             if (s.unitSub.isNotBlank()) HudText(s.unitSub, color = t.dim)
         }

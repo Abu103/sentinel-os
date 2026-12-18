@@ -44,6 +44,7 @@ import dev.tachyon.sentinel.ui.theme.HudTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -204,5 +205,14 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_FILL"))
         rule.onNodeWithTag("icons_FILL").performClick()
         rule.runOnIdle { assertEquals(UiIcons.FILL, current.uiIcons) }
+    }
+
+    @Test fun theWelcomeTourCanBeReplayed() {
+        var closed = false
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, { closed = true }) }
+        open("IDENTITY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("replayTour"))
+        rule.onNodeWithTag("replayTour").performClick()
+        rule.runOnIdle { assertEquals(false, current.toured); assertTrue(closed) }
     }
 }

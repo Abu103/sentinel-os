@@ -1,62 +1,118 @@
 package dev.tachyon.sentinel.ui.launch
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.R
 import dev.tachyon.sentinel.ui.HudText
-import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
-import kotlinx.coroutines.delay
 
 /** Only the first start of the app's process boots; coming back to Sentinel later goes straight home. */
 object Boot { var pending = true }
 
-/** The lines of the start-up sequence, the last one naming the unit. */
-fun bootLines(version: String, signals: Int, unit: String) = listOf(
-    "SENTINEL OS $version",
-    "CORE ............ OK",
-    "SENSORS ......... OK",
-    "SIGNALS ......... ${signals.toString().padStart(2, '0')}",
-    "UNIT $unit ONLINE",
-)
+/** The one status line under the name. */
+fun bootStatus(signals: Int) = "CORE · SENSORS · SIGNALS ${signals.toString().padStart(2, '0')} · OK"
 
-/** A short start-up sequence: the lines appear one by one, hold a moment, then the cover fades to home. A tap skips it. */
+private const val END = 1820f
+private val InOut = CubicBezierEasing(.65f, 0f, .35f, 1f)
+private val Out = CubicBezierEasing(.23f, 1f, .32f, 1f)
+private val Land = CubicBezierEasing(.34f, 1.4f, .64f, 1f)
+
+/**
+ * The start-up: the HORIZON mark draws itself (the ring, then the band of light crossing in front, then the star lands),
+ * SENTINEL comes in letter by letter, then the status and the unit. It sits a little below the middle and lasts 1.8 s;
+ * then it fades to home. A tap skips to the end.
+ */
 @Composable
-fun BootSequence(lines: List<String>, onDone: () -> Unit) {
+fun BootSequence(unit: String, signals: Int, onDone: () -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    var shown by remember { mutableIntStateOf(0) }
+    val data = stringResource(R.string.horizon_path)
+    val mark = remember(data) { PathParser().parsePathString(data).toPath().apply { fillType = PathFillType.EvenOdd } }
+    val time = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
-    LaunchedEffect(Unit) {
-        while (shown < lines.size) { delay(170); shown++ }
-        delay(380)
-        fade.animateTo(0f, tween(260))
+    var skip by remember { mutableStateOf(false) }
+    LaunchedEffect(skip) {
+        if (skip) time.snapTo(END) else time.animateTo(END, tween(END.toInt(), easing = LinearEasing))
+        fade.animateTo(0f, tween(280, easing = Out))
         onDone()
     }
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(t.bg).testTag("boot").pointerInput(Unit) { detectTapGestures { onDone() } }, Alignment.CenterStart) {
-        Column(Modifier.padding(horizontal = Gap.Xxl), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            lines.take(shown).forEachIndexed { i, line ->
-                HudText(line, size = 12.sp, spacing = 0.15.em, color = if (i == lines.lastIndex) accent else if (i == 0) t.fg else t.dim)
+    // how far one part has got, from its start for its length, through its curve
+    fun part(start: Float, length: Float, curve: Easing = Out) = curve.transform(((time.value - start) / length).coerceIn(0f, 1f))
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(t.bg).testTag("boot").pointerInput(Unit) { detectTapGestures { skip = true } }) {
+        Column(Modifier.align(BiasAlignment(0f, .2f)), horizontalAlignment = Alignment.CenterHorizontally) {
+            Canvas(Modifier.size(150.dp, 109.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; val g = 1f + .03f * time.value / END; scaleX = g; scaleY = g }) {
+                val ring = part(80f, 520f, InOut); val band = part(380f, 520f, InOut); val star = part(760f, 300f, Land)
+                // the mark's own box on the 108 grid is 88 × 64 from (10, 20)
+                withTransform({ scale(size.width / 88f, size.width / 88f, Offset.Zero); translate(-10f, -20f) }) {
+                    drawPath(mark, t.fg)
+                    // only what the ring and the band have swept so far shows
+                    drawIntoCanvas { c ->
+                        c.saveLayer(Rect(0f, 0f, 108f, 108f), Paint().apply { blendMode = BlendMode.DstIn })
+                        drawArc(Color.White, 150f, 360f * ring, false, Offset(33f, 33f), Size(42f, 42f), style = Stroke(11f))
+                        rotate(-16.5f, Offset(54f, 54f)) { drawArc(Color.White, 180f, 360f * band, false, Offset(12f, 44f), Size(84f, 20f), style = Stroke(13f)) }
+                        c.restore()
+                    }
+                    drawCircle(accent, 4f * star, Offset(28f, 30f), alpha = star.coerceAtMost(1f))
+                }
             }
+            Spacer(Modifier.height(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                "SENTINEL".forEachIndexed { i, c ->
+                    val p = part(820f + i * 35f, 300f)
+                    HudText(c.toString(), Modifier.graphicsLayer { alpha = p; translationY = (1f - p) * 8.dp.toPx() }, size = 17.sp, display = true, spacing = 0.em)
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            HudText(bootStatus(signals), Modifier.graphicsLayer { alpha = part(1120f, 200f) }, size = 10.sp, color = t.dim, spacing = 0.16.em)
+            Spacer(Modifier.height(6.dp))
+            val online = part(1280f, 240f)
+            HudText("UNIT $unit ONLINE", Modifier.graphicsLayer { alpha = online; translationY = (1f - online) * 4.dp.toPx() }, size = 10.sp, color = accent, spacing = 0.16.em)
         }
+        HudText("TAP TO SKIP", Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 30.dp), size = 8.sp, color = t.line(.3f), spacing = 0.3.em)
     }
 }
