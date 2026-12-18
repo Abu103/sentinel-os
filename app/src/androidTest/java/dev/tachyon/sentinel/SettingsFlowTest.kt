@@ -185,7 +185,7 @@ class SettingsFlowTest {
     @Test fun pullingASheetDownClosesIt() {
         var open by mutableStateOf(true)
         rule.setContent { HudTheme(Settings(), 12, null) { if (open) Sheet({ open = false }) { HudText("DECEMBER 2026") } } }
-        rule.onNodeWithTag("sheet").performTouchInput { swipeDown(startY = top + 10f, endY = top + 10f + height * 2, durationMillis = 300) }
+        rule.onNodeWithTag("sheet").performTouchInput { swipeDown(startY = top + 5f, endY = bottom - 5f, durationMillis = 200) }
         rule.waitForIdle()
         rule.runOnIdle { assertFalse(open) }
     }
