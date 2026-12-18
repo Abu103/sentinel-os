@@ -212,9 +212,6 @@ fun IndexScreen(
         }
         if (strip) AlphabetBar(letters, listState, s.alphabet, (folders.size + loose.size).takeIf { query.isBlank() })
         }
-        if (s.hidden.isNotEmpty()) HudButton({ onUpdate { it.copy(listHidden = !it.listHidden) } }, Modifier.fillMaxWidth().padding(top = Gap.S).brackets(t.line(.3f))) {
-            HudText("${s.hidden.size} HIDDEN · ${if (s.listHidden) "CONCEAL" else "REVEAL"}", size = 10.sp, color = t.soft, spacing = 0.25.em)
-        }
         // at the bottom the search sits last, under the thumb and right above the keyboard
         if (s.searchBottom) Column(Modifier.padding(top = Gap.S).imePadding(), verticalArrangement = Arrangement.spacedBy(Gap.S)) { filters(); search() }
     }

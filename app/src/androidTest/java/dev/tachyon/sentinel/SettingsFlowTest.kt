@@ -11,6 +11,11 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import dev.tachyon.sentinel.ui.sheets.Sheet
+import dev.tachyon.sentinel.ui.HudText
+import org.junit.Assert.assertFalse
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -162,5 +167,16 @@ class SettingsFlowTest {
         SettingsStore(ctx).update { it.copy(face = Face.ROLL) }
         assertEquals(Face.ROLL, SettingsStore(ctx).settings.first().face)
         SettingsStore(ctx).update { Settings() }
+    }
+
+    @Test fun goingBackClosesASheet() {
+        var open by mutableStateOf(true)
+        lateinit var back: OnBackPressedDispatcher
+        rule.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            HudTheme(Settings(), 12, null) { if (open) Sheet({ open = false }) { HudText("DECEMBER 2026") } }
+        }
+        rule.runOnUiThread { back.onBackPressed() }
+        rule.runOnIdle { assertFalse(open) }
     }
 }

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,10 +30,11 @@ import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
 
-/** Bottom sheet over a dim scrim; tapping the scrim closes it. Slides up in 400 ms. */
+/** Bottom sheet over a dim scrim; tapping the scrim or going back closes it. Slides up in 400 ms. */
 @Composable
 fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), content: @Composable ColumnScope.() -> Unit) {
     val t = LocalTokens.current; val motion = LocalMotion.current
+    BackHandler(onBack = onClose)
     val rise = remember { Animatable(if (motion) 1f else 0f) }
     LaunchedEffect(Unit) { rise.animateTo(0f, androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) }
     Box(Modifier.fillMaxSize()) {
