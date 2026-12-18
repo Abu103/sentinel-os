@@ -104,18 +104,7 @@ private val plain = listOf(
     p("VOLT", surfaces(0xFF000000, 0xFF141414, 0xFFD9D9D9, 0xFFA6A6A6, 0xFF8C8C8C, 0xFFC4C4C4),
         surfaces(0xFFD9D9D9, 0xFFCCCCCC, 0xFF000000, 0xFF4A4A4A, 0xFF5E5E5E, 0xFF262626),
         "ELECTRIC LIME" to 0xFFD1FF00, "SOFT SILVER" to 0xFFD9D9D9, "CONCRETE GRAY" to 0xFFA6A6A6),
-    // NEBULA: deep night violet with an aqua spark
-    p("NEBULA", surfaces(0xFF0E0A1F, 0xFF191233, 0xFFEFEAFF, 0xFFA69FC2, 0xFF7C7598, 0xFFD3CDEB),
-        surfaces(0xFFF4F1FF, 0xFFE9E3FA, 0xFF0E0A1F, 0xFF574F73, 0xFF6E6690, 0xFF2A2340),
-        "VIOLET" to 0xFF8B5CF6, "AQUA" to 0xFF3EE6C1),
-    // INDIGO: ink-blue night with an electric blue and a coral
-    p("INDIGO", surfaces(0xFF0A1026, 0xFF121A3A, 0xFFE9EDFF, 0xFF9AA3C7, 0xFF727B9F, 0xFFCDD3EE),
-        surfaces(0xFFEEF1FF, 0xFFE1E6FA, 0xFF0A1026, 0xFF4E5675, 0xFF677091, 0xFF222A48),
-        "BLUE" to 0xFF3D6BFF, "CORAL" to 0xFFFF8A5C),
 )
-
-/** Palettes new in this release: they wear NEW beside SENTINEL until the next one. */
-val FreshPalettes = setOf("NEBULA", "INDIGO")
 
 // Abstract Herbs palettes (abstractherbs.com): each keeps its HERB number; twins swap a color that would vanish on one side
 private fun herb(n: Int, dark: Tokens, light: Tokens, vararg colors: Triple<String, Long, Pair<Long?, Long?>>) = Palette(
@@ -159,7 +148,7 @@ private val hues = mapOf(
     "TOKYO NIGHT" to (0xFF7AA2F7 to 0xFF2E7DE9), "ROSÉ PINE" to (0xFFC4A7E7 to 0xFF907AA9), "SOLARIZED" to (0xFF2AA198 to 0xFF2AA198),
     "ONE DARK" to (0xFF61AFEF to 0xFF4078F2), "EVERFOREST" to (0xFFA7C080 to 0xFF8DA101), "MOSSY" to (0xFFA9C93E to 0xFF5E7A10),
     "SATOSHI" to (0xFF0EA5E9 to 0xFF0077CC), "NOT YELLOW" to (0xFFF3CE34 to 0xFF8A6D00), "LOUD" to (0xFFE2241F to 0xFFB81A16),
-    "GRAPHIC GARDEN" to (0xFFD0BB9F to 0xFF7A6650), "HOMETEAM" to (0xFFFF8C00 to 0xFFC25000), "ROSE" to (0xFFC3073F to 0xFF950740), "AMBER" to (0xFFF6A403 to 0xFF9A6500), "VOLT" to (0xFFD1FF00 to 0xFF5F7500), "NEBULA" to (0xFF8B5CF6 to 0xFF5B34C9), "INDIGO" to (0xFF3D6BFF to 0xFF2347C4),
+    "GRAPHIC GARDEN" to (0xFFD0BB9F to 0xFF7A6650), "HOMETEAM" to (0xFFFF8C00 to 0xFFC25000), "ROSE" to (0xFFC3073F to 0xFF950740), "AMBER" to (0xFFF6A403 to 0xFF9A6500), "VOLT" to (0xFFD1FF00 to 0xFF5F7500),
     "HERB 1924" to (0xFF8A65A8 to 0xFF39214F), "HERB 1959" to (0xFF9E0160 to 0xFF270B7F), "HERB 2132" to (0xFFB09069 to 0xFF616065),
     "HERB 2102" to (0xFF4B8A80 to 0xFF4B8A80), "HERB 1873" to (0xFFADF9D3 to 0xFF4F5553),
     "HERB 2254" to (0xFFA99B7E to 0xFF73551E), "HERB 1668" to (0xFF6481FF to 0xFF2F3C80),
@@ -174,7 +163,7 @@ private val pairs = mapOf(
     "SENTINEL" to (SENTINEL_RED to 0xFF3AD6E0), "MOSSY" to (0xFFA9C93E to 0xFFFF4F6D), "CATPPUCCIN · MOCHA" to (0xFFCBA6F7 to 0xFFFAB387),
     "DRACULA" to (0xFFBD93F9 to 0xFF50FA7B), "NORD" to (0xFF88C0D0 to 0xFFD08770), "GRUVBOX" to (0xFFFABD2F to 0xFF8EC07C),
     "TOKYO NIGHT" to (0xFF7AA2F7 to 0xFFFF9E64), "EVERFOREST" to (0xFFA7C080 to 0xFFE69875),
-    "CLOUD" to (0xFFBBC0C6 to 0xFF8A9198), "SHADES" to (0xFFE0E4EB to 0xFF667085), "JET STREAM" to (0xFFBBC9C7 to 0xFFDFEAE8), "NOIR" to (0xFFD3D3D3 to 0xFF333333), "SATOSHI" to (0xFF0EA5E9 to 0xFF0077CC), "NOT YELLOW" to (0xFFF3CE34 to 0xFFEEEEEE), "LOUD" to (0xFFE2241F to 0xFFF0ECE4), "GRAPHIC GARDEN" to (0xFFD0BB9F to 0xFFF3ECE3), "HOMETEAM" to (0xFFFF5800 to 0xFFFF8C00), "ROSE" to (0xFFC3073F to 0xFF950740), "AMBER" to (0xFFF6A403 to 0xFFE7E7E7), "VOLT" to (0xFFD1FF00 to 0xFFD9D9D9), "NEBULA" to (0xFF8B5CF6 to 0xFF3EE6C1), "INDIGO" to (0xFF3D6BFF to 0xFFFF8A5C),
+    "CLOUD" to (0xFFBBC0C6 to 0xFF8A9198), "SHADES" to (0xFFE0E4EB to 0xFF667085), "JET STREAM" to (0xFFBBC9C7 to 0xFFDFEAE8), "NOIR" to (0xFFD3D3D3 to 0xFF333333), "SATOSHI" to (0xFF0EA5E9 to 0xFF0077CC), "NOT YELLOW" to (0xFFF3CE34 to 0xFFEEEEEE), "LOUD" to (0xFFE2241F to 0xFFF0ECE4), "GRAPHIC GARDEN" to (0xFFD0BB9F to 0xFFF3ECE3), "HOMETEAM" to (0xFFFF5800 to 0xFFFF8C00), "ROSE" to (0xFFC3073F to 0xFF950740), "AMBER" to (0xFFF6A403 to 0xFFE7E7E7), "VOLT" to (0xFFD1FF00 to 0xFFD9D9D9),
 )
 
 val Palettes = (plain + herbs).map { p ->
@@ -230,14 +219,14 @@ fun paletteAccent(s: Settings, light: Boolean): Color? {
 fun pick(s: Settings, p: Palette, color: Long) = s.copy(accent = color, accent2 = null, palette = if (p.dark == null) "" else p.name)
 
 /** A starred palette, built-in or yours: how it looks in small, whether it is worn, and what wearing it does. */
-class Fav(val key: String, val name: String, val bg: Color, val fg: Color, val accent: Color, val worn: Boolean, val custom: Boolean, val wear: (Settings) -> Settings)
+class Fav(val key: String, val name: String, val bg: Color, val fg: Color, val accent: Color, val worn: Boolean, val wear: (Settings) -> Settings)
 
 /** The starred palettes that still exist, in star order; one of yours renamed or deleted drops out. */
 fun favorites(s: Settings): List<Fav> = s.favPalettes.mapNotNull { k ->
     Palettes.firstOrNull { it.name == k }?.let { p ->
         val look = p.dark ?: DarkTokens; val first = p.colors.first().second
-        Fav(k, p.name, look.bg, look.fg, Color(first or 0xFF000000), s.palette == (if (p.dark == null) "" else p.name), false) { pick(it, p, first) }
+        Fav(k, p.name, look.bg, look.fg, Color(first or 0xFF000000), s.palette == (if (p.dark == null) "" else p.name)) { pick(it, p, first) }
     } ?: s.myPalettes.firstOrNull { it.key == k }?.let { m ->
-        Fav(k, m.name, Color(m.dark.bg or 0xFF000000), Color(m.dark.text or 0xFF000000), Color(m.dark.accent or 0xFF000000), s.palette == m.key, true) { it.copy(palette = m.key, accent = m.dark.accent) }
+        Fav(k, m.name, Color(m.dark.bg or 0xFF000000), Color(m.dark.text or 0xFF000000), Color(m.dark.accent or 0xFF000000), s.palette == m.key) { it.copy(palette = m.key, accent = m.dark.accent) }
     }
 }

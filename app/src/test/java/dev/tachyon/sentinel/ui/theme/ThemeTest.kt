@@ -164,7 +164,7 @@ class SwitchTest {
     }
 
     @Test fun everyNewPaletteHasBothSidesAndAPair() {
-        val names = listOf("CLOUD", "SHADES", "JET STREAM", "NOIR", "SATOSHI", "NOT YELLOW", "LOUD", "GRAPHIC GARDEN", "HOMETEAM", "ROSE", "AMBER", "VOLT", "NEBULA", "INDIGO")
+        val names = listOf("CLOUD", "SHADES", "JET STREAM", "NOIR", "SATOSHI", "NOT YELLOW", "LOUD", "GRAPHIC GARDEN", "HOMETEAM", "ROSE", "AMBER", "VOLT")
         for (n in names) {
             val p = Palettes.first { it.name == n }
             assertTrue(p.dark != null && p.light != null && p.pair != null, n)

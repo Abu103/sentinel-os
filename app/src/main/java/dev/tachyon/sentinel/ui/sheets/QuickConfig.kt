@@ -1,6 +1,5 @@
 package dev.tachyon.sentinel.ui.sheets
 
-import dev.tachyon.sentinel.ui.settings.SourceTag
 import androidx.compose.foundation.horizontalScroll
 import dev.tachyon.sentinel.ui.settings.Tile
 import dev.tachyon.sentinel.ui.theme.favorites
@@ -208,7 +207,6 @@ private fun FavoritePalettes(s: Settings, onUpdate: Update) {
                             Tile(f.bg, f.fg, if (f.worn) LocalAccent.current else f.accent, 44.dp)
                         }
                         HudText(f.name, size = 7.sp, color = if (f.worn) t.fg else t.dim, spacing = 0.12.em)
-                        if (f.custom) SourceTag("CUSTOM", loud = true) else SourceTag("SENTINEL")
                     }
                 }
             }

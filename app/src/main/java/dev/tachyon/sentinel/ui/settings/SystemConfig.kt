@@ -513,10 +513,7 @@ private fun InUse(s: Settings) {
         Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
             Tile(t.bg, t.fg, LocalAccent.current, 48.dp, LocalAccent2.current)
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    HudText(mine?.name ?: if (s.palette == MATERIAL_YOU) MATERIAL_YOU else built?.name ?: s.palette, Modifier.weight(1f, fill = false), size = 13.sp, display = true, spacing = 0.04.em)
-                    if (mine != null || built != null) SourceTags(built?.name ?: "", custom = mine != null)
-                }
+                HudText(mine?.name ?: if (s.palette == MATERIAL_YOU) MATERIAL_YOU else built?.name ?: s.palette, size = 13.sp, display = true, spacing = 0.04.em)
                 val second = built?.takeIf { s.twoAccents }?.let { p -> (s.accent2 ?: pairFor(p, s.accent)).let { c -> p.colors.firstOrNull { it.second == c }?.first } }
                 Note(if (s.palette == MATERIAL_YOU) "FOLLOWS YOUR WALLPAPER COLORS" else if (mine != null) "MADE BY YOU" else "ACCENT · $accent" + (second?.let { " + $it" } ?: ""))
             }
@@ -582,9 +579,7 @@ private fun PaletteRow(p: Palette, s: Settings, onUpdate: Update, tag: String = 
                     val first = if (inUse) s.accent else p.colors.first().second
                     Tile(surface.bg, surface.fg, if (inUse) accent else Color(first), second = if (s.twoAccents) Color(if (inUse) s.accent2 ?: pairFor(p, first) else pairFor(p, first)) else null)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            HudText(p.name, Modifier.weight(1f, fill = false), size = 12.sp, display = true, spacing = 0.04.em); SourceTags(p.name, custom = false)
-                        }
+                        HudText(p.name, size = 12.sp, display = true, spacing = 0.04.em)
                         HudText(if (inUse) "IN USE · ${p.colors.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"}" else "${p.colors.size} ACCENTS · ${if (p.dark == null) "ACCENT ONLY" else "DARK AND LIGHT"}",
                             size = 8.sp, color = t.dim, spacing = 0.14.em)
                     }
@@ -620,9 +615,7 @@ private fun MyRow(p: MyPalette, s: Settings, onUpdate: Update, onEdit: (MyPalett
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = Gap.M, bottom = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Tile(Color(p.dark.bg), Color(p.dark.text), Color(p.dark.accent))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        HudText(p.name, Modifier.weight(1f, fill = false), size = 12.sp, display = true, spacing = 0.04.em); SourceTags(p.name, custom = true)
-                    }
+                    HudText(p.name, size = 12.sp, display = true, spacing = 0.04.em)
                     HudText(if (inUse) "IN USE · MADE BY YOU" else "MADE BY YOU", size = 8.sp, color = t.dim, spacing = 0.14.em)
                 }
             }

@@ -1,7 +1,5 @@
 package dev.tachyon.sentinel.ui.settings
 
-import dev.tachyon.sentinel.ui.theme.FreshPalettes
-import androidx.compose.foundation.shape.CircleShape
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -407,25 +405,4 @@ fun HudSlider(label: String, value: Int, range: IntRange, step: Int, unit: Strin
                 },
         )
     }
-}
-
-/**
- * Where a palette came from, as a small pill beside its name: SENTINEL (and NEW) for the ones that come with the launcher,
- * in a quiet outline, and CUSTOM for yours, in the accent with a dot, like REACTIVE on the wallpapers.
- */
-@Composable
-fun SourceTag(text: String, loud: Boolean = false) {
-    val t = LocalTokens.current; val tint = if (loud) LocalAccent.current else t.dim
-    Row(Modifier.border(1.dp, if (loud) tint else t.line(.3f), RoundedCornerShape(50)).padding(start = 5.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
-        Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(4.dp).background(tint, CircleShape))
-        HudText(text, size = 7.sp, color = tint, spacing = 0.2.em)
-    }
-}
-
-/** The tags for a palette: CUSTOM for one of yours, else SENTINEL, with NEW while it is fresh. */
-@Composable
-fun SourceTags(name: String, custom: Boolean) {
-    if (custom) SourceTag("CUSTOM", loud = true)
-    else { SourceTag("SENTINEL"); if (name in FreshPalettes) SourceTag("NEW") }
 }
