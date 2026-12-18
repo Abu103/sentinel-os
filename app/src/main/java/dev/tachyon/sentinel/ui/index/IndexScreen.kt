@@ -59,6 +59,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
@@ -217,11 +218,14 @@ fun IndexScreen(
     }
 }
 
-/** The search, its buttons and the switch sit in a tinted field with a hairline edge, so they read on any theme and wallpaper. */
+/**
+ * The search, its buttons and the switch sit in a tinted field with a hairline edge, so they read on any theme and wallpaper.
+ * On pure black (OLED BLACK) the field takes the panel's near-black instead of a grey tint, like the rest of the app.
+ */
 @Composable
 private fun Modifier.well(shape: androidx.compose.ui.graphics.Shape): Modifier {
     val t = LocalTokens.current
-    return background(t.fg.copy(alpha = .09f), shape).border(1.dp, t.fg.copy(alpha = .22f), shape)
+    return background(if (t.bg == Color.Black) t.panel else t.fg.copy(alpha = .09f), shape).border(1.dp, t.fg.copy(alpha = .22f), shape)
 }
 
 /** Swiping the list sideways flips between ALL UNITS and FAVORITES: left for favorites, right for all. The list leans with the finger. */
