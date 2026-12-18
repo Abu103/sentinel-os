@@ -241,4 +241,15 @@ class SettingsFlowTest {
         rule.onNodeWithTag("replayBoot").performClick()
         rule.runOnIdle { assertEquals(before + 1, dev.tachyon.sentinel.ui.launch.Boot.replays.intValue); assertTrue(closed) }
     }
+
+    // every palette says where it came from: SENTINEL for the built-in ones, and NEW on the ones fresh in this release
+    @Test fun palettesWearWhereTheyCameFrom() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("PALETTE")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NEBULA"))
+        rule.onNode(hasTestTag("palette_NEBULA") and hasText("SENTINEL")).assertExists()
+        rule.onNode(hasTestTag("palette_NEBULA") and hasText("NEW")).assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NORD"))
+        rule.onNode(hasTestTag("palette_NORD") and hasText("NEW")).assertDoesNotExist()
+    }
 }
