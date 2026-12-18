@@ -37,6 +37,8 @@ jobs:
           if [ -n "$RELEASE" ]; then v=${RELEASE#v}
           elif [ -n "$INTO" ]; then v=${INTO#v}; v=${v/-preview./-beta.}
           elif [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}
+          # a branch named for the next version (v1.2) makes its betas: 1.2.0-beta.N
+          elif [[ $GITHUB_REF_NAME =~ ^v([0-9]+)\.([0-9]+)$ ]]; then v="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.0-beta.$GITHUB_RUN_NUMBER"
           else last=$(git describe --tags --match 'v*' --exclude '*-preview*' --exclude '*-beta*' --abbrev=0 2>/dev/null || echo v1.0.0); v="${last#v}-beta.$GITHUB_RUN_NUMBER"; fi
           echo "SENTINEL_VERSION=$v" >> "$GITHUB_ENV"
         env:

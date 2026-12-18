@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppShortcut
@@ -26,6 +27,10 @@ import dev.tachyon.sentinel.ui.sheets.UnitMenu
 import dev.tachyon.sentinel.ui.sheets.UpdateCard
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertEquals
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import dev.tachyon.sentinel.ui.settings.CreatorCard
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -85,8 +90,8 @@ class V11FlowTest {
     @Test fun fontPickerSetsBothTypefaces() {
         var s by mutableStateOf(Settings())
         rule.setContent { HudTheme(s, 12, null) { FontPicker(s, { s = it(s) }, {}, null) {} } }
-        rule.onNodeWithTag("font_ORBITRON_display").performClick()
-        rule.onNodeWithTag("font_JET_text").performClick()
+        rule.onNodeWithTag("font_ORBITRON_display").performScrollTo().performClick()
+        rule.onNodeWithTag("font_JET_text").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(FontId.ORBITRON, s.font); assertEquals(FontId.JET, s.body) }
     }
 
@@ -96,5 +101,14 @@ class V11FlowTest {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("indexSettings"))
         rule.onNodeWithTag("indexSettings").performClick()
         rule.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test fun creatorCardOpensKoFiAndCoffee() {
+        val opened = mutableListOf<String>()
+        val links = object : UriHandler { override fun openUri(uri: String) { opened += uri } }
+        rule.setContent { HudTheme(Settings(), 12, null) { CompositionLocalProvider(LocalUriHandler provides links) { CreatorCard() } } }
+        rule.onNodeWithTag("support_KO-FI").performClick()
+        rule.onNodeWithTag("support_COFFEE").performClick()
+        rule.runOnIdle { assertEquals(listOf("https://ko-fi.com/tachyonos", "https://buymeacoffee.com/Tachyonos"), opened) }
     }
 }

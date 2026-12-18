@@ -71,3 +71,10 @@ private val weatherPkgs = listOf(
 fun weatherApp(apps: List<AppEntry>): AppEntry? =
     weatherPkgs.firstNotNullOfOrNull { p -> apps.firstOrNull { it.pkg == p } }
         ?: apps.firstOrNull { a -> a.name.lowercase().let { "weather" in it || "clima" in it } }
+
+/** The app list as lines of tab-separated fields, to keep on disk between starts. */
+fun encodeApps(list: List<AppEntry>) = list.joinToString("\n") { listOf(it.key, it.pkg, it.name.replace('\t', ' ').replace('\n', ' '), it.userId, it.category.name).joinToString("\t") }
+
+fun decodeApps(text: String): List<AppEntry> = text.lines().mapNotNull { line ->
+    line.split('\t').takeIf { it.size == 5 }?.let { (k, p, n, u, c) -> AppEntry(k, p, n, u.toIntOrNull() ?: return@let null, runCatching { AppCategory.valueOf(c) }.getOrDefault(AppCategory.TOOLS)) }
+}

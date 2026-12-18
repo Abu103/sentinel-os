@@ -15,8 +15,8 @@ class GesturesTest {
     }
 
     @Test fun customGestureMapping() {
-        val s = Settings(swipeUp = Action.SIGNALS, swipeDown = Action.INDEX, doubleTap = Action.LOCK, hold = Action.FULL)
-        assertEquals(listOf(Action.SIGNALS, Action.INDEX, Action.LOCK, Action.FULL), Gesture.entries.map { actionFor(it, s) })
+        val s = Settings(swipeUp = Action.SIGNALS, swipeDown = Action.INDEX, doubleTap = Action.LOCK, hold = Action.FULL, twoDown = Action.SILENT, pinch = Action.QUICK)
+        assertEquals(listOf(Action.SIGNALS, Action.INDEX, Action.LOCK, Action.FULL, Action.SILENT, Action.QUICK), Gesture.entries.map { actionFor(it, s) })
     }
 
     @Test fun swipeNeedsLessDistance() {

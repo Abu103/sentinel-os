@@ -40,6 +40,12 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.cleanLabel
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.withLabel
+import dev.tachyon.sentinel.data.folderOf
+import dev.tachyon.sentinel.data.putInFolder
+import dev.tachyon.sentinel.ui.settings.Opt
+import dev.tachyon.sentinel.ui.settings.OptionButton
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import dev.tachyon.sentinel.data.toggleFav
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
@@ -108,6 +114,26 @@ fun UnitMenu(
             if (manual) HudButton({ onUpdate { it.copy(categories = it.categories - app.key) } }, Modifier.height(44.dp).border(1.dp, t.line(.3f))) {
                 HudText("AUTO", Modifier.padding(horizontal = Gap.M), size = 10.sp)
             }
+        }
+        // folder: none, one of yours, or a new one by name
+        val folder = s.folderOf(app.key)
+        var naming by remember { mutableStateOf(false) }
+        var folderName by remember { mutableStateOf("") }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
+            Caption("FOLDER", Modifier.width(44.dp))
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
+                OptionButton(Opt("NONE", folder == null) { onUpdate { it.putInFolder(app.key, null) } })
+                s.folders.keys.forEach { f -> OptionButton(Opt(f, folder == f) { onUpdate { it.putInFolder(app.key, f) } }) }
+                OptionButton(Opt("+ NEW", naming) { naming = !naming }, Modifier.testTag("newFolder"))
+            }
+        }
+        if (naming) Row(Modifier.fillMaxWidth().height(48.dp).border(1.dp, t.line(.2f)).padding(start = Gap.L), verticalAlignment = Alignment.CenterVertically) {
+            BasicTextField(folderName, { folderName = it.uppercase().take(14) }, Modifier.weight(1f).testTag("folderName"), singleLine = true,
+                textStyle = TextStyle(color = t.fg, fontSize = 14.sp, fontFamily = LocalDisplayFont.current), cursorBrush = SolidColor(t.fg),
+                keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters),
+                decorationBox = { f -> Box(contentAlignment = Alignment.CenterStart) { if (folderName.isEmpty()) HudText("FOLDER NAME", size = 12.sp, color = t.mute); f() } })
+            HudButton({ if (folderName.isNotBlank()) { onUpdate { it.putInFolder(app.key, folderName) }; naming = false; folderName = "" } },
+                Modifier.height(46.dp).background(t.fg).testTag("folderSave")) { HudText("ADD", Modifier.padding(horizontal = Gap.L), color = t.bg, spacing = 0.25.em) }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
             @Composable fun action(text: String, color: androidx.compose.ui.graphics.Color = t.fg, edge: androidx.compose.ui.graphics.Color = t.line(.3f), go: () -> Unit) =

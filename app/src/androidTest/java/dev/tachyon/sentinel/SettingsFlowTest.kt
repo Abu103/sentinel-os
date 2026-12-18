@@ -11,17 +11,31 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.performTouchInput
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import dev.tachyon.sentinel.ui.sheets.Sheet
+import dev.tachyon.sentinel.ui.HudText
+import org.junit.Assert.assertFalse
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.UiIcons
 import dev.tachyon.sentinel.data.SettingsStore
 import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.ui.settings.SystemConfig
@@ -30,6 +44,7 @@ import dev.tachyon.sentinel.ui.theme.HudTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -46,39 +61,54 @@ class SettingsFlowTest {
         HudTheme(s, 12, null) { screen(s) { change -> s = change(s) } }
     }
 
-    /** Sections start closed; this scrolls to one and opens it. */
+    /** Sections start as a list; this scrolls to one and opens its page. */
     private fun open(title: String) {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
         rule.onNodeWithTag("section_$title").performClick()
     }
 
-    @Test fun sectionsStartClosedAndOpenOnTap() {
+    @Test fun sectionsOpenOnTheirOwnPageAndBackReturnsToTheList() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         rule.onNodeWithTag("hexField").assertDoesNotExist()
-        open("DISPLAY")
+        open("PALETTE")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
-        open("DISPLAY") // scrolls back up to the title, then closes
+        rule.onNodeWithTag("section_DISPLAY").assertDoesNotExist()
+        rule.onNodeWithTag("settingsSearch").assertDoesNotExist()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("sectionBack")) // the page has scrolled past its header
+        rule.onNodeWithTag("sectionBack").performClick()
         rule.onNodeWithTag("hexField").assertDoesNotExist()
+        rule.onNodeWithTag("section_PALETTE").assertExists()
     }
 
-    @Test fun searchShowsAndOpensMatchingSections() {
+    @Test fun aPaletteFoldsOpenOnItsOwnAccents() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("PALETTE")
+        rule.onNodeWithContentDescription("NORD FROST 3").assertDoesNotExist()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NORD"))
+        rule.onNodeWithTag("palette_NORD").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("NORD FROST 3"))
+        rule.onNodeWithContentDescription("NORD FROST 3").performClick()
+        rule.runOnIdle { assertEquals("NORD", current.palette); assertEquals(0xFF81A1C1, current.accent) }
+    }
+
+    @Test fun searchKeepsTheMatchingSections() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         rule.onNodeWithTag("settingsSearch").performTextInput("weather")
-        rule.onNodeWithTag("section_ATMOS").assertExists()
-        rule.onNodeWithTag("cityField").assertExists()
         rule.onNodeWithTag("section_DISPLAY").assertDoesNotExist()
+        rule.onNodeWithTag("section_ATMOS").performClick()
+        rule.onNodeWithTag("cityField").assertExists()
     }
 
-    @Test fun quickConfigSwitchesFaceLive() {
-        host(Settings()) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
-        rule.onNodeWithTag("faceList").performClick()
-        rule.onNodeWithText("SLAB").performClick()
-        rule.runOnIdle { assertEquals(Face.SLAB, current.face) }
+    @Test fun quickConfigShowsTheWornFaceWithoutAPicker() {
+        host(Settings(face = Face.SLAB)) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithTag("faceHint").assertExists()
+        rule.onNodeWithText("SLAB").assertExists()
+        rule.onNodeWithText("ORBIT").assertDoesNotExist()
     }
 
     @Test fun customHexAppliesAndRejectsInvalid() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
-        open("DISPLAY")
+        open("PALETTE")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
         rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("7B5CFF")
@@ -93,7 +123,7 @@ class SettingsFlowTest {
 
     @Test fun lowContrastAccentShowsWarning() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
-        open("DISPLAY")
+        open("PALETTE")
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("hexField"))
         rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("101010")
@@ -103,9 +133,9 @@ class SettingsFlowTest {
 
     @Test fun dockTabReordersAndRemoves() {
         host(Settings(favs = apps.map { it.key })) { s, update -> QuickConfig(QuickTab.DOCK, s, apps, {}, update, {}, {}) }
-        rule.onNodeWithContentDescription("Move PHONE left").performClick()
+        rule.onNodeWithContentDescription("Move PHONE left").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf("Camera", "Phone", "Chrome").map { app(it).key }, current.dockKeys) }
-        rule.onNodeWithContentDescription("Remove CAMERA").performClick()
+        rule.onNodeWithContentDescription("Remove CAMERA").performScrollTo().performClick()
         rule.runOnIdle {
             assertEquals(listOf("Phone", "Chrome").map { app(it).key }, current.dockKeys)
             assertEquals(apps.map { it.key }, current.favs) // still a favorite
@@ -146,5 +176,69 @@ class SettingsFlowTest {
         SettingsStore(ctx).update { it.copy(face = Face.ROLL) }
         assertEquals(Face.ROLL, SettingsStore(ctx).settings.first().face)
         SettingsStore(ctx).update { Settings() }
+    }
+
+    @Test fun goingBackClosesASheet() {
+        var open by mutableStateOf(true)
+        lateinit var back: OnBackPressedDispatcher
+        rule.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            HudTheme(Settings(), 12, null) { if (open) Sheet({ open = false }) { HudText("DECEMBER 2026") } }
+        }
+        rule.runOnUiThread { back.onBackPressed() }
+        rule.runOnIdle { assertFalse(open) }
+    }
+
+    @Test fun pullingASheetDownClosesIt() {
+        var open by mutableStateOf(true)
+        rule.setContent { HudTheme(Settings(), 12, null) { if (open) Sheet({ open = false }) { Box(Modifier.fillMaxWidth().height(320.dp)) } } }
+        // pulled most of its height: well past the quarter that closes it
+        rule.onNodeWithTag("sheet").performTouchInput { swipeDown(startY = top + 5f, endY = bottom - 5f, durationMillis = 300) }
+        rule.waitForIdle()
+        rule.runOnIdle { assertFalse(open) }
+    }
+
+    @Test fun iconsSectionSwitchesTheStyle() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("ICONS")
+        rule.onNodeWithTag("iconSample").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_FILL"))
+        rule.onNodeWithTag("icons_FILL").performClick()
+        rule.runOnIdle { assertEquals(UiIcons.FILL, current.uiIcons) }
+    }
+
+    @Test fun theWelcomeTourCanBeReplayed() {
+        var closed = false
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, { closed = true }) }
+        open("IDENTITY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("replayTour"))
+        rule.onNodeWithTag("replayTour").performClick()
+        rule.runOnIdle { assertEquals(false, current.toured); assertTrue(closed) }
+    }
+
+    @Test fun aStarredPaletteSitsInFavoritesAndInQuickConfig() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("PALETTE")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("star_NORD"))
+        rule.onNodeWithTag("star_NORD").performClick()
+        rule.runOnIdle { assertEquals(listOf("NORD"), current.favPalettes) }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("fav_palette_NORD"))
+        rule.onNodeWithTag("fav_palette_NORD").assertExists()
+    }
+
+    @Test fun quickConfigWearsAFavoriteInOneTap() {
+        host(Settings(favPalettes = listOf("NORD"))) { s, update -> QuickConfig(QuickTab.VIEW, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithTag("quickFav_NORD").performClick()
+        rule.runOnIdle { assertEquals("NORD", current.palette) }
+    }
+
+    @Test fun theStartUpCanBeReplayed() {
+        var closed = false
+        val before = dev.tachyon.sentinel.ui.launch.Boot.replays.intValue
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, { closed = true }) }
+        open("IDENTITY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("replayBoot"))
+        rule.onNodeWithTag("replayBoot").performClick()
+        rule.runOnIdle { assertEquals(before + 1, dev.tachyon.sentinel.ui.launch.Boot.replays.intValue); assertTrue(closed) }
     }
 }

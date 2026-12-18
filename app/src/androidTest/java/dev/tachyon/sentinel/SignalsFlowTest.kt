@@ -1,24 +1,83 @@
 package dev.tachyon.sentinel
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
+import dev.tachyon.sentinel.data.Pin
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 class SignalsFlowTest {
     @get:Rule val rule = createComposeRule()
+    private val now = 10_000_000_000L
+    private fun sig(k: String, pkg: String, app: String, ago: Long = 2) = Signal(k, pkg, 0, "Ana", "hi", now - ago * 60_000, ongoing = false, summary = false, app = app)
 
-    @Test fun oneSignalCanBeDismissedAlone() {
+    @Test fun swipingLeftDismissesOneSignal() {
         val gone = mutableListOf<String>()
-        val sig = Signal("k1", "com.whatsapp", 0, "Ana", "hi", 1, ongoing = false, summary = false, app = "WhatsApp")
-        rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(listOf(sig), emptyList(), Settings(), { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }) } }
-        rule.onNodeWithContentDescription("Dismiss WHATSAPP").performClick()
+        rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(listOf(sig("k1", "com.whatsapp", "WhatsApp")), emptyList(), Settings(), { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }, now = now) } }
+        rule.onNodeWithTag("signal_k1").performTouchInput { swipeLeft() }
         rule.runOnIdle { assertEquals(listOf("k1"), gone) }
+    }
+
+    // CLEAR sits at the bottom right, beside the handle, and only shows when something unpinned is left
+    @Test fun clearSitsAtTheBottomAndLeavesPins() {
+        var cleared = 0
+        var s by mutableStateOf(Settings())
+        val list = listOf(sig("k1", "com.whatsapp", "WhatsApp"))
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(list, emptyList(), s, { _, _ -> null }, {}, { cleared++ }, {}, now = now) } }
+        val clear = rule.onNodeWithTag("clearSignals").getUnclippedBoundsInRoot()
+        val close = rule.onNodeWithTag("closeSignals").getUnclippedBoundsInRoot()
+        assertTrue(clear.top >= close.top - 30.dp && clear.left > close.left)
+        rule.onNodeWithTag("clearSignals").performClick()
+        rule.runOnIdle { assertEquals(1, cleared); s = Settings(pins = listOf(Pin("k1", "com.whatsapp", 0, "Ana", "hi", 0, "WhatsApp"))) }
+        rule.onNodeWithTag("clearSignals").assertDoesNotExist()
+    }
+
+    @Test fun aPinMovesASignalUpUnderPinned() {
+        var s by mutableStateOf(Settings())
+        val list = listOf(sig("k1", "com.chat", "Chat"), sig("k2", "com.parcel", "Parcel", ago = 25))
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(list, emptyList(), s, { _, _ -> null }, {}, {}, {}, now = now, onPins = { f -> s = s.copy(pins = f(s.pins)) }) } }
+        rule.onNodeWithText("PINNED").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Pin PARCEL").performClick()
+        rule.runOnIdle { assertEquals(listOf("k2"), s.pins.map { it.key }) }
+        rule.onNodeWithText("PINNED").assertIsDisplayed()
+        assertTrue(rule.onNodeWithTag("signal_k2").getUnclippedBoundsInRoot().top < rule.onNodeWithTag("signal_k1").getUnclippedBoundsInRoot().top)
+        // swiping right on a pinned signal unpins it
+        rule.onNodeWithTag("signal_k2").performTouchInput { swipeRight() }
+        rule.runOnIdle { assertEquals(emptyList<Pin>(), s.pins) }
+    }
+
+    @Test fun aPinOutlivesItsNotification() {
+        val s = Settings(pins = listOf(Pin("gone", "com.parcel", 0, "Out for delivery", "14:00 to 18:00", now, "Parcel")))
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(emptyList(), emptyList(), s, { _, _ -> null }, {}, {}, {}, now = now) } }
+        rule.onNodeWithText("CLEARED BY THE APP · KEPT").assertIsDisplayed()
+        rule.onNodeWithText("NO ACTIVE SIGNALS").assertDoesNotExist()
+    }
+
+    @Test fun aChipShowsOnlyThatApp() {
+        val list = listOf(sig("k1", "com.chat", "Chat"), sig("k2", "com.mail", "Mail"))
+        rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(list, emptyList(), Settings(), { _, _ -> null }, {}, {}, {}, now = now) } }
+        rule.onNodeWithTag("chip_com.mail/0").performClick()
+        rule.onNodeWithTag("signal_k1").assertDoesNotExist()
+        rule.onNodeWithTag("signal_k2").assertIsDisplayed()
+        rule.onNodeWithTag("chip_all").performClick()
+        rule.onNodeWithTag("signal_k1").assertIsDisplayed()
     }
 }

@@ -3,6 +3,7 @@ package dev.tachyon.sentinel.ui.theme
 import androidx.compose.ui.graphics.Color
 import dev.tachyon.sentinel.data.AutoBy
 import dev.tachyon.sentinel.data.FontId
+import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme
 import java.io.File
@@ -32,12 +33,24 @@ class ThemeTest {
         val white = Settings(accent = 0xFFFBFAF2)
         assertEquals(Color(0xFF111111), effectiveAccent(white, light = true))
         assertEquals(Color(0xFFFBFAF2), effectiveAccent(white, light = false))
-        assertEquals(Color(0xFFE5322D), effectiveAccent(Settings(), light = true))
+        assertEquals(Color(0xFFFF5A60), effectiveAccent(Settings(), light = true))
+    }
+
+    @Test fun nightModeRunsAcrossMidnightOrAlways() {
+        val sched = Settings(night = Night.SCHEDULE, nightFrom = 22, nightTo = 7)
+        assertTrue(isNight(sched, 23)); assertTrue(isNight(sched, 3)); assertTrue(!isNight(sched, 7)); assertTrue(!isNight(sched, 21))
+        assertTrue(isNight(Settings(night = Night.ON), 12)); assertTrue(!isNight(Settings(), 23))
+        assertTrue(isNight(Settings(night = Night.SCHEDULE, nightFrom = 1, nightTo = 5), 2))
+    }
+
+    @Test fun nightRedStaysReadableOnBlack() {
+        assertTrue(contrast(NightTokens.fg, NightTokens.bg) >= 4.5)
+        assertTrue(contrast(NightTokens.dim, NightTokens.bg) >= 3.0)
     }
 
     @Test fun contrastMatchesWcag() {
         assertEquals(21.0, contrast(Color.Black, Color.White), 0.01)
-        assertTrue(contrast(Color(0xFFE5322D), Color(0xFF050505)) >= 4.5)
+        assertTrue(contrast(Color(0xFFFF5A60), Color(0xFF050505)) >= 4.5)
     }
 
     @Test fun presetPaletteIsReadable() {
@@ -97,7 +110,7 @@ class PaletteThemeTest {
     @Test fun pickingAColorSetsThePaletteOrClearsIt() {
         val nord = Palettes.first { it.name == "NORD" }
         assertEquals(Settings(accent = 0xFF88C0D0, palette = "NORD"), pick(Settings(), nord, 0xFF88C0D0))
-        assertEquals(Settings(accent = 0xFFE5322D), pick(Settings(palette = "NORD"), Palettes.first(), 0xFFE5322D))
+        assertEquals(Settings(accent = 0xFFFF5A60), pick(Settings(palette = "NORD"), Palettes.first(), 0xFFFF5A60))
     }
 
     @Test fun herbPalettesReadOnBothSides() {
@@ -108,5 +121,71 @@ class PaletteThemeTest {
             val accent = paletteAccent(s, light) ?: error("${p.name} has no accent")
             assertTrue(contrast(accent, tokensFor(s, light).bg) >= 3.0, "${p.name} ${hex.toString(16)} light=$light")
         }
+    }
+}
+
+class SwitchTest {
+    private val light = Color(0xFFFBFAF2); private val dark = Color(0xFF050505)
+
+    @Test fun theRingStandsOutOnEveryTrack() {
+        // white accent: a dark ring; the dark off track: a light ring; the red accent: dark reads better than off-white
+        assertEquals(dark, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFFFBFAF2), light, dark))
+        assertEquals(light, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFF1A1A1A), light, dark))
+        assertEquals(dark, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFFFF5A60), light, dark))
+    }
+
+    @Test fun mossyLeadsWithMatchaOnDeepGreen() {
+        val mossy = Palettes.first { it.name == "MOSSY" }
+        assertEquals("MATCHA" to 0xFFA9C93E, mossy.colors.first())
+        val s = pick(Settings(), mossy, 0xFFA9C93E)
+        assertEquals(Color(0xFF0F2A12), tokensFor(s, light = false).bg)
+        assertEquals(Color(0xFFFFF4E6), tokensFor(s, light = true).bg)
+        // the bright green stays itself on the deep side and turns to its darker twin on the cream one
+        assertEquals(Color(0xFFA9C93E), paletteAccent(s, light = false))
+        assertEquals(Color(0xFF5E7A10), paletteAccent(s, light = true))
+    }
+
+    @Test fun aPaletteBringsItsOwnPairAndOthersGetTheFurthestHue() {
+        val mossy = Palettes.first { it.name == "MOSSY" }
+        assertEquals(0xFFFF4F6D, pairFor(mossy, 0xFFA9C93E))
+        assertEquals(0xFFA9C93E, pairFor(mossy, 0xFFFF4F6D))
+        // MOCHA's GREEN is not half of its pair: its partner is the accent furthest round the wheel, never itself
+        val mocha = Palettes.first { it.name == "CATPPUCCIN · MOCHA" }
+        assertTrue(pairFor(mocha, 0xFFA6E3A1) != 0xFFA6E3A1)
+    }
+
+    @Test fun theSecondAccentIsOnlyThereWhenAskedFor() {
+        val loud = Settings(palette = "LOUD", accent = 0xFFE2241F)
+        assertEquals(null, secondAccent(loud, light = false))
+        assertEquals(Color(0xFFF0ECE4), secondAccent(loud.copy(twoAccents = true), light = false))
+        // a second picked by hand wins over the pair, and picking a first accent again brings the pair back
+        assertEquals(Color(0xFFE2241F), secondAccent(loud.copy(twoAccents = true, accent2 = 0xFFE2241F), light = false))
+        assertEquals(null, pick(loud.copy(accent2 = 0xFF111111), Palettes.first { it.name == "LOUD" }, 0xFFE2241F).accent2)
+    }
+
+    @Test fun everyNewPaletteHasBothSidesAndAPair() {
+        val names = listOf("CLOUD", "SHADES", "JET STREAM", "NOIR", "SATOSHI", "NOT YELLOW", "LOUD", "GRAPHIC GARDEN", "HOMETEAM", "ROSE", "AMBER", "VOLT")
+        for (n in names) {
+            val p = Palettes.first { it.name == n }
+            assertTrue(p.dark != null && p.light != null && p.pair != null, n)
+            for (t in listOfNotNull(p.dark, p.light)) assertTrue(contrast(t.dim, t.bg) >= 4.5, n)
+        }
+    }
+
+    @Test fun oledTurnsTheBackgroundBlack() {
+        val t = tokensFor(Settings(palette = "SATOSHI"), light = false).oled()
+        assertEquals(Color.Black, t.bg)
+        assertEquals(Color(0xFFFFFFFF), t.fg)
+    }
+
+    @Test fun favoritesResolveInStarOrderAndWearWithTheirFirstAccent() {
+        val s = Settings(favPalettes = listOf("VOLT", "GONE", "SENTINEL"), palette = "VOLT", accent = 0xFFD1FF00)
+        val favs = favorites(s)
+        // a palette that no longer exists drops out
+        assertEquals(listOf("VOLT", "SENTINEL"), favs.map { it.key })
+        assertEquals(listOf(true, false), favs.map { it.worn })
+        val worn = favs[1].wear(s)
+        assertEquals("", worn.palette)
+        assertEquals(SENTINEL_RED, worn.accent)
     }
 }

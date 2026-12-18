@@ -27,6 +27,18 @@ class VisualizerTest {
         assertTrue(!isSilent(fftToBands(ByteArray(1024).also { it[40] = 60 }, 24)))
     }
 
+    @Test fun calmStylesAreTheNewFive() {
+        assertEquals(listOf(VizStyle.CAPSULES, VizStyle.CURVE, VizStyle.GLOW, VizStyle.HOP, VizStyle.LEVEL), VizStyle.entries.filter { it.calm })
+    }
+
+    @Test fun groupsAverageEvenlyAndLiftQuietSound() {
+        val g = groupLevels(floatArrayOf(.1f, .1f, .6f, .6f, 1f, 1f), 3)
+        assertEquals(listOf(0f, lift(.6f), 1f), g.toList())
+        assertEquals(0f, lift(.12f)); assertEquals(1f, lift(.9f))
+        assertEquals(4, groupLevels(FloatArray(3) { .5f }, 4).size) // more groups than bands still fills every one
+        assertTrue(groupLevels(FloatArray(3) { .5f }, 4).all { it == lift(.5f) })
+    }
+
     @Test fun smoothingRisesFastAndFallsSlowly() {
         assertEquals(.6f, smooth(floatArrayOf(0f), floatArrayOf(1f))[0], 1e-4f)
         assertEquals(.85f, smooth(floatArrayOf(1f), floatArrayOf(0f))[0], 1e-4f)

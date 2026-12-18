@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.system
 
+import dev.tachyon.sentinel.data.upNext
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.ComponentName
@@ -44,6 +45,8 @@ class SignalsListener : NotificationListenerService() {
                 MediaAction.STOP -> stop()
             }
         }
+        fun seek(ms: Long) = instance?.player?.transportControls?.seekTo(ms)
+        fun pause() = instance?.player?.transportControls?.pause()
         fun playerIntent(): PendingIntent? = instance?.player?.sessionActivity
     }
 
@@ -89,6 +92,7 @@ class SignalsListener : NotificationListenerService() {
             duration = m.getLong(MediaMetadata.METADATA_KEY_DURATION),
             position = state?.position ?: 0, updatedAt = state?.lastPositionUpdateTime ?: 0,
             speed = state?.playbackSpeed?.takeIf { it > 0f } ?: 1f,
+            next = upNext(player?.queue.orEmpty().map { it.queueId to it.description.title?.toString().orEmpty() }, state?.activeQueueItemId ?: -1),
         )
     }
 

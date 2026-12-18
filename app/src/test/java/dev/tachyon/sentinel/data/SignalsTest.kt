@@ -41,4 +41,32 @@ class SignalsTest {
         val chat = AppEntry("c/.M#0", "c", "C", 0)
         assertEquals(mapOf(chat.key to 3), alerted(listOf(chat), listOf(sig("a", "c"), sig("b", "c"), sig("d", "c"))))
     }
+
+    @Test fun pinnedSignalsComeFirstAndOutliveTheirNotification() {
+        val live = listOf(sig("a", "chat", time = 5), sig("b", "mail", time = 4))
+        val pins = listOf(sig("w", "weather", time = 1).pin(), live[1].pin())
+        val (pinned, rest) = pinnedFirst(live, pins)
+        assertEquals(listOf("w", "b"), pinned.map { it.key })
+        // the weather app cleared its notification: the kept copy stays, marked gone; mail is still live
+        assertEquals(listOf(true, false), pinned.map { it.gone })
+        assertEquals(listOf("a"), rest.map { it.key })
+    }
+
+    @Test fun pinningTwiceUnpinsAndNewPinsGoOnTop() {
+        val a = sig("a", "chat"); val b = sig("b", "mail")
+        val pins = togglePin(togglePin(emptyList(), a), b)
+        assertEquals(listOf("b", "a"), pins.map { it.key })
+        assertEquals(listOf("a"), togglePin(pins, b).map { it.key })
+    }
+
+    @Test fun clearLeavesPinsAlone() {
+        val live = listOf(sig("a", "chat"), sig("b", "mail"), sig("c", "parcel"))
+        assertEquals(listOf("a", "b"), toClear(live, listOf(live[2].pin())).map { it.key })
+    }
+
+    @Test fun agoReadsLikeTheHud() {
+        val now = 10_000_000_000L
+        assertEquals(listOf("NOW", "2M", "59M", "1H", "23H", "2D"),
+            listOf(0L, 2L, 59L, 60L, 23L * 60 + 59, 2L * 1440).map { agoText(now, now - it * 60_000) })
+    }
 }

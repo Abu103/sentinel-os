@@ -10,7 +10,10 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 
 /** What special access the launcher has right now. */
-data class Access(val notifications: Boolean = false, val lock: Boolean = false, val calendar: Boolean = false, val phone: Boolean = false, val location: Boolean = false, val microphone: Boolean = false)
+data class Access(
+    val notifications: Boolean = false, val lock: Boolean = false, val calendar: Boolean = false, val phone: Boolean = false, val location: Boolean = false, val microphone: Boolean = false,
+    val usage: Boolean = false, val alerts: Boolean = false, val steps: Boolean = false,
+)
 
 enum class AccessCard { SIGNALS, LOCK }
 
@@ -21,7 +24,17 @@ fun readAccess(ctx: Context) = Access(
     phone = ctx.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED,
     location = ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED,
     microphone = ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
+    usage = usageAllowed(ctx),
+    alerts = Alerts.allowed(ctx),
+    steps = Steps.allowed(ctx),
 )
+
+/** Usage access, which Android grants in its own settings page; the DATA readout needs it. */
+fun usageAllowed(ctx: Context) = runCatching {
+    ctx.getSystemService(android.app.AppOpsManager::class.java).unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), ctx.packageName) == android.app.AppOpsManager.MODE_ALLOWED
+}.getOrDefault(false)
+
+fun openUsageAccess(ctx: Context) = ctx.open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
 
 private fun Context.open(intent: Intent, fallback: Intent? = null) {
     val i = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

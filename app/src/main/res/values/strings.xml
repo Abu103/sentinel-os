@@ -2,5 +2,7 @@
     <string name="app_name">Sentinel OS</string>
     <string name="app_label">Sentinel</string>
     <string name="lock_label">Sentinel screen lock</string>
+    <string name="tile_silent">Silent run</string>
+    <string name="tile_night">Night mode</string>
     <string name="lock_description">Lets Sentinel lock the screen when you double-tap the home screen. It does not read anything on your screen.</string>
 </resources>

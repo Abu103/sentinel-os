@@ -1,10 +1,14 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.PhotoPattern
 import android.app.WallpaperManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import dev.tachyon.sentinel.ui.renderBackdrop
+import dev.tachyon.sentinel.ui.TintedWallpapers
+import dev.tachyon.sentinel.ui.setAndroidWallpaper
+import dev.tachyon.sentinel.ui.systemBackdrop
+import dev.tachyon.sentinel.ui.androidLook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,6 +34,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import dev.tachyon.sentinel.ui.ReactiveWallpapers
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,8 +72,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.math.abs
 
-/** Wallpapers new in 1.1, tagged in the picker. */
-private val fresh = setOf(Wallpaper.HORIZON, Wallpaper.PILLS, Wallpaper.STRATA, Wallpaper.SLABS, Wallpaper.DITHER, Wallpaper.MIST, Wallpaper.TRACE)
+/** Wallpapers new in 1.2, tagged in the picker. */
+private val fresh = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES)
 private val CardW = 160.dp
 private val CardH = 346.dp
 
@@ -90,12 +96,13 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current; val density = LocalDensity.current
     var lockNote by remember { mutableStateOf<String?>(null) }
+    val look = androidLook(s)
     fun applyToLock() {
         val w = pick; val m = ctx.resources.displayMetrics
         lockNote = "SETTING THE LOCK SCREEN…"
         scope.launch {
             val done = withContext(Dispatchers.Default) {
-                runCatching { WallpaperManager.getInstance(ctx).setBitmap(renderBackdrop(s.copy(wallpaper = w), t, accent, image, m.widthPixels, m.heightPixels, density), null, true, WallpaperManager.FLAG_LOCK) }.isSuccess
+                runCatching { setAndroidWallpaper(ctx, systemBackdrop(s.copy(wallpaper = w), look, image, m.widthPixels, m.heightPixels, density), WallpaperManager.FLAG_LOCK) }.isSuccess
             }
             lockNote = if (done) "ON THE LOCK SCREEN // ${w.name}" else "COULD NOT SET THE LOCK SCREEN"
         }
@@ -119,6 +126,14 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
                         Column(Modifier.width(CardW).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (near) 1f else .55f },
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                             val shape = RoundedCornerShape(16.dp)
+                            // REACTIVE sits above every wallpaper that moves with the music, in the accent
+                            Box(Modifier.height(22.dp), Alignment.Center) {
+                                if (w in ReactiveWallpapers) Row(Modifier.border(1.dp, accent, RoundedCornerShape(11.dp)).padding(horizontal = Gap.S, vertical = 3.dp).testTag("reactive"),
+                                    Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+                                    Box(Modifier.size(5.dp).background(accent, CircleShape))
+                                    HudText("REACTIVE", size = 9.sp, color = accent, spacing = 0.25.em)
+                                }
+                            }
                             HudButton({
                                 if (w == null) onUpload() else pick = w
                                 scope.launch { rail.animateScrollToItem(i) }
@@ -146,15 +161,23 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
             Column(Modifier.padding(horizontal = Gap.Page, vertical = Gap.M), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
                 Pair2({ OptionGroup("DIM", choices(s.wpDim, 0f to "0%", .4f to "40%", .7f to "70%") { v -> onUpdate { it.copy(wpDim = v) } }, 3, it) },
                     { OptionGroup("BLUR", choices(s.wpBlur, 0 to "OFF", 4 to "SOFT", 12 to "HEAVY") { v -> onUpdate { it.copy(wpBlur = v) } }, 3, it) })
+                if (pick == Wallpaper.CUSTOM) OptionGroup("PHOTO AS · REDRAWN IN YOUR INK", choices(s.wpPattern, PhotoPattern.OFF to "PHOTO", PhotoPattern.DOTS to "DOTS",
+                    PhotoPattern.LINES to "LINES", PhotoPattern.DITHER to "DITHER") { v -> onUpdate { it.copy(wpPattern = v) } }, 4, Modifier.testTag("photoPattern"))
+                if (pick != Wallpaper.NONE && pick != Wallpaper.CUSTOM)
+                    ToggleRow("ACCENT · ${pick.name}", s.wpAccent, hint = if (pick in TintedWallpapers) "ONE PART IN THE ACCENT" else "DRAWN IN THE ACCENT") { v -> onUpdate { it.copy(wpAccent = v) } }
+                ToggleRow("REACT TO MUSIC · THE NEW WALLPAPERS MOVE WITH IT", s.wpReact) { v -> onUpdate { it.copy(wpReact = v) } }
+                ToggleRow("ALBUM ART · THE SONG'S COVER WHILE IT PLAYS", s.wpArt) { v -> onUpdate { it.copy(wpArt = v) } }
+                OptionGroup("ANDROID HOME SCREEN", choices(s.wpSystem, true to "SAME WALLPAPER", false to "LAUNCHER ONLY") { v -> onUpdate { it.copy(wpSystem = v) } }, 2,
+                    Modifier.testTag("wallSystem"))
                 OptionGroup("BACKDROP · OVER THE WALLPAPER", choices(s.backdrop, Backdrop.DOTS to "DOTS", Backdrop.LINES to "LINES", Backdrop.OFF to "OFF") { v -> onUpdate { it.copy(backdrop = v) } }, 3)
             }
         }
         val inUse = pick == s.wallpaper
-        lockNote?.let { Caption(it, Modifier.padding(horizontal = Gap.Page)) }
+        lockNote?.let { Note(it, Modifier.padding(horizontal = Gap.Page)) }
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.M), Arrangement.spacedBy(Gap.S)) {
-            HudButton({ if (!inUse) onUpdate { it.copy(wallpaper = pick) } }, Modifier.weight(1f).height(48.dp)
+            HudButton({ onUpdate { it.copy(wallpaper = pick, wpApplied = System.currentTimeMillis()) } }, Modifier.weight(1f).height(48.dp)
                 .then(if (inUse) Modifier.border(1.dp, t.line(.2f)) else Modifier.background(t.fg)).testTag("wallApply")) {
-                HudText(if (inUse) "${pick.name} · IN USE" else "APPLY ${pick.name}", color = if (inUse) t.dim else t.bg, spacing = 0.2.em)
+                HudText(if (inUse) "IN USE · APPLY AGAIN" else "APPLY ${pick.name}", color = if (inUse) t.soft else t.bg, spacing = 0.2.em)
             }
             // the same picture, with its dim and grid, on the lock screen too
             HudButton(::applyToLock, Modifier.size(48.dp).border(1.dp, t.line(.35f)).testTag("wallLock"), label = "Apply to the lock screen") { LineIcon(Icons.LOCK, size = 18.dp) }

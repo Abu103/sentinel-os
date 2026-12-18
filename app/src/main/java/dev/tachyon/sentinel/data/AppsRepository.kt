@@ -28,7 +28,8 @@ class AppsRepository(private val context: Context, private val settings: Setting
     private val users = context.getSystemService(UserManager::class.java)
     @Volatile private var targets = emptyMap<String, Pair<ComponentName, UserHandle>>()
     private val io = Dispatchers.IO.limitedParallelism(1) // refreshes run one at a time, in order
-    private val icons = LruCache<String, ImageBitmap>(300)
+    // sized by memory, not count: about 100 dock-size icons, so a long app list can't push the heap into long GC pauses
+    private val icons = object : LruCache<String, ImageBitmap>(12 shl 20) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps
 
@@ -40,8 +41,12 @@ class AppsRepository(private val context: Context, private val settings: Setting
         override fun onPackagesUnavailable(pkgs: Array<out String>, user: UserHandle, replacing: Boolean) = refresh()
     }
 
+    // the last app list, kept on disk: after Android closes the launcher in the background, home comes back with its dock at once
+    private val saved = java.io.File(context.filesDir, "apps.tsv")
+
     init {
         launcher.registerCallback(callback, Handler(Looper.getMainLooper()))
+        scope.launch(io) { if (_apps.value.isEmpty()) runCatching { decodeApps(saved.readText()) }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { if (_apps.value.isEmpty()) _apps.value = it } }
         refresh()
     }
 
@@ -61,6 +66,7 @@ class AppsRepository(private val context: Context, private val settings: Setting
             targets = found
             icons.evictAll()
             _apps.value = list
+            runCatching { saved.writeText(encodeApps(list)) }
             if (prune) settings.update { it.pruned(found.keys) }
         }
     }
@@ -81,7 +87,7 @@ class AppsRepository(private val context: Context, private val settings: Setting
         val drawable = picked?.let(::parseIconRef)?.let { (pkg, name) -> packFor(pkg)?.named(name) }
             ?: packFor(iconPack)?.icon("${c.packageName}/${c.className}")
             ?: launcher.resolveActivity(Intent().setComponent(c), user)?.getBadgedIcon(0)
-        drawable?.toBitmap(192, 192)?.asImageBitmap()?.also { icons.put("$iconPack|$picked|$key", it) }
+        drawable?.toBitmap(ICON_PX, ICON_PX)?.asImageBitmap()?.also { icons.put("$iconPack|$picked|$key", it) }
     }
 
     /** A notification's icon: its app's, or for apps with no launcher entry (screenshots, system) the package's. Kept like the others. */
@@ -127,3 +133,6 @@ class AppsRepository(private val context: Context, private val settings: Setting
 
 /** One action from an app's shortcut list, as the hold menu shows it. */
 data class AppShortcut(val id: String, val label: String)
+
+/** The biggest icon is the XL dock at 60 dp: 180 px covers it at 3x. */
+private const val ICON_PX = 180

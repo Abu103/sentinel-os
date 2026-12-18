@@ -12,8 +12,8 @@
 <img src="docs/screenshots/palettes.jpg" width="250" alt="The built-in palettes: Sentinel, Catppuccin, Dracula, Nord, Gruvbox and more">&nbsp;
 <img src="docs/screenshots/settings.jpg" width="250" alt="System Config, with numbered settings sections">
 
-[![Download the APK](https://img.shields.io/badge/Download-APK-fbfaf2?style=for-the-badge&labelColor=0a0a0b)](https://github.com/Tachyon-os/sentinel-os/releases/latest)&nbsp;
-[![Get it on Orion Store](https://img.shields.io/badge/Get_it_on-Orion_Store-ff5a60?style=for-the-badge&labelColor=0a0a0b)](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os)
+<a href="https://github.com/Tachyon-os/sentinel-os/releases/latest"><img src="https://img.shields.io/badge/Download-APK-fbfaf2?style=for-the-badge&labelColor=0a0a0b" height="56" alt="Download the APK"></a>&nbsp;
+<a href="https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" height="56" alt="Get it on Orion Store"></a>
 
 [beta builds](https://github.com/Tachyon-os/sentinel-os/releases) (batches of changes, before they ship)
 
@@ -27,7 +27,7 @@ Kotlin · Jetpack Compose · Android 12+
 
 1. Download the APK above and open it, or install it through [Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=sentinel-os). Allow installs from your browser or file manager if Android asks.
 2. Open Sentinel and accept the prompt to make it your **home app**.
-3. For notifications, music and double-tap lock, grant access from **Settings → 17 ACCESS**.
+3. For notifications, music and double-tap lock, grant access from **Settings → 18 ACCESS**.
 
 > [!NOTE]
 > Android locks notification and accessibility access for apps installed from an APK. If a switch is greyed out,
@@ -81,5 +81,10 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 
 - Weather data by [Open-Meteo.com](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Typefaces under the SIL Open Font License: Michroma, Orbitron, Chakra Petch, Rajdhani, Audiowide, Oxanium, Google Sans, Archivo Black, Share Tech Mono, Inter, JetBrains Mono, Space Mono, IBM Plex Mono and VT323. Their licenses ship in `app/src/main/assets/licenses`.
+- The ICONS styles from [Keyline Icons](https://keylineicons.com) (stroke, two-tone, duotone and fill, rounded and sharp), under the MIT license
+- The Ko-fi logo from [SuperTinyIcons](https://github.com/edent/SuperTinyIcons) and the Buy Me a Coffee logo from [svgl](https://github.com/pheralb/svgl), both under the MIT license (also in `app/src/main/assets/licenses`)
 
-Made by [Tachyon](https://github.com/Tachyon-os).
+Made by [Tachyon](https://github.com/Tachyon-os). If Sentinel is on your phone and you'd like to help keep it going:
+
+<a href="https://ko-fi.com/tachyonos"><img src="https://img.shields.io/badge/Ko--fi-tachyonos-fbfaf2?style=for-the-badge&logo=kofi&logoColor=fbfaf2&labelColor=0a0a0b" height="36" alt="Support on Ko-fi"></a>&nbsp;
+<a href="https://buymeacoffee.com/Tachyonos"><img src="https://img.shields.io/badge/Buy_me_a_coffee-Tachyonos-fbfaf2?style=for-the-badge&logo=buymeacoffee&logoColor=fbfaf2&labelColor=0a0a0b" height="36" alt="Buy me a coffee"></a>

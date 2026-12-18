@@ -22,12 +22,15 @@ class MediaFlowTest {
     @Test fun dockBarShowsTrackAndControlsPlayer() {
         val sent = mutableListOf<MediaAction>(); var expanded = false; var dismissed = false
         val track = Track("Signal Lost", "Unit 07", null, playing = true, app = "Spotify", duration = 200_000)
+        rule.mainClock.autoAdvance = false // a playing track keeps time, so the screen never goes idle
         rule.setContent { HudTheme(Settings(), 12, null) { MediaBar(track, sent::add, { expanded = true }, { dismissed = true }) } }
-        rule.onNodeWithText("SIGNAL LOST").performClick()
-        rule.onNodeWithContentDescription("Pause").performClick()
-        rule.onNodeWithContentDescription("Next track").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("SIGNAL LOST").performClick(); rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithContentDescription("Pause").performClick(); rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithContentDescription("Next track").performClick(); rule.mainClock.advanceTimeBy(100)
         rule.onNodeWithTag("mediaBar").performTouchInput { swipeLeft() } // no close button: swiping it away dismisses
-        rule.runOnIdle {
+        rule.mainClock.advanceTimeBy(1000)
+        run {
             assertEquals(listOf(MediaAction.TOGGLE, MediaAction.NEXT), sent)
             assertEquals(true, expanded); assertEquals(true, dismissed)
         }

@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.feedbackUrl
+import android.os.Build
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,12 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.res.painterResource
+import dev.tachyon.sentinel.R
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -44,7 +45,9 @@ import java.io.File
 import java.net.URL
 
 private const val PROFILE = "https://github.com/Tachyon-os"
-private const val SOURCE = "https://github.com/Tachyon-os/sentinel-os"
+internal const val SOURCE = "https://github.com/Tachyon-os/sentinel-os"
+internal const val KOFI = "https://ko-fi.com/tachyonos"
+internal const val COFFEE = "https://buymeacoffee.com/Tachyonos"
 
 /** Who made Sentinel: always the last thing in settings, not a numbered section. */
 @Composable
@@ -68,12 +71,30 @@ fun CreatorCard() {
             HudButton({ links.openUri(PROFILE) }, Modifier.weight(1f).height(44.dp).background(t.fg)) { HudText("GITHUB PROFILE ›", size = 10.sp, color = t.bg, spacing = 0.2.em) }
             HudButton({ links.openUri(SOURCE) }, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f))) { HudText("SOURCE CODE ›", size = 10.sp, spacing = 0.2.em) }
         }
-        // kept for a Buy Me a Coffee button
-        Box(Modifier.fillMaxWidth().height(56.dp).drawBehind {
-            drawRect(t.line(.35f), Offset.Zero, size, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
-        }, Alignment.Center) { HudText("BUY ME A COFFEE · COMING SOON", size = 10.sp, color = t.dim, spacing = 0.2.em) }
+        HudButton({ links.openUri(feedbackUrl(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.RELEASE)) }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.3f)).testTag("feedback"),
+            label = "Send feedback as a GitHub issue") { HudText("SEND FEEDBACK · OPENS A GITHUB ISSUE ›", size = 10.sp, spacing = 0.2.em) }
+        // the two places to chip in, each in its brand's own color and logo
+        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            Row { Caption("SUPPORT SENTINEL", Modifier.weight(1f)); Caption("FREE, ALWAYS") }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                Support(KOFI, "KO-FI", R.drawable.logo_kofi, Color(0xFFFF6433), Color.White, "Support Sentinel on Ko-fi", Modifier.weight(1f))
+                Support(COFFEE, "COFFEE", R.drawable.logo_bmc, Color(0xFFFFDD00), Color(0xFF0D0C22), "Buy Tachyon a coffee", Modifier.weight(1f))
+            }
+        }
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.12f)))
         HudText("SENTINEL OS v${BuildConfig.VERSION_NAME} · OPEN SOURCE ON GITHUB", size = 10.sp, color = t.mute, spacing = 0.15.em, maxLines = 2)
+    }
+}
+
+/** A support button: the brand's color, its logo (from SuperTinyIcons and svgl, both MIT) and where it goes. */
+@Composable
+internal fun Support(url: String, text: String, logo: Int, fill: Color, ink: Color, label: String, modifier: Modifier) {
+    val links = LocalUriHandler.current
+    HudButton({ links.openUri(url) }, modifier.height(44.dp).background(fill).testTag("support_$text"), label = label) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(logo), null)
+            HudText("$text ›", size = 10.sp, color = ink, spacing = 0.2.em)
+        }
     }
 }
 

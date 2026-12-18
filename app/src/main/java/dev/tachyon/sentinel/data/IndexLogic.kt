@@ -19,6 +19,9 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
     }.sortedWith(order)
 }
 
+/** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
+fun unitCount(apps: List<AppEntry>, s: Settings) = apps.count { it.key !in s.hidden }
+
 fun dockApps(apps: List<AppEntry>, s: Settings): List<AppEntry> {
     val byKey = apps.associateBy { it.key }
     return s.dockKeys.filter { it !in s.hidden }.mapNotNull { byKey[it] }.take(MAX_DOCK)

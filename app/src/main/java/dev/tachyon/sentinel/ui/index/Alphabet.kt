@@ -1,5 +1,14 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.Icons
 
@@ -77,6 +86,9 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     // the wave swells while the finger is down and settles back after; it stays where the finger left it as it fades
     val wave by animateFloatAsState(if (touching) 1f else 0f, motion(260), label = "wave")
     var stripHeight by remember { mutableFloatStateOf(1f) }
+    // the ring marks the letter under the finger, else the letter of the first app showing, so the strip always says where you are
+    val first by remember { derivedStateOf { list.firstVisibleItemIndex } }
+    val marked = current ?: if (settings != null && first >= settings) GEAR else letters.entries.filter { it.value <= first }.maxByOrNull { it.value }?.key
 
     // a letter with no app jumps to the next one that has some, else the last before it
     fun target(c: Char): Int? = if (c == GEAR) settings else alphabet.dropLast(1).indexOf(c).let { i -> (alphabet.dropLast(1).drop(i) + alphabet.dropLast(1).take(i).reversed()).firstNotNullOfOrNull { letters[it] } }
@@ -115,15 +127,21 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
                 val pull = exp(-(dy / 56.dp.toPx()).pow(2)) * wave
                 translationX = -pull * 40.dp.toPx(); scaleX = 1 + pull * .7f; scaleY = scaleX
             }
-            val color = when { c == current -> accent; c in letters || (c == GEAR && settings != null) -> t.soft; else -> t.line(.25f) }
-            if (c == GEAR) LineIcon(Icons.GEAR, bow.testTag("alphabetGear"), size = 12.dp, color = color)
-            else HudText(c.toString(), bow, size = 10.sp, spacing = 0.em, color = color)
+            val color = when { c == marked -> accent; c in letters || (c == GEAR && settings != null) -> t.soft; else -> t.line(.25f) }
+            // drawn behind, not laid out, so the strip keeps its spacing on short screens
+            val ring = if (c == marked) Modifier.testTag("alphabetMark_$c").drawBehind { drawCircle(accent, 9.dp.toPx(), style = Stroke(1.5.dp.toPx())) } else Modifier
+            if (c == GEAR) LineIcon(Icons.GEAR, bow.then(ring).testTag("alphabetGear"), size = 12.dp, color = color)
+            else HudText(c.toString(), bow.then(ring), size = 10.sp, spacing = 0.em, color = color)
         }
     }
     current?.let { c ->
         val half = with(LocalDensity.current) { 32.dp.toPx() }
+        // a solid disc with an accent ring keeps the letter readable over whatever row it lands on; it pops in with the letter
+        val pop = remember { Animatable(.7f) }; val spec: AnimationSpec<Float> = motion(180)
+        LaunchedEffect(Unit) { pop.animateTo(1f, spec) }
         Box(Modifier.align(Alignment.TopEnd).padding(end = 88.dp).offset { IntOffset(0, (fingerY - half).roundToInt()) }
-            .size(64.dp), Alignment.Center) {
+            .size(64.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.shadow(12.dp, CircleShape)
+            .background(t.bg, CircleShape).border(2.dp, accent, CircleShape).testTag("alphabetBig"), Alignment.Center) {
             if (c == GEAR) LineIcon(Icons.GEAR, size = 34.dp, color = accent) else HudText(c.toString(), size = 34.sp, display = true, spacing = 0.em, color = accent)
         }
     }

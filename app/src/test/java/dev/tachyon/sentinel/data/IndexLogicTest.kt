@@ -184,4 +184,10 @@ class IndexLogicTest {
         assertEquals("Clima", weatherApp(listOf(app("Clima")))?.name)
         assertEquals(null, weatherApp(listOf(app("Chat"), app("Maps"))))
     }
+
+    @Test fun hiddenAppsAreLeftOutOfTheCount() {
+        val apps = listOf(app("Chrome"), app("Docs"), app("Vault"))
+        assertEquals(3, unitCount(apps, Settings()))
+        assertEquals(2, unitCount(apps, Settings(hidden = listOf(apps[2].key))))
+    }
 }

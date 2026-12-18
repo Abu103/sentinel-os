@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.system
 
+import dev.tachyon.sentinel.data.monthDates
+import dev.tachyon.sentinel.data.CalEvent
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
@@ -14,7 +16,9 @@ import android.net.TrafficStats
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
+import dev.tachyon.sentinel.data.NextEvent
 import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.dataText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -30,9 +34,22 @@ fun readout(r: Readout, ctx: Context): String = runCatching {
         Readout.STOR -> StatFs(Environment.getDataDirectory().path).run { "${100 - availableBytes * 100 / totalBytes}%" }
         Readout.ALARM -> ctx.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime?.clock() ?: "--"
         Readout.NEXT -> nextEvent(ctx)
-        Readout.NOTIF, Readout.STEPS, Readout.WX -> "--"
+        Readout.DATA -> mobileData(ctx, monthStart())?.let(::dataText) ?: "--"
+        Readout.STEPS -> Steps.log.value?.takeIf { it.day == java.time.LocalDate.now().toString() }?.today?.let { "%,d".format(it) } ?: if (Steps.allowed(ctx)) "0" else "--"
+        Readout.NOTIF, Readout.WX, Readout.FUEL, Readout.HDG, Readout.SUN, Readout.COUNT -> "--"
     }
 }.getOrDefault("--")
+
+/** Mobile data used (down and up) since [from], in bytes; null without usage access. */
+@Suppress("DEPRECATION")
+fun mobileData(ctx: Context, from: Long, to: Long = System.currentTimeMillis()): Long? = runCatching {
+    if (!usageAllowed(ctx)) return null
+    ctx.getSystemService(android.app.usage.NetworkStatsManager::class.java)
+        .querySummaryForDevice(ConnectivityManager.TYPE_MOBILE, null, from, to).run { rxBytes + txBytes }
+}.getOrNull()
+
+fun monthStart(): Long = java.time.LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+fun dayStart(): Long = java.time.LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 /** Connection type: WIFI, ETHERNET, 5G / 4G+ / LTE / 3G / 2G (MOBILE without phone-state access), or OFF. */
 fun network(ctx: Context): String {
@@ -82,13 +99,46 @@ object Cellular {
     }
 }
 
-private fun nextEvent(ctx: Context): String {
-    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return "--"
+private fun nextEvent(ctx: Context): String = nextEventInfo(ctx)?.begin?.clock() ?: "--"
+
+/** The next event in the coming week, or null without calendar access or with nothing planned. */
+fun nextEventInfo(ctx: Context): NextEvent? {
+    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return null
     val now = System.currentTimeMillis()
     val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
         android.content.ContentUris.appendId(it, now); android.content.ContentUris.appendId(it, now + 7 * 86_400_000L)
     }.build()
-    ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.BEGIN), "${CalendarContract.Instances.BEGIN} >= ?", arrayOf("$now"), "${CalendarContract.Instances.BEGIN} ASC")
-        ?.use { if (it.moveToFirst()) return it.getLong(0).clock() }
-    return "--"
+    return runCatching {
+        ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.TITLE), "${CalendarContract.Instances.BEGIN} >= ?", arrayOf("$now"),
+            "${CalendarContract.Instances.BEGIN} ASC")?.use { if (it.moveToFirst()) NextEvent(it.getLong(0), it.getString(1).orEmpty()) else null }
+    }.getOrNull()
 }
+
+/** Every plan shown on [month]'s weeks, from all the phone's calendars; null without calendar access. */
+fun monthEvents(ctx: Context, month: java.time.YearMonth): List<CalEvent>? {
+    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return null
+    val zone = ZoneId.systemDefault(); val days = monthDates(month)
+    val from = days.first().atStartOfDay(zone).toInstant().toEpochMilli(); val to = days.last().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { android.content.ContentUris.appendId(it, from); android.content.ContentUris.appendId(it, to) }.build()
+    val cols = arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.TITLE, CalendarContract.Instances.CALENDAR_DISPLAY_NAME, CalendarContract.Instances.DISPLAY_COLOR, CalendarContract.Instances.ALL_DAY)
+    return runCatching {
+        ctx.contentResolver.query(uri, cols, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
+            buildList { while (c.moveToNext()) {
+                val allDay = c.getInt(4) == 1
+                // all-day plans are stored at midnight UTC, so they belong to that date wherever the phone is
+                val date = Instant.ofEpochMilli(c.getLong(0)).atZone(if (allDay) java.time.ZoneOffset.UTC else zone).toLocalDate()
+                add(CalEvent(date, c.getLong(0), c.getString(1).orEmpty().ifBlank { "Busy" }, c.getString(2).orEmpty().uppercase().ifBlank { "CALENDAR" }, c.getInt(3), allDay))
+            } }
+        }.orEmpty()
+    }.getOrDefault(emptyList())
+}
+
+/** Opens the calendar app on a new plan for [day], at 09:00. */
+fun addEvent(ctx: Context, day: java.time.LocalDate) = runCatching {
+    val at = day.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
+        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, at).putExtra(CalendarContract.EXTRA_EVENT_END_TIME, at + 3_600_000).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** The clock time of [ms] as HH:mm, for the NEXT line. */
+fun clockOf(ms: Long) = ms.clock()

@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.data
 
+import dev.tachyon.sentinel.ui.theme.SENTINEL_RED
+import dev.tachyon.sentinel.ui.theme.WHITE_ACCENT
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
@@ -9,10 +11,11 @@ import kotlinx.serialization.json.JsonNames
 /** Faces removed in 1.1 load as their closest replacement: ARCS and RADAR as DIAL, MIN and SPLIT as SLAB. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-enum class Face { ORBIT, @JsonNames("ARCS", "RADAR") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB }
+/** RADAR left in 1.1 (its phones got DIAL) and came back in 1.2 with blips for unread apps. */
+enum class Face { ORBIT, @JsonNames("ARCS") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB, RADAR, @JsonNames("TIDE") ECLIPSE }
 
 /** Round faces are drawn in a square; the others are lines of digits or text and only need their own height. */
-val Face.round get() = this == Face.ORBIT || this == Face.DIAL
+val Face.round get() = this == Face.ORBIT || this == Face.DIAL || this == Face.RADAR || this == Face.ECLIPSE
 
 /** The chosen face's size, 70 to 130 % of normal; each face remembers its own. */
 val Settings.faceScale get() = (faceSizes[face] ?: 100).coerceIn(70, 130) / 100f
@@ -32,16 +35,19 @@ enum class Theme { DARK, LIGHT, AUTO }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
-enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, CUSTOM }
-enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT }
+enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES, CUSTOM }
+enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, FUEL, HDG, SUN, COUNT, DATA }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
-enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, NONE }
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
-enum class Fx { FULL, FAST, OFF }
+/** Night mode: the whole HUD in dim red on black, always or between two hours. */
+enum class Night { OFF, SCHEDULE, ON }
+/** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
+enum class PhotoPattern { OFF, DOTS, LINES, DITHER }
 /** Typefaces; a saved one that was removed (TEKTUR, QUANTICO, MAJOR in 1.1) loads as the default. */
 enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, GSANS, ARCHIVO, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
 
@@ -62,20 +68,56 @@ data class Settings(
     // look
     val theme: Theme = Theme.DARK,
     val autoBy: AutoBy = AutoBy.SYSTEM,
-    val accent: Long = 0xFFE5322D,
+    val night: Night = Night.OFF,
+    val nightFrom: Int = 22,
+    val nightTo: Int = 7,
+    val accent: Long = SENTINEL_RED,
+    /** A second accent for markers and bars that fill up; off, everything wears [accent]. Null picks the palette's pair. */
+    val twoAccents: Boolean = false,
+    val accent2: Long? = null,
+    /** Pure black behind everything on the dark side, whatever the palette. */
+    val oled: Boolean = false,
+    /** The line icons across the HUD: today's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
+    val uiIcons: UiIcons = UiIcons.TODAY,
+    val iconSharp: Boolean = false,
+    val iconWeight: Float = 2f,
     val font: FontId = FontId.MICHROMA,
     val body: FontId = FontId.SHARE,
     val backdrop: Backdrop = Backdrop.DOTS,
     val wallpaper: Wallpaper = Wallpaper.NONE,
     val wpDim: Float = 0.4f,
     val wpBlur: Int = 0,
+    val wpAccent: Boolean = false,
+    // off: the wallpaper shows only in the launcher, and Android's home screen keeps its own
+    val wpSystem: Boolean = true,
+    /** REACT TO MUSIC: while a song plays, each wallpaper moves its own part (LANES' slot, LOOP's cone, TILES' meter…). */
+    val wpReact: Boolean = false,
+    val wpArt: Boolean = false,
+    val wpPattern: PhotoPattern = PhotoPattern.OFF,
+    /** When APPLY was last tapped: Android's home screen takes the wallpaper, with its accent and dim, only then. */
+    val wpApplied: Long = 0,
     // home
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
     val showHeader: Boolean = true,
     val showHint: Boolean = true,
     val showSlots: Boolean = true,
+    /** COUNT: days to [countDate] (yyyy-mm-dd), under the name [countName]. */
+    val countName: String = "T-MINUS",
+    val countDate: String = "",
+    /** DATA: a bar against this many GB of mobile data a month; 0 shows the number alone. */
+    val dataLimit: Int = 0,
+    /** A quiet notification when charging reaches this %; 0 is off. */
+    val chargeAlert: Int = 0,
+    /** A notification when rain is about to start, from the weather forecast. */
+    val rainAlert: Boolean = false,
+    val readoutIcons: Boolean = true,
+    val searchBottom: Boolean = false,
+    /** A line under the clock with the next calendar event and how long until it starts. */
+    val nextLine: Boolean = false,
+    /** Once a day, from 05:00: weather, the day's next event, battery and signals in one card. */
+    val briefing: Boolean = true,
     val dockLabel: DockLabel = DockLabel.BOTH,
-    val unitId: String = "TACHY-01",
+    val unitId: String = "USER-01",
     // identity: the rest of the header
     val unitSub: String = "SEC_HOME RCN.002",
     val statusWord: String = "LIVE",
@@ -90,11 +132,15 @@ data class Settings(
     val categories: Map<String, AppCategory> = emptyMap(),
     val hidden: List<String> = emptyList(),
     val order: List<String> = emptyList(),
+    /** Folders in the INDEX, by name, each with its apps in order. */
+    val folders: Map<String, List<String>> = emptyMap(),
     // gestures
     val swipeUp: Action = Action.INDEX,
     val swipeDown: Action = Action.SIGNALS,
     val doubleTap: Action = Action.NONE,
     val hold: Action = Action.QUICK,
+    val twoDown: Action = Action.NONE,
+    val pinch: Action = Action.NONE,
     // index
     val sort: Sort = Sort.AZ,
     val favFilter: Boolean = false,
@@ -120,6 +166,10 @@ data class Settings(
     val customIcons: Map<String, String> = emptyMap(),
     // a themed palette (Catppuccin, Nord…) repaints the surfaces; empty keeps the Sentinel black and white
     val palette: String = "",
+    /** Starred palettes, newest first: built-in names and your own palettes' keys. */
+    val favPalettes: List<String> = emptyList(),
+    /** Palettes you made; one is in use when [palette] is its key ("MY · NAME"). */
+    val myPalettes: List<MyPalette> = emptyList(),
     // weather
     val weather: WxMode = WxMode.OFF,
     val wxUnit: WxUnit = WxUnit.C,
@@ -130,6 +180,7 @@ data class Settings(
     val mediaAuto: Boolean = true,
     val mediaExpand: Boolean = true,
     val barStyle: BarStyle = BarStyle.CLASSIC,
+    val playerLook: PlayerLook = PlayerLook.CLASSIC,
     // visualizer in the music player
     val viz: Boolean = true,
     val vizStyle: VizStyle = VizStyle.BARS,
@@ -140,10 +191,22 @@ data class Settings(
     // signals
     val badges: Boolean = true,
     val previews: Boolean = true,
+    /** SILENT RUN: no Sentinel sounds, haptics, badges or signals, and Do Not Disturb on, until it is turned off. */
+    val silent: Boolean = false,
+    val groupSignals: Boolean = true,
+    /** Pinned signals, newest first; each a copy that outlives its notification until unpinned. */
+    val pins: List<Pin> = emptyList(),
+    /** The welcome tour has been seen or skipped. A fresh install starts without it (see [decodeSettings]). */
+    val toured: Boolean = true,
+    val rotate: Boolean = false,
+    val plugAnim: Boolean = true,
     // system
-    val fx: Fx = Fx.FULL,
     val haptics: Boolean = true,
     val sound: Boolean = true,
+    /** A short start-up sequence when Sentinel starts fresh. */
+    val boot: Boolean = true,
+    /** Looks on GitHub for a newer version: off, stable releases, or betas too. */
+    val updates: UpdateChannel = UpdateChannel.STABLE,
     val hideStatusBar: Boolean = false,
     val hideNavBar: Boolean = false,
 )
@@ -153,7 +216,13 @@ private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coer
 fun encodeSettings(s: Settings): String = json.encodeToString(s)
 
 /** Missing keys take defaults, unknown keys are ignored, broken JSON gives defaults. */
+private val renamedAccents = mapOf(0xFFE8E8E8 to WHITE_ACCENT, 0xFFE5322D to SENTINEL_RED)
+
 fun decodeSettings(text: String?): Settings =
-    if (text == null) Settings()
-    // the WHITE accent was 0xFFE8E8E8 before 1.1; it becomes the new off-white
-    else try { json.decodeFromString<Settings>(text).let { if (it.accent == 0xFFE8E8E8) it.copy(accent = 0xFFFBFAF2) else it } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+    // nothing saved yet is a fresh install: it gets the welcome tour; updates keep their settings and skip it
+    if (text == null) Settings(toured = false)
+    // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one
+    else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+
+/** Starring a starred palette unstars it; a new star goes first. */
+fun starred(favs: List<String>, key: String) = if (key in favs) favs - key else listOf(key) + favs

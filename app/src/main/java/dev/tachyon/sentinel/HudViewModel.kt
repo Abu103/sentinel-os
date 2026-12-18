@@ -1,5 +1,11 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.system.Cue
+import dev.tachyon.sentinel.system.Sounds
+import dev.tachyon.sentinel.data.isRaining
+import dev.tachyon.sentinel.data.rainSoon
+import dev.tachyon.sentinel.system.Battery
+import dev.tachyon.sentinel.system.Alerts
 import android.app.ActivityOptions
 import android.app.Application
 import android.app.SearchManager
@@ -7,6 +13,7 @@ import android.content.Intent
 import android.provider.DocumentsContract
 import dev.tachyon.sentinel.data.backupName
 import dev.tachyon.sentinel.data.decodeSettings
+import dev.tachyon.sentinel.data.toClear
 import dev.tachyon.sentinel.data.encodeSettings
 import dev.tachyon.sentinel.data.nextBackupNumber
 import dev.tachyon.sentinel.data.readBackup
@@ -45,7 +52,6 @@ import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppsRepository
 import dev.tachyon.sentinel.data.FontId
-import dev.tachyon.sentinel.data.Fx
 import dev.tachyon.sentinel.data.MediaFiles
 import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.data.Settings
@@ -63,12 +69,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class View { HOME, INDEX, SETTINGS, LAUNCH }
+enum class View { HOME, INDEX, SETTINGS }
 enum class QuickTab { CHRONO, VIEW, SLOTS, DOCK }
 
 /** Where the user is: the screen plus whatever sheet sits on top of it. */
 data class Nav(
-    val view: View = View.HOME, val quick: QuickTab? = null, val menuKey: String? = null, val launching: AppEntry? = null,
+    val view: View = View.HOME, val quick: QuickTab? = null, val menuKey: String? = null,
     val toast: String? = null, val signals: Boolean = false, val card: AccessCard? = null, val player: Boolean = false, val iconFor: String? = null,
 )
 
@@ -98,6 +104,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // the first start after an update says so once; the details wait pinned in SIGNALS
         if (notice.takeToast()) viewModelScope.launch { delay(1500); toast("UPDATED // v${notice.version} · SWIPE DOWN FOR WHAT'S NEW") }
+        // the charge alert's level follows settings; the battery listener runs for the whole app
+        viewModelScope.launch { store.settings.map { it.chargeAlert }.distinctUntilChanged().collect { Battery.alertAt = it } }
         // weather refreshes every 30 minutes while shown, and at once when its settings or location access change
         viewModelScope.launch {
             combine(store.settings, access) { s, a -> (s.weather != WxMode.OFF || Readout.WX in s.slots).takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource) } }
@@ -105,11 +113,22 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
                 .collectLatest { key ->
                     if (key == null) { atmos.value = null; return@collectLatest }
                     while (true) {
-                        WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it }
+                        WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it; warnRain(it) }
                         delay(if (atmos.value == null) 60_000 else 30 * 60_000)
                     }
                 }
         }
+    }
+
+    /** RAIN SOON: one notification per shower, when the forecast sees rain starting in the next three hours. */
+    private var rainWarned = 0L
+    private suspend fun warnRain(a: Atmos) {
+        if (!store.settings.first().rainAlert) return
+        val now = System.currentTimeMillis()
+        val (mins, chance) = rainSoon(a.weather.rainSlots, now, isRaining(a.weather.cond)) ?: return
+        if (now - rainWarned < 3 * 3_600_000L) return
+        rainWarned = now
+        Alerts.post(getApplication(), Alerts.RAIN, if (mins < 15) "RAIN ANY MINUTE NOW" else "RAIN IN $mins MIN", "$chance% chance · ${a.place}")
     }
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */
@@ -140,12 +159,12 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     fun update(change: (Settings) -> Settings) { viewModelScope.launch { store.update(change) } }
 
-    /** Starts the app right away; the launch FX (if on) covers the transition. */
+    /** Starts the app right away, with its launch sound, and leaves home clean behind it. */
     fun launch(key: String) {
         repo.launch(key)
+        ui.value.settings.let { if (it.sound && !it.silent) Sounds.play(Cue.LAUNCH) }
         viewModelScope.launch { usage.bump(key) }
-        val app = ui.value.apps.firstOrNull { it.key == key }
-        nav.update { if (app != null && ui.value.settings.fx != Fx.OFF) Nav(view = View.LAUNCH, launching = app) else Nav() }
+        nav.update { Nav() }
     }
 
     /** Opens one of an app's shortcuts from its hold menu, counted as a use of the app. */
@@ -183,7 +202,6 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
 
     /** Back from a launched app (or Recents) lands on home, not on a frozen launch screen. */
-    fun finishLaunch() = nav.update { if (it.view == View.LAUNCH) Nav() else it }
 
     override fun onCleared() = repo.close()
 
@@ -198,13 +216,21 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         nav.update { Nav() }
     }
 
-    fun clearSignals() = SignalsListener.dismissAll()
+    /** CLEAR leaves pinned signals alone; with nothing pinned it clears in one go. */
+    fun clearSignals() {
+        val pins = ui.value.settings.pins
+        if (pins.isEmpty()) SignalsListener.dismissAll() else toClear(ui.value.signals, pins).forEach { SignalsListener.dismiss(it.key) }
+    }
     fun openChangelog() = openUrl(changelogUrl(notice.version))
     fun markUpdateRead() = notice.markRead()
 
     /** A web page in the browser. */
     fun openUrl(url: String) { runCatching { getApplication<Application>().startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-    fun dismissSignal(sig: Signal) { SignalsListener.dismiss(sig.key) }
+    /** Dismissing a pinned signal unpins it too; a kept copy only needs unpinning. */
+    fun dismissSignal(sig: Signal) {
+        if (!sig.gone) SignalsListener.dismiss(sig.key)
+        if (ui.value.settings.pins.any { it.key == sig.key }) update { it.copy(pins = it.pins.filter { p -> p.key != sig.key }) }
+    }
     fun media(action: MediaAction) { SignalsListener.media(action) }
 
     /** Backups in the chosen folder, newest first, as (file name, document URI). */
@@ -287,6 +313,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         // an unread update opens SIGNALS even before notification access, so it can be read
         Action.SIGNALS -> nav.update { if (access.value.notifications || notice.unread.value) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
         Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
+        Action.SILENT -> update { it.copy(silent = !it.silent) }
         Action.NONE -> Unit
     }
 }

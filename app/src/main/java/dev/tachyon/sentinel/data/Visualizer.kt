@@ -6,7 +6,23 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
 
-enum class VizStyle { BARS, MIRROR, WAVE, RING, PULSE, DOTS }
+enum class VizStyle { BARS, MIRROR, WAVE, RING, PULSE, DOTS, CAPSULES, CURVE, GLOW, HOP, LEVEL }
+
+/** The calm styles: few soft shapes that ease up and settle slowly instead of snapping to the beat. */
+val VizStyle.calm get() = this >= VizStyle.CAPSULES
+
+/** Averages [levels] into [k] even groups, written into [out], lifted so slow easing still shows the moves. */
+fun groupLevels(levels: FloatArray, k: Int, out: FloatArray = FloatArray(k)): FloatArray {
+    for (i in 0 until k) {
+        val from = i * levels.size / k; val to = maxOf(from + 1, (i + 1) * levels.size / k)
+        var sum = 0f; for (j in from until to) sum += levels[j]
+        out[i] = lift(sum / (to - from))
+    }
+    return out
+}
+
+/** Drops the floor of quiet sound and stretches the rest, for the calm styles. */
+fun lift(v: Float) = ((v - .12f) * 1.7f).coerceIn(0f, 1f)
 
 /** BEAT follows the music's playback with no permission; LIVE reads the real sound (microphone permission). */
 enum class VizSource { BEAT, LIVE }

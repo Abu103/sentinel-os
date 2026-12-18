@@ -11,14 +11,43 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.IconStyle
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import java.io.File
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import dev.tachyon.sentinel.ui.LocalIconLook
+import dev.tachyon.sentinel.ui.IconPack
+import dev.tachyon.sentinel.ui.IconLook
+import dev.tachyon.sentinel.data.UiIcons
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
 
 val LocalTokens = staticCompositionLocalOf { DarkTokens }
-val LocalAccent = staticCompositionLocalOf { Color(0xFFE5322D) }
+val LocalAccent = staticCompositionLocalOf { Color(SENTINEL_RED) }
+/** The second accent, for markers and bars that fill up; null with TWO ACCENTS off, where each spot keeps its usual color. */
+val LocalAccent2 = staticCompositionLocalOf<Color?> { null }
 val LocalDisplayFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
 val LocalMotion = staticCompositionLocalOf { true }
 val LocalLight = staticCompositionLocalOf { false }
+val LocalNight = staticCompositionLocalOf { false }
+
+private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+// night: each icon's brightness, drawn in the night red (D9473F), so color icons stop glaring
+private val nightRed = ColorFilter.colorMatrix(ColorMatrix(FloatArray(20).also { m ->
+    for ((row, k) in listOf(0 to .85f, 1 to .28f, 2 to .25f)) { m[row * 5] = .3f * k; m[row * 5 + 1] = .59f * k; m[row * 5 + 2] = .11f * k }
+    m[18] = 1f
+}))
+
+/** How app icons are drawn: tinted red at night, gray for MONO, as they are for COLOR. */
+@Composable
+fun iconFilter(style: IconStyle): ColorFilter? = when {
+    LocalNight.current -> nightRed
+    style == IconStyle.MONO -> mono
+    else -> null
+}
 
 /** Tap feedback switches: vibration tick and the system click sound. */
 data class Feedback(val haptics: Boolean, val sound: Boolean)
@@ -28,18 +57,25 @@ private fun loads(f: File) = f.exists() && runCatching { Typeface.Builder(f).bui
 
 @Composable
 fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () -> Unit) {
-    val light = isLight(s, hour, isSystemInDarkTheme())
+    val night = isNight(s, hour)
+    val light = !night && isLight(s, hour, isSystemInDarkTheme())
     val ctx = LocalContext.current; val you = s.palette == MATERIAL_YOU
     val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
     val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
+    val pack by produceState<IconPack?>(null, s.uiIcons != UiIcons.TODAY) {
+        if (s.uiIcons != UiIcons.TODAY) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() }
+    }
     CompositionLocalProvider(
-        LocalTokens provides if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light),
-        LocalAccent provides if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light),
+        LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
+        LocalTokens provides if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled() else it },
+        LocalAccent provides if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light),
+        LocalAccent2 provides if (night) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
         LocalDisplayFont provides display,
         LocalTextFont provides text,
         LocalMotion provides s.motion,
         LocalLight provides light,
-        LocalFeedback provides Feedback(s.haptics, s.sound),
+        LocalNight provides night,
+        LocalFeedback provides Feedback(s.haptics && !s.silent, s.sound && !s.silent),
         content = content,
     )
 }

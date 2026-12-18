@@ -7,7 +7,8 @@ import dev.tachyon.sentinel.data.round
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -25,17 +26,25 @@ import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Settings
 
 /** The 300 dp clock area. Tapping it opens the quick config. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Modifier = Modifier, onHold: (() -> Unit)? = null) {
     // home has Gap.Page (24 dp) of padding each side
     val k = fitScale(s.faceScale, LocalConfiguration.current.screenWidthDp - 48)
     Box(
-        modifier.width(300.dp * k).then(if (s.face.round) Modifier.height(300.dp * k) else Modifier.height(IntrinsicSize.Min)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Clock settings", role = Role.Button, onClick = onClick),
+        modifier.width(300.dp * k).then(if (s.face.round) Modifier.height(300.dp * k) else Modifier.height(IntrinsicSize.Min)).combinedClickable(remember { MutableInteractionSource() }, null, onClickLabel = "Month and clock settings", role = Role.Button, onLongClickLabel = "Switch the clock face".takeIf { onHold != null }, onLongClick = onHold, onClick = onClick),
     ) {
         // the face is a 300 dp drawing scaled as a whole by its size setting; the phone's font-size setting must not grow its digits past the box
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * k, 1f)) { FaceContent(state, s) }
     }
 }
+
+/** A face drawn small at [scale] of its 300 dp size, for the face switcher. */
+@Composable
+fun FacePreview(state: ClockState, s: Settings, scale: Float, modifier: Modifier = Modifier) =
+    Box(modifier.width(300.dp * scale).then(if (s.face.round) Modifier.height(300.dp * scale) else Modifier.height(IntrinsicSize.Min)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * scale, 1f)) { FaceContent(state, s) }
+    }
 
 @Composable
 private fun FaceContent(state: ClockState, s: Settings) {
@@ -59,5 +68,7 @@ private fun FaceBody(state: ClockState, s: Settings) {
         Face.MATRIX -> MatrixFace(state, s)
         Face.ROLL -> RollFace(state, s)
         Face.SLAB -> SlabFace(state, s)
+        Face.RADAR -> RadarFace(state, s)
+        Face.ECLIPSE -> EclipseFace(state, s)
     }
 }

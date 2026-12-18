@@ -1,0 +1,25 @@
+package dev.tachyon.sentinel.data
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class UpdatesTest {
+    @Test fun versionsCompareByNumberThenReleaseThenBeta() {
+        assertTrue(compareVersions("v1.10.0", "1.9.3") > 0)
+        assertTrue(compareVersions("1.2.0", "1.2.0-beta.201") > 0)
+        assertTrue(compareVersions("1.2.0-beta.205", "1.2.0-beta.201") > 0)
+        assertTrue(compareVersions("1.2.0-beta.201", "1.1.0") > 0)
+        assertEquals(0, compareVersions("v1.1.0", "1.1.0"))
+    }
+
+    @Test fun picksTheNewestReleaseOnlyWhenItIsNewer() {
+        val list = parseReleases("""[{"tag_name":"v1.2.0-beta.201","html_url":"b","draft":false},{"tag_name":"v1.1.0","html_url":"a"},{"tag_name":"v9.0.0","draft":true}]""")
+        assertEquals(listOf("v1.2.0-beta.201", "v1.1.0"), list.map { it.tag })
+        assertEquals(Release("v1.2.0-beta.201", "b"), pickUpdate(list, "1.1.0"))
+        assertNull(pickUpdate(list, "1.2.0-beta.201"))
+        assertEquals(listOf(Release("v1.1.0", "a")), parseReleases("""{"tag_name":"v1.1.0","html_url":"a"}"""))
+        assertEquals(emptyList(), parseReleases("not json"))
+    }
+}

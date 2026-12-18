@@ -1,5 +1,13 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import androidx.compose.ui.graphics.toArgb
+import dev.tachyon.sentinel.data.themeCode
+import dev.tachyon.sentinel.system.ShareSetup
+import androidx.compose.runtime.DisposableEffect
+import android.view.WindowManager
+import dev.tachyon.sentinel.ui.theme.NIGHT_BRIGHTNESS
+import dev.tachyon.sentinel.ui.theme.isNight
 import androidx.compose.runtime.collectAsState
 import dev.tachyon.sentinel.ui.settings.BackupUi
 import android.net.Uri
@@ -47,8 +55,19 @@ import dev.tachyon.sentinel.ui.faces.tickerFlow
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.home.HomeScreen
 import dev.tachyon.sentinel.ui.index.IndexScreen
-import dev.tachyon.sentinel.ui.launch.LaunchFx
 import dev.tachyon.sentinel.system.AccessCard
+import dev.tachyon.sentinel.system.Sounds
+import dev.tachyon.sentinel.system.SilentRun
+import dev.tachyon.sentinel.system.UpdateCheck
+import dev.tachyon.sentinel.data.Release
+import dev.tachyon.sentinel.system.Cue
+import dev.tachyon.sentinel.ui.launch.Boot
+import androidx.compose.runtime.SideEffect
+import dev.tachyon.sentinel.ui.launch.BootSequence
+import dev.tachyon.sentinel.ui.launch.WelcomeTour
+import dev.tachyon.sentinel.BuildConfig
+import dev.tachyon.sentinel.system.cueFor
+import android.view.HapticFeedbackConstants
 import dev.tachyon.sentinel.system.openAccessibility
 import dev.tachyon.sentinel.system.openNotificationAccess
 import dev.tachyon.sentinel.system.openOwnAppInfo
@@ -74,7 +93,9 @@ import androidx.compose.animation.fadeIn
 
 @Composable
 fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
-    val ui by vm.ui.collectAsStateWithLifecycle()
+    val state by vm.ui.collectAsStateWithLifecycle()
+    // silent run keeps every signal off the screen until it is turned off
+    val ui = state.let { if (it.settings.silent) it.copy(signals = emptyList()) else it }
     val s = ui.settings
     val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader || s.face == dev.tachyon.sentinel.data.Face.BLOCK)
     val now = remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
@@ -111,8 +132,22 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     // the NEXT readout needs calendar access; ask once when it is on screen
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val ctx = LocalContext.current
-    LaunchedEffect(Readout.NEXT in s.slots) {
-        if (Readout.NEXT in s.slots && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
+    // silent run: Do Not Disturb follows it, with a sound for on and off (not when the app just starts)
+    var wasSilent by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(s.silent) {
+        if (wasSilent != null && wasSilent != s.silent && s.sound) Sounds.play(if (s.silent) Cue.ON else Cue.OFF)
+        wasSilent = s.silent
+        if (!SilentRun.apply(ctx, s.silent) && s.silent && SilentRun.askOnce(ctx)) vm.toast("ALLOW DO NOT DISTURB FOR SILENT RUN")
+    }
+    // a newer version on GitHub: pinned in SIGNALS, with a toast the first time it is found
+    var available by remember { mutableStateOf<Release?>(null) }
+    LaunchedEffect(s.updates) {
+        available = UpdateCheck.check(ctx, s.updates, BuildConfig.VERSION_NAME)
+        available?.let { vm.toast("UPDATE AVAILABLE · ${it.tag.uppercase()}") }
+    }
+    val wantsCalendar = Readout.NEXT in s.slots || s.nextLine
+    LaunchedEffect(wantsCalendar) {
+        if (wantsCalendar && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
     }
     // weather by location asks for rough location once it is turned on without a city
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
@@ -125,6 +160,8 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val backups by vm.backups.collectAsState()
     LaunchedEffect(ui.nav.view == View.SETTINGS) { if (ui.nav.view == View.SETTINGS && s.backupFolder.isNotEmpty()) vm.listBackups() }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
+    val askAlerts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
+    val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) dev.tachyon.sentinel.system.Steps.start(ctx); vm.refreshAccess() }
     val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val grants = Grants(
         isHome = isHome(), home = onSetHome,
@@ -133,19 +170,43 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         phone = { askPhone.launch(Manifest.permission.READ_PHONE_STATE) },
         location = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
         microphone = { askMic.launch(Manifest.permission.RECORD_AUDIO) },
+        usage = { dev.tachyon.sentinel.system.openUsageAccess(ctx) },
+        alerts = { if (android.os.Build.VERSION.SDK_INT >= 33) askAlerts.launch(Manifest.permission.POST_NOTIFICATIONS) },
+        steps = { askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) },
     )
 
     BackHandler(ui.nav != Nav()) { vm.close() }
+    // night mode also turns the screen down while Sentinel is showing; leaving Sentinel gives Android its brightness back
+    val night = isNight(s, hour)
+    DisposableEffect(night) {
+        val w = (ctx as? android.app.Activity)?.window
+        w?.attributes = w?.attributes?.apply { screenBrightness = if (night) NIGHT_BRIGHTNESS else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
+        onDispose { w?.attributes = w?.attributes?.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE } }
+    }
     HudTheme(s, hour, customFont) {
-        val buzz = rememberFeedback()
-        val inIndex = ui.nav.view == View.INDEX
-        var seen by remember { mutableStateOf(inIndex) }
-        LaunchedEffect(inIndex) { if (inIndex != seen) { buzz(false); seen = inIndex } }
+        // each move between screens has its own sound, and a light tick into and out of the INDEX
+        val host = LocalView.current
+        // SHARE MY SETUP: back to a clean home, let it settle, then picture it
+        val share by ShareSetup.wanted.collectAsState()
+        val look = LocalTokens.current; val accent = LocalAccent.current
+        LaunchedEffect(share) {
+            if (!share) return@LaunchedEffect
+            vm.open(View.HOME); delay(900)
+            runCatching { ShareSetup.share(host, themeCode(s), BuildConfig.VERSION_NAME, look.ink.toArgb(), look.bg.toArgb(), accent.toArgb()) }
+            ShareSetup.wanted.value = false
+        }
+        var seen by remember { mutableStateOf(ui.nav.view) }
+        LaunchedEffect(ui.nav.view) {
+            val now = ui.nav.view
+            if (now == seen) return@LaunchedEffect
+            if (s.sound && !s.silent) cueFor(seen, now)?.let(Sounds::play)
+            if (s.haptics && !s.silent && View.INDEX in listOf(now, seen)) host.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+            seen = now
+        }
         Box(Modifier.fillMaxSize()) {
-            Backdrop(s, wallpaper, version)
-            // home stays alive under the launch effect, so it is ready and listening the moment you come back
-            if (ui.nav.view == View.HOME || ui.nav.view == View.LAUNCH) HomeScreen(ui, clock, vm)
-            ui.nav.launching?.takeIf { ui.nav.view == View.LAUNCH }?.let { LaunchFx(it.label(s), it.pkg, s.fx) { vm.open(View.HOME) } }
+            Backdrop(s, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
+            SyncSystemWallpaper(s, wallpaper)
+            if (ui.nav.view == View.HOME) HomeScreen(ui, clock, vm)
             // the index and settings fade and rise in, and fade out, instead of popping
             Appear(ui.nav.view.takeIf { it == View.INDEX }) {
                 IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
@@ -166,9 +227,13 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             }
             val unread by vm.notice.unread.collectAsState()
             Appear(Unit.takeIf { ui.nav.signals }, enter = fadeIn(motion())) {
-                val update = if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead) else null
+                val update = if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead)
+                else available?.let { r ->
+                    UpdateCard(r.tag.removePrefix("v"), "NEW VERSION ON GITHUB", listOf("DOWNLOAD THE APK FROM ITS PAGE AND OPEN IT", "IT INSTALLS OVER THIS ONE AND KEEPS YOUR SETTINGS"),
+                        { vm.openUrl(r.url) }, { UpdateCheck.dismiss(ctx, r.tag); available = null }, note = "AVAILABLE", primary = "GET UPDATE", secondary = "LATER")
+                }
                 SignalsPanel(ui.signals, ui.apps, s, { app: AppEntry?, pkg: String -> vm.repo.signalIcon(app?.key, pkg, s.iconPack, app?.let { s.customIcons[it.key] }) },
-                    vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update)
+                    vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update, onPins = { f -> vm.update { it.copy(pins = f(it.pins)) } })
             }
             // sheets slide up on their own; leaving, they fade instead of vanishing
             val sheetIn = fadeIn(motion(120))
@@ -190,6 +255,17 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     Box(Modifier.background(LocalTokens.current.panel).brackets(LocalTokens.current.fg).padding(Gap.L, Gap.M)) { HudText(text) }
                 }
             }
+            // the start-up sequence, once per fresh start, over everything; a fresh install then gets the welcome tour on home
+            var booting by remember { mutableStateOf(Boot.pending && s.boot && s.motion) }
+            // REPLAY THE START-UP in IDENTITY plays it again over home, whatever BOOT SEQUENCE is set to
+            val replay by Boot.replays
+            // each tap plays once, so turning the phone afterwards doesn't play it again
+            LaunchedEffect(replay) { if (replay > Boot.played) { Boot.played = replay; booting = true } }
+            if (!booting && !s.toured && ui.nav == Nav()) WelcomeTour(s, ui.access, grants, vm::update) { vm.update { it.copy(toured = true) } }
+            if (booting) {
+                LaunchedEffect(Unit) { if (s.sound && !s.silent) Sounds.play(Cue.ON) }
+                BootSequence(s.unitId, remember { ui.signals.size }) { booting = false; Boot.pending = false }
+            } else SideEffect { Boot.pending = false }
         }
     }
 }

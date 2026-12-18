@@ -24,7 +24,7 @@ if [ "$1" = tag ]; then
 else
   echo "**Beta build** · \`$GITHUB_REF_NAME\` at $sha"
   echo
-  echo "Every change lands here first, before it ships in a Saturday release. Expect rough edges."
+  echo "Every change lands here first, before it ships in a Stable Release. Expect rough edges."
   echo
   if [ -n "$prev" ]; then echo "### New since $prev"; else echo "### Recent changes"; fi
   echo

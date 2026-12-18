@@ -3,6 +3,7 @@ package dev.tachyon.sentinel.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.key
 
 /**
  * A named set of accent colors, shown as one collapsing list in DISPLAY. Themed palettes also carry dark and light
@@ -10,7 +11,7 @@ import dev.tachyon.sentinel.data.Settings
  */
 data class Palette(
     val name: String, val colors: List<Pair<String, Long>>, val dark: Tokens? = null, val light: Tokens? = null,
-    val darkHex: List<Long>? = null, val lightHex: List<Long>? = null,
+    val darkHex: List<Long>? = null, val lightHex: List<Long>? = null, val pair: Pair<Long, Long>? = null,
 )
 
 private fun surfaces(bg: Long, panel: Long, fg: Long, dim: Long, mute: Long, soft: Long) =
@@ -60,6 +61,49 @@ private val plain = listOf(
     p("EVERFOREST", surfaces(0xFF2D353B, 0xFF343F44, 0xFFD3C6AA, 0xFFA3AEA6, 0xFF97A29A, 0xFFC5B9A0),
         surfaces(0xFFFDF6E3, 0xFFF4F0D9, 0xFF4B565C, 0xFF6A767D, 0xFF6F7A80, 0xFF5C6A72),
         "RED" to 0xFFE67E80, "ORANGE" to 0xFFE69875, "YELLOW" to 0xFFDBBC7F, "GREEN" to 0xFFA7C080, "AQUA" to 0xFF83C092, "BLUE" to 0xFF7FBBB3, "PURPLE" to 0xFFD699B6),
+    // MOSSY, a matcha brand board by kraieva.design: matcha green first, deep green and cream for the surfaces
+    Palette("MOSSY", listOf("MATCHA" to 0xFFA9C93E, "STRAW" to 0xFFFF4F6D, "PINK" to 0xFFFFB8C6),
+        surfaces(0xFF0F2A12, 0xFF15331A, 0xFFFFF4E6, 0xFFB3BBA6, 0xFF9DA78F, 0xFFE3DFCE),
+        surfaces(0xFFFFF4E6, 0xFFF6E8D4, 0xFF0F2A12, 0xFF4E5F45, 0xFF5B6B52, 0xFF26391F),
+        lightHex = listOf(0xFF5E7A10, 0xFFD92B4B, 0xFFC2476A)),
+    // from brand boards Ace picked; accents too faint on one side step darker or lighter until they read
+    p("CLOUD", surfaces(0xFF000000, 0xFF141516, 0xFFF1F1F1, 0xFF8A9198, 0xFF798086, 0xFFCDCFD2),
+        surfaces(0xFFF1F1F1, 0xFFE4E6E9, 0xFF000000, 0xFF5E656C, 0xFF70767C, 0xFF212326),
+        "GREY CLOUD" to 0xFFBBC0C6, "CONCRETE" to 0xFF8A9198, "SEASHELL" to 0xFFF1F1F1),
+    p("SHADES", surfaces(0xFF0A0E15, 0xFF212631, 0xFFFFFFFF, 0xFFBFC6D4, 0xFFA9B0BD, 0xFFE9EBF0),
+        surfaces(0xFFFFFFFF, 0xFFF0F1F5, 0xFF0A0E15, 0xFF4E576A, 0xFF636B7C, 0xFF222833),
+        "WHITE 80" to 0xFFE0E4EB, "WHITE 60" to 0xFFBFC6D4, "BLACK 60" to 0xFF667085, "BLACK 70" to 0xFF4E576A),
+    p("JET STREAM", surfaces(0xFF05090A, 0xFF0E191E, 0xFFDFEAE8, 0xFF9AAAA8, 0xFF889795, 0xFFC7D4D2),
+        surfaces(0xFFDFEAE8, 0xFFD0DDDB, 0xFF05090A, 0xFF4A5A5C, 0xFF5C6B6D, 0xFF1D2527),
+        "JET STREAM" to 0xFFBBC9C7, "PLATINUM" to 0xFFDFEAE8, "CHINESE BLACK" to 0xFF0E191E),
+    p("NOIR", surfaces(0xFF070707, 0xFF1A1A1A, 0xFFFFFFFF, 0xFFA8A8A8, 0xFF959595, 0xFFE1E1E1),
+        surfaces(0xFFFFFFFF, 0xFFF0F0F0, 0xFF070707, 0xFF555555, 0xFF696969, 0xFF222222),
+        "NÉVOA SUTIL" to 0xFFD3D3D3, "ASFALTO URBANO" to 0xFF333333, "LUZ" to 0xFFFFFFFF),
+    p("SATOSHI", surfaces(0xFF041E4E, 0xFF0A2A5E, 0xFFFFFFFF, 0xFFA9B8D3, 0xFF95A6C3, 0xFFE1E6F0),
+        surfaces(0xFFF8FAFC, 0xFFEEF2F7, 0xFF0F172A, 0xFF4A5874, 0xFF5F6B84, 0xFF242E44),
+        "LIGHT BLUE" to 0xFF0EA5E9, "BLUE" to 0xFF0077CC, "DARK BLUE" to 0xFF004A80),
+    p("NOT YELLOW", surfaces(0xFF000000, 0xFF141414, 0xFFF7F7F7, 0xFF9A9A9A, 0xFF888888, 0xFFD6D6D6),
+        surfaces(0xFFF7F7F7, 0xFFEEEEEE, 0xFF000000, 0xFF555555, 0xFF686868, 0xFF1E1E1E),
+        "NOT YELLOW" to 0xFFF3CE34, "LIGHT GREY" to 0xFFEEEEEE, "GREY" to 0xFF292929),
+    p("LOUD", surfaces(0xFF111111, 0xFF1C1C1C, 0xFFF0ECE4, 0xFFA29E97, 0xFF918D87, 0xFFD5D1C9),
+        surfaces(0xFFF0ECE4, 0xFFE6E1D7, 0xFF111111, 0xFF55524D, 0xFF68645F, 0xFF292826),
+        "RED" to 0xFFE2241F, "PAPER" to 0xFFF0ECE4, "INK" to 0xFF111111),
+    p("GRAPHIC GARDEN", surfaces(0xFF2C2C2C, 0xFF363636, 0xFFF3ECE3, 0xFFB5ADA2, 0xFFA59E94, 0xFFDDD6CC),
+        surfaces(0xFFF3ECE3, 0xFFE9E0D3, 0xFF2C2C2C, 0xFF5E574F, 0xFF706961, 0xFF3E3B38),
+        "SAND" to 0xFFD0BB9F, "CREAM" to 0xFFF3ECE3, "CHARCOAL" to 0xFF2C2C2C),
+    p("HOMETEAM", surfaces(0xFF1E1E1D, 0xFF282826, 0xFFE7E7D6, 0xFFAEAC92, 0xFF9D9B84, 0xFFD3D2BE),
+        surfaces(0xFFE7E7D6, 0xFFDCDCC8, 0xFF1E1E1D, 0xFF5C5B4C, 0xFF6D6C5D, 0xFF34332D),
+        "ORANGE" to 0xFFFF5800, "LIGHT ORANGE" to 0xFFFF6D00, "YELLOW" to 0xFFFF8C00, "SLATE" to 0xFFAEAC92),
+    p("ROSE", surfaces(0xFF1A1A1D, 0xFF252528, 0xFFFFFFFF, 0xFFA6A6AB, 0xFF95959A, 0xFFE0E0E2),
+        surfaces(0xFFF8F9FB, 0xFFEEF0F4, 0xFF1A1A1D, 0xFF4E4E50, 0xFF626365, 0xFF2C2C2F),
+        "SOFT ROSE" to 0xFFC3073F, "RICH ROSE" to 0xFF950740, "RICH BLUE" to 0xFF4E4E50),
+    p("AMBER", surfaces(0xFF1E2329, 0xFF272C33, 0xFFE7E7E7, 0xFFA4A8AD, 0xFF94989D, 0xFFD0D1D3),
+        surfaces(0xFFE7E7E7, 0xFFDADADA, 0xFF1E2329, 0xFF3B4046, 0xFF505459, 0xFF282D33),
+        "AMBER" to 0xFFF6A403, "MIST" to 0xFFE7E7E7, "GRAPHITE" to 0xFF3B4046),
+    // VOLT: soft silver, concrete gray, electric lime and pure black; the lime leads
+    p("VOLT", surfaces(0xFF000000, 0xFF141414, 0xFFD9D9D9, 0xFFA6A6A6, 0xFF8C8C8C, 0xFFC4C4C4),
+        surfaces(0xFFD9D9D9, 0xFFCCCCCC, 0xFF000000, 0xFF4A4A4A, 0xFF5E5E5E, 0xFF262626),
+        "ELECTRIC LIME" to 0xFFD1FF00, "SOFT SILVER" to 0xFFD9D9D9, "CONCRETE GRAY" to 0xFFA6A6A6),
 )
 
 // Abstract Herbs palettes (abstractherbs.com): each keeps its HERB number; twins swap a color that would vanish on one side
@@ -102,7 +146,9 @@ private val hues = mapOf(
     "CATPPUCCIN · FRAPPÉ" to (0xFF8CAAEE to 0xFF1E66F5), "CATPPUCCIN · LATTE" to (0xFFCBA6F7 to 0xFF8839EF),
     "DRACULA" to (0xFFBD93F9 to 0xFF644AC9), "NORD" to (0xFF88C0D0 to 0xFF5E81AC), "GRUVBOX" to (0xFFFABD2F to 0xFFB57614),
     "TOKYO NIGHT" to (0xFF7AA2F7 to 0xFF2E7DE9), "ROSÉ PINE" to (0xFFC4A7E7 to 0xFF907AA9), "SOLARIZED" to (0xFF2AA198 to 0xFF2AA198),
-    "ONE DARK" to (0xFF61AFEF to 0xFF4078F2), "EVERFOREST" to (0xFFA7C080 to 0xFF8DA101),
+    "ONE DARK" to (0xFF61AFEF to 0xFF4078F2), "EVERFOREST" to (0xFFA7C080 to 0xFF8DA101), "MOSSY" to (0xFFA9C93E to 0xFF5E7A10),
+    "SATOSHI" to (0xFF0EA5E9 to 0xFF0077CC), "NOT YELLOW" to (0xFFF3CE34 to 0xFF8A6D00), "LOUD" to (0xFFE2241F to 0xFFB81A16),
+    "GRAPHIC GARDEN" to (0xFFD0BB9F to 0xFF7A6650), "HOMETEAM" to (0xFFFF8C00 to 0xFFC25000), "ROSE" to (0xFFC3073F to 0xFF950740), "AMBER" to (0xFFF6A403 to 0xFF9A6500), "VOLT" to (0xFFD1FF00 to 0xFF5F7500),
     "HERB 1924" to (0xFF8A65A8 to 0xFF39214F), "HERB 1959" to (0xFF9E0160 to 0xFF270B7F), "HERB 2132" to (0xFFB09069 to 0xFF616065),
     "HERB 2102" to (0xFF4B8A80 to 0xFF4B8A80), "HERB 1873" to (0xFFADF9D3 to 0xFF4F5553),
     "HERB 2254" to (0xFFA99B7E to 0xFF73551E), "HERB 1668" to (0xFF6481FF to 0xFF2F3C80),
@@ -112,14 +158,48 @@ private fun Tokens.tinted(hue: Long) = Color(hue).let { h ->
     copy(ink = h, dim = lerp(dim, h, .3f), mute = lerp(mute, h, .3f), soft = lerp(soft, h, .2f))
 }
 
+/** Each palette's own pair of accents, the first and the second; with TWO ACCENTS on, picking one brings the other. */
+private val pairs = mapOf(
+    "SENTINEL" to (SENTINEL_RED to 0xFF3AD6E0), "MOSSY" to (0xFFA9C93E to 0xFFFF4F6D), "CATPPUCCIN · MOCHA" to (0xFFCBA6F7 to 0xFFFAB387),
+    "DRACULA" to (0xFFBD93F9 to 0xFF50FA7B), "NORD" to (0xFF88C0D0 to 0xFFD08770), "GRUVBOX" to (0xFFFABD2F to 0xFF8EC07C),
+    "TOKYO NIGHT" to (0xFF7AA2F7 to 0xFFFF9E64), "EVERFOREST" to (0xFFA7C080 to 0xFFE69875),
+    "CLOUD" to (0xFFBBC0C6 to 0xFF8A9198), "SHADES" to (0xFFE0E4EB to 0xFF667085), "JET STREAM" to (0xFFBBC9C7 to 0xFFDFEAE8), "NOIR" to (0xFFD3D3D3 to 0xFF333333), "SATOSHI" to (0xFF0EA5E9 to 0xFF0077CC), "NOT YELLOW" to (0xFFF3CE34 to 0xFFEEEEEE), "LOUD" to (0xFFE2241F to 0xFFF0ECE4), "GRAPHIC GARDEN" to (0xFFD0BB9F to 0xFFF3ECE3), "HOMETEAM" to (0xFFFF5800 to 0xFFFF8C00), "ROSE" to (0xFFC3073F to 0xFF950740), "AMBER" to (0xFFF6A403 to 0xFFE7E7E7), "VOLT" to (0xFFD1FF00 to 0xFFD9D9D9),
+)
+
 val Palettes = (plain + herbs).map { p ->
-    hues[p.name]?.let { (dark, light) -> p.copy(dark = p.dark?.tinted(dark), light = p.light?.tinted(light)) } ?: p
+    val tinted = hues[p.name]?.let { (dark, light) -> p.copy(dark = p.dark?.tinted(dark), light = p.light?.tinted(light)) } ?: p
+    tinted.copy(pair = pairs[p.name])
+}
+
+private fun hue(c: Long): Float {
+    val r = (c shr 16 and 0xFF) / 255f; val g = (c shr 8 and 0xFF) / 255f; val b = (c and 0xFF) / 255f
+    val max = maxOf(r, g, b); val d = max - minOf(r, g, b)
+    if (d == 0f) return 0f
+    val h = 60 * (when (max) { r -> (g - b) / d % 6; g -> (b - r) / d + 2; else -> (r - g) / d + 4 })
+    return if (h < 0) h + 360 else h
+}
+
+/** The second accent that goes with [first]: the palette's own pair when [first] is one half of it, else its accent furthest round the color wheel. */
+fun pairFor(p: Palette, first: Long): Long {
+    p.pair?.let { (a, b) -> if (first == a) return b; if (first == b) return a }
+    val h = hue(first)
+    return p.colors.map { it.second }.filter { it != first }.maxByOrNull { minOf(Math.abs(hue(it) - h), 360 - Math.abs(hue(it) - h)) } ?: first
+}
+
+/** The palette [s] is wearing: a built-in one by name, Sentinel's for no palette; your own and Material You have none here. */
+fun paletteFor(s: Settings): Palette? = if (s.palette.isEmpty()) Palettes.first() else Palettes.firstOrNull { it.name == s.palette }
+
+/** The second accent on this side, or null with TWO ACCENTS off: the one picked, else the palette's pair, made readable like the first. */
+fun secondAccent(s: Settings, light: Boolean): Color? {
+    if (!s.twoAccents) return null
+    val c = s.accent2 ?: paletteFor(s)?.let { pairFor(it, s.accent) } ?: s.accent
+    return effectiveAccent(s.copy(accent = c), light)
 }
 
 /** The palette holding [accent], or null for a custom color. */
 fun paletteOf(accent: Long): Palette? = Palettes.firstOrNull { p -> p.colors.any { it.second == accent } }
 
-private fun themed(s: Settings) = Palettes.firstOrNull { it.name == s.palette && it.dark != null }
+private fun themed(s: Settings) = s.myPalettes.firstOrNull { it.key == s.palette }?.palette() ?: Palettes.firstOrNull { it.name == s.palette && it.dark != null }
 
 /** Surfaces for [s]: the themed palette's dark or light side, else Sentinel dark or light. */
 fun tokensFor(s: Settings, light: Boolean): Tokens = themed(s)?.let { if (light) it.light else it.dark } ?: if (light) LightTokens else DarkTokens
@@ -136,4 +216,17 @@ fun paletteAccent(s: Settings, light: Boolean): Color? {
 }
 
 /** Choosing a color: a themed palette takes over the surfaces, a Sentinel color goes back to black and white. */
-fun pick(s: Settings, p: Palette, color: Long) = s.copy(accent = color, palette = if (p.dark == null) "" else p.name)
+fun pick(s: Settings, p: Palette, color: Long) = s.copy(accent = color, accent2 = null, palette = if (p.dark == null) "" else p.name)
+
+/** A starred palette, built-in or yours: how it looks in small, whether it is worn, and what wearing it does. */
+class Fav(val key: String, val name: String, val bg: Color, val fg: Color, val accent: Color, val worn: Boolean, val wear: (Settings) -> Settings)
+
+/** The starred palettes that still exist, in star order; one of yours renamed or deleted drops out. */
+fun favorites(s: Settings): List<Fav> = s.favPalettes.mapNotNull { k ->
+    Palettes.firstOrNull { it.name == k }?.let { p ->
+        val look = p.dark ?: DarkTokens; val first = p.colors.first().second
+        Fav(k, p.name, look.bg, look.fg, Color(first or 0xFF000000), s.palette == (if (p.dark == null) "" else p.name)) { pick(it, p, first) }
+    } ?: s.myPalettes.firstOrNull { it.key == k }?.let { m ->
+        Fav(k, m.name, Color(m.dark.bg or 0xFF000000), Color(m.dark.text or 0xFF000000), Color(m.dark.accent or 0xFF000000), s.palette == m.key) { it.copy(palette = m.key, accent = m.dark.accent) }
+    }
+}

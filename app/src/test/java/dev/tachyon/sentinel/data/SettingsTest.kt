@@ -7,10 +7,9 @@ class SettingsTest {
     @Test fun defaultsMatchMockup() {
         val s = Settings()
         assertEquals(Face.ORBIT, s.face)
-        assertEquals(0xFFE5322D, s.accent)
+        assertEquals(0xFFFF5A60, s.accent)
         assertEquals(listOf(Readout.PWR, Readout.NOTIF, Readout.NET), s.slots)
-        assertEquals("TACHY-01", s.unitId)
-        assertEquals(Fx.FULL, s.fx)
+        assertEquals("USER-01", s.unitId)
         assertEquals(Action.INDEX, s.swipeUp)
         assertEquals(Action.QUICK, s.hold)
     }
@@ -25,6 +24,34 @@ class SettingsTest {
         assertEquals(Settings(face = Face.TAPE), s)
     }
 
+    // 1.2: the SENTINEL red is #FF5A60; a phone that had the old red gets the new one
+    @Test fun oldRedLoadsAsTheNewRed() {
+        assertEquals(0xFFFF5A60, decodeSettings("""{"accent":4293210669}""").accent)
+    }
+
+    // 1.2: the wallpaper also goes on Android's home screen unless LAUNCHER ONLY is picked; on by default, for old settings too
+    @Test fun systemHomeWallpaperIsOnByDefault() {
+        assertEquals(true, Settings().wpSystem)
+        assertEquals(true, decodeSettings("""{"wallpaper":"TOPO"}""").wpSystem)
+        assertEquals(false, decodeSettings(encodeSettings(Settings(wpSystem = false))).wpSystem)
+    }
+
+    // 1.2: night mode, silent run, music-reactive wallpaper, the next-event line and the boot sequence
+    @Test fun newOptionsStartQuietAndKeep() {
+        val d = Settings()
+        assertEquals(Night.OFF, d.night); assertEquals(false, d.silent); assertEquals(false, d.wpReact); assertEquals(false, d.nextLine); assertEquals(true, d.boot)
+        val s = Settings(night = Night.SCHEDULE, nightFrom = 21, nightTo = 6, silent = true, wpReact = true, nextLine = true, boot = false, doubleTap = Action.SILENT,
+            slots = listOf(Readout.FUEL, Readout.HDG, Readout.NEXT))
+        assertEquals(s, decodeSettings(encodeSettings(s)))
+    }
+
+    // 1.2: four new wallpapers and an accent switch for them; 1.1 settings load with the accent off
+    @Test fun newWallpapersAndTheirAccentKeep() {
+        assertEquals(false, decodeSettings("""{"wallpaper":"TRACE","wpBlur":4}""").wpAccent)
+        val s = Settings(wallpaper = Wallpaper.LANES, wpAccent = true)
+        assertEquals(s, decodeSettings(encodeSettings(s)))
+    }
+
     // Tektur, Quantico and Major Mono left in 1.1: a phone that used one gets the default typeface
     @Test fun removedTypefacesLoadAsTheDefault() {
         assertEquals(FontId.MICHROMA, decodeSettings("""{"font":"TEKTUR"}""").font)
@@ -34,7 +61,8 @@ class SettingsTest {
 
     @Test fun theOldWhiteAccentBecomesTheNewOne() = assertEquals(0xFFFBFAF2, decodeSettings("""{"accent":${0xFFE8E8E8}}""").accent)
 
-    @Test fun decodesNullAsDefaults() = assertEquals(Settings(), decodeSettings(null))
+    // nothing saved is a fresh install: defaults, plus the welcome tour still to see
+    @Test fun decodesNullAsDefaults() = assertEquals(Settings(toured = false), decodeSettings(null))
 
     @Test fun corruptJsonFallsBackToDefaults() = assertEquals(Settings(), decodeSettings("{oops"))
 
@@ -88,5 +116,23 @@ class SettingsTest {
         assertEquals(MediaMode.BAR, Settings().media)
         assertEquals(true, Settings().mediaAuto)
         assertEquals(true, Settings().mediaExpand)
+    }
+
+    // only a fresh install meets the welcome tour; an update keeps its settings and goes straight home
+    @Test fun onlyAFreshInstallGetsTheTour() {
+        assertEquals(false, decodeSettings(null).toured)
+        assertEquals(true, decodeSettings("""{"face":"TAPE"}""").toured)
+        assertEquals(false, decodeSettings(encodeSettings(Settings(toured = false))).toured)
+    }
+
+    @Test fun pinsSurviveSaving() {
+        val pins = listOf(Pin("k", "pkg.parcel", 0, "Out for delivery", "14:00 to 18:00", 5, "Parcel"))
+        assertEquals(pins, decodeSettings(encodeSettings(Settings(pins = pins))).pins)
+    }
+
+    @Test fun starringAPaletteTwiceUnstarsItAndNewStarsGoFirst() {
+        val favs = starred(starred(emptyList(), "NORD"), "VOLT")
+        assertEquals(listOf("VOLT", "NORD"), favs)
+        assertEquals(listOf("NORD"), starred(favs, "VOLT"))
     }
 }
