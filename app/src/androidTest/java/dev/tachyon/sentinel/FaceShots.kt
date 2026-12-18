@@ -174,7 +174,7 @@ class FaceShots {
         rule.setContent {
             HudTheme(base, 12, null) { Box(Modifier.size(392.dp, 760.dp).background(LocalTokens.current.bg).testTag("screen")) { BootSequence("TACHY-01", 9) {} } }
         }
-        for ((name, step) in listOf("650" to 650L, "1000" to 350L, "1700" to 700L)) {
+        for ((name, step) in listOf("850" to 850L, "1300" to 450L, "2200" to 900L)) {
             rule.mainClock.advanceTimeBy(step)
             save(dir, "boot_$name", "screen")
         }

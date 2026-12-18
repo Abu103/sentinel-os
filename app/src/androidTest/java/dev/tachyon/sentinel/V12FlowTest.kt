@@ -49,11 +49,11 @@ class V12FlowTest {
         var done = false
         rule.mainClock.autoAdvance = false
         rule.setContent { HudTheme(Settings(), 12, null) { BootSequence("TACHY-01", 3) { done = true } } }
-        rule.mainClock.advanceTimeBy(1_600)
+        rule.mainClock.advanceTimeBy(2_100)
         rule.onNodeWithText("CORE · SENSORS · SIGNALS 03 · OK").assertExists()
         rule.onNodeWithText("UNIT TACHY-01 ONLINE").assertExists()
         assertTrue(!done)
-        rule.mainClock.advanceTimeBy(700)
+        rule.mainClock.advanceTimeBy(800)
         assertTrue(done)
     }
 

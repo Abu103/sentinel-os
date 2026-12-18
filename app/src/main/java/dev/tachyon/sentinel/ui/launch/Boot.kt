@@ -59,13 +59,15 @@ object Boot { var pending = true }
 fun bootStatus(signals: Int) = "CORE · SENSORS · SIGNALS ${signals.toString().padStart(2, '0')} · OK"
 
 private const val END = 1820f
+/** The whole start-up runs this much slower than the timings below, which keep their proportions. */
+private const val PACE = 1.3f
 private val InOut = CubicBezierEasing(.65f, 0f, .35f, 1f)
 private val Out = CubicBezierEasing(.23f, 1f, .32f, 1f)
 private val Land = CubicBezierEasing(.34f, 1.4f, .64f, 1f)
 
 /**
  * The start-up: the HORIZON mark draws itself (the ring, then the band of light crossing in front, then the star lands),
- * SENTINEL comes in letter by letter, then the status and the unit. It sits a little below the middle and lasts 1.8 s;
+ * SENTINEL comes in letter by letter, then the status and the unit. It sits a little below the middle and lasts 2.4 s;
  * then it fades to home. A tap skips to the end.
  */
 @Composable
@@ -77,11 +79,11 @@ fun BootSequence(unit: String, signals: Int, onDone: () -> Unit) {
     val fade = remember { Animatable(1f) }
     var skip by remember { mutableStateOf(false) }
     LaunchedEffect(skip) {
-        if (skip) time.snapTo(END) else time.animateTo(END, tween(END.toInt(), easing = LinearEasing))
-        fade.animateTo(0f, tween(280, easing = Out))
+        if (skip) time.snapTo(END) else time.animateTo(END, tween((END * PACE).toInt(), easing = LinearEasing))
+        fade.animateTo(0f, tween(340, easing = Out))
         onDone()
     }
-    // how far one part has got, from its start for its length, through its curve; read only while drawing, so the 1.8 s never recompose
+    // how far one part has got, from its start for its length, through its curve; read only while drawing, so the 2.4 s never recompose
     fun part(start: Float, length: Float, curve: Easing = Out) = curve.transform(((time.value - start) / length).coerceIn(0f, 1f))
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(t.bg).testTag("boot").pointerInput(Unit) { detectTapGestures { skip = true } }) {
         Column(Modifier.align(BiasAlignment(0f, .2f)), horizontalAlignment = Alignment.CenterHorizontally) {
