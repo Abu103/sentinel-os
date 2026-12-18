@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -47,7 +49,8 @@ class AlphabetFlowTest {
             HudTheme(Settings(), 12, null) {
                 Box(Modifier.fillMaxSize()) {
                     list = rememberLazyListState()
-                    LazyColumn(Modifier.fillMaxSize(), list) { items(names) { HudText(it) } }
+                    // rows tall enough that the list really scrolls
+                    LazyColumn(Modifier.fillMaxSize(), list) { items(names) { HudText(it, Modifier.height(120.dp)) } }
                     AlphabetBar(names.withIndex().associate { (i, n) -> n[0] to i }, list, AlphaMode.ALWAYS)
                 }
             }
