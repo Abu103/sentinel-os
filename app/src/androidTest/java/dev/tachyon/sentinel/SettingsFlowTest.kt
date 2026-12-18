@@ -35,6 +35,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.UiIcons
 import dev.tachyon.sentinel.data.SettingsStore
 import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.ui.settings.SystemConfig
@@ -194,5 +195,14 @@ class SettingsFlowTest {
         rule.onNodeWithTag("sheet").performTouchInput { swipeDown(startY = top + 5f, endY = bottom - 5f, durationMillis = 300) }
         rule.waitForIdle()
         rule.runOnIdle { assertFalse(open) }
+    }
+
+    @Test fun iconsSectionSwitchesTheStyle() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("ICONS")
+        rule.onNodeWithTag("iconSample").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_FILL"))
+        rule.onNodeWithTag("icons_FILL").performClick()
+        rule.runOnIdle { assertEquals(UiIcons.FILL, current.uiIcons) }
     }
 }

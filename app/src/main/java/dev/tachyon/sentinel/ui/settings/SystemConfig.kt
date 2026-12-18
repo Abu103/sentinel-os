@@ -1,5 +1,12 @@
 package dev.tachyon.sentinel.ui.settings
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.produceState
+import dev.tachyon.sentinel.ui.LocalIconLook
+import dev.tachyon.sentinel.ui.IconPack
+import dev.tachyon.sentinel.data.UiIcons
 import androidx.compose.foundation.layout.fillMaxHeight
 import dev.tachyon.sentinel.ui.theme.paletteFor
 import dev.tachyon.sentinel.ui.theme.pairFor
@@ -182,11 +189,12 @@ fun SystemConfig(
                 // the typefaces and the wallpapers have pages of their own, so their rows open those straight away
                 Section("04", "TYPEFACE", "IN USE · ${fontLabel(s.font)} · ${fontLabel(s.body)}", onOpen = { fonts = true })
             }
+            item { IconsSection(s, onUpdate) }
             item {
-                Section("05", "WALLPAPER", "IN USE · ${s.wallpaper.name}", onOpen = { walls = true })
+                Section("06", "WALLPAPER", "IN USE · ${s.wallpaper.name}", onOpen = { walls = true })
             }
             item {
-                Section("06", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
+                Section("07", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
                     Group("ON HOME") {
                         OptionGroup("WEATHER", choices(s.weather, WxMode.OFF to "OFF", WxMode.LINE to "LINE", WxMode.PANEL to "PANEL") { v -> onUpdate { it.copy(weather = v) } }, 3)
                         OptionGroup("UNIT", choices(s.wxUnit, WxUnit.C to "°C · KM/H", WxUnit.F to "°F · MPH") { v -> onUpdate { it.copy(wxUnit = v) } }, 2)
@@ -203,7 +211,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("07", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") {
+                Section("08", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") {
                     Group("ON SCREEN") {
                         ToggleRow("HEADER", s.showHeader) { v -> onUpdate { it.copy(showHeader = v) } }
                         ToggleRow("READOUTS", s.showSlots) { v -> onUpdate { it.copy(showSlots = v) } }
@@ -223,7 +231,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("08", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
+                Section("09", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
                     Group("SLOTS") {
                         s.slots.forEachIndexed { i, cur ->
                             CycleRow("SLOT 0${i + 1}", cur.name) { d ->
@@ -238,7 +246,7 @@ fun SystemConfig(
                     }
                     Group("LIMITS") {
                         if (Readout.DATA in s.slots) OptionGroup("DATA · MONTHLY LIMIT", choices(s.dataLimit, 0 to "NONE", 2 to "2 GB", 5 to "5 GB", 10 to "10 GB", 20 to "20 GB", 50 to "50 GB") { v -> onUpdate { it.copy(dataLimit = v) } }, 3,
-                            hint = if (access.usage) null else "NEEDS USAGE ACCESS (18) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
+                            hint = if (access.usage) null else "NEEDS USAGE ACCESS (19) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
                         OptionGroup("CHARGE ALERT", choices(s.chargeAlert, 0 to "OFF", 80 to "80%", 85 to "85%", 90 to "90%", 100 to "FULL") { v ->
                             if (v > 0 && !access.alerts) grants.alerts()
                             onUpdate { it.copy(chargeAlert = v) }
@@ -247,13 +255,13 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("09", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") {
+                Section("10", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") {
                     Group("LOOK") { DockLook(s, onUpdate) }
                     Group("IN THE DOCK") { DockApps(s, apps, onUpdate) }
                 }
             }
             item {
-                Section("10", "VISUALIZER", "THE FULL PLAYER'S LOOK AND THE MUSIC'S LEVELS · ON THE BEAT OR THE LIVE SOUND") {
+                Section("11", "VISUALIZER", "THE FULL PLAYER'S LOOK AND THE MUSIC'S LEVELS · ON THE BEAT OR THE LIVE SOUND") {
                     Panel {
                         PlayerLookGroup(s, onUpdate)
                         VisualizerGroup(s, onUpdate, access.microphone, grants.microphone)
@@ -261,7 +269,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("11", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
+                Section("12", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
                     @Composable fun gesture(label: String, current: Action, options: List<Action>, set: (Settings, Action) -> Settings) =
                         OptionGroup(label, options.map { a -> Opt(actions.getValue(a), current == a) { onUpdate { set(it, a) } } }, 3)
                     Group("ONE FINGER") {
@@ -277,7 +285,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("12", "INDEX", "THE APP LIST AND ITS SEARCH") {
+                Section("13", "INDEX", "THE APP LIST AND ITS SEARCH") {
                     Group("LIST") {
                         ToggleRow("APP ICONS", s.indexIcons, hint = "ICONS FOLLOW THE DOCK: MONOCHROME OR COLOR AND ICON PACK · HOLD AN APP › ICON TO SWAP ONE, IN THE DOCK OR HERE: IT CHANGES IN BOTH") { v -> onUpdate { it.copy(indexIcons = v) } }
                         OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 3)
@@ -293,7 +301,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("13", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
+                Section("14", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
                     val byKey = apps.associateBy { it.key }
                     val hidden = s.hidden.mapNotNull { byKey[it] }
                     Group("HIDDEN APPS") {
@@ -310,7 +318,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("14", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (18)") {
+                Section("15", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (19)") {
                     SignalsSample(s)
                     Group("SHOWING THEM") {
                         ToggleRow("BADGES", s.badges, hint = "A DOT ON APPS WITH SOMETHING NEW") { v -> onUpdate { it.copy(badges = v) } }
@@ -318,12 +326,12 @@ fun SystemConfig(
                         ToggleRow("GROUP BY APP", s.groupSignals, hint = "TAP A GROUP TO OPEN IT") { v -> onUpdate { it.copy(groupSignals = v) } }
                     }
                     Group("QUIET") {
-                        ToggleRow("SILENT RUN", s.silent, hint = "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (11)") { v -> onUpdate { it.copy(silent = v) } }
+                        ToggleRow("SILENT RUN", s.silent, hint = "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (12)") { v -> onUpdate { it.copy(silent = v) } }
                     }
                 }
             }
             item {
-                Section("15", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") {
+                Section("16", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") {
                     Group("FEEL") {
                         ToggleRow("HAPTICS", s.haptics) { v -> onUpdate { it.copy(haptics = v) } }
                         ToggleRow("UI SOUNDS", s.sound) { v -> onUpdate { it.copy(sound = v) } }
@@ -343,7 +351,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("16", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
+                Section("17", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · AND A CLEAN SLATE") {
                     Group("THE HEADER") {
                         Field("UNIT ID", s.unitId, "unitField", hint = "SHOWN TOP LEFT") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
                         Field("SUBTITLE", s.unitSub, "subField", hint = "UNDER THE UNIT ID · EMPTY HIDES IT") { v -> onUpdate { it.copy(unitSub = v.uppercase().take(20)) } }
@@ -392,6 +400,61 @@ private fun Display(s: Settings, onUpdate: Update) =
             ToggleRow("MOTION", s.motion, hint = "SPINS, SWEEPS AND SLIDES · OFF KEEPS EVERYTHING STILL") { v -> onUpdate { it.copy(motion = v) } }
         }
     }
+
+/** ICONS: every line icon across the HUD, Sentinel's own or Keyline's, with their corners and line. */
+@Composable
+private fun IconsSection(s: Settings, onUpdate: Update) = Section("05", "ICONS", "THE LINE ICONS ACROSS THE HUD · IN USE · ${s.uiIcons.label}") {
+    IconSample()
+    Group("STYLE") { SettingRow("KEYLINE ICONS · MIT LICENSED · TODAY IS SENTINEL'S OWN SET") { StyleTiles(s, onUpdate) } }
+    Group("SHAPE") {
+        OptionGroup("CORNERS", choices(s.iconSharp, false to "ROUNDED", true to "SHARP") { v -> onUpdate { it.copy(iconSharp = v) } }, 2,
+            hint = if (s.uiIcons == UiIcons.TODAY) "TODAY'S ICONS KEEP THEIR OWN CORNERS" else null)
+        OptionGroup("LINE", choices(s.iconWeight, 1.5f to "THIN", 2f to "REGULAR", 2.5f to "BOLD") { v -> onUpdate { it.copy(iconWeight = v) } }, 3)
+    }
+    Group("YOUR OWN") { SettingRow("YOUR OWN ICON SETS ARE ON THE WAY · THEY WILL SIT HERE, NEXT TO KEYLINE") { RowLabel("CUSTOM SETS") } }
+}
+
+/** The icons as they look right now: readout badges and a handful from around the HUD. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun IconSample() {
+    val t = LocalTokens.current
+    Column(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(14.dp, Gap.M).testTag("iconSample"), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
+            listOf(Lucide.BATTERY_CHARGING, Lucide.BELL_DOT, Lucide.ATMOS, Lucide.STEPS).forEach {
+                Box(Modifier.size(28.dp).background(t.fg, RoundedCornerShape(6.dp)), Alignment.Center) { LineIcon(it, size = 18.dp, color = t.bg, stroke = 2f, round = true) }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+            sampleIcons.forEach { LineIcon(it, size = 22.dp, stroke = 2f, round = true) }
+        }
+    }
+}
+
+private val sampleIcons = listOf(Lucide.DISPLAY, Lucide.PALETTE, Lucide.CLOCK, Lucide.HOME, Lucide.GAUGE, Lucide.DOCK, Lucide.SEARCH, Lucide.FILTER,
+    Lucide.CALENDAR, Lucide.COMPASS, Lucide.SUN, Lucide.MOON, Lucide.RAIN, Lucide.WIFI, Lucide.USER, Lucide.SHIELD)
+
+/** One tile per style, each drawing the same icon its own way; Keyline's art is read once for all of them. */
+@Composable
+private fun StyleTiles(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current; val look = LocalIconLook.current; val ctx = LocalContext.current
+    val pack by produceState(look.pack) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() } }
+    val shape = RoundedCornerShape(6.dp)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        UiIcons.entries.forEach { style ->
+            val on = s.uiIcons == style
+            HudButton({ onUpdate { it.copy(uiIcons = style) } }, Modifier.weight(1f).height(72.dp).clip(shape).background(if (on) t.fg else t.line(.04f)).border(1.dp, t.line(.16f), shape)
+                .testTag("icons_${style.name}"), label = "${style.label} icons") {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CompositionLocalProvider(LocalIconLook provides look.copy(style = style, pack = pack)) {
+                        LineIcon(Lucide.PALETTE, size = 22.dp, color = if (on) t.bg else t.fg, stroke = 2f, round = true)
+                    }
+                    HudText(style.label, size = 7.sp, color = if (on) t.bg else t.dim, spacing = 0.1.em, maxLines = 1)
+                }
+            }
+        }
+    }
+}
 
 /** PALETTE: the colors of the whole HUD, built-in or your own, and the accent. */
 @Composable
@@ -581,7 +644,7 @@ data class Grants(
 )
 
 @Composable
-private fun AccessSection(access: Access, g: Grants) = Section("18", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
+private fun AccessSection(access: Access, g: Grants) = Section("19", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
     @Composable fun row(name: String, why: String, granted: Boolean, grant: () -> Unit) = SettingRow(why) {
         Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
             RowLabel(name, Modifier.weight(1f))
@@ -610,7 +673,7 @@ data class BackupUi(
 )
 
 @Composable
-private fun BackupSection(b: BackupUi, s: Settings, onUpdate: Update) = Section("17", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") {
+private fun BackupSection(b: BackupUi, s: Settings, onUpdate: Update) = Section("18", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") {
     val t = LocalTokens.current; val accent = LocalAccent.current
     Group("EVERYTHING") {
         SettingRow {
@@ -699,7 +762,7 @@ private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, 
         if (s.viz) Viz(s, playing = true, modifier = Modifier.fillMaxSize().padding(bottom = Gap.L), preview = true)
         HudText(if (s.viz) "PREVIEW · DEMO BEAT" else "OFF · THE PLAYER SHOWS ITS PLAIN BARS", Modifier.align(Alignment.BottomStart), size = 9.sp, color = t.dim, spacing = 0.2.em)
     }
-    if (s.media == MediaMode.OFF) Note("THE MEDIA PLAYER IS OFF IN HOME (05) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")
+    if (s.media == MediaMode.OFF) Note("THE MEDIA PLAYER IS OFF IN HOME (08) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")
     ToggleRow("SHOW", s.viz) { v -> onUpdate { it.copy(viz = v) } }
     if (!s.viz) return
     OptionGroup("STYLE", choices(s.vizStyle, *VizStyle.entries.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(vizStyle = v) } }, 3)
@@ -707,7 +770,7 @@ private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, 
         if (v == VizSource.LIVE && !micGranted) askMic()
         onUpdate { it.copy(vizSource = v) }
     }, 2)
-    if (s.vizSource == VizSource.LIVE) HudText(if (micGranted) "LIVE · REACTS TO THE SOUND ITSELF" else "LIVE NEEDS MICROPHONE ACCESS (18) · UNTIL THEN IT FOLLOWS THE BEAT",
+    if (s.vizSource == VizSource.LIVE) HudText(if (micGranted) "LIVE · REACTS TO THE SOUND ITSELF" else "LIVE NEEDS MICROPHONE ACCESS (19) · UNTIL THEN IT FOLLOWS THE BEAT",
         size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 2)
     Pair2({ OptionGroup("BARS", choices(s.vizBands, 12 to "12", 24 to "24", 48 to "48") { v -> onUpdate { it.copy(vizBands = v) } }, 3, it) },
         { OptionGroup("SENSITIVITY", choices(s.vizGain, VizGain.LOW to "LOW", VizGain.MID to "MID", VizGain.HIGH to "HIGH") { v -> onUpdate { it.copy(vizGain = v) } }, 3, it) })

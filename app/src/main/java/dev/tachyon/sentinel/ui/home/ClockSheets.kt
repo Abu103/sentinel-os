@@ -118,7 +118,7 @@ fun MonthPeek(
             DayPlans(picked, days[picked].orEmpty()) { onAdd(picked) }
         }
     }
-    if (events == null) Caption("PLANS NEED CALENDAR ACCESS (18)", color = t.mute)
+    if (events == null) Caption("PLANS NEED CALENDAR ACCESS (19)", color = t.mute)
     else {
         val cals = remember(events, month) { calendarsIn(events, month) }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {

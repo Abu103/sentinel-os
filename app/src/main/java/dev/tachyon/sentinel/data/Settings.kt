@@ -77,6 +77,10 @@ data class Settings(
     val accent2: Long? = null,
     /** Pure black behind everything on the dark side, whatever the palette. */
     val oled: Boolean = false,
+    /** The line icons across the HUD: today's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
+    val uiIcons: UiIcons = UiIcons.TODAY,
+    val iconSharp: Boolean = false,
+    val iconWeight: Float = 2f,
     val font: FontId = FontId.MICHROMA,
     val body: FontId = FontId.SHARE,
     val backdrop: Backdrop = Backdrop.DOTS,

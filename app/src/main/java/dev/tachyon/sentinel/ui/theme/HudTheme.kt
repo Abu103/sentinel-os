@@ -15,6 +15,14 @@ import dev.tachyon.sentinel.data.IconStyle
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import java.io.File
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import dev.tachyon.sentinel.ui.LocalIconLook
+import dev.tachyon.sentinel.ui.IconPack
+import dev.tachyon.sentinel.ui.IconLook
+import dev.tachyon.sentinel.data.UiIcons
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
 
 val LocalTokens = staticCompositionLocalOf { DarkTokens }
 val LocalAccent = staticCompositionLocalOf { Color(SENTINEL_RED) }
@@ -54,7 +62,11 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     val ctx = LocalContext.current; val you = s.palette == MATERIAL_YOU
     val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
     val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
+    val pack by produceState<IconPack?>(null, s.uiIcons != UiIcons.TODAY) {
+        if (s.uiIcons != UiIcons.TODAY) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() }
+    }
     CompositionLocalProvider(
+        LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
         LocalTokens provides if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled() else it },
         LocalAccent provides if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light),
         LocalAccent2 provides if (night) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),

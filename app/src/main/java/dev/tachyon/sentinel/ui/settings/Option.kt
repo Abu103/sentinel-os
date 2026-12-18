@@ -273,14 +273,14 @@ fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = nu
 
 /** The groups the sections sit in, in order; each group is one card in the list. */
 val sectionGroups = linkedMapOf(
-    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "WALLPAPER"),
+    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER"),
     "HOME" to listOf("ATMOS", "HOME", "READOUTS", "DOCK", "VISUALIZER"),
     "APPS" to listOf("GESTURES", "INDEX", "HIDDEN UNITS", "SIGNALS"),
     "SYSTEM" to listOf("SYSTEM", "IDENTITY", "BACKUP", "ACCESS"),
 )
 
 private val sectionIcons = mapOf(
-    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "WALLPAPER" to Lucide.IMAGE,
+    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE,
     "ATMOS" to Lucide.ATMOS, "HOME" to Lucide.HOME, "READOUTS" to Lucide.GAUGE, "DOCK" to Lucide.DOCK, "VISUALIZER" to Lucide.VISUALIZER,
     "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
     "SYSTEM" to Lucide.SYSTEM, "IDENTITY" to Lucide.USER, "BACKUP" to Lucide.ARCHIVE, "ACCESS" to Lucide.SHIELD,
@@ -362,6 +362,7 @@ private val sectionWords = mapOf(
     "SYSTEM" to "vibrate click beep noise noises audio intro splash upgrade newer download update updates check github new version beta haptics vibration sound sounds ui tap animation status bar navigation nav bar boot sequence start startup",
     "WALLPAPER" to "picture react pulse beat bass music lock screen android home screen accent pattern image photo background backdrop dots lines grid dim blur",
     "TYPEFACE" to "writing lettering font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron",
+    "ICONS" to "icons icon symbols glyphs keyline stroke outline two-tone duotone fill filled solid sharp rounded corners line weight thin bold custom set",
     "IDENTITY" to "rename title unit id name subtitle status live word seconds counter hatch bar header reset defaults",
     "BACKUP" to "transfer new phone move theme code share copy paste look backup export import restore save zip file folder copy",
     "ACCESS" to "allow grant privacy default launcher permissions home app notification access lock accessibility calendar location mobile network restricted",

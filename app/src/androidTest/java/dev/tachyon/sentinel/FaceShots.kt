@@ -141,7 +141,7 @@ class FaceShots {
                 }
             }
         }
-        for (title in listOf("DISPLAY", "PALETTE", "READOUTS", "SIGNALS", "IDENTITY")) {
+        for (title in listOf("DISPLAY", "PALETTE", "ICONS", "READOUTS", "SIGNALS", "IDENTITY")) {
             rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_$title"))
             rule.onNodeWithTag("section_$title").performClick()
             rule.waitForIdle()

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
@@ -35,13 +36,26 @@ object Icons {
     const val APP = "M5 5h14v14H5zM9 9h6v6H9z"
 }
 
+/** A line icon on a 24-unit grid, drawn in the icon look worn ([LocalIconLook]): today's path, or its Keyline art. */
 @Composable
 fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, color: Color = LocalTokens.current.fg, stroke: Float = 1.5f, fill: Boolean = false, round: Boolean = false) {
-    val p = remember(path) { PathParser().parsePathString(path).toPath() }
+    val look = LocalIconLook.current
+    val w = stroke * look.weight / 2f
+    val art = if (fill) null else look.art(path)
+    val parts = remember(path, art) {
+        art?.map { it to PathParser().parsePathString(it.d).toPath().apply { fillType = if (it.e) PathFillType.EvenOdd else PathFillType.NonZero } }
+            ?: listOf(IconPart(path, if (fill) 1f else 0f, !fill) to PathParser().parsePathString(path).toPath())
+    }
+    // Keyline is drawn round unless sharp; today's icons keep the corners each caller asked for
+    val line = if (art != null && look.sharp) Stroke(w, cap = StrokeCap.Square, join = StrokeJoin.Miter)
+        else if (art != null || round) Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round) else Stroke(w)
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f
         scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-            if (fill) drawPath(p, color) else drawPath(p, color, style = if (round) Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round) else Stroke(stroke))
+            for ((part, p) in parts) {
+                if (part.f > 0f) drawPath(p, color.copy(alpha = color.alpha * part.f))
+                if (part.s) drawPath(p, color, style = line)
+            }
         }
     }
 }
