@@ -72,6 +72,11 @@ data class Settings(
     val nightFrom: Int = 22,
     val nightTo: Int = 7,
     val accent: Long = SENTINEL_RED,
+    /** A second accent for markers and bars that fill up; off, everything wears [accent]. Null picks the palette's pair. */
+    val twoAccents: Boolean = false,
+    val accent2: Long? = null,
+    /** Pure black behind everything on the dark side, whatever the palette. */
+    val oled: Boolean = false,
     val font: FontId = FontId.MICHROMA,
     val body: FontId = FontId.SHARE,
     val backdrop: Backdrop = Backdrop.DOTS,

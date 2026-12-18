@@ -1,6 +1,7 @@
 package dev.tachyon.sentinel.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import dev.tachyon.sentinel.data.AutoBy
 import dev.tachyon.sentinel.data.Night
@@ -45,6 +46,9 @@ fun isLight(s: Settings, hour: Int, systemDark: Boolean): Boolean = when (s.them
 /** A white accent would vanish on the light theme, so it turns near-black there. */
 fun effectiveAccent(s: Settings, light: Boolean): Color = paletteAccent(s, light) ?:
     if (light && s.accent == WHITE_ACCENT) Color(0xFF111111) else Color(s.accent or 0xFF000000)
+
+/** OLED black: the background goes pure black and the panels halfway there, so no palette looks washed out. */
+fun Tokens.oled() = copy(bg = Color.Black, panel = lerp(Color.Black, panel, .5f))
 
 /** WCAG contrast ratio, 1.0–21.0. */
 fun contrast(a: Color, b: Color): Double {

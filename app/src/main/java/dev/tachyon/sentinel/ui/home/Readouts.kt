@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.ui.readoutIcon
 import dev.tachyon.sentinel.ui.LineIcon
 import androidx.compose.ui.Alignment
@@ -96,7 +97,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
 @Composable
 private fun Badge(path: String, alert: Boolean, modifier: Modifier) {
     val t = LocalTokens.current
-    Box(modifier.size(20.dp).background(if (alert) LocalAccent.current else t.fg, RoundedCornerShape(5.dp)), Alignment.Center) {
+    Box(modifier.size(20.dp).background(if (alert) LocalAccent.current else LocalAccent2.current ?: t.fg, RoundedCornerShape(5.dp)), Alignment.Center) {
         LineIcon(path, size = 14.dp, color = t.bg, stroke = 2f, round = true)
     }
 }
@@ -117,14 +118,14 @@ private fun rememberSweep(charging: Boolean): State<Float>? =
  */
 @Composable
 private fun FuelGauge(level: Int, bingo: Boolean, charging: Boolean) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = LocalAccent.current; val fill2 = LocalAccent2.current ?: accent
     val sweep = rememberSweep(charging); val lit = fuelLit(level)
     Canvas(Modifier.fillMaxWidth().height(6.dp)) {
         val gap = 2.dp.toPx(); val w = (size.width - gap * 9) / 10
         val fill = sweep?.let { sweepFill(lit, it.value) } ?: lit
         for (i in 0 until 10) drawRect(when {
-            i < lit -> if (bingo || charging) accent else t.fg
-            i < fill -> accent.copy(alpha = .35f)
+            i < lit -> if (bingo) accent else if (charging) fill2 else t.fg
+            i < fill -> fill2.copy(alpha = .35f)
             else -> t.line(.18f)
         }, Offset(i * (w + gap), 0f), Size(w, size.height))
     }
@@ -133,7 +134,7 @@ private fun FuelGauge(level: Int, bingo: Boolean, charging: Boolean) {
 /** Under PWR while charging: a thin line with the charge in the accent and the same sweep running on to full. */
 @Composable
 private fun ChargeLine(level: Int) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = LocalAccent2.current ?: LocalAccent.current
     val sweep = rememberSweep(true); val f = level.coerceIn(0, 100) / 100f
     Canvas(Modifier.fillMaxWidth().height(3.dp)) {
         drawRect(t.line(.18f))

@@ -17,3 +17,6 @@ fun dynamicTokens(ctx: Context, light: Boolean): Tokens = with(ctx) {
 }
 
 fun dynamicAccent(ctx: Context, light: Boolean) = ctx.c(if (light) android.R.color.system_accent1_600 else android.R.color.system_accent1_200)
+
+/** Material You's second accent: the wallpaper's tertiary color. */
+fun dynamicAccent2(ctx: Context, light: Boolean) = ctx.c(if (light) android.R.color.system_accent3_600 else android.R.color.system_accent3_200)

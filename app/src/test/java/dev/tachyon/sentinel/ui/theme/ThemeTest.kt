@@ -144,4 +144,37 @@ class SwitchTest {
         assertEquals(Color(0xFFA9C93E), paletteAccent(s, light = false))
         assertEquals(Color(0xFF5E7A10), paletteAccent(s, light = true))
     }
+
+    @Test fun aPaletteBringsItsOwnPairAndOthersGetTheFurthestHue() {
+        val mossy = Palettes.first { it.name == "MOSSY" }
+        assertEquals(0xFFFF4F6D, pairFor(mossy, 0xFFA9C93E))
+        assertEquals(0xFFA9C93E, pairFor(mossy, 0xFFFF4F6D))
+        // MOCHA's GREEN is not half of its pair: its partner is the accent furthest round the wheel, never itself
+        val mocha = Palettes.first { it.name == "CATPPUCCIN · MOCHA" }
+        assertTrue(pairFor(mocha, 0xFFA6E3A1) != 0xFFA6E3A1)
+    }
+
+    @Test fun theSecondAccentIsOnlyThereWhenAskedFor() {
+        val loud = Settings(palette = "LOUD", accent = 0xFFE2241F)
+        assertEquals(null, secondAccent(loud, light = false))
+        assertEquals(Color(0xFFF0ECE4), secondAccent(loud.copy(twoAccents = true), light = false))
+        // a second picked by hand wins over the pair, and picking a first accent again brings the pair back
+        assertEquals(Color(0xFFE2241F), secondAccent(loud.copy(twoAccents = true, accent2 = 0xFFE2241F), light = false))
+        assertEquals(null, pick(loud.copy(accent2 = 0xFF111111), Palettes.first { it.name == "LOUD" }, 0xFFE2241F).accent2)
+    }
+
+    @Test fun everyNewPaletteHasBothSidesAndAPair() {
+        val names = listOf("CLOUD", "SHADES", "JET STREAM", "NOIR", "SATOSHI", "NOT YELLOW", "LOUD", "GRAPHIC GARDEN", "HOMETEAM", "ROSE", "AMBER")
+        for (n in names) {
+            val p = Palettes.first { it.name == n }
+            assertTrue(p.dark != null && p.light != null && p.pair != null, n)
+            for (t in listOfNotNull(p.dark, p.light)) assertTrue(contrast(t.dim, t.bg) >= 4.5, n)
+        }
+    }
+
+    @Test fun oledTurnsTheBackgroundBlack() {
+        val t = tokensFor(Settings(palette = "SATOSHI"), light = false).oled()
+        assertEquals(Color.Black, t.bg)
+        assertEquals(Color(0xFFFFFFFF), t.fg)
+    }
 }

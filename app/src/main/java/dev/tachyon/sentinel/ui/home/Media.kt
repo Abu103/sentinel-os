@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.ui.theme.WHITE_ACCENT
 
 import kotlinx.coroutines.launch
@@ -215,11 +216,11 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
 /** SLIM: one 44 dp line, the progress drawn along its bottom edge. */
 @Composable
 private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, s: Settings?) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val fill2 = LocalAccent2.current ?: LocalAccent.current
     val progress = track.progress(rememberElapsed(track))
     Row(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = Gap.S).height(44.dp).drawBehind {
         drawLine(t.line(.15f), Offset(0f, size.height), Offset(size.width, size.height), 2.dp.toPx())
-        drawLine(accent, Offset(0f, size.height), Offset(size.width * progress.coerceIn(0f, 1f), size.height), 2.dp.toPx())
+        drawLine(fill2, Offset(0f, size.height), Offset(size.width * progress.coerceIn(0f, 1f), size.height), 2.dp.toPx())
     }, Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
         HudButton(onExpand, Modifier.weight(1f).height(44.dp), label = "Expand player") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
@@ -248,14 +249,14 @@ fun ClockTabs(media: Boolean, onPick: (Boolean) -> Unit, modifier: Modifier = Mo
 /** The MEDIA face: a progress ring around the track, with its controls. */
 @Composable
 fun MediaFace(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier, s: Settings? = null) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val fill2 = LocalAccent2.current ?: LocalAccent.current
     val at = rememberElapsed(track)
     val turn by spin(24_000)
     Box(modifier.size(300.dp)) {
         Canvas(Modifier.fillMaxSize()) {
             val k = size.width / 300f
             drawCircle(t.fg.copy(alpha = .15f), 140 * k, style = Stroke(4 * k))
-            drawArc(accent, -90f, 360f * track.progress(at), false, Offset(10 * k, 10 * k), Size(280 * k, 280 * k), style = Stroke(4 * k))
+            drawArc(fill2, -90f, 360f * track.progress(at), false, Offset(10 * k, 10 * k), Size(280 * k, 280 * k), style = Stroke(4 * k))
             rotate(if (track.playing) turn else 0f) {
                 drawCircle(t.fg.copy(alpha = .4f), 124 * k, style = Stroke(1 * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1 * k, 6 * k))))
             }

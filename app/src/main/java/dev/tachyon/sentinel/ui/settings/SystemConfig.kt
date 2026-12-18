@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import dev.tachyon.sentinel.ui.theme.paletteFor
+import dev.tachyon.sentinel.ui.theme.pairFor
+import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.system.ShareSetup
 import dev.tachyon.sentinel.ui.home.Viz
 import dev.tachyon.sentinel.data.VizColor
@@ -375,6 +379,7 @@ private fun Display(s: Settings, onUpdate: Update) =
             OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
             if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2,
                 hint = "SYSTEM FOLLOWS ANDROID'S DARK MODE")
+            ToggleRow("OLED BLACK", s.oled, hint = "PURE BLACK BEHIND EVERYTHING ON THE DARK SIDE, WHATEVER THE PALETTE") { v -> onUpdate { it.copy(oled = v) } }
         }
         Group("NIGHT MODE · DIM RED ON BLACK") {
             OptionGroup("WHEN", choices(s.night, Night.OFF to "OFF", Night.SCHEDULE to "SCHEDULE", Night.ON to "ALWAYS") { v -> onUpdate { it.copy(night = v) } }, 3, hint = "EASY ON THE EYES IN THE DARK")
@@ -397,6 +402,10 @@ private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPale
             ToggleRow(MATERIAL_YOU, s.palette == MATERIAL_YOU, hint = "THE HUD TAKES YOUR WALLPAPER'S COLORS, AND CHANGES WITH THEM") { on ->
                 onUpdate { it.copy(palette = if (on) MATERIAL_YOU else "") }
             }
+            ToggleRow("TWO ACCENTS", s.twoAccents, hint = "THE SECOND COLORS MARKERS AND BARS THAT FILL UP · EACH PALETTE BRINGS ITS OWN PAIR") { v ->
+                onUpdate { it.copy(twoAccents = v) }
+            }
+            if (s.twoAccents) paletteFor(s)?.let { SecondPicker(it, s, onUpdate) }
         }
         Group("YOURS") { MyPaletteList(s, onUpdate, onEditPalette) }
         Group("BUILT-IN · ${Palettes.size}") { Palettes.forEach { PaletteRow(it, s, onUpdate) } }
@@ -412,23 +421,51 @@ private fun InUse(s: Settings) {
     val accent = built?.colors?.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"
     SettingRow("SENTINEL CHANGES ONLY THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD, IN DARK AND LIGHT") {
         Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
-            Tile(t.bg, t.fg, LocalAccent.current, 48.dp)
+            Tile(t.bg, t.fg, LocalAccent.current, 48.dp, LocalAccent2.current)
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 HudText(mine?.name ?: if (s.palette == MATERIAL_YOU) MATERIAL_YOU else built?.name ?: s.palette, size = 13.sp, display = true, spacing = 0.04.em)
-                Note(if (s.palette == MATERIAL_YOU) "FOLLOWS YOUR WALLPAPER COLORS" else if (mine != null) "MADE BY YOU" else "ACCENT · $accent")
+                val second = built?.takeIf { s.twoAccents }?.let { p -> (s.accent2 ?: pairFor(p, s.accent)).let { c -> p.colors.firstOrNull { it.second == c }?.first } }
+                Note(if (s.palette == MATERIAL_YOU) "FOLLOWS YOUR WALLPAPER COLORS" else if (mine != null) "MADE BY YOU" else "ACCENT · $accent" + (second?.let { " + $it" } ?: ""))
             }
         }
     }
 }
 
-/** A palette in small: its background with "Aa" in its text color, and its accent along the foot. */
+/** A palette in small: its background with "Aa" in its text color, and its accent along the foot, split with the [second] one. */
 @Composable
-private fun Tile(bg: Color, fg: Color, accent: Color, size: Dp = 36.dp) {
+private fun Tile(bg: Color, fg: Color, accent: Color, size: Dp = 36.dp, second: Color? = null) {
     val shape = RoundedCornerShape(5.dp)
     Box(Modifier.size(size).clip(shape).background(bg).border(1.dp, LocalTokens.current.line(.16f), shape), Alignment.Center) {
         HudText("Aa", size = (size.value * .36f).sp, color = fg, display = true, spacing = 0.em)
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(size / 8).background(accent))
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(size / 8)) {
+            Box(Modifier.weight(1f).fillMaxHeight().background(accent))
+            second?.let { Box(Modifier.weight(1f).fillMaxHeight().background(it)) }
+        }
     }
+}
+
+/** With TWO ACCENTS on: the second one, picked from the palette worn; it starts as the palette's own pair. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SecondPicker(p: Palette, s: Settings, onUpdate: Update) {
+    val now = s.accent2 ?: pairFor(p, s.accent)
+    SettingRow("PICKING A FIRST ACCENT BRINGS ITS PAIR BACK") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RowLabel("SECOND", Modifier.weight(1f))
+            Picked(p.colors.firstOrNull { it.second == now }?.first ?: "CUSTOM")
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            p.colors.filter { it.second != s.accent }.forEach { (name, c) -> Swatch(c, c == now, "Second accent $name") { onUpdate { it.copy(accent2 = c) } } }
+        }
+    }
+}
+
+/** A color to tap; the one in use is ringed. */
+@Composable
+private fun Swatch(c: Long, on: Boolean, label: String, pick: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(pick, Modifier.size(30.dp).then(if (on) Modifier.border(2.dp, t.fg, RoundedCornerShape(6.dp)).padding(4.dp) else Modifier)
+        .clip(RoundedCornerShape(4.dp)).background(Color(c or 0xFF000000)), label = label) {}
 }
 
 /** A row of the palette lists: its hairline on top, and an accent bar down the left when it is the one in use. */
@@ -448,7 +485,8 @@ private fun PaletteRow(p: Palette, s: Settings, onUpdate: Update) {
     Column(Modifier.fillMaxWidth().listRow(t.line(.08f), accent.takeIf { inUse })) {
         HudButton({ open = !open }, Modifier.fillMaxWidth().testTag("palette_${p.name}"), label = "${if (open) "Close" else "Open"} ${p.name}") {
             Row(Modifier.fillMaxWidth().padding(14.dp, Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                Tile(surface.bg, surface.fg, if (inUse) accent else Color(p.colors.first().second))
+                val first = if (inUse) s.accent else p.colors.first().second
+                Tile(surface.bg, surface.fg, if (inUse) accent else Color(first), second = if (s.twoAccents) Color(if (inUse) s.accent2 ?: pairFor(p, first) else pairFor(p, first)) else null)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     HudText(p.name, size = 12.sp, display = true, spacing = 0.04.em)
                     HudText(if (inUse) "IN USE · ${p.colors.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"}" else "${p.colors.size} ACCENTS · ${if (p.dark == null) "ACCENT ONLY" else "DARK AND LIGHT"}",
@@ -459,11 +497,7 @@ private fun PaletteRow(p: Palette, s: Settings, onUpdate: Update) {
         }
         // every accent of the palette as a swatch to tap; the one worn is ringed
         if (open) FlowRow(Modifier.padding(start = 62.dp, end = 14.dp, bottom = Gap.M), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            p.colors.forEach { (name, c) ->
-                val on = inUse && s.accent == c
-                HudButton({ onUpdate { pick(it, p, c) } }, Modifier.size(30.dp).then(if (on) Modifier.border(2.dp, t.fg, RoundedCornerShape(6.dp)).padding(4.dp) else Modifier)
-                    .clip(RoundedCornerShape(4.dp)).background(Color(c)), label = "${p.name} $name") {}
-            }
+            p.colors.forEach { (name, c) -> Swatch(c, inUse && s.accent == c, "${p.name} $name") { onUpdate { pick(it, p, c) } } }
         }
     }
 }

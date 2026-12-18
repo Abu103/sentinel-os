@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -119,7 +120,7 @@ fun OptionStrip(options: List<Opt>, modifier: Modifier = Modifier) {
 fun GroupLabel(text: String) {
     val t = LocalTokens.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-        Box(Modifier.size(2.dp, 10.dp).background(LocalAccent.current))
+        Box(Modifier.size(2.dp, 10.dp).background(LocalAccent2.current ?: LocalAccent.current))
         Caption(text)
         Box(Modifier.weight(1f).height(1.dp).background(t.line(.12f)))
     }
@@ -240,7 +241,7 @@ fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, hint: S
         SettingRow(hint) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-                    if (!rows) Box(Modifier.size(2.dp, 10.dp).background(LocalAccent.current))
+                    if (!rows) Box(Modifier.size(2.dp, 10.dp).background(LocalAccent2.current ?: LocalAccent.current))
                     HudText(label, size = 10.sp, color = if (on || rows) t.fg else t.dim, spacing = if (rows) 0.24.em else 0.3.em, maxLines = 2)
                 }
                 HudSwitch(on)
@@ -318,7 +319,7 @@ private fun SectionPage(num: String, title: String, desc: String, onBack: () -> 
             HudButton(onBack, Modifier.size(44.dp).brackets(t.fg).testTag("sectionBack"), label = "Back to all settings") { LineIcon(Icons.LEFT) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-                    HudText(num, size = 11.sp, color = LocalAccent.current)
+                    HudText(num, size = 11.sp, color = LocalAccent2.current ?: LocalAccent.current)
                     HudText(title, size = 18.sp, display = true, spacing = 0.06.em)
                 }
                 HudText(desc, size = 9.sp, color = t.dim, spacing = 0.14.em, maxLines = 3)

@@ -18,6 +18,8 @@ import java.io.File
 
 val LocalTokens = staticCompositionLocalOf { DarkTokens }
 val LocalAccent = staticCompositionLocalOf { Color(SENTINEL_RED) }
+/** The second accent, for markers and bars that fill up; null with TWO ACCENTS off, where each spot keeps its usual color. */
+val LocalAccent2 = staticCompositionLocalOf<Color?> { null }
 val LocalDisplayFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
 val LocalMotion = staticCompositionLocalOf { true }
@@ -53,8 +55,9 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
     val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
     CompositionLocalProvider(
-        LocalTokens provides if (night) NightTokens else if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light),
+        LocalTokens provides if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled() else it },
         LocalAccent provides if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light),
+        LocalAccent2 provides if (night) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
         LocalDisplayFont provides display,
         LocalTextFont provides text,
         LocalMotion provides s.motion,

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.data.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +34,7 @@ fun Header(s: Settings, seconds: () -> String) {
         Column(shown, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 if (s.headerSecs) HudText("T+${seconds()}", color = t.dim)
                 if (s.headerStatus) Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(6.dp).alpha(blink()).background(LocalAccent.current))
+                    Box(Modifier.size(6.dp).alpha(blink()).background(LocalAccent2.current ?: LocalAccent.current))
                     HudText(if (s.silent) "SILENT RUN" else s.statusWord, color = if (s.silent) LocalAccent.current else t.dim)
                 }
         }
