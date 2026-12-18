@@ -11,6 +11,8 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.performTouchInput
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import dev.tachyon.sentinel.ui.sheets.Sheet
@@ -177,6 +179,14 @@ class SettingsFlowTest {
             HudTheme(Settings(), 12, null) { if (open) Sheet({ open = false }) { HudText("DECEMBER 2026") } }
         }
         rule.runOnUiThread { back.onBackPressed() }
+        rule.runOnIdle { assertFalse(open) }
+    }
+
+    @Test fun pullingASheetDownClosesIt() {
+        var open by mutableStateOf(true)
+        rule.setContent { HudTheme(Settings(), 12, null) { if (open) Sheet({ open = false }) { HudText("DECEMBER 2026") } } }
+        rule.onNodeWithTag("sheet").performTouchInput { swipeDown(startY = top + 10f, endY = top + 10f + height * 2, durationMillis = 300) }
+        rule.waitForIdle()
         rule.runOnIdle { assertFalse(open) }
     }
 }
