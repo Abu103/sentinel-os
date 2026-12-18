@@ -15,7 +15,7 @@ class TourTest {
         assertNull(spotOf(TourStep.CALL.spots, at))
     }
 
-    @Test fun theTourStartsWithTheCallSignAndEndsOnline() {
-        assertEquals(listOf("CALL", "ACCENT", "GESTURES", "READOUTS", "ACCESS", "ONLINE"), TourStep.entries.map { it.name })
+    @Test fun theTourStartsWithTheCallSignAndEndsWithSupport() {
+        assertEquals(listOf("CALL", "ACCENT", "GESTURES", "READOUTS", "ACCESS", "ONLINE", "SUPPORT"), TourStep.entries.map { it.name })
     }
 }

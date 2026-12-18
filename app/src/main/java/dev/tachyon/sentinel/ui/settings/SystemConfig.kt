@@ -361,7 +361,7 @@ fun SystemConfig(
                         ToggleRow("HATCH BAR", s.hatch) { v -> onUpdate { it.copy(hatch = v) } }
                     }
                     Group("WELCOME TOUR") {
-                        SettingRow("SIX STEPS: CALL SIGN, ACCENT, GESTURES, READOUTS, ACCESS · IT STARTS ON HOME") {
+                        SettingRow("SEVEN STEPS: CALL SIGN, ACCENT, GESTURES, READOUTS, ACCESS, SUPPORT · IT STARTS ON HOME") {
                             HudButton({ onUpdate { it.copy(toured = false) }; onClose() }, Modifier.face(t).testTag("replayTour")) {
                                 HudText("REPLAY THE WELCOME TOUR", size = 10.sp, spacing = 0.25.em)
                             }

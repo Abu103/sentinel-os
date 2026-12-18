@@ -45,9 +45,9 @@ import java.io.File
 import java.net.URL
 
 private const val PROFILE = "https://github.com/Tachyon-os"
-private const val SOURCE = "https://github.com/Tachyon-os/sentinel-os"
-private const val KOFI = "https://ko-fi.com/tachyonos"
-private const val COFFEE = "https://buymeacoffee.com/Tachyonos"
+internal const val SOURCE = "https://github.com/Tachyon-os/sentinel-os"
+internal const val KOFI = "https://ko-fi.com/tachyonos"
+internal const val COFFEE = "https://buymeacoffee.com/Tachyonos"
 
 /** Who made Sentinel: always the last thing in settings, not a numbered section. */
 @Composable
@@ -88,7 +88,7 @@ fun CreatorCard() {
 
 /** A support button: the brand's color, its logo (from SuperTinyIcons and svgl, both MIT) and where it goes. */
 @Composable
-private fun Support(url: String, text: String, logo: Int, fill: Color, ink: Color, label: String, modifier: Modifier) {
+internal fun Support(url: String, text: String, logo: Int, fill: Color, ink: Color, label: String, modifier: Modifier) {
     val links = LocalUriHandler.current
     HudButton({ links.openUri(url) }, modifier.height(44.dp).background(fill).testTag("support_$text"), label = label) {
         Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {

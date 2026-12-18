@@ -162,6 +162,9 @@ class FaceShots {
         screen = "tour"
         rule.waitForIdle()
         save(dir, "screen_TOUR", "screen")
+        repeat(6) { rule.onNodeWithTag("tourNext").performClick() }
+        rule.waitForIdle()
+        save(dir, "screen_TOUR_SUPPORT", "screen")
     }
 
     // the start-up at three moments: the ring and band drawing, the star landing, the unit online

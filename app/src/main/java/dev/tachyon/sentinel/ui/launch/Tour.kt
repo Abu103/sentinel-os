@@ -1,5 +1,12 @@
 package dev.tachyon.sentinel.ui.launch
 
+import dev.tachyon.sentinel.ui.settings.Support
+import dev.tachyon.sentinel.ui.settings.SOURCE
+import dev.tachyon.sentinel.ui.settings.KOFI
+import dev.tachyon.sentinel.ui.settings.COFFEE
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.R
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -83,7 +90,7 @@ fun Modifier.spot(name: String) = onGloballyPositioned { Spots.at[name] = it.bou
 
 /** The steps of the welcome tour, each with the parts of home it lights up (none: home stays half visible). */
 enum class TourStep(val spots: List<String>) {
-    CALL(listOf("unit")), ACCENT(listOf("clock", "readouts")), GESTURES(emptyList()), READOUTS(listOf("readouts")), ACCESS(emptyList()), ONLINE(listOf("unit"));
+    CALL(listOf("unit")), ACCENT(listOf("clock", "readouts")), GESTURES(emptyList()), READOUTS(listOf("readouts")), ACCESS(emptyList()), ONLINE(listOf("unit")), SUPPORT(emptyList());
 }
 
 /** The gestures the tour asks for, in order. */
@@ -96,7 +103,7 @@ fun spotOf(names: List<String>, at: Map<String, Rect>): Rect? = names.mapNotNull
 
 /**
  * The welcome tour, once, on a fresh install, over home: call sign, accent, the gestures (done for real),
- * the readouts, access, and the unit online. A card at the bottom leads; a spotlight shows what each step is about.
+ * the readouts, access, the unit online, and where to support Sentinel. A card at the bottom leads; a spotlight shows what each step is about.
  * SKIP TOUR ends it on any step; Settings › IDENTITY replays it.
  */
 @Composable
@@ -152,10 +159,10 @@ fun WelcomeTour(s: Settings, access: Access, grants: Grants, onUpdate: Update, o
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                 val small = RoundedCornerShape(10.dp)
                 if (at > 0) HudButton({ at-- }, Modifier.size(40.dp).clip(small).border(1.dp, t.line(.18f), small), label = "Back") { LineIcon(Icons.LEFT, size = 14.dp, color = t.dim) }
-                if (step != TourStep.ONLINE) HudButton(onDone, Modifier.height(40.dp).testTag("tourSkip")) { HudText("SKIP TOUR", Modifier.padding(horizontal = Gap.S), size = 8.sp, color = t.dim, spacing = 0.24.em) }
+                if (step != TourStep.SUPPORT) HudButton(onDone, Modifier.height(40.dp).testTag("tourSkip")) { HudText("SKIP TOUR", Modifier.padding(horizontal = Gap.S), size = 8.sp, color = t.dim, spacing = 0.24.em) }
                 Box(Modifier.weight(1f))
-                HudButton({ if (step == TourStep.ONLINE) onDone() else at++ }, Modifier.height(40.dp).clip(small).background(t.fg).testTag("tourNext")) {
-                    HudText(if (step == TourStep.ONLINE) "GO HOME" else "NEXT  →", Modifier.padding(horizontal = 18.dp), size = 9.sp, color = t.bg, spacing = 0.24.em)
+                HudButton({ if (step == TourStep.SUPPORT) onDone() else at++ }, Modifier.height(40.dp).clip(small).background(t.fg).testTag("tourNext")) {
+                    HudText(if (step == TourStep.SUPPORT) "GO HOME" else "NEXT  →", Modifier.padding(horizontal = 18.dp), size = 9.sp, color = t.bg, spacing = 0.24.em)
                 }
             }
         }
@@ -171,7 +178,7 @@ private fun StepBody(step: TourStep, s: Settings, access: Access, g: Grants, onU
     when (step) {
         TourStep.CALL -> {
             title("WELCOME TO SENTINEL")
-            body("YOUR HOME SCREEN, AS A HUD. SIX QUICK STEPS, AND YOU CAN SKIP ANY OF THEM.")
+            body("YOUR HOME SCREEN, AS A HUD. SEVEN QUICK STEPS, AND YOU CAN SKIP ANY OF THEM.")
             Field("CALL SIGN", s.unitId, "tourCallSign") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14).ifBlank { "USER-01" }) } }
         }
         TourStep.ACCENT -> {
@@ -238,7 +245,23 @@ private fun StepBody(step: TourStep, s: Settings, access: Access, g: Grants, onU
         TourStep.ONLINE -> {
             HudText("UNIT ${s.unitId}", size = 22.sp, display = true, color = accent, spacing = 0.04.em)
             HudText("ONLINE", size = 22.sp, display = true, spacing = 0.04.em)
-            body("THAT'S ALL. REPLAY THIS TOUR FROM SETTINGS › IDENTITY ANY TIME.")
+            body("YOUR HOME IS READY. ONE LAST THING, AND IT'S UP TO YOU.")
+        }
+        TourStep.SUPPORT -> {
+            val links = LocalUriHandler.current
+            title("SUPPORT SENTINEL")
+            body("FREE, ALWAYS, AND OPEN SOURCE. A STAR HELPS OTHERS FIND IT; A COFFEE KEEPS IT GOING. NONE OF IT IS NEEDED. REPLAY THIS TOUR FROM SETTINGS › IDENTITY.")
+            HudButton({ links.openUri(SOURCE) }, Modifier.fillMaxWidth().height(44.dp).clip(well).background(t.fg).testTag("tourStar"), label = "Star Sentinel on GitHub") {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+                    LineIcon(Lucide.STAR, size = 16.dp, color = t.bg, round = true, stroke = 2f)
+                    HudText("STAR IT ON GITHUB ›", size = 10.sp, color = t.bg, spacing = 0.2.em)
+                }
+            }
+            // the same two buttons as the creator card, in their brands' colors
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                Support(KOFI, "KO-FI", R.drawable.logo_kofi, Color(0xFFFF6433), Color.White, "Support Sentinel on Ko-fi", Modifier.weight(1f).clip(well))
+                Support(COFFEE, "COFFEE", R.drawable.logo_bmc, Color(0xFFFFDD00), Color(0xFF0D0C22), "Buy Tachyon a coffee", Modifier.weight(1f).clip(well))
+            }
         }
     }
 }

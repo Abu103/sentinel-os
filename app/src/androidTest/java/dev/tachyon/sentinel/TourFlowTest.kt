@@ -40,8 +40,12 @@ class TourFlowTest {
         rule.onNodeWithTag("tour").performTouchInput { swipeDown(startY = centerY - 300f, endY = centerY) }
         rule.onNodeWithTag("tourGesture_DOWN_done").assertExists()
         rule.onNodeWithTag("tourGesture_UP_done").assertDoesNotExist()
-        repeat(3) { rule.onNodeWithTag("tourNext").performClick() }
+        repeat(4) { rule.onNodeWithTag("tourNext").performClick() }
+        // the last page: a star on GitHub and the two donation buttons
         rule.onNodeWithText("GO HOME").assertIsDisplayed()
+        rule.onNodeWithTag("tourStar").assertIsDisplayed()
+        rule.onNodeWithTag("support_KO-FI").assertIsDisplayed()
+        rule.onNodeWithTag("support_COFFEE").assertIsDisplayed()
         rule.onNodeWithTag("tourSkip").assertDoesNotExist()
         rule.onNodeWithTag("tourNext").performClick()
         assertTrue(home)
