@@ -140,11 +140,6 @@ fun WelcomeTour(s: Settings, access: Access, grants: Grants, onUpdate: Update, o
         }
         if (step == TourStep.GESTURES) {
             if (motion) done.let { d -> TourGesture.entries.firstOrNull { it !in d } }?.let { Ghost(it) }
-            AnimatedVisibility(peek == TourGesture.DOWN, Modifier.align(Alignment.TopCenter), slideInVertically { -it }, slideOutVertically { -it }) { Peek("SIGNALS", top = true) }
-            AnimatedVisibility(peek == TourGesture.UP, Modifier.align(Alignment.BottomCenter), slideInVertically { it }, slideOutVertically { it }) { Peek("INDEX", top = false) }
-            AnimatedVisibility(peek == TourGesture.HOLD, Modifier.align(Alignment.Center), fadeIn(), fadeOut()) {
-                Canvas(Modifier.size(64.dp)) { drawCircle(accent, size.minDimension / 2 - 2.dp.toPx(), style = Stroke(3.dp.toPx())) }
-            }
         }
         val card = RoundedCornerShape(22.dp)
         Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(10.dp).fillMaxWidth().clip(card).background(t.panel)
@@ -164,6 +159,14 @@ fun WelcomeTour(s: Settings, access: Access, grants: Grants, onUpdate: Update, o
                 HudButton({ if (step == TourStep.SUPPORT) onDone() else at++ }, Modifier.height(40.dp).clip(small).background(t.fg).testTag("tourNext")) {
                     HudText(if (step == TourStep.SUPPORT) "GO HOME" else "NEXT  →", Modifier.padding(horizontal = 18.dp), size = 9.sp, color = t.bg, spacing = 0.24.em)
                 }
+            }
+        }
+        // what a gesture opens slides in over everything, the card included, so INDEX rising from the bottom is never hidden
+        if (step == TourStep.GESTURES) {
+            AnimatedVisibility(peek == TourGesture.DOWN, Modifier.align(Alignment.TopCenter), slideInVertically { -it }, slideOutVertically { -it }) { Peek("SIGNALS", top = true) }
+            AnimatedVisibility(peek == TourGesture.UP, Modifier.align(Alignment.BottomCenter), slideInVertically { it }, slideOutVertically { it }) { Peek("INDEX", top = false) }
+            AnimatedVisibility(peek == TourGesture.HOLD, Modifier.align(Alignment.Center), fadeIn(), fadeOut()) {
+                Canvas(Modifier.size(64.dp)) { drawCircle(accent, size.minDimension / 2 - 2.dp.toPx(), style = Stroke(3.dp.toPx())) }
             }
         }
     }
