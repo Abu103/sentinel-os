@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.launch
 
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.Path
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
@@ -29,15 +31,7 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
@@ -66,7 +60,7 @@ private val Out = CubicBezierEasing(.23f, 1f, .32f, 1f)
 private val Land = CubicBezierEasing(.34f, 1.4f, .64f, 1f)
 
 /**
- * The start-up: the HORIZON mark draws itself (the ring, then the band of light crossing in front, then the star lands),
+ * The start-up: the HORIZON mark draws itself, the ring round, then the band of light round its own loop, then the star lands;
  * SENTINEL comes in letter by letter, then the status and the unit. It sits a little below the middle and lasts 2.4 s;
  * then it fades to home. A tap skips to the end.
  */
@@ -74,7 +68,10 @@ private val Land = CubicBezierEasing(.34f, 1.4f, .64f, 1f)
 fun BootSequence(unit: String, signals: Int, onDone: () -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val data = stringResource(R.string.horizon_path)
-    val mark = remember(data) { PathParser().parsePathString(data).toPath().apply { fillType = PathFillType.EvenOdd } }
+    // the mark is three shapes: the band, the ring's top and the ring's bottom, each drawn on its own
+    val (band, ringTop, ringLow) = remember(data) {
+        data.split('Z').filter { it.isNotBlank() }.map { PathParser().parsePathString(it + "Z").toPath().apply { fillType = PathFillType.EvenOdd } }
+    }
     val time = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     var skip by remember { mutableStateOf(false) }
@@ -87,18 +84,14 @@ fun BootSequence(unit: String, signals: Int, onDone: () -> Unit) {
     fun part(start: Float, length: Float, curve: Easing = Out) = curve.transform(((time.value - start) / length).coerceIn(0f, 1f))
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(t.bg).testTag("boot").pointerInput(Unit) { detectTapGestures { skip = true } }) {
         Column(Modifier.align(BiasAlignment(0f, .2f)), horizontalAlignment = Alignment.CenterHorizontally) {
-            Canvas(Modifier.size(150.dp, 109.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; val g = 1f + .03f * time.value / END; scaleX = g; scaleY = g }) {
-                val ring = part(80f, 520f, InOut); val band = part(380f, 520f, InOut); val star = part(760f, 300f, Land)
+            // the mark settles in from a touch smaller while it fades up, then holds still
+            Canvas(Modifier.size(150.dp, 109.dp).graphicsLayer { val g = .94f + .06f * part(0f, 900f); scaleX = g; scaleY = g; alpha = part(0f, 225f) }) {
+                val ring = part(80f, 520f, InOut); val round = part(380f, 520f, InOut); val star = part(760f, 300f, Land)
                 // the mark's own box on the 108 grid is 88 × 64 from (10, 20)
                 withTransform({ scale(size.width / 88f, size.width / 88f, Offset.Zero); translate(-10f, -20f) }) {
-                    drawPath(mark, t.fg)
-                    // only what the ring and the band have swept so far shows
-                    drawIntoCanvas { c ->
-                        c.saveLayer(Rect(0f, 0f, 108f, 108f), Paint().apply { blendMode = BlendMode.DstIn })
-                        drawArc(Color.White, 150f, 360f * ring, false, Offset(33f, 33f), Size(42f, 42f), style = Stroke(11f))
-                        rotate(-16.5f, Offset(54f, 54f)) { drawArc(Color.White, 180f, 360f * band, false, Offset(12f, 44f), Size(84f, 20f), style = Stroke(13f)) }
-                        c.restore()
-                    }
+                    // the ring goes round clockwise from its lower left; the band runs the other way, from its tip behind the ring
+                    if (ring > 0f) clipPath(wedge(155f, 360f * ring)) { drawPath(ringTop, t.fg); drawPath(ringLow, t.fg) }
+                    if (round > 0f) clipPath(wedge(180f - 232f * round, 232f * round)) { drawPath(band, t.fg) }
                     drawCircle(accent, 4f * star, Offset(28f, 30f), alpha = star.coerceAtMost(1f))
                 }
             }
@@ -116,4 +109,9 @@ fun BootSequence(unit: String, signals: Int, onDone: () -> Unit) {
         }
         HudText("TAP TO SKIP", Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 30.dp), size = 8.sp, color = t.line(.3f), spacing = 0.3.em)
     }
+}
+
+/** A slice of the circle round the mark's middle, from [start] for [sweep] degrees: what has been drawn so far of a part. */
+private fun wedge(start: Float, sweep: Float) = Path().apply {
+    moveTo(54f, 54f); arcTo(Rect(Offset(54f, 54f), 72f), start, sweep, false); close()
 }
