@@ -274,7 +274,7 @@ fun SystemConfig(
                     Group("ONE FINGER") {
                         gesture("SWIPE UP", s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) }
                         gesture("SWIPE DOWN", s.swipeDown, listOf(Action.SIGNALS, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) }
-                        gesture("DOUBLE-TAP", s.doubleTap, listOf(Action.LOCK, Action.QUICK, Action.NONE)) { st, a -> st.copy(doubleTap = a) }
+                        gesture("DOUBLE-TAP", s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.NONE)) { st, a -> st.copy(doubleTap = a) }
                         gesture("HOLD", s.hold, listOf(Action.QUICK, Action.FULL, Action.NONE)) { st, a -> st.copy(hold = a) }
                     }
                     Group("TWO FINGERS") {
@@ -702,7 +702,7 @@ private fun AccessSection(access: Access, g: Grants) = Section("19", "ACCESS", "
     Group("PERMISSIONS") {
         row("HOME APP", "MAKES SENTINEL YOUR HOME SCREEN", g.isHome, g.home)
         row("NOTIFICATION ACCESS", "SIGNALS PANEL, NOTIF COUNT AND RED DOTS", access.notifications, g.notifications)
-        row("SCREEN LOCK", "DOUBLE-TAP TO LOCK · ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock)
+        row("SCREEN LOCK", "LOCK GESTURE · ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock)
         row("CALENDAR", "NEXT EVENT IN THE NEXT READOUT", access.calendar, g.calendar)
         row("LOCATION", "WEATHER FOR WHERE YOU ARE · ROUGH AREA ONLY · NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location)
         row("MICROPHONE", "LIVE VISUALIZER ONLY · READS THE LEVELS OF THE MUSIC PLAYING, RECORDS NOTHING", access.microphone, g.microphone)
