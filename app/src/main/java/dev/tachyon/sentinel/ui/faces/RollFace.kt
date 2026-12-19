@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,31 +45,33 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
-/** ROLL: four split-flap tiles, hours over minutes, that flap over when they change, with the world times underneath. */
+/** ROLL: four split-flap tiles in one row that flap over when they change, the seconds under them and the world times as one quiet line. */
 @Composable
 fun RollFace(c: ClockState, s: Settings) {
-    val t = LocalTokens.current
+    val t = LocalTokens.current; val accent = LocalAccent.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-        if (c.date != null || c.ampm.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
-            HudText(c.date?.let { "${c.dayName} · ${c.month} ${c.dayOfMonth}" } ?: "", Modifier.weight(1f), size = 10.sp, color = t.dim, spacing = 0.25.em)
-            HudText(c.ampm, size = 10.sp, color = t.dim, spacing = 0.25.em)
+        val right = listOfNotNull(c.ampm.ifEmpty { null }, if (s.secs) "SEC ${c.ss}" else null).joinToString(" · ")
+        if (c.date != null || right.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
+            HudText(c.date?.let { "${c.dayName.take(3)} · ${c.month} ${c.dayOfMonth}" } ?: "", Modifier.weight(1f), size = 9.sp, color = t.dim, spacing = 0.26.em)
+            HudText(right, size = 9.sp, spacing = 0.26.em)
         }
-        listOf(c.hh, c.mm).forEach { pair ->
-            Row(Modifier.fillMaxWidth().height(104.dp), Arrangement.spacedBy(Gap.S)) { pair.forEach { Flap(it, Modifier.weight(1f)) } }
+        Row(Modifier.fillMaxWidth().height(86.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            c.hh.forEach { Flap(it, Modifier.weight(1f)) }
+            Column(Modifier.width(8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { repeat(2) { Box(Modifier.size(6.dp).background(accent)) } }
+            c.mm.forEach { Flap(it, Modifier.weight(1f)) }
         }
         if (s.secs) Box(Modifier.fillMaxWidth().height(2.dp).background(t.line(.12f))) {
-            Box(Modifier.fillMaxWidth(c.second / 59f).fillMaxHeight().background(LocalAccent.current))
+            Box(Modifier.fillMaxWidth(c.second / 59f).fillMaxHeight().background(accent))
         }
         // other zones only change on the minute
         val zones = remember(c.mm, s.h24, s.worldTimes) {
-            val fmt = DateTimeFormatter.ofPattern(if (s.h24) "HH:mm" else "h:mm a")
-            s.worldTimes.mapNotNull { city -> runCatching { city.name to ZonedDateTime.now(ZoneId.of(city.zone)).format(fmt) }.getOrNull() }
+            val fmt = DateTimeFormatter.ofPattern(if (s.h24) "HH:mm" else "h:mma")
+            s.worldTimes.mapNotNull { city -> runCatching { cityCode(city.name) to ZonedDateTime.now(ZoneId.of(city.zone)).format(fmt) }.getOrNull() }
         }
-        if (s.showWorld) Row(Modifier.fillMaxWidth().padding(top = Gap.Xs), Arrangement.spacedBy(Gap.Xs)) {
-            zones.forEach { (name, time) ->
-                Column(Modifier.weight(1f).background(t.panel).border(1.dp, t.line(.05f)).padding(vertical = Gap.S), horizontalAlignment = Alignment.CenterHorizontally) {
-                    HudText(name, size = 8.sp, color = t.mute, spacing = 0.12.em)
-                    HudText(time, Modifier.padding(top = 2.dp), size = 11.sp, spacing = 0.04.em)
+        if (s.showWorld && zones.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = Gap.Xs), Arrangement.SpaceBetween) {
+            zones.forEach { (code, time) ->
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    HudText(code, size = 9.sp, color = t.dim, spacing = 0.14.em); HudText(time, size = 9.sp, spacing = 0.06.em)
                 }
             }
         }

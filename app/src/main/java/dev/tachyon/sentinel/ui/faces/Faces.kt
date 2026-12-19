@@ -71,5 +71,6 @@ private fun FaceBody(state: ClockState, s: Settings) {
         Face.RADAR -> RadarFace(state, s)
         Face.ECLIPSE -> EclipseFace(state, s)
         Face.RELIEF -> ReliefFace(state, s)
+        Face.COORD -> CoordFace(state, s)
     }
 }

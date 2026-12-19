@@ -61,4 +61,14 @@ class FaceMathTest {
         assertEquals(0f, pressDepth(0f)); assertEquals(1f, pressDepth(.35f), .001f); assertEquals(0f, pressDepth(1f), .001f)
         assertEquals(true, pressDepth(.6f) in 0f..1f)
     }
+
+    @Test fun citiesGetShortCodes() {
+        assertEquals(listOf("LON", "NY", "TOK", "SP", "LA"), listOf("LONDON", "NEW YORK", "Tokyo", "SAO PAULO", " los  angeles ").map(::cityCode))
+    }
+
+    @Test fun matrixCanSpellEveryDay() {
+        val days = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "AM", "PM")
+        assertEquals(true, days.joinToString("").all { tinyGlyph(it).contains('1') })
+        assertEquals("0".repeat(15), tinyGlyph(' '))
+    }
 }

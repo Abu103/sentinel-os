@@ -74,3 +74,16 @@ fun blockGlyph(digit: Char): String = blocks[digit] ?: "0".repeat(15)
 
 /** RELIEF's key press over [p] from 0 to 1: sinks fast, then rises back without overshoot. */
 fun pressDepth(p: Float): Float = if (p < .35f) p / .35f else kotlin.math.cos((p - .35f) / .65f * Math.PI.toFloat() / 2f)
+
+/** A place's short code for ROLL's world line: initials for names of more words (NY, LA), else the first three letters (LON). */
+fun cityCode(name: String): String = name.trim().uppercase().split(Regex("\\s+")).let { w -> if (w.size > 1) w.joinToString("") { it.take(1) } else w[0].take(3) }
+
+private val tiny = mapOf(
+    'A' to "010101111101101", 'D' to "110101101101110", 'E' to "111100110100111", 'F' to "111100110100100", 'H' to "101101111101101",
+    'I' to "111010010010111", 'M' to "101111111101101", 'N' to "110101101101101", 'O' to "010101101101010", 'P' to "110101110100100",
+    'R' to "110101110101101", 'S' to "011100010001110", 'T' to "111010010010010", 'U' to "101101101101111", 'W' to "101101111111101",
+    '.' to "000000000000010", '-' to "000000111000000",
+)
+
+/** A letter, digit or mark as 3×5 dots for the small lines on MATRIX's board; anything unknown is blank. */
+fun tinyGlyph(ch: Char): String = tiny[ch] ?: blocks[ch] ?: "0".repeat(15)
