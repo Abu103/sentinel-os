@@ -146,17 +146,18 @@ private fun DayView(month: YearMonth, today: LocalDate, picked: LocalDate, days:
     val dates = remember(month) { (1..month.lengthOfMonth()).map(month::atDay) }
     val strip = rememberLazyListState((picked.dayOfMonth - 3).coerceAtLeast(0))
     LaunchedEffect(picked) { strip.animateScrollToItem((picked.dayOfMonth - 3).coerceAtLeast(0)) }
-    val raised = lerp(t.bg, t.fg, .1f)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         LazyRow(Modifier.fillMaxWidth().testTag("dateStrip"), strip, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Gap.M), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items(dates) { d ->
                 val on = d == picked
                 HudButton({ onPick(d) }, Modifier.width(62.dp).height(80.dp).padding(vertical = 4.dp).offset(y = if (on) (-2).dp else 0.dp)
-                    .then(if (on) Modifier.shadow(10.dp, RoundedCornerShape(20.dp)).background(raised, RoundedCornerShape(20.dp)) else Modifier).testTag("date_$d"),
+                    // the picked day is filled with the ink so it stands out even on pure black; today keeps a thin ring
+                    .then(when { on -> Modifier.shadow(10.dp, RoundedCornerShape(20.dp)).background(t.fg, RoundedCornerShape(20.dp))
+                        d == today -> Modifier.border(1.dp, t.line(.3f), RoundedCornerShape(20.dp)); else -> Modifier }).testTag("date_$d"),
                     label = "${weekNames[d.dayOfWeek.value - 1]} ${d.dayOfMonth}") {
                     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-                        HudText(weekNames[d.dayOfWeek.value - 1], size = 8.sp, color = if (on) t.fg else t.mute, spacing = 0.18.em)
-                        HudText("${d.dayOfMonth}", Modifier.padding(top = 5.dp), size = 15.sp, display = true, spacing = 0.em, color = if (on || d == today) t.fg else t.dim)
+                        HudText(weekNames[d.dayOfWeek.value - 1], size = 8.sp, color = if (on) t.bg.copy(alpha = .7f) else t.mute, spacing = 0.18.em)
+                        HudText("${d.dayOfMonth}", Modifier.padding(top = 5.dp), size = 15.sp, display = true, spacing = 0.em, color = if (on) t.bg else if (d == today) t.fg else t.dim)
                         Box(Modifier.padding(top = 5.dp).size(5.dp).alpha(if (days[d].isNullOrEmpty()) 0f else 1f).background(accent, CircleShape))
                     }
                 }
