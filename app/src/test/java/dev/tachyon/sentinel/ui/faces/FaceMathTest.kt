@@ -48,4 +48,17 @@ class FaceMathTest {
         assertEquals(10, shapes.toSet().size)
         assertEquals(true, shapes.flatten().all { it.size == 4 && it.all { f -> f in 0f..1f } })
     }
+
+    @Test fun reliefDigitsAreThreeByFiveBlocks() {
+        assertEquals(true, "0123456789".all { blockGlyph(it).length == 15 })
+        assertEquals("111101111101111", blockGlyph('8'))
+        assertEquals("0".repeat(15), blockGlyph(':'))
+        // every digit is told apart from the others
+        assertEquals(10, "0123456789".map(::blockGlyph).toSet().size)
+    }
+
+    @Test fun aPressSinksThenComesBack() {
+        assertEquals(0f, pressDepth(0f)); assertEquals(1f, pressDepth(.35f), .001f); assertEquals(0f, pressDepth(1f), .001f)
+        assertEquals(true, pressDepth(.6f) in 0f..1f)
+    }
 }

@@ -7,6 +7,12 @@ class FaceTest {
     @Test fun onlyRoundFacesKeepTheSquare() =
         assertEquals(setOf(Face.ORBIT, Face.DIAL, Face.RADAR, Face.ECLIPSE), Face.entries.filter { it.round }.toSet())
 
+    @Test fun rollShowsWorldTimesUntilTurnedOff() {
+        assertEquals(true, Settings().showWorld)
+        assertEquals(false, decodeSettings("""{"showWorld":false}""").showWorld)
+        assertEquals(Face.RELIEF, decodeSettings("""{"face":"RELIEF"}""").face)
+    }
+
     @Test fun eachFaceKeepsItsOwnSize() {
         val s = Settings(face = Face.SEGMENT, faceSizes = mapOf(Face.SEGMENT to 125))
         assertEquals(1.25f, s.faceScale)

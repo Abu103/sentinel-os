@@ -63,7 +63,7 @@ fun RollFace(c: ClockState, s: Settings) {
             val fmt = DateTimeFormatter.ofPattern(if (s.h24) "HH:mm" else "h:mm a")
             s.worldTimes.mapNotNull { city -> runCatching { city.name to ZonedDateTime.now(ZoneId.of(city.zone)).format(fmt) }.getOrNull() }
         }
-        Row(Modifier.fillMaxWidth().padding(top = Gap.Xs), Arrangement.spacedBy(Gap.Xs)) {
+        if (s.showWorld) Row(Modifier.fillMaxWidth().padding(top = Gap.Xs), Arrangement.spacedBy(Gap.Xs)) {
             zones.forEach { (name, time) ->
                 Column(Modifier.weight(1f).background(t.panel).border(1.dp, t.line(.05f)).padding(vertical = Gap.S), horizontalAlignment = Alignment.CenterHorizontally) {
                     HudText(name, size = 8.sp, color = t.mute, spacing = 0.12.em)

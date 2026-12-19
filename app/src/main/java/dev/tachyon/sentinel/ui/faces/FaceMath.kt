@@ -63,3 +63,14 @@ private val matrix = mapOf(
 
 /** A digit as seven rows of five dots, for the MATRIX face. */
 fun glyph(digit: Char): List<String> = matrix[digit]?.split(" ") ?: List(7) { "00000" }
+
+private val blocks = mapOf(
+    '0' to "111101101101111", '1' to "010110010010111", '2' to "111001111100111", '3' to "111001011001111", '4' to "101101111001001",
+    '5' to "111100111001111", '6' to "111100111101111", '7' to "111001001001001", '8' to "111101111101111", '9' to "111101111001111",
+)
+
+/** A digit as 3×5 blocks, row by row, for the RELIEF face; anything else is blank. */
+fun blockGlyph(digit: Char): String = blocks[digit] ?: "0".repeat(15)
+
+/** RELIEF's key press over [p] from 0 to 1: sinks fast, then rises back without overshoot. */
+fun pressDepth(p: Float): Float = if (p < .35f) p / .35f else kotlin.math.cos((p - .35f) / .65f * Math.PI.toFloat() / 2f)

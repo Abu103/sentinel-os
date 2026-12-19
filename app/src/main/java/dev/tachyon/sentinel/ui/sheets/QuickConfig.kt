@@ -132,7 +132,10 @@ fun ChronoFace(s: Settings, onUpdate: Update) {
     }
     HudSlider("SIZE · ${s.face.name}", s.faceSizes[s.face] ?: 100, 70..130, 5, "%") { v -> onUpdate { it.copy(faceSizes = it.faceSizes + (it.face to v)) } }
     if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "IN A ROW") { v -> onUpdate { it.copy(block = v) } }, 2)
-    if (s.face == Face.ROLL) SettingRow { WorldTimes(s, onUpdate) }
+    if (s.face == Face.ROLL) {
+        ToggleRow("WORLD TIMES", s.showWorld) { v -> onUpdate { it.copy(showWorld = v) } }
+        if (s.showWorld) SettingRow { WorldTimes(s, onUpdate) }
+    }
     if (s.face == Face.WORDS) OptionGroup("WORDS", choices(s.words, WordsStyle.PHRASE to "PHRASE", WordsStyle.POSTER to "POSTER", WordsStyle.EXACT to "EXACT") { v -> onUpdate { it.copy(words = v) } }, 3)
 }
 

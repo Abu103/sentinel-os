@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonNames
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 /** RADAR left in 1.1 (its phones got DIAL) and came back in 1.2 with blips for unread apps. */
-enum class Face { ORBIT, @JsonNames("ARCS") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB, RADAR, @JsonNames("TIDE") ECLIPSE }
+enum class Face { ORBIT, @JsonNames("ARCS") DIAL, BLOCK, TAPE, WORDS, BINARY, SEGMENT, TERMINAL, MATRIX, ROLL, @JsonNames("MIN", "SPLIT") SLAB, RADAR, @JsonNames("TIDE") ECLIPSE, RELIEF }
 
 /** Round faces are drawn in a square; the others are lines of digits or text and only need their own height. */
 val Face.round get() = this == Face.ORBIT || this == Face.DIAL || this == Face.RADAR || this == Face.ECLIPSE
@@ -61,6 +61,8 @@ data class Settings(
     val words: WordsStyle = WordsStyle.PHRASE,
     /** The places ROLL shows under the clock, one to four: quick picks or any city found by name. */
     val worldTimes: List<City> = WorldCities.take(4),
+    /** Whether ROLL shows the world times line at all. */
+    val showWorld: Boolean = true,
     val h24: Boolean = true,
     val secs: Boolean = false,
     val date: DateFmt = DateFmt.DMY,
