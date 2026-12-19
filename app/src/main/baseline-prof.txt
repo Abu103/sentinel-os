@@ -1,0 +1,5 @@
+# All of Sentinel's own code, compiled ahead of time when the app installs. The recorded profile in
+# src/release/generated only covers what the emulator walk touched, so without this the settings, sheets
+# and faces it skips ran interpreted until the JIT caught up. AGP merges the two.
+HSPLdev/tachyon/sentinel/**->**(**)**
+Ldev/tachyon/sentinel/**;
