@@ -291,6 +291,25 @@ class FaceShots {
         for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.mainClock.advanceTimeBy(800); save(dir, "month_${theme.name}", "month") }
     }
 
+    @Test fun briefingDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        var s by mutableStateOf(base)
+        val now = System.currentTimeMillis(); val h = java.time.LocalTime.now().let { it.hour + it.minute / 60f }
+        val plans = listOf(Triple(3.3f, 1f, "Design review"), Triple(5.8f, 1f, "Lunch"), Triple(11.8f, 2f, "Gym"))
+            .map { (at, long, name) -> dev.tachyon.sentinel.data.DayPlan(h + at, h + at + long, now + (at * 3_600_000).toLong(), name) }
+        val wx = dev.tachyon.sentinel.data.Weather(24, "RAIN", 8, 27, 19, 80, hourRain = List(24) { listOf(10, 10, 15, 20, 25, 30, 55, 80, 85, 70, 45, 30, 20, 15, 10, 10)[(it - h.toInt() + 24) % 24 % 16] })
+        val waiting = listOf("Chat" to 3, "GitHub" to 2, "Mail" to 2, "News" to 1, "Bank" to 1)
+            .map { (app, n) -> dev.tachyon.sentinel.data.Signal(app, "pkg.$app", 0, "", "", 0, false, false, app = app, count = n) }
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                androidx.compose.foundation.layout.Box(Modifier.testTag("brief").width(360.dp).height(780.dp)) {
+                    dev.tachyon.sentinel.ui.home.BriefingSheet(java.time.LocalDate.now(), "USER-01", plans, wx, dev.tachyon.sentinel.ui.home.Power(82, false, 845), waiting) {}
+                }
+            }
+        }
+        for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.mainClock.advanceTimeBy(1600); save(dir, "briefing_${theme.name}", "brief") }
+    }
+
     @Test fun readoutDetailsDraw() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         val temps = listOf(21, 20, 20, 19, 19, 19, 20, 22, 24, 25, 27, 28, 29, 29, 28, 27, 26, 25, 24, 23, 22, 22, 21, 21)

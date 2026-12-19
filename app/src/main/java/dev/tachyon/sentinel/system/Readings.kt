@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.system
 
 import dev.tachyon.sentinel.data.monthDates
 import dev.tachyon.sentinel.data.CalEvent
+import dev.tachyon.sentinel.data.DayPlan
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
@@ -112,6 +113,20 @@ fun nextEventInfo(ctx: Context): NextEvent? {
         ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.TITLE), "${CalendarContract.Instances.BEGIN} >= ?", arrayOf("$now"),
             "${CalendarContract.Instances.BEGIN} ASC")?.use { if (it.moveToFirst()) NextEvent(it.getLong(0), it.getString(1).orEmpty()) else null }
     }.getOrNull()
+}
+
+/** Today's timed plans, earliest first, for the briefing's day line; null without calendar access. */
+fun todayPlans(ctx: Context): List<DayPlan>? {
+    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return null
+    val zone = ZoneId.systemDefault(); val start = java.time.LocalDate.now().atStartOfDay(zone).toInstant().toEpochMilli()
+    val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { android.content.ContentUris.appendId(it, start); android.content.ContentUris.appendId(it, start + 86_400_000L) }.build()
+    val cols = arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.TITLE, CalendarContract.Instances.ALL_DAY)
+    fun hours(ms: Long) = (ms - start) / 3_600_000f
+    return runCatching {
+        ctx.contentResolver.query(uri, cols, "${CalendarContract.Instances.ALL_DAY} = 0", null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
+            buildList { while (c.moveToNext()) add(DayPlan(hours(c.getLong(0)), hours(c.getLong(1)), c.getLong(0), c.getString(2).orEmpty().ifBlank { "Busy" })) }
+        }.orEmpty()
+    }.getOrDefault(emptyList())
 }
 
 /** Every plan shown on [month]'s weeks, from all the phone's calendars; null without calendar access. */
