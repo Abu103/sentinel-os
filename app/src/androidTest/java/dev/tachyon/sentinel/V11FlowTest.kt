@@ -91,8 +91,10 @@ class V11FlowTest {
         var s by mutableStateOf(Settings())
         rule.setContent { HudTheme(s, 12, null) { FontPicker(s, { s = it(s) }, {}, null) {} } }
         rule.onNodeWithTag("font_ORBITRON_display").performScrollTo().performClick()
-        rule.onNodeWithTag("font_JET_text").performScrollTo().performClick()
-        rule.runOnIdle { assertEquals(FontId.ORBITRON, s.font); assertEquals(FontId.JET, s.body) }
+        rule.onNodeWithText("LABELS + READOUTS").performClick()
+        rule.onNodeWithTag("jump_ROUND").performClick()
+        rule.onNodeWithTag("font_NUNITO_text").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(FontId.ORBITRON, s.font); assertEquals(FontId.NUNITO, s.body) }
     }
 
     @Test fun settingsOpenFromTheEndOfTheIndex() {

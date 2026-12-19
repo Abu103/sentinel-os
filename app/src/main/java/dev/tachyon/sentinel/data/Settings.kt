@@ -49,7 +49,12 @@ enum class Night { OFF, SCHEDULE, ON }
 /** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
 enum class PhotoPattern { OFF, DOTS, LINES, DITHER }
 /** Typefaces; a saved one that was removed (TEKTUR, QUANTICO, MAJOR in 1.1) loads as the default. */
-enum class FontId { MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, GSANS, ARCHIVO, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM }
+enum class FontId {
+    MICHROMA, ORBITRON, CHAKRA, RAJDHANI, AUDIOWIDE, OXANIUM, GSANS, ARCHIVO, SHARE, INTER, JET, SPACE, VT323, PLEX, SYSTEM, CUSTOM,
+    GEIST, MANROPE, JAKARTA, FIGTREE, ONEST, INSTRUMENT, HANKEN, DMSANS,
+    NUNITO, QUICKSAND, COMFORTAA, VARELA, MPLUS, FREDOKA, DOSIS, RUBIK, ZENMARU,
+    GEISTMONO, MARTIAN, DMMONO, FIRA, REDHAT, AZERET, KODE, SOMETYPE, MAJOR, DOTO,
+}
 
 /** Every option of the launcher. App references are [AppEntry.key] strings. */
 @Serializable

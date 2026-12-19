@@ -26,9 +26,39 @@ fun fontFamily(id: FontId, customFile: File?): FontFamily = when (id) {
     FontId.SHARE -> FontFamily(Font(R.font.share_tech_mono))
     FontId.INTER -> FontFamily(Font(R.font.inter, FontWeight.Medium))
     FontId.JET -> FontFamily(Font(R.font.jetbrains_mono))
+    FontId.GEIST -> res(R.font.geist)
+    FontId.MANROPE -> res(R.font.manrope)
+    FontId.JAKARTA -> res(R.font.jakarta)
+    FontId.FIGTREE -> res(R.font.figtree)
+    FontId.ONEST -> res(R.font.onest)
+    FontId.INSTRUMENT -> res(R.font.instrument_sans)
+    FontId.HANKEN -> res(R.font.hanken)
+    FontId.DMSANS -> res(R.font.dm_sans)
+    FontId.NUNITO -> res(R.font.nunito)
+    FontId.QUICKSAND -> res(R.font.quicksand)
+    FontId.COMFORTAA -> res(R.font.comfortaa)
+    FontId.VARELA -> res(R.font.varela_round)
+    FontId.MPLUS -> res(R.font.mplus_rounded)
+    FontId.FREDOKA -> res(R.font.fredoka)
+    FontId.DOSIS -> res(R.font.dosis)
+    FontId.RUBIK -> res(R.font.rubik)
+    FontId.ZENMARU -> res(R.font.zen_maru)
+    FontId.GEISTMONO -> res(R.font.geist_mono)
+    FontId.MARTIAN -> res(R.font.martian_mono)
+    FontId.DMMONO -> res(R.font.dm_mono)
+    FontId.FIRA -> res(R.font.fira_code)
+    FontId.REDHAT -> res(R.font.red_hat_mono)
+    FontId.AZERET -> res(R.font.azeret_mono)
+    FontId.KODE -> res(R.font.kode_mono)
+    FontId.SOMETYPE -> res(R.font.sometype_mono)
+    FontId.MAJOR -> res(R.font.major_mono)
+    FontId.DOTO -> res(R.font.doto)
     FontId.SYSTEM -> FontFamily.Default
     FontId.CUSTOM -> customFile?.let { FontFamily(Font(it)) } ?: FontFamily.Default
 }
+
+// the 1.3 fonts are one weight each, cut to Latin with accents
+private fun res(id: Int) = FontFamily(Font(id))
 
 /** The heavy grotesk that TAPE, TERMINAL and SLAB always use, whatever typeface the rest of the HUD has. */
 val ArchivoBlack = FontFamily(Font(R.font.archivo_black))

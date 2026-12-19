@@ -21,6 +21,7 @@ import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.MyPalette
 import dev.tachyon.sentinel.data.key
 import dev.tachyon.sentinel.data.UpdateChannel
+import dev.tachyon.sentinel.data.fontLabel
 import dev.tachyon.sentinel.data.VizGain
 import dev.tachyon.sentinel.data.VizSource
 import dev.tachyon.sentinel.data.VizStyle
@@ -129,8 +130,6 @@ import dev.tachyon.sentinel.ui.sheets.ChronoFormat
 import dev.tachyon.sentinel.ui.sheets.DockLook
 import dev.tachyon.sentinel.ui.sheets.DockApps
 
-val displayFonts = listOf(FontId.MICHROMA to "MICHROMA", FontId.ORBITRON to "ORBITRON", FontId.CHAKRA to "CHAKRA", FontId.RAJDHANI to "RAJDHANI", FontId.AUDIOWIDE to "AUDIOWIDE", FontId.OXANIUM to "OXANIUM", FontId.GSANS to "GOOGLE SANS", FontId.ARCHIVO to "ARCHIVO BLACK", FontId.PLEX to "PLEX MONO", FontId.INTER to "INTER", FontId.JET to "JB MONO", FontId.SYSTEM to "SYSTEM")
-val textFonts = listOf(FontId.SHARE to "SHARE MONO", FontId.JET to "JB MONO", FontId.SPACE to "SPACE MONO", FontId.PLEX to "PLEX MONO", FontId.VT323 to "VT323", FontId.GSANS to "GOOGLE SANS", FontId.INTER to "INTER", FontId.SYSTEM to "SYSTEM")
 private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.NONE to "NONE")
 
 /** The full SYSTEM CONFIG page: sections 01–18 in four groups, each opening on its own page. */

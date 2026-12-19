@@ -363,7 +363,7 @@ private val sectionWords = mapOf(
     "SIGNALS" to "dont disturb focus silence stealth unread messages alerts notifications badges dots preview text silent run do not disturb dnd mute quiet",
     "SYSTEM" to "vibrate click beep noise noises audio intro splash upgrade newer download update updates check github new version beta haptics vibration sound sounds ui tap animation status bar navigation nav bar boot sequence start startup",
     "WALLPAPER" to "picture react pulse beat bass music lock screen android home screen accent pattern image photo background backdrop dots lines grid dim blur",
-    "TYPEFACE" to "writing lettering font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron",
+    "TYPEFACE" to "writing lettering font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron mono round rounded sans geist manrope jakarta figtree onest instrument hanken nunito quicksand comfortaa varela fredoka dosis rubik zen maru martian fira code red hat azeret kode sometype major doto pixel dots",
     "ICONS" to "icons icon symbols glyphs keyline stroke outline two-tone duotone fill filled solid sharp rounded corners line weight thin bold custom set",
     "IDENTITY" to "rename title unit id name subtitle status live word seconds counter hatch bar header reset defaults",
     "BACKUP" to "transfer new phone move theme code share copy paste look backup export import restore save zip file folder copy",

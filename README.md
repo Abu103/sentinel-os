@@ -55,7 +55,7 @@ New builds install over the old one as updates and keep your settings. Only buil
 **Look**
 - Dark, light, automatic, or Material You colors from your wallpaper
 - Themed palettes: Catppuccin (all four flavors), Dracula, Nord, Gruvbox, Tokyo Night, Rosé Pine, Solarized, One Dark and Everforest, plus seven HERB palettes (1924, 1959, 2132, 2102, 1873, 2254 and 1668), each with a light and a dark side
-- 12 display and 8 text typefaces, or your own font file
+- 43 typefaces grouped as tech, sans, round, mono and dots + pixels, or your own font file
 - Built-in wallpapers or your own image, with dim, blur and an optional grid
 
 Everything is in **System Config**, the last row of the INDEX, with a search bar at the top. Hold the home screen for quick settings.
@@ -80,7 +80,7 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 ## Credits
 
 - Weather data by [Open-Meteo.com](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Typefaces under the SIL Open Font License: Michroma, Orbitron, Chakra Petch, Rajdhani, Audiowide, Oxanium, Google Sans, Archivo Black, Share Tech Mono, Inter, JetBrains Mono, Space Mono, IBM Plex Mono and VT323. Their licenses ship in `app/src/main/assets/licenses`.
+- Typefaces under the SIL Open Font License: Michroma, Orbitron, Chakra Petch, Rajdhani, Audiowide, Oxanium, Google Sans, Archivo Black, Share Tech Mono, Inter, JetBrains Mono, Space Mono, IBM Plex Mono, VT323, Geist, Manrope, Plus Jakarta Sans, Figtree, Onest, Instrument Sans, Hanken Grotesk, DM Sans, Nunito, Quicksand, Comfortaa, Varela Round, M PLUS Rounded 1c, Fredoka, Dosis, Rubik, Zen Maru Gothic, Geist Mono, Martian Mono, DM Mono, Fira Code, Red Hat Mono, Azeret Mono, Kode Mono, Sometype Mono, Major Mono Display and Doto. Their licenses ship in `app/src/main/assets/licenses`.
 - The ICONS styles from [Keyline Icons](https://keylineicons.com) (stroke, two-tone, duotone and fill, rounded and sharp), under the MIT license
 - The Ko-fi logo from [SuperTinyIcons](https://github.com/edent/SuperTinyIcons) and the Buy Me a Coffee logo from [svgl](https://github.com/pheralb/svgl), both under the MIT license (also in `app/src/main/assets/licenses`)
 
