@@ -235,12 +235,8 @@ fun SystemConfig(
             }
             item {
                 Section("09", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
-                    Group("SLOTS") {
-                        s.slots.forEachIndexed { i, cur ->
-                            CycleRow("SLOT 0${i + 1}", cur.name) { d ->
-                                onUpdate { it.copy(slots = it.slots.toMutableList().apply { this[i] = Readout.entries[Math.floorMod(cur.ordinal + d, Readout.entries.size)] }) }
-                            }
-                        }
+                    ReadoutPicker(s, access, grants, onUpdate)
+                    Group("LOOK") {
                         ToggleRow("ICONS", s.readoutIcons, hint = "A SMALL BADGE ON EACH READOUT'S LINE · TAP A READOUT ON HOME FOR ITS DETAILS") { v -> onUpdate { it.copy(readoutIcons = v) } }
                     }
                     if (Readout.COUNT in s.slots) Group("COUNTDOWN") {
