@@ -80,7 +80,7 @@ fun FaceSwitcher(clock: State<ClockState>, s: Settings, onPick: (Face) -> Unit, 
     }
 }
 
-internal val weekdays = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+internal val weekNames = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
 internal fun clock(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }
 
 /**
@@ -110,7 +110,7 @@ fun MonthPeek(
     Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()).testTag("monthPeek"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (list) MonthList(month, today, days)
         else {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) { weekdays.forEach { Caption(it.take(1), Modifier.weight(1f), color = t.mute) } }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) { weekNames.forEach { Caption(it.take(1), Modifier.weight(1f), color = t.mute) } }
             monthDates(month).chunked(7).forEach { week ->
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
                     week.forEach { d -> DayTile(d, YearMonth.from(d) == month, today, d == picked, days[d].orEmpty(), Modifier.weight(1f)) { picked = d } }
@@ -172,7 +172,7 @@ private fun DayPlans(d: LocalDate, plans: List<CalEvent>, onAdd: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = Gap.S).testTag("dayPlans"), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.15f)))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            HudText("${weekdays[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${d.month.name.take(3)}", size = 13.sp, display = true, spacing = 0.02.em)
+            HudText("${weekNames[d.dayOfWeek.value - 1]} ${d.dayOfMonth} ${d.month.name.take(3)}", size = 13.sp, display = true, spacing = 0.02.em)
             Caption(if (plans.isEmpty()) "NOTHING PLANNED" else "${plans.size} PLAN${if (plans.size > 1) "S" else ""}")
         }
         plans.forEach { PlanRow(it) }
@@ -194,7 +194,7 @@ private fun MonthList(month: YearMonth, today: LocalDate, days: Map<LocalDate, L
         Row(Modifier.fillMaxWidth().padding(vertical = Gap.S), Arrangement.spacedBy(Gap.M)) {
             Column(Modifier.width(44.dp)) {
                 HudText("${d.dayOfMonth}", size = 18.sp, display = true, spacing = 0.em, color = if (d == today) LocalAccent.current else t.fg)
-                Caption(weekdays[d.dayOfWeek.value - 1])
+                Caption(weekNames[d.dayOfWeek.value - 1])
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.S)) { plans.forEach { PlanRow(it) } }
         }

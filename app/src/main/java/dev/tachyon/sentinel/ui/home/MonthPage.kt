@@ -51,7 +51,7 @@ import dev.tachyon.sentinel.data.CalEvent
 import dev.tachyon.sentinel.data.calendarsIn
 import dev.tachyon.sentinel.data.monthDates
 import dev.tachyon.sentinel.data.nowIndex
-import dev.tachyon.sentinel.data.spanText
+import dev.tachyon.sentinel.data.planTime
 import dev.tachyon.sentinel.ui.Hatch
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -101,7 +101,7 @@ fun MonthPage(today: LocalDate, month: YearMonth, events: List<CalEvent>?, onMon
             when (view) {
                 MonthView.DAY -> DayView(month, today, picked, days) { picked = it }
                 MonthView.MONTH -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Gap.M), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) { weekdays.forEach { HudText(it.take(1), Modifier.weight(1f), size = 9.sp, color = t.mute, spacing = 0.2.em) } }
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) { weekNames.forEach { HudText(it.take(1), Modifier.weight(1f), size = 9.sp, color = t.mute, spacing = 0.2.em) } }
                     monthDates(month).chunked(7).forEach { week ->
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
                             week.forEach { d -> DayTile(d, YearMonth.from(d) == month, today, d == picked, days[d].orEmpty(), Modifier.weight(1f)) { picked = d; view = MonthView.DAY } }
@@ -114,7 +114,7 @@ fun MonthPage(today: LocalDate, month: YearMonth, events: List<CalEvent>?, onMon
                     shown.forEach { (d, plans) ->
                         Row(Modifier.padding(top = Gap.L, bottom = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.Bottom) {
                             HudText("${d.dayOfMonth}", size = 18.sp, display = true, spacing = 0.em, color = if (d == today) LocalAccent.current else t.fg)
-                            HudText(weekdays[d.dayOfWeek.value - 1] + if (d == today) " · TODAY" else "", size = 9.sp, color = t.dim, spacing = 0.22.em)
+                            HudText(weekNames[d.dayOfWeek.value - 1] + if (d == today) " · TODAY" else "", size = 9.sp, color = t.dim, spacing = 0.22.em)
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) { plans.forEach { PlanCard(it, false) } }
                     }
@@ -152,9 +152,9 @@ private fun DayView(month: YearMonth, today: LocalDate, picked: LocalDate, days:
                 val on = d == picked
                 HudButton({ onPick(d) }, Modifier.width(62.dp).height(80.dp).padding(vertical = 4.dp).offset(y = if (on) (-2).dp else 0.dp)
                     .then(if (on) Modifier.shadow(10.dp, RoundedCornerShape(20.dp)).background(raised, RoundedCornerShape(20.dp)) else Modifier).testTag("date_$d"),
-                    label = "${weekdays[d.dayOfWeek.value - 1]} ${d.dayOfMonth}") {
+                    label = "${weekNames[d.dayOfWeek.value - 1]} ${d.dayOfMonth}") {
                     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-                        HudText(weekdays[d.dayOfWeek.value - 1], size = 8.sp, color = if (on) t.fg else t.mute, spacing = 0.18.em)
+                        HudText(weekNames[d.dayOfWeek.value - 1], size = 8.sp, color = if (on) t.fg else t.mute, spacing = 0.18.em)
                         HudText("${d.dayOfMonth}", Modifier.padding(top = 5.dp), size = 15.sp, display = true, spacing = 0.em, color = if (on || d == today) t.fg else t.dim)
                         Box(Modifier.padding(top = 5.dp).size(5.dp).alpha(if (days[d].isNullOrEmpty()) 0f else 1f).background(accent, CircleShape))
                     }
@@ -191,7 +191,7 @@ private fun PlanCard(p: CalEvent, past: Boolean) {
     val t = LocalTokens.current; val card = lerp(t.bg, t.fg, .08f); val color = Color(p.color)
     Box(Modifier.fillMaxWidth().alpha(if (past) .45f else 1f).background(card, RoundedCornerShape(18.dp)).padding(16.dp).testTag("plan_${p.title}")) {
         Column(Modifier.padding(end = 36.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            HudText(spanText(p, ::clock), size = 9.5.sp, color = t.dim, spacing = 0.08.em)
+            HudText(planTime(p, ::clock), size = 9.5.sp, color = t.dim, spacing = 0.08.em)
             HudText(p.title, size = 14.sp, spacing = 0.01.em, maxLines = 2)
             if (p.place.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 LineIcon(Lucide.PLACE, size = 12.dp, color = t.dim, round = true); HudText(p.place, size = 10.sp, color = t.dim, spacing = 0.02.em, maxLines = 1)

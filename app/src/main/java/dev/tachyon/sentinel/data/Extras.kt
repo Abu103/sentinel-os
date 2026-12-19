@@ -73,7 +73,7 @@ data class CalEvent(val date: LocalDate, val begin: Long, val title: String, val
 fun nowIndex(plans: List<CalEvent>, now: Long): Int = plans.indexOfFirst { !it.allDay && it.begin > now }.let { if (it < 0) plans.size else it }
 
 /** A plan's time on its card: "ALL DAY", "10:30" or "10:30 – 12:00", with [clock] formatting each time. */
-fun spanText(e: CalEvent, clock: (Long) -> String): String = when {
+fun planTime(e: CalEvent, clock: (Long) -> String): String = when {
     e.allDay -> "ALL DAY"; e.end <= e.begin -> clock(e.begin); else -> "${clock(e.begin)} – ${clock(e.end)}"
 }
 

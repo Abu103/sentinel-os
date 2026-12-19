@@ -92,8 +92,8 @@ class ExtrasTest {
 
     @Test fun cardsShowTheTimeSpan() {
         val d = LocalDate.of(2026, 12, 19); val clock = { ms: Long -> "T$ms" }
-        assertEquals("T10 – T20", spanText(CalEvent(d, 10, "x", "W", 0, end = 20), clock))
-        assertEquals("T10", spanText(CalEvent(d, 10, "x", "W", 0), clock))
-        assertEquals("ALL DAY", spanText(CalEvent(d, 10, "x", "W", 0, allDay = true, end = 99), clock))
+        assertEquals("T10 – T20", planTime(CalEvent(d, 10, "x", "W", 0, end = 20), clock))
+        assertEquals("T10", planTime(CalEvent(d, 10, "x", "W", 0), clock))
+        assertEquals("ALL DAY", planTime(CalEvent(d, 10, "x", "W", 0, allDay = true, end = 99), clock))
     }
 }
