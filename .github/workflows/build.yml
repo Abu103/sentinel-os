@@ -124,7 +124,7 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" != push ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then echo run=true
           elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qvE '^(docs/|\.github/|app/src/test/|app/src/release/generated/|baselineprofile/)|\.md$'; then echo run=true
-          else echo run=false; echo "Nothing on screen changed; no emulator run."; fi >> "$GITHUB_OUTPUT"
+          else echo run=false; echo "Nothing on screen changed; no emulator run." >&2; fi >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v5
         if: steps.ui.outputs.run == 'true'
         with: { distribution: temurin, java-version: 17 }
