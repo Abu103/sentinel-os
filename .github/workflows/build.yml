@@ -115,15 +115,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Anything the emulator would see?
+        # docs, CI, unit tests and the baseline profile change nothing on screen: pushes of only those skip the emulator
+        id: ui
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != push ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then echo run=true
+          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qvE '^(docs/|\.github/|app/src/test/|app/src/release/generated/|baselineprofile/)|\.md$'; then echo run=true
+          else echo run=false; echo "Nothing on screen changed; no emulator run."; fi >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v5
+        if: steps.ui.outputs.run == 'true'
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v5
+        if: steps.ui.outputs.run == 'true'
       - name: Enable KVM
+        if: steps.ui.outputs.run == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        if: steps.ui.outputs.run == 'true'
         with:
           api-level: 34
           target: google_apis
@@ -131,11 +145,11 @@ jobs:
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: always() && steps.ui.outputs.run == 'true'
         with: { name: face-shots, path: app/build/outputs/connected_android_test_additional_output, if-no-files-found: ignore }
       - name: Face pictures in the log
         # the same pictures as text, for tools that can read the log but not download artifacts
-        if: always()
+        if: always() && steps.ui.outputs.run == 'true'
         run: find app/build/outputs/connected_android_test_additional_output -name '*.png' | sort | while read f; do echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
 
   # Tests and code arrive in one push. This job runs the new unit tests against the previous commit's app code,
