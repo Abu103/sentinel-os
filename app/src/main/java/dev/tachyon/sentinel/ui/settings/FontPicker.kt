@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -85,7 +86,7 @@ fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: 
             Both(fontFamily(s.font, customFont), fontFamily(s.body, customFont))
             OptionGrid(choices(clock, true to "CLOCK + TITLES", false to "LABELS + READOUTS") { if (it != clock) { clock = it; scope.launch { scroll.scrollTo(0) } } }, 2)
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(Gap.Page, Gap.M), Arrangement.spacedBy(Gap.S)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Gap.Page, vertical = Gap.Xs), Arrangement.spacedBy(Gap.S)) {
             groups.filterKeys { it != FontKind.SYSTEM }.forEach { (kind, fonts) ->
                 Chip("${kind.title}  ${fonts.size}", kind == inView, "jump_${kind.name}") { scope.launch { scroll.animateScrollTo(tops[kind] ?: 0) } }
             }
@@ -133,8 +134,11 @@ private fun Both(display: FontFamily, text: FontFamily) {
 @Composable
 private fun Chip(text: String, on: Boolean, tag: String, onClick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(50)
-    HudButton(onClick, Modifier.clip(shape).background(if (on) t.line(.1f) else Color.Transparent).border(1.dp, if (on) t.fg else t.line(.2f), shape).testTag(tag), label = text) {
-        HudText(text, Modifier.padding(12.dp, 7.dp), size = 10.sp, spacing = 0.16.em)
+    // the pill stays slim; the button around it keeps the 44 dp touch area
+    HudButton(onClick, Modifier.testTag(tag), label = text) {
+        Box(Modifier.clip(shape).background(if (on) t.line(.1f) else Color.Transparent).border(1.dp, if (on) t.fg else t.line(.2f), shape).padding(12.dp, 7.dp)) {
+            HudText(text, size = 10.sp, spacing = 0.16.em)
+        }
     }
 }
 
@@ -146,13 +150,13 @@ private fun FontRow(id: FontId, name: String, sample: String, new: Boolean, on: 
         SettingRow {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Sample(name, family, 15, t.fg)
+                    Sample(name, family, 14, t.fg)
                     Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
                         HudText(when (id) { FontId.SYSTEM -> "SYSTEM FONT"; FontId.CUSTOM -> "YOUR FILE"; else -> "BUILT IN" }, size = 8.sp, color = t.dim, spacing = 0.14.em)
                         if (new) HudText("NEW", size = 8.sp, color = LocalAccent.current, spacing = 0.14.em)
                     }
                 }
-                Sample(sample, family, 18, if (on) t.fg else t.dim)
+                Sample(sample, family, 16, if (on) t.fg else t.dim)
                 Box(Modifier.size(18.dp), Alignment.Center) { if (on) LineIcon(Icons.CHECK, size = 16.dp) }
             }
         }
@@ -162,4 +166,4 @@ private fun FontRow(id: FontId, name: String, sample: String, new: Boolean, on: 
 /** A line set in the font being shown, not the one in use. */
 @Composable
 private fun Sample(text: String, family: FontFamily, size: Int, color: Color) =
-    Text(text, color = color, fontFamily = family, fontSize = size.sp, maxLines = 1, lineHeight = (size * 1.2).sp, letterSpacing = 0.04.em)
+    Text(text, color = color, fontFamily = family, fontSize = size.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, lineHeight = (size * 1.2).sp, letterSpacing = 0.04.em)
