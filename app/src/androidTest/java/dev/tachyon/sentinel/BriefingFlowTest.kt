@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -43,7 +46,8 @@ class BriefingFlowTest {
         rule.onNodeWithText("NEXT · 1 OF 1 TODAY").assertIsDisplayed()
         rule.onNodeWithTag("briefingAtmos").assertIsDisplayed()
         rule.onNodeWithText("14H LEFT").assertIsDisplayed()
-        rule.onNodeWithText("04").assertIsDisplayed()
+        // the rain hours under the curve can read 04 too, so look inside the SIGNALS tile
+        rule.onNode(hasText("04") and hasAnyAncestor(hasTestTag("briefingSignals"))).assertIsDisplayed()
     }
 
     @Test fun tilesWithNothingToShowDropOut() {
