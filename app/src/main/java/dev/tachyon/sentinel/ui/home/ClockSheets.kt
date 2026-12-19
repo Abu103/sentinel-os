@@ -80,8 +80,8 @@ fun FaceSwitcher(clock: State<ClockState>, s: Settings, onPick: (Face) -> Unit, 
     }
 }
 
-private val weekdays = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
-private fun clock(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }
+internal val weekdays = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+internal fun clock(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }
 
 /**
  * Tap the clock: the month as a grid of day tiles. A day with plans fills in and lists the first two, today is outlined,
@@ -90,7 +90,7 @@ private fun clock(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.tim
 @Composable
 fun MonthPeek(
     today: LocalDate, month: YearMonth, events: List<CalEvent>?, onMonth: (Int) -> Unit, onAdd: (LocalDate) -> Unit,
-    onClockSettings: () -> Unit, onClose: () -> Unit,
+    onClockSettings: () -> Unit, onFull: () -> Unit = {}, onClose: () -> Unit,
 ) = Sheet(onClose, edge = LocalTokens.current.fg) {
     val t = LocalTokens.current
     var picked by remember(month) { mutableStateOf(if (YearMonth.from(today) == month) today else month.atDay(1)) }
@@ -105,6 +105,7 @@ fun MonthPeek(
         Tool(Lucide.PREV, "Previous month") { onMonth(-1) }
         Tool(Lucide.NEXT, "Next month", Modifier.testTag("nextMonth")) { onMonth(1) }
         Tool(if (list) Lucide.GRID else Lucide.LIST, if (list) "Show the grid" else "Show a list", Modifier.testTag("monthView")) { list = !list }
+        Tool(Lucide.MAXIMIZE, "Full page", Modifier.testTag("monthFull"), lit = true, onClick = onFull)
     }
     Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()).testTag("monthPeek"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (list) MonthList(month, today, days)
@@ -131,7 +132,7 @@ fun MonthPeek(
 
 /** A day as a tile: its number, the first two plans with their calendar's color, and how many more. */
 @Composable
-private fun DayTile(d: LocalDate, inMonth: Boolean, today: LocalDate, picked: Boolean, plans: List<CalEvent>, modifier: Modifier, onPick: () -> Unit) {
+internal fun DayTile(d: LocalDate, inMonth: Boolean, today: LocalDate, picked: Boolean, plans: List<CalEvent>, modifier: Modifier, onPick: () -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val shape = RoundedCornerShape(10.dp)
     val busy = inMonth && plans.isNotEmpty(); val now = d == today
     Column(
@@ -202,14 +203,16 @@ private fun MonthList(month: YearMonth, today: LocalDate, days: Map<LocalDate, L
 }
 
 @Composable
-private fun Tool(path: String, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val t = LocalTokens.current
-    HudButton(onClick, modifier.size(36.dp).border(1.dp, t.line(.2f), RoundedCornerShape(11.dp)), label = label) { LineIcon(path, size = 15.dp, stroke = 2f, round = true) }
+internal fun Tool(path: String, label: String, modifier: Modifier = Modifier, lit: Boolean = false, onClick: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(11.dp)
+    HudButton(onClick, modifier.size(36.dp).then(if (lit) Modifier.background(t.fg, shape) else Modifier.border(1.dp, t.line(.2f), shape)), label = label) {
+        LineIcon(path, size = 15.dp, stroke = 2f, round = true, color = if (lit) t.bg else t.fg)
+    }
 }
 
 /** A calendar to keep to, with how many plans it has this month. */
 @Composable
-private fun CalChip(name: String, color: Color?, count: Int, on: Boolean, onClick: () -> Unit) {
+internal fun CalChip(name: String, color: Color?, count: Int, on: Boolean, onClick: () -> Unit) {
     val t = LocalTokens.current
     HudButton(onClick, Modifier.height(30.dp).then(if (on) Modifier.border(1.5.dp, t.fg, CircleShape) else Modifier).background(if (on) t.fg.copy(alpha = .1f) else Color.Transparent, CircleShape)
         .testTag("cal_$name"), label = "$name, $count plans") {

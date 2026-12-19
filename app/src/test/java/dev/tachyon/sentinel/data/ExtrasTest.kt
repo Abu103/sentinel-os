@@ -83,4 +83,17 @@ class ExtrasTest {
         assertEquals(true, swipeFav(-80f, false)); assertEquals(false, swipeFav(80f, true))
         assertEquals(null, swipeFav(-30f, false)); assertEquals(null, swipeFav(-80f, true)); assertEquals(null, swipeFav(80f, false))
     }
+
+    @Test fun theNowLineGoesBeforeTheNextPlan() {
+        val d = LocalDate.of(2026, 12, 19); fun e(at: Long, allDay: Boolean = false) = CalEvent(d, at, "x", "WORK", 0, allDay)
+        val plans = listOf(e(0, allDay = true), e(100), e(200), e(300))
+        assertEquals(2, nowIndex(plans, 150)); assertEquals(1, nowIndex(plans, 50)); assertEquals(4, nowIndex(plans, 400))
+    }
+
+    @Test fun cardsShowTheTimeSpan() {
+        val d = LocalDate.of(2026, 12, 19); val clock = { ms: Long -> "T$ms" }
+        assertEquals("T10 – T20", spanText(CalEvent(d, 10, "x", "W", 0, end = 20), clock))
+        assertEquals("T10", spanText(CalEvent(d, 10, "x", "W", 0), clock))
+        assertEquals("ALL DAY", spanText(CalEvent(d, 10, "x", "W", 0, allDay = true, end = 99), clock))
+    }
 }

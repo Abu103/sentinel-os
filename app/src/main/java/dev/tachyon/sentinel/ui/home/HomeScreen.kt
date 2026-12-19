@@ -245,8 +245,11 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         if (link) power?.let { PowerLink(it.level) { link = false } }
         if (peek) {
             var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
+            var full by remember { mutableStateOf(false) }
             val plans by produceState<List<dev.tachyon.sentinel.data.CalEvent>?>(emptyList(), month) { value = withContext(Dispatchers.IO) { monthEvents(ctx, month) } }
-            MonthPeek(today, month, plans, { month = month.plusMonths(it.toLong()) }, { addEvent(ctx, it) }, { peek = false; vm.openQuick(QuickTab.CHRONO) }) { peek = false }
+            val flip: (Int) -> Unit = { month = month.plusMonths(it.toLong()) }
+            if (full) MonthPage(today, month, plans, flip, { addEvent(ctx, it) }) { full = false }
+            else MonthPeek(today, month, plans, flip, { addEvent(ctx, it) }, { peek = false; vm.openQuick(QuickTab.CHRONO) }, { full = true }) { peek = false }
         }
         if (faces) FaceSwitcher(clock, s, { f -> vm.update { it.copy(face = f) }; faces = false }) { faces = false }
         detail?.let { r ->

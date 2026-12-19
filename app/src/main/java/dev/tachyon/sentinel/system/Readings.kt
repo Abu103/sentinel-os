@@ -135,14 +135,15 @@ fun monthEvents(ctx: Context, month: java.time.YearMonth): List<CalEvent>? {
     val zone = ZoneId.systemDefault(); val days = monthDates(month)
     val from = days.first().atStartOfDay(zone).toInstant().toEpochMilli(); val to = days.last().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { android.content.ContentUris.appendId(it, from); android.content.ContentUris.appendId(it, to) }.build()
-    val cols = arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.TITLE, CalendarContract.Instances.CALENDAR_DISPLAY_NAME, CalendarContract.Instances.DISPLAY_COLOR, CalendarContract.Instances.ALL_DAY)
+    val cols = arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.TITLE, CalendarContract.Instances.CALENDAR_DISPLAY_NAME, CalendarContract.Instances.DISPLAY_COLOR, CalendarContract.Instances.ALL_DAY,
+        CalendarContract.Instances.END, CalendarContract.Instances.EVENT_LOCATION)
     return runCatching {
         ctx.contentResolver.query(uri, cols, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
             buildList { while (c.moveToNext()) {
                 val allDay = c.getInt(4) == 1
                 // all-day plans are stored at midnight UTC, so they belong to that date wherever the phone is
                 val date = Instant.ofEpochMilli(c.getLong(0)).atZone(if (allDay) java.time.ZoneOffset.UTC else zone).toLocalDate()
-                add(CalEvent(date, c.getLong(0), c.getString(1).orEmpty().ifBlank { "Busy" }, c.getString(2).orEmpty().uppercase().ifBlank { "CALENDAR" }, c.getInt(3), allDay))
+                add(CalEvent(date, c.getLong(0), c.getString(1).orEmpty().ifBlank { "Busy" }, c.getString(2).orEmpty().uppercase().ifBlank { "CALENDAR" }, c.getInt(3), allDay, c.getLong(5), c.getString(6).orEmpty().trim()))
             } }
         }.orEmpty()
     }.getOrDefault(emptyList())

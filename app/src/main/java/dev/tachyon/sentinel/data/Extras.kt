@@ -66,7 +66,16 @@ fun monthDates(month: java.time.YearMonth): List<LocalDate> {
 }
 
 /** One plan from the phone's calendars, on the day it starts. */
-data class CalEvent(val date: LocalDate, val begin: Long, val title: String, val cal: String, val color: Int, val allDay: Boolean = false)
+/** A plan from the phone's calendars; [end] and [place] are filled when the calendar has them. */
+data class CalEvent(val date: LocalDate, val begin: Long, val title: String, val cal: String, val color: Int, val allDay: Boolean = false, val end: Long = begin, val place: String = "")
+
+/** Where the NOW line sits among a day's [plans]: before the first one that hasn't started by [now]; all-day plans stay above it. */
+fun nowIndex(plans: List<CalEvent>, now: Long): Int = plans.indexOfFirst { !it.allDay && it.begin > now }.let { if (it < 0) plans.size else it }
+
+/** A plan's time on its card: "ALL DAY", "10:30" or "10:30 – 12:00", with [clock] formatting each time. */
+fun spanText(e: CalEvent, clock: (Long) -> String): String = when {
+    e.allDay -> "ALL DAY"; e.end <= e.begin -> clock(e.begin); else -> "${clock(e.begin)} – ${clock(e.end)}"
+}
 
 /** The calendars among [events] with their colors and how many plans each has in [month], busiest first. */
 fun calendarsIn(events: List<CalEvent>, month: java.time.YearMonth): List<Triple<String, Int, Int>> =

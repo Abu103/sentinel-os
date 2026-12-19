@@ -310,6 +310,19 @@ class FaceShots {
         for (theme in listOf(Theme.DARK, Theme.LIGHT)) { s = base.copy(theme = theme); rule.mainClock.advanceTimeBy(1600); save(dir, "briefing_${theme.name}", "brief") }
     }
 
+    @Test fun monthPageDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val today = java.time.LocalDate.of(2026, 12, 19)
+        fun at(h: Int) = today.atTime(h, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val plans = listOf(dev.tachyon.sentinel.data.CalEvent(today, at(10), "Design review", "WORK", 0xFF6FB6FF.toInt(), end = at(12), place = "Studio, room 2"),
+            dev.tachyon.sentinel.data.CalEvent(today, at(13), "Lunch with Ana", "FRIENDS", 0xFFC99BFF.toInt(), end = at(14), place = "Café Lisboa"),
+            dev.tachyon.sentinel.data.CalEvent(today, at(19), "Gym", "GYM", 0xFFF2C14E.toInt(), end = at(20)),
+            dev.tachyon.sentinel.data.CalEvent(today.plusDays(1), at(11), "Market", "HOME", 0xFF7AD37A.toInt()))
+        rule.setContent { HudTheme(base, 12, null) { androidx.compose.foundation.layout.Box(Modifier.testTag("page").width(360.dp).height(760.dp)) {
+            dev.tachyon.sentinel.ui.home.MonthPage(today, java.time.YearMonth.of(2026, 12), plans, {}, {}) {} } } }
+        rule.mainClock.advanceTimeBy(800); save(dir, "month_page", "page")
+    }
+
     @Test fun readoutDetailsDraw() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         val temps = listOf(21, 20, 20, 19, 19, 19, 20, 22, 24, 25, 27, 28, 29, 29, 28, 27, 26, 25, 24, 23, 22, 22, 21, 21)
