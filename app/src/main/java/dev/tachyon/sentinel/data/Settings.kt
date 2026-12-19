@@ -231,7 +231,13 @@ fun decodeSettings(text: String?): Settings =
     // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one;
     // double-tap no longer locks (1.3), so a double-tap that did opens SIGNALS
     else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
-        doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+        doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap).fontsInTheirPlace() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+
+/** A font kept where it may not go (Major Mono as labels from before 1.1, say) falls back to that slot's default. */
+private fun Settings.fontsInTheirPlace(): Settings {
+    val slot = { id: FontId -> fontCatalog.firstOrNull { it.id == id }?.slot ?: FontSlot.BOTH }
+    return copy(font = if (slot(font) == FontSlot.TEXT) FontId.MICHROMA else font, body = if (slot(body) == FontSlot.CLOCK) FontId.SHARE else body)
+}
 
 /** Starring a starred palette unstars it; a new star goes first. */
 fun starred(favs: List<String>, key: String) = if (key in favs) favs - key else listOf(key) + favs

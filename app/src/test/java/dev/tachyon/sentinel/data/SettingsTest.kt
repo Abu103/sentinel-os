@@ -52,11 +52,14 @@ class SettingsTest {
         assertEquals(s, decodeSettings(encodeSettings(s)))
     }
 
-    // Tektur, Quantico and Major Mono left in 1.1: a phone that used one gets the default typeface
+    // Tektur and Quantico left in 1.1: a phone that used one gets the default typeface;
+    // Major Mono came back in 1.3 for the clock only, so labels set to it before 1.1 get the default too
     @Test fun removedTypefacesLoadAsTheDefault() {
         assertEquals(FontId.MICHROMA, decodeSettings("""{"font":"TEKTUR"}""").font)
         assertEquals(FontId.SHARE, decodeSettings("""{"body":"MAJOR"}""").body)
         assertEquals(Face.DIAL, decodeSettings("""{"font":"QUANTICO","face":"DIAL"}""").face)
+        assertEquals(FontId.MICHROMA, decodeSettings("""{"font":"VT323"}""").font)
+        assertEquals(FontId.NUNITO, decodeSettings("""{"font":"NUNITO","body":"NUNITO"}""").body)
     }
 
     @Test fun theOldWhiteAccentBecomesTheNewOne() = assertEquals(0xFFFBFAF2, decodeSettings("""{"accent":${0xFFE8E8E8}}""").accent)
