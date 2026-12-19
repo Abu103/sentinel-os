@@ -144,7 +144,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     }
     // a newer version on GitHub: pinned in SIGNALS, with a toast the first time it is found
     // a launcher runs for days, so it looks again each time home comes back and every half hour while it stays up;
-    // the answer is kept two hours, so most looks never reach the network
+    // the answer is kept 15 minutes, so coming home often doesn't reach the network each time
     var available by remember { mutableStateOf<Release?>(null) }
     var told by remember { mutableStateOf<String?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle

@@ -24,10 +24,12 @@ class UpdatesTest {
         assertEquals(emptyList(), parseReleases("not json"))
     }
 
-    // an answer, found or not, is trusted for two hours; a channel switch or a clock set back asks again
-    @Test fun aCheckIsDueAfterTwoHoursOrAChannelSwitch() {
+    // an answer, found or not, is trusted for a quarter hour, so a new beta shows up the same afternoon;
+    // a channel switch or a clock set back asks again
+    @Test fun aCheckIsDueAfterAQuarterHourOrAChannelSwitch() {
         val at = 10_000_000_000L
-        assertFalse(checkDue(at, at + 3_600_000, sameChannel = true))
+        assertFalse(checkDue(at, at + 10 * 60_000, sameChannel = true))
+        assertTrue(checkDue(at, at + 20 * 60_000, sameChannel = true))
         assertTrue(checkDue(at, at + UPDATE_EVERY, sameChannel = true))
         assertTrue(checkDue(at, at + 60_000, sameChannel = false))
         assertTrue(checkDue(at, at - 60_000, sameChannel = true))

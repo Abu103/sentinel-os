@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Looks for a newer Sentinel on GitHub at most every two hours; a version you dismissed stays quiet until a newer one comes. */
+/** Looks for a newer Sentinel on GitHub at most every 15 minutes; a version you dismissed stays quiet until a newer one comes. */
 object UpdateCheck {
     private const val API = "https://api.github.com/repos/Tachyon-os/sentinel-os/releases"
 

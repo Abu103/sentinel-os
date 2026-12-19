@@ -345,7 +345,7 @@ fun SystemConfig(
                     }
                     Group("UPDATES") {
                         OptionGroup("UPDATE CHECK", choices(s.updates, UpdateChannel.OFF to "OFF", UpdateChannel.STABLE to "STABLE", UpdateChannel.BETA to "BETAS TOO") { v -> onUpdate { it.copy(updates = v) } }, 3,
-                            hint = "ON GITHUB, TWICE A DAY")
+                            hint = "ON GITHUB, EVERY 15 MINUTES")
                     }
                 }
             }
