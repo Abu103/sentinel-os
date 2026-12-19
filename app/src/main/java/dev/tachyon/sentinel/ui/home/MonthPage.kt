@@ -6,9 +6,8 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +42,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -86,7 +86,8 @@ fun MonthPage(today: LocalDate, month: YearMonth, events: List<CalEvent>?, onMon
     val panel = lerp(t.bg, t.fg, .04f)
     Column(
         Modifier.fillMaxSize().graphicsLayer { alpha = grow.value; translationY = (1f - grow.value) * size.height * .12f }
-            .background(panel).clickable(remember { MutableInteractionSource() }, null) {}.statusBarsPadding().navigationBarsPadding().testTag("monthPage"),
+            // eats taps so home underneath stays still; pointerInput adds no semantics, so the plans stay findable
+            .background(panel).pointerInput(Unit) { detectTapGestures {} }.statusBarsPadding().navigationBarsPadding().testTag("monthPage"),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = Gap.L, end = Gap.L, top = Gap.L, bottom = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
