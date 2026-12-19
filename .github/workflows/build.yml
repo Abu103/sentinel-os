@@ -54,7 +54,7 @@ jobs:
           else
             echo "::warning::No SENTINEL_KEYSTORE_B64 secret: the release APK is debug-signed and will not be published."
           fi
-      - run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
+      - run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace
         env:
           SENTINEL_KEYSTORE_PASSWORD: ${{ secrets.SENTINEL_KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v6
@@ -129,7 +129,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
       - uses: actions/upload-artifact@v6
         if: always()
         with: { name: face-shots, path: app/build/outputs/connected_android_test_additional_output, if-no-files-found: ignore }

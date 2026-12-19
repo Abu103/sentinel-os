@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -60,8 +61,10 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.datastore.preferences)
     implementation(libs.serialization.json)
-    // installs src/main/baseline-prof.txt, so the app's own code is compiled ahead of time and the first start is quicker
+    // installs the baseline profile on APKs that don't come from Play (GitHub, Orion), so their first start is quick too
     implementation(libs.profileinstaller)
+    // the profile comes from :baselineprofile walking through the app on an emulator (the "profile" workflow)
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
@@ -71,5 +74,9 @@ dependencies {
     androidTestImplementation(libs.test.runner)
     debugImplementation(libs.compose.ui.test.manifest)
 }
+
+// The "profile" workflow records it and the result is committed; builds just pick up src/release/generated/baselineProfiles.
+// The startup part also orders the dex files, so the code the first frame needs is read first.
+baselineProfile { automaticGenerationDuringBuild = false; dexLayoutOptimization = true }
 
 tasks.withType<Test> { testLogging { events("passed", "failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }

@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "sentinel-os"
-include(":app")
+include(":app", ":baselineprofile")
