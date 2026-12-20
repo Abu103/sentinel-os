@@ -222,8 +222,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             val bar = track?.takeIf { s.media == MediaMode.BAR }
             bar?.let { MediaBar(it, vm::media, expand, dismiss, s.barStyle, s) }
             Spacer(Modifier.height(if (bar != null) 24.dp else 8.dp))
-            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
-            // a small handle under the dock; swiping up does the same
+            // a small handle above the dock; swiping up does the same
             // a pill behind it, so the handle reads over any wallpaper
             HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
                 Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).border(1.dp, t.fg.copy(alpha = .18f), CircleShape).padding(horizontal = Gap.M, vertical = 5.dp),
@@ -232,6 +231,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     HudText("${unitCount(ui.apps, s)} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
                 }
             }
+            Spacer(Modifier.height(Gap.S))
+            Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
         }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
             if (maxWidth > maxHeight) Row(Modifier.fillMaxSize().testTag("homeWide"), Arrangement.spacedBy(Gap.Xl)) {
