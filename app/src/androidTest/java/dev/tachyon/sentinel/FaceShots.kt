@@ -323,6 +323,15 @@ class FaceShots {
         rule.mainClock.advanceTimeBy(800); save(dir, "month_page", "page")
     }
 
+    @Test fun trayDockDraws() {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
+        val apps = listOf("Mochy", "Duck", "Chat", "Camera", "Photos").map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
+        val s = base.copy(dockStyle = dev.tachyon.sentinel.data.DockStyle.TRAY, iconSize = dev.tachyon.sentinel.data.IconSize.XL, dockLabel = dev.tachyon.sentinel.data.DockLabel.ICON)
+        rule.setContent { HudTheme(s, 12, null) { androidx.compose.foundation.layout.Box(Modifier.testTag("page").width(360.dp)) {
+            dev.tachyon.sentinel.ui.home.DockPreview(apps, s) } } }
+        rule.mainClock.advanceTimeBy(500); save(dir, "dock_tray", "page")
+    }
+
     @Test fun readoutDetailsDraw() {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.externalMediaDirs.first(), "additional_test_output").apply { mkdirs() }
         val temps = listOf(21, 20, 20, 19, 19, 19, 20, 22, 24, 25, 27, 28, 29, 29, 28, 27, 26, 25, 24, 23, 22, 22, 21, 21)
