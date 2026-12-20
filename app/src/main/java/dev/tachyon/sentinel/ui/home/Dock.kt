@@ -71,7 +71,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
     // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all · TRAY: one rounded tray behind the apps
     val row = when (s.dockStyle) {
         DockStyle.RAIL -> Modifier.border(1.dp, line)
-        DockStyle.TRAY -> RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.line(.08f), it).padding(10.dp) }
+        DockStyle.TRAY -> RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.line(.08f), it).padding(horizontal = 14.dp, vertical = 12.dp) }
         else -> Modifier
     }
     Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(when (s.dockStyle) { DockStyle.BRACKETS, DockStyle.TRAY -> Gap.S; else -> 0.dp })) {
@@ -79,7 +79,9 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
         // the cell grows with the icon so bigger icons never touch the frame
         val iconDp = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
         val tray = s.dockStyle == DockStyle.TRAY
-        val tall = (iconDp + (if (s.dockLabel == DockLabel.ICON) 0 else 26) + if (s.dockStyle == DockStyle.BRACKETS) 30 else if (tray) 18 else 22).coerceAtLeast(64).dp
+        val label = if (s.dockLabel == DockLabel.ICON) 0 else 26
+        // the tray hugs its icons; the framed styles keep some room round them
+        val tall = if (tray) (iconDp + label).coerceAtLeast(44).dp else (iconDp + label + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
         val cell = when (s.dockStyle) {
             DockStyle.BRACKETS -> Modifier.height(tall).brackets(t.fg)
             DockStyle.RAIL -> Modifier.height(tall).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
