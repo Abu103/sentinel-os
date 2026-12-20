@@ -48,7 +48,8 @@ import kotlin.math.sin
  * settings page can show it without music. LIVE falls back to the beat when the audio can't be read.
  */
 @Composable
-fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: Boolean = false, bands: Int = s.vizBands) {
+fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: Boolean = false, bands: Int = s.vizBands,
+        draw: (DrawScope.(levels: FloatArray, base: Color, peak: Color) -> Unit)? = null) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val ctx = LocalContext.current
     val live = !preview && s.vizSource == VizSource.LIVE
     val reading = remember { mutableStateOf(false) }
@@ -78,7 +79,8 @@ fun Viz(s: Settings, playing: Boolean, modifier: Modifier = Modifier, preview: B
             ?: beatLevels(time / 1e9, bands, playing || preview, beat).also { b -> for (i in b.indices) b[i] = (b[i] * s.vizGain.k).coerceIn(0f, 1f) }
         // the calm styles ease up and settle slowly; the rest follow the beat closely
         if (s.vizStyle.calm) smooth(levels, target, .14f, .06f, levels) else smooth(levels, target, out = levels)
-        drawViz(s.vizStyle, levels, base, peak, t.line(.12f), groups)
+        // a player look can draw the levels its own way, like the ticks round ORBIT
+        if (draw != null) draw(levels, base, peak) else drawViz(s.vizStyle, levels, base, peak, t.line(.12f), groups)
     }
 }
 

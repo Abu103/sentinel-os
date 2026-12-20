@@ -44,8 +44,8 @@ import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-/** Player looks new in 1.2, tagged in the picker. */
-private val fresh = setOf(PlayerLook.IMMERSE, PlayerLook.CONSOLE)
+/** Player looks new in 1.3, tagged in the picker. */
+private val fresh = setOf(PlayerLook.VINYL, PlayerLook.TAPE, PlayerLook.ORBIT, PlayerLook.TILES)
 
 /** PLAYER: the full player in each look, shrunk into phone-shaped cards and playing a demo track; a tap picks one. */
 @Composable
@@ -55,8 +55,9 @@ fun PlayerLookGroup(s: Settings, onUpdate: Update) {
     val demo = remember(art) { Track("Low Orbit", "Halcyon 9", art, playing = true, app = "Music", duration = 254_000, position = 83_000, updatedAt = SystemClock.elapsedRealtime()) }
     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         GroupLabel("PLAYER")
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-            PlayerLook.entries.forEach { look ->
+        // three to a row; a short last row keeps the cards the same size
+        PlayerLook.entries.chunked(3).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+            row.forEach { look ->
                 val on = s.playerLook == look; val shape = RoundedCornerShape(12.dp)
                 Column(Modifier.weight(1f), Arrangement.spacedBy(Gap.S), Alignment.CenterHorizontally) {
                     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(360 / 780f).clip(shape).background(t.panel).border(if (on) 2.dp else 1.dp, if (on) t.fg else t.line(.18f), shape)) {
@@ -75,7 +76,8 @@ fun PlayerLookGroup(s: Settings, onUpdate: Update) {
                     }
                 }
             }
-        }
+            repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+        } }
         Note("VIDEO APPS KEEP THE CLASSIC PLAYER")
     }
 }

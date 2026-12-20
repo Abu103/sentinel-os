@@ -9,7 +9,7 @@ enum class MediaMode { OFF, BAR, TAB }
 enum class BarStyle { CLASSIC, COVER, SLIM }
 
 /** How the full player looks: the original HUD sheet, art that fills the top and fades, or the tidy console. Video always uses CLASSIC. */
-enum class PlayerLook { CLASSIC, IMMERSE, CONSOLE }
+enum class PlayerLook { CLASSIC, IMMERSE, CONSOLE, VINYL, TAPE, ORBIT, TILES }
 
 enum class MediaAction { PREV, TOGGLE, NEXT, STOP }
 

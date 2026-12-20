@@ -293,6 +293,10 @@ fun ColumnScope.PlayerBody(track: Track, video: Boolean, onMedia: (MediaAction) 
         PlayerLook.CLASSIC -> ClassicPlayer(track, video, onMedia, onOpen, onClose, s, preview)
         PlayerLook.IMMERSE -> ImmersePlayer(track, onMedia, onOpen, onClose, s, preview)
         PlayerLook.CONSOLE -> ConsolePlayer(track, onMedia, onOpen, onClose, s, preview)
+        PlayerLook.VINYL -> VinylPlayer(track, onMedia, onOpen, onClose, preview)
+        PlayerLook.TAPE -> TapePlayer(track, onMedia, onOpen, onClose, preview)
+        PlayerLook.ORBIT -> OrbitPlayer(track, onMedia, onOpen, onClose, s, preview)
+        PlayerLook.TILES -> TilesPlayer(track, onMedia, onOpen, onClose, s, preview)
     }
 
 /** The original player: album art, or a 16:9 preview for video apps, then the full controls. */
