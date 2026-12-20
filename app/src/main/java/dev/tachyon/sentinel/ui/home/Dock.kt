@@ -13,6 +13,7 @@ import dev.tachyon.sentinel.ui.Badge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,31 +72,31 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
     // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all · TRAY: one rounded tray behind the apps
     val row = when (s.dockStyle) {
         DockStyle.RAIL -> Modifier.border(1.dp, line)
-        DockStyle.TRAY -> RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.line(.08f), it).padding(horizontal = 14.dp, vertical = 12.dp) }
+        DockStyle.TRAY -> RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.line(.08f), it).padding(12.dp) }
         else -> Modifier
     }
-    Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(when (s.dockStyle) { DockStyle.BRACKETS, DockStyle.TRAY -> Gap.S; else -> 0.dp })) {
+    Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(when (s.dockStyle) { DockStyle.BRACKETS -> Gap.S; DockStyle.TRAY -> 6.dp; else -> 0.dp })) {
         apps.forEachIndexed { i, app ->
         // the cell grows with the icon so bigger icons never touch the frame
         val iconDp = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
         val tray = s.dockStyle == DockStyle.TRAY
         val label = if (s.dockLabel == DockLabel.ICON) 0 else 26
-        // the tray hugs its icons; the framed styles keep some room round them
-        val tall = if (tray) (iconDp + label).coerceAtLeast(44).dp else (iconDp + label + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
+        val tall = (iconDp + label + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
         val cell = when (s.dockStyle) {
             DockStyle.BRACKETS -> Modifier.height(tall).brackets(t.fg)
             DockStyle.RAIL -> Modifier.height(tall).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
             DockStyle.MINIMAL -> Modifier.height(tall)
-            // like iOS: only the tray behind the apps, nothing round each one
-            DockStyle.TRAY -> Modifier.height(tall)
+            // like iOS: only the tray behind the apps, nothing round each one; it wraps its icons
+            DockStyle.TRAY -> Modifier
         }
         HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
             // with no icon, the badge sits in the corner of the cell
             if (s.dockLabel == DockLabel.NAME) alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).padding(Gap.Xs)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                 // the badge sits on the icon's top corner, in front of it
-                if (s.dockLabel != DockLabel.NAME) Box {
-                    AppIcon(app.key, s, icon, s.iconSize.dp.dp, pin = true)
+                // in the tray the icons fill their share of the row, HUGE edge to edge
+                if (s.dockLabel != DockLabel.NAME) BoxWithConstraints {
+                    AppIcon(app.key, s, icon, if (tray) maxWidth * (s.iconSize.dp / 60f) else s.iconSize.dp.dp, pin = true)
                     alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)) }
                 }
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
