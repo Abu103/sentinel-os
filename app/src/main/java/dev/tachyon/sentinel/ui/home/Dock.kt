@@ -93,7 +93,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
             if (s.dockLabel == DockLabel.NAME) alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).padding(Gap.Xs)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                 // the badge sits on the icon's top corner, in front of it
-                if (s.dockLabel != DockLabel.NAME) Box(if (tray) Modifier.background(slot, RoundedCornerShape(30)).padding(8.dp) else Modifier) {
+                if (s.dockLabel != DockLabel.NAME) Box(if (tray) Modifier.size((s.iconSize.dp + 16).dp).background(slot, RoundedCornerShape(30)) else Modifier, Alignment.Center) {
                     AppIcon(app.key, s, icon, s.iconSize.dp.dp, pin = true)
                     alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(if (tray) 2.dp else 6.dp, if (tray) (-2).dp else (-6).dp)) }
                 }
