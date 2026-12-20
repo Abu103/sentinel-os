@@ -21,9 +21,13 @@ object UpdateCheck {
         val prefs = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val fresh = !checkDue(prefs.getLong("at", 0), now, prefs.getString("channel", null) == channel.name)
-        val found = if (fresh) prefs.getString("tag", null)?.let { Release(it, prefs.getString("url", null).orEmpty(), prefs.getString("apk", null).orEmpty()) }
+        val found = if (fresh) prefs.getString("tag", null)?.let {
+            Release(it, prefs.getString("url", null).orEmpty(), prefs.getString("apk", null).orEmpty(), prefs.getLong("size", 0), prefs.getBoolean("beta", false),
+                prefs.getString("notes", null).orEmpty(), prefs.getString("date", null).orEmpty())
+        }
         else runCatching { pickUpdate(parseReleases(get(if (channel == UpdateChannel.STABLE) "$API/latest" else "$API?per_page=10")), current) }
-            .onSuccess { r -> prefs.edit().putLong("at", now).putString("channel", channel.name).putString("tag", r?.tag).putString("url", r?.url).putString("apk", r?.apk).apply() }
+            .onSuccess { r -> prefs.edit().putLong("at", now).putString("channel", channel.name).putString("tag", r?.tag).putString("url", r?.url).putString("apk", r?.apk)
+                .putLong("size", r?.size ?: 0).putBoolean("beta", r?.beta == true).putString("notes", r?.notes).putString("date", r?.date).apply() }
             .getOrNull()
         found?.takeIf { compareVersions(it.tag, current) > 0 && it.tag != prefs.getString("dismissed", null) }
     }

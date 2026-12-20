@@ -37,4 +37,17 @@ class UpdatesTest {
         assertTrue(checkDue(at, at - 60_000, sameChannel = true))
         assertTrue(checkDue(0, at, sameChannel = true))
     }
+
+    // a beta lists commits, grouped by the area before the colon; ids, install help and the "and more" line are left out
+    @Test fun betaNotesGroupByArea() {
+        val body = "**Beta build**\n\n### New since v1.2.0-beta.255\n\n- Player: four new looks (fb997d2)\n- Player: fit smaller screens (aaaaaaa)\n" +
+            "- Double-tap opens SIGNALS (acfeffe)\n- …and 5 more\n\n[Every change](https://x)\n\n### Install\nDownload the APK below.\n- not a change"
+        assertEquals(listOf(NoteGroup("PLAYER", listOf("Four new looks", "Fit smaller screens")), NoteGroup("OTHER", listOf("Double-tap opens SIGNALS"))), parseNotes(body))
+    }
+
+    // a stable release keeps its own headings, with the bold and links made plain
+    @Test fun stableNotesKeepTheirHeadings() {
+        val body = "### Player\n- **Four new looks:** VINYL and TAPE\n\n### Fixes\n- See [the page](https://x)\n\n### Install\n- Download it"
+        assertEquals(listOf(NoteGroup("PLAYER", listOf("Four new looks: VINYL and TAPE")), NoteGroup("FIXES", listOf("See the page"))), parseNotes(body))
+    }
 }
