@@ -35,10 +35,11 @@ enum class Theme { DARK, LIGHT, AUTO }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
-enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES, CUSTOM }
+enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES,
+    ARCH, DUNES, BLOCKS, PRISM, CORNERS, DISC, DOT, LINE, CUSTOM }
 enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, FUEL, HDG, SUN, COUNT, DATA }
 enum class DockLabel { BOTH, ICON, NAME }
-enum class DockStyle { BRACKETS, RAIL, MINIMAL }
+enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }

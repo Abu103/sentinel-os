@@ -93,7 +93,7 @@ fun Backdrop(s: Settings, image: File?, version: Int, modifier: Modifier = Modif
         if (s.wpReact && playing && LocalMotion.current && s.wallpaper in ReactiveWallpapers) {
             val (beat, tick) = rememberBeat(true)
             // never blurred: a blur here would run on the whole screen every frame of the music
-            Canvas(Modifier.fillMaxSize()) { tick.value; wallpaperMusic(s.wallpaper, beat, t.ink, t.bg, accent) }
+            Canvas(Modifier.fillMaxSize()) { tick.value; wallpaperMusic(s.wallpaper, beat, t.ink, t.bg, accent, s.wpAccent) }
         }
         Canvas(Modifier.fillMaxSize()) {
             if (cover != null) drawRect(t.bg.copy(alpha = maxOf(s.wpDim, .55f)))

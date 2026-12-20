@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -51,12 +54,13 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
     val t = LocalTokens.current
     if (apps.isEmpty()) return
     val line = t.line(.3f)
-    // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all
+    // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all · TRAY: soft slots in a rounded tray
     val row = when (s.dockStyle) {
         DockStyle.RAIL -> Modifier.border(1.dp, line)
+        DockStyle.TRAY -> RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.line(.08f), it).padding(10.dp) }
         else -> Modifier
     }
-    Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(if (s.dockStyle == DockStyle.BRACKETS) Gap.S else 0.dp)) {
+    Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(when (s.dockStyle) { DockStyle.BRACKETS, DockStyle.TRAY -> Gap.S; else -> 0.dp })) {
         apps.forEachIndexed { i, app ->
         // the cell grows with the icon so bigger icons never touch the frame
         val iconDp = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
@@ -65,6 +69,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
             DockStyle.BRACKETS -> Modifier.height(tall).brackets(t.fg)
             DockStyle.RAIL -> Modifier.height(tall).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
             DockStyle.MINIMAL -> Modifier.height(tall)
+            DockStyle.TRAY -> RoundedCornerShape(17.dp).let { Modifier.height(tall).clip(it).background(Brush.verticalGradient(listOf(t.fg.copy(alpha = .11f), t.fg.copy(alpha = .06f)))) }
         }
         HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
             // with no icon, the badge sits in the corner of the cell

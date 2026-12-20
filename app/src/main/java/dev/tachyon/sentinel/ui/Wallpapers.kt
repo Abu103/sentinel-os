@@ -22,10 +22,13 @@ import kotlin.math.sqrt
 
 /** Wallpapers with too much detail to draw every frame: painted once into a bitmap, then shown as an image. */
 val PaintedWallpapers = setOf(Wallpaper.TOPO, Wallpaper.CIRCUIT, Wallpaper.HORIZON, Wallpaper.PILLS, Wallpaper.STRATA, Wallpaper.SLABS, Wallpaper.DITHER, Wallpaper.MIST, Wallpaper.TRACE,
-    Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES)
+    Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers
+
+/** The 1.3 set: still pictures with depth, one part of each moving with the music. */
+val NewWallpapers = setOf(Wallpaper.ARCH, Wallpaper.DUNES, Wallpaper.BLOCKS, Wallpaper.PRISM, Wallpaper.CORNERS, Wallpaper.DISC, Wallpaper.DOT, Wallpaper.LINE)
 
 /** Wallpapers with a part that can take the accent color. */
-val TintedWallpapers = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES)
+val TintedWallpapers = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers
 
 private const val W = 360f
 private const val H = 780f
@@ -52,14 +55,20 @@ fun paintWallpaper(w: Wallpaper, c: Canvas, width: Int, height: Int, fg: Int, bg
             Wallpaper.TILES -> tiles()
             Wallpaper.TIERS -> tiers()
             Wallpaper.LANES -> lanes()
+            Wallpaper.ARCH -> arch()
+            Wallpaper.DUNES -> dunes()
+            Wallpaper.BLOCKS -> blocks()
+            Wallpaper.PRISM -> prism()
+            Wallpaper.CORNERS -> corners()
+            Wallpaper.DISC -> disc()
+            Wallpaper.DOT -> dot()
+            Wallpaper.LINE -> fineLine()
             else -> Unit
         }
     }
     c.restore()
 }
 
-/** The same seeded random as the preview, so each pattern always comes out the same. */
-private class Seeded(private var seed: Long) { fun next(): Float { seed = seed * 16807 % 2147483647; return seed / 2147483647f } }
 
 private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, val tint: Boolean) {
     fun mix(t: Float, to: Int = fg) = ColorUtils.blendARGB(bg, to, t)
@@ -286,6 +295,116 @@ private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, 
         for (k in 46 downTo 1) { val r = 6f + k * 9; stadium(r, fill(bg)); stadium(r - 2, fill(mix(.07f - k * .0004f))) }
         stadium(6f, fill(bg))
         if (tint) stadium(4.5f, fill(mix(.8f, accent)).apply { setShadowLayer(9f, 0f, 0f, accent) })
+    }
+
+    private fun shadow(p: Paint, blur: Float, dx: Float, dy: Float, alpha: Float = .6f, color: Int = 0xFF000000.toInt()) =
+        p.apply { setShadowLayer(blur / 2, dx, dy, ColorUtils.setAlphaComponent(color, (alpha * 255).toInt())) }
+    private fun archPath(r: Float) = Path().apply { moveTo(Arch.CX - r, H + 20); lineTo(Arch.CX - r, Arch.CY); arcTo(RectF(Arch.CX - r, Arch.CY - r, Arch.CX + r, Arch.CY + r), 180f, 180f); lineTo(Arch.CX + r, H + 20) }
+
+    /** Seven arches rising from the bottom, dark outside and light inside, each lifting off the next; the inner one in the accent. */
+    fun arch() {
+        for (k in 0 until Arch.N) {
+            val r = Arch.radius(k); val inner = k == Arch.N - 1 && tint
+            val p = fill(if (inner) mix(.75f, accent) else mix(.06f + .44f * k / (Arch.N - 1))).apply { style = Paint.Style.STROKE; strokeWidth = Arch.WIDTH }
+            if (inner) shadow(p, 10f, 0f, 0f, .25f, accent) else shadow(p, 18f, 0f, 6f, .55f)
+            c.drawPath(archPath(r), p)
+            c.drawArc(RectF(Arch.CX - r - 8.5f, Arch.CY - r - 8.5f, Arch.CX + r + 8.5f, Arch.CY + r + 8.5f), 180f, 180f, false, stroke(.05f + .05f * k / Arch.N, 1f))
+        }
+    }
+
+    /** Layered dunes fading into haze with a low sun behind them. */
+    fun dunes() {
+        c.drawRect(0f, 0f, W, H, Paint().apply { shader = LinearGradient(0f, 0f, 0f, H, intArrayOf(mix(.02f), mix(.12f), bg), floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP) })
+        val sun = if (tint) accent else fg
+        c.drawCircle(Dunes.SUN_X, Dunes.SUN_Y, Dunes.SUN_R * 2.6f, Paint().apply { shader = android.graphics.RadialGradient(Dunes.SUN_X, Dunes.SUN_Y, Dunes.SUN_R * 2.6f,
+            intArrayOf(ColorUtils.setAlphaComponent(sun, 56), ColorUtils.setAlphaComponent(sun, 0)), floatArrayOf(.23f, 1f), Shader.TileMode.CLAMP) })
+        c.drawCircle(Dunes.SUN_X, Dunes.SUN_Y, Dunes.SUN_R, fill(if (tint) mix(.85f, accent) else mix(.7f)))
+        for (k in 0 until Dunes.LAYERS) duneLayer(k) { x -> Dunes.top(k, x, 0f, 0f) }
+    }
+
+    private fun duneLayer(k: Int, top: (Float) -> Float) {
+        val path = Path().apply { moveTo(-5f, H + 5); var x = -5f; while (x <= W + 5) { lineTo(x, top(x)); x += 5 }; lineTo(W + 5, H + 5); close() }
+        val near = k / 6f; val b = Dunes.base(k)
+        c.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(0f, b - 40, 0f, b + 90, mix(.3f - near * .26f), mix(.14f - near * .13f), Shader.TileMode.CLAMP) })
+        c.drawPath(path, stroke(.08f, 1f))
+    }
+
+    /** A small city of blocks seen from above at an angle, three shades per block; a few tops in the accent. */
+    fun blocks() {
+        c.drawRect(0f, 0f, W, H, Paint().apply { shader = android.graphics.RadialGradient(W / 2, H * .62f, 420f, ink(.07f), ink(0f), Shader.TileMode.CLAMP) })
+        val s = Blocks.SIDE
+        for (b in Blocks.city) {
+            val x = Blocks.OX + (b.i - b.j) * s; val y = Blocks.OY + (b.i + b.j) * s * .5f; val h = b.height
+            c.drawPath(Path().apply { moveTo(x - s, y); lineTo(x, y + s / 2); lineTo(x, y + s / 2 - h); lineTo(x - s, y - h); close() }, fill(mix(.2f)))
+            c.drawPath(Path().apply { moveTo(x + s, y); lineTo(x, y + s / 2); lineTo(x, y + s / 2 - h); lineTo(x + s, y - h); close() }, fill(mix(.1f)))
+            val top = Path().apply { moveTo(x, y - s / 2 - h); lineTo(x + s, y - h); lineTo(x, y + s / 2 - h); lineTo(x - s, y - h); close() }
+            c.drawPath(top, fill(if (b.hot && tint) mix(.8f, accent) else mix(.42f)))
+            c.drawPath(top, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f; color = ColorUtils.setAlphaComponent(bg, 89) })
+        }
+    }
+
+    /** A glass prism catching a beam from above and fanning it into eight bands. */
+    fun prism() {
+        val (fx, fy) = Prism.beamFrom.let { it[0] to it[1] }; val (tx, ty) = Prism.beamTo.let { it[0] to it[1] }
+        c.drawLine(fx, fy, tx, ty, Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 14f; shader = LinearGradient(0f, 0f, 0f, ty, ink(0f), ink(.12f), Shader.TileMode.CLAMP) })
+        c.drawLine(fx, fy, tx, ty, stroke(.55f, 2f))
+        for (i in 0 until 8) c.drawPath(prismBand(i), fill(ColorUtils.setAlphaComponent(prismColor(i), 41)))
+        prismGlass()
+    }
+
+    fun prismColor(i: Int) = if (tint) ColorUtils.blendARGB(accent, fg, i / 9f) else ColorUtils.blendARGB(fg, bg, i * .06f)
+    private fun prismBand(i: Int) = Path().apply {
+        val (a0, a1) = Prism.band(i); val (ox, oy) = Prism.out[0] to Prism.out[1]
+        moveTo(ox, oy); lineTo(ox + kotlin.math.cos(a0) * 900, oy + sin(a0) * 900); lineTo(ox + kotlin.math.cos(a1) * 900, oy + sin(a1) * 900); close()
+    }
+    private fun prismGlass() {
+        val (t, l, r) = Triple(Prism.top, Prism.left, Prism.right)
+        val glass = Path().apply { moveTo(t[0], t[1]); lineTo(l[0], l[1]); lineTo(r[0], r[1]); close() }
+        c.drawPath(glass, fill(mix(.05f)))
+        c.drawPath(glass, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(l[0], t[1], r[0], r[1], intArrayOf(ink(.2f), ink(.05f), ink(.14f)), null, Shader.TileMode.CLAMP) })
+        c.drawPath(glass, stroke(.6f, 1.5f))
+        c.drawLine(t[0], t[1] + 16, l[0] + 22, l[1] - 8, stroke(.18f, 1f))
+    }
+
+    /** A Bauhaus grid of quarter circles, circles and squares in stepped greys, each lifted by its shadow. */
+    fun corners() {
+        val s = Corners.SIDE
+        for (sh in Corners.grid) {
+            val p = shadow(fill(if (sh.accent && tint) mix(.7f, accent) else mix(sh.tone)), 14f, 0f, 5f)
+            when {
+                sh.kind < .7f -> { val (cx, cy, start) = Corners.quarter(sh); c.drawArc(RectF(cx - s + 4, cy - s + 4, cx + s - 4, cy + s - 4), start, 90f, true, p) }
+                sh.kind < .85f -> c.drawCircle(sh.x + s / 2, sh.y + s / 2, s / 2 - 8, p)
+                else -> c.drawRect(sh.x + 8, sh.y + 8, sh.x + s - 8, sh.y + s - 8, p)
+            }
+        }
+    }
+
+    /** One large soft disc leaning in from the right edge, a thin accent arc on its rim. */
+    fun disc() {
+        c.drawCircle(Disc.CX, Disc.CY, Disc.R, shadow(Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(Disc.CX - Disc.R, Disc.CY - Disc.R, Disc.CX, Disc.CY + Disc.R, mix(.16f), mix(.03f), Shader.TileMode.CLAMP) }, 40f, -18f, 0f, .7f))
+        discArc(.54f)
+    }
+    fun discArc(sweep: Float) {
+        val r = Disc.R + 14; val deg = Math.toDegrees(sweep.toDouble()).toFloat()
+        c.drawArc(RectF(Disc.CX - r, Disc.CY - r, Disc.CX + r, Disc.CY + r), Math.toDegrees(Disc.MID.toDouble()).toFloat() - deg / 2, deg, false,
+            fill(if (tint) accent else mix(.8f)).apply { style = Paint.Style.STROKE; strokeWidth = 3f; strokeCap = Paint.Cap.ROUND })
+    }
+
+    /** One small accent dot low on the screen and three faint rings. */
+    fun dot() {
+        Dot.rings.forEachIndexed { i, r -> c.drawCircle(Dot.CX, Dot.CY, r, stroke(.1f - i * .025f, 1f)) }
+        val dot = if (tint) accent else mix(.85f)
+        c.drawCircle(Dot.CX, Dot.CY, 7f, shadow(fill(dot), 16f, 0f, 0f, 1f, dot))
+    }
+
+    /** A single fine line across the screen with light falling below it and a short accent segment. */
+    fun fineLine() {
+        val y = FineLine.Y
+        c.drawRect(0f, y, W, y + 220, Paint().apply { shader = LinearGradient(0f, y, 0f, y + 220, ink(.07f), ink(0f), Shader.TileMode.CLAMP) })
+        c.drawLine(0f, y, W, y, stroke(.55f, 1.5f))
+        val seg = if (tint) accent else fg
+        c.drawLine(W / 2 - 30, y, W / 2 + 30, y, shadow(fill(seg).apply { strokeWidth = 2.5f; strokeCap = Paint.Cap.ROUND }, 10f, 0f, 0f, 1f, seg))
     }
 
     /** Film grain: a tile of random specks of the drawing color, repeated over the frame. */

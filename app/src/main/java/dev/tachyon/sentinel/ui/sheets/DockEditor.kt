@@ -70,7 +70,7 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
 /** How the dock looks: its style, and the icons' color, pack and size. */
 @Composable
 fun DockLook(s: Settings, onUpdate: Update) {
-    OptionGroup("DOCK STYLE", choices(s.dockStyle, DockStyle.BRACKETS to "BRACKETS", DockStyle.RAIL to "RAIL", DockStyle.MINIMAL to "MINIMAL") { v -> onUpdate { it.copy(dockStyle = v) } }, 3)
+    OptionGroup("DOCK STYLE", choices(s.dockStyle, DockStyle.BRACKETS to "BRACKETS", DockStyle.RAIL to "RAIL", DockStyle.MINIMAL to "MINIMAL", DockStyle.TRAY to "TRAY") { v -> onUpdate { it.copy(dockStyle = v) } }, 2)
     OptionGroup("ICON COLOR", choices(s.iconStyle, IconStyle.MONO to "MONOCHROME", IconStyle.COLOR to "COLOR") { v -> onUpdate { it.copy(iconStyle = v) } }, 2)
     val ctx = LocalContext.current
     val packs = remember { IconPacks.installed(ctx) }

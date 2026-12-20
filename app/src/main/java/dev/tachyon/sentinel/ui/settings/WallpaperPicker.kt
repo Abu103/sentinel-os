@@ -73,7 +73,7 @@ import java.io.File
 import kotlin.math.abs
 
 /** Wallpapers new in 1.2, tagged in the picker. */
-private val fresh = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES)
+private val fresh = dev.tachyon.sentinel.ui.NewWallpapers
 private val CardW = 160.dp
 private val CardH = 346.dp
 
