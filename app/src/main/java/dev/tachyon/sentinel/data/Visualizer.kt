@@ -6,7 +6,8 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
 
-enum class VizStyle { BARS, MIRROR, WAVE, RING, PULSE, DOTS, CAPSULES, CURVE, GLOW, HOP, LEVEL }
+// MIRROR, WAVE and GLOW left in 1.3; a phone that used one loads BARS
+enum class VizStyle { BARS, RING, PULSE, DOTS, CAPSULES, CURVE, HOP, LEVEL }
 
 /** The calm styles: few soft shapes that ease up and settle slowly instead of snapping to the beat. */
 val VizStyle.calm get() = this >= VizStyle.CAPSULES

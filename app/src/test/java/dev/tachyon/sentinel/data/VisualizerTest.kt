@@ -28,7 +28,7 @@ class VisualizerTest {
     }
 
     @Test fun calmStylesAreTheNewFive() {
-        assertEquals(listOf(VizStyle.CAPSULES, VizStyle.CURVE, VizStyle.GLOW, VizStyle.HOP, VizStyle.LEVEL), VizStyle.entries.filter { it.calm })
+        assertEquals(listOf(VizStyle.CAPSULES, VizStyle.CURVE, VizStyle.HOP, VizStyle.LEVEL), VizStyle.entries.filter { it.calm })
     }
 
     @Test fun groupsAverageEvenlyAndLiftQuietSound() {

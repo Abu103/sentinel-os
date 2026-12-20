@@ -90,19 +90,6 @@ internal fun DrawScope.drawViz(style: VizStyle, l: FloatArray, base: Color, peak
     val small = w < 120.dp.toPx()
     when (style) {
         VizStyle.BARS -> { val step = w / n; l.forEachIndexed { i, v -> drawRect(tint(v), Offset(i * step + step * .15f, h * (1 - v)), Size(step * .7f, h * v)) } }
-        VizStyle.MIRROR -> { val step = w / n; l.forEachIndexed { i, v -> drawRect(tint(v), Offset(i * step + step * .15f, h / 2 * (1 - v)), Size(step * .7f, h * v)) } }
-        VizStyle.WAVE -> {
-            // alternate points above and below the midline, joined by curves through their midpoints
-            val step = w / (n - 1)
-            val pts = l.mapIndexed { i, v -> Offset(i * step, h / 2 + (if (i % 2 == 0) -1 else 1) * v * h * .45f) }
-            val path = Path().apply {
-                moveTo(pts[0].x, pts[0].y)
-                for (i in 1 until n) { val m = (pts[i - 1] + pts[i]) / 2f; quadraticTo(pts[i - 1].x, pts[i - 1].y, m.x, m.y) }
-                lineTo(pts.last().x, pts.last().y)
-            }
-            drawLine(ghost, Offset(0f, h / 2), Offset(w, h / 2), 1f)
-            drawPath(path, base, style = Stroke(min(w, h) * .025f + 1.5f))
-        }
         VizStyle.RING -> {
             val c = Offset(w / 2, h / 2); val r = min(w, h) * .26f; val reach = min(w, h) * .22f
             drawCircle(ghost, r, c, style = Stroke(1f))
@@ -142,15 +129,6 @@ internal fun DrawScope.drawViz(style: VizStyle, l: FloatArray, base: Color, peak
             val line = Path().hill(); val fill = Path().hill().apply { lineTo(w, h); lineTo(0f, h); close() }
             drawPath(fill, Brush.verticalGradient(listOf(base.copy(alpha = .22f * base.alpha), Color.Transparent)))
             drawPath(line, base, style = Stroke(min(w, h) * .02f + 1.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-        // three soft lights for bass, mids and highs
-        VizStyle.GLOW -> {
-            groupLevels(l, 3, g); val r = min(h * .62f, w * .18f)
-            for (i in 0 until 3) {
-                val v = g[i]; val c = if (i == 0) peak else base; val at = Offset(w * (.2f + .3f * i), h / 2); val big = r * (.55f + .45f * v)
-                drawCircle(Brush.radialGradient(0f to c.copy(alpha = .35f + .45f * v), .45f to c.copy(alpha = .12f + .2f * v), 1f to c.copy(alpha = 0f), center = at, radius = big), big, at)
-                drawCircle(c.copy(alpha = .9f), max(2.dp.toPx(), r * .09f), at)
-            }
         }
         // dots that hop on a line, with a shadow that shrinks as they rise
         VizStyle.HOP -> {

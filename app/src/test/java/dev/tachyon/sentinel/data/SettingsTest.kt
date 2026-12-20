@@ -65,6 +65,8 @@ class SettingsTest {
     @Test fun theOldWhiteAccentBecomesTheNewOne() = assertEquals(0xFFFBFAF2, decodeSettings("""{"accent":${0xFFE8E8E8}}""").accent)
 
     // nothing saved is a fresh install: defaults, plus the welcome tour still to see
+    @Test fun aRemovedVisualizerStyleLoadsBars() = assertEquals(VizStyle.BARS, decodeSettings("""{"vizStyle":"GLOW"}""").vizStyle)
+
     @Test fun aDoubleTapThatLockedOpensSignals() = assertEquals(Action.SIGNALS, decodeSettings("""{"doubleTap":"LOCK"}""").doubleTap)
 
     @Test fun decodesNullAsDefaults() = assertEquals(Settings(toured = false), decodeSettings(null))
