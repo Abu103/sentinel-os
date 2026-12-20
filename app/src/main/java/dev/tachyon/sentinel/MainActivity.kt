@@ -27,7 +27,12 @@ class MainActivity : ComponentActivity() {
         dev.tachyon.sentinel.system.Steps.start(this)
         enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) {} // home never closes on Back; Compose handlers sit on top
-        setContent { HudApp(vm, ::isHome, ::requestHome) }
+        // icons load from the app list everywhere, so the DOCK page can draw the real dock
+        setContent {
+            androidx.compose.runtime.CompositionLocalProvider(dev.tachyon.sentinel.ui.home.LocalAppIcon provides { k, st -> vm.repo.icon(k, st.iconPack, st.customIcons[k]) }) {
+                HudApp(vm, ::isHome, ::requestHome)
+            }
+        }
         // upright unless ROTATE is on
         lifecycleScope.launch {
             vm.ui.map { it.settings.rotate }.distinctUntilChanged().collect {

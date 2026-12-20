@@ -6,6 +6,8 @@ import dev.tachyon.sentinel.system.IconPacks
 import dev.tachyon.sentinel.data.IconStyle
 import dev.tachyon.sentinel.data.IconSize
 import dev.tachyon.sentinel.data.dockKeys
+import dev.tachyon.sentinel.data.dockApps
+import dev.tachyon.sentinel.ui.home.DockPreview
 import dev.tachyon.sentinel.data.moveInDock
 import dev.tachyon.sentinel.data.toggleDock
 import dev.tachyon.sentinel.ui.settings.choices
@@ -63,13 +65,14 @@ import dev.tachyon.sentinel.ui.settings.RowLabel
 /** The dock's look, then its apps. Shared by quick and full config. */
 @Composable
 fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
-    DockLook(s, onUpdate)
+    DockLook(s, apps, onUpdate)
     DockApps(s, apps, onUpdate)
 }
 
-/** How the dock looks: its style, and the icons' color, pack and size. */
+/** How the dock looks: a live preview, then its style and the icons' color, pack and size. */
 @Composable
-fun DockLook(s: Settings, onUpdate: Update) {
+fun DockLook(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
+    DockPreview(dockApps(apps, s), s, Modifier.padding(Gap.M))
     OptionGroup("DOCK STYLE", choices(s.dockStyle, DockStyle.BRACKETS to "BRACKETS", DockStyle.RAIL to "RAIL", DockStyle.MINIMAL to "MINIMAL", DockStyle.TRAY to "TRAY") { v -> onUpdate { it.copy(dockStyle = v) } }, 2)
     OptionGroup("ICON COLOR", choices(s.iconStyle, IconStyle.MONO to "MONOCHROME", IconStyle.COLOR to "COLOR") { v -> onUpdate { it.copy(iconStyle = v) } }, 2)
     val ctx = LocalContext.current

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +50,19 @@ import dev.tachyon.sentinel.ui.theme.iconFilter
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
 
+/** Loads an app's icon for a look; the activity provides the real one, so settings can draw the dock too. */
+val LocalAppIcon = androidx.compose.runtime.staticCompositionLocalOf<(String, Settings) -> ImageBitmap?> { { _, _ -> null } }
+
+/** The dock as it will look on home, for the DOCK page; taps do nothing. */
+@Composable
+fun DockPreview(apps: List<AppEntry>, s: Settings, modifier: Modifier = Modifier) {
+    val load = LocalAppIcon.current; val t = LocalTokens.current
+    if (apps.isEmpty()) return
+    Box(modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(t.bg, t.line(.06f))), RoundedCornerShape(18.dp)).padding(14.dp).testTag("dockPreview")) {
+        Dock(apps, s, emptyMap(), { load(it, s) }, {}, {})
+    }
+}
+
 @Composable
 fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit) {
     val t = LocalTokens.current
@@ -64,21 +78,24 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
         apps.forEachIndexed { i, app ->
         // the cell grows with the icon so bigger icons never touch the frame
         val iconDp = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
-        val tall = (iconDp + (if (s.dockLabel == DockLabel.ICON) 0 else 26) + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
+        val tray = s.dockStyle == DockStyle.TRAY
+        val tall = (iconDp + (if (s.dockLabel == DockLabel.ICON) 0 else 26) + if (s.dockStyle == DockStyle.BRACKETS) 30 else if (tray) 18 else 22).coerceAtLeast(64).dp
+        val slot = Brush.verticalGradient(listOf(t.fg.copy(alpha = .11f), t.fg.copy(alpha = .06f)))
         val cell = when (s.dockStyle) {
             DockStyle.BRACKETS -> Modifier.height(tall).brackets(t.fg)
             DockStyle.RAIL -> Modifier.height(tall).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
             DockStyle.MINIMAL -> Modifier.height(tall)
-            DockStyle.TRAY -> RoundedCornerShape(17.dp).let { Modifier.height(tall).clip(it).background(Brush.verticalGradient(listOf(t.fg.copy(alpha = .11f), t.fg.copy(alpha = .06f)))) }
+            // names alone sit on a slot as wide as the cell; with icons the slot hugs the icon (below), so the badge is never cut off
+            DockStyle.TRAY -> if (s.dockLabel == DockLabel.NAME) Modifier.height(tall).background(slot, RoundedCornerShape(17.dp)) else Modifier.height(tall)
         }
         HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
             // with no icon, the badge sits in the corner of the cell
             if (s.dockLabel == DockLabel.NAME) alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).padding(Gap.Xs)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                 // the badge sits on the icon's top corner, in front of it
-                if (s.dockLabel != DockLabel.NAME) Box {
+                if (s.dockLabel != DockLabel.NAME) Box(if (tray) Modifier.background(slot, RoundedCornerShape(30)).padding(8.dp) else Modifier) {
                     AppIcon(app.key, s, icon, s.iconSize.dp.dp, pin = true)
-                    alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)) }
+                    alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(if (tray) 2.dp else 6.dp, if (tray) (-2).dp else (-6).dp)) }
                 }
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
             }
