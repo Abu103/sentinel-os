@@ -25,8 +25,11 @@ data class AppEntry(val key: String, val pkg: String, val name: String, val user
 
 private val videoWords = listOf("youtube", "netflix", "primevideo", "video", "twitch", "disney", "hbo", "max.", "player", "f1tv", "globoplay", "crunchyroll")
 
-/** Video players get a 16:9 preview in the expanded player instead of a square cover. */
-fun isVideoApp(pkg: String) = pkg.lowercase().let { p -> videoWords.any { it in p } }
+/** Video players get a 16:9 preview in the expanded player instead of a square cover; music apps (YouTube Music and its mods) never do. */
+fun isVideoApp(pkg: String) = pkg.lowercase().let { p -> "music" !in p && videoWords.any { it in p } }
+
+/** What's playing is a video when its cover is wide; with no cover, the app decides. One app can play both, like YouTube Music's MVs. */
+fun isVideo(pkg: String, artWidth: Int, artHeight: Int) = if (artWidth > 0 && artHeight > 0) artWidth > artHeight * 1.2f else isVideoApp(pkg)
 
 private val hints = listOf(
     AppCategory.MEDIA to listOf("music", "spotify", "deezer", "soundcloud", "podcast", "radio", "audio", "tidal", "shazam") + videoWords,
