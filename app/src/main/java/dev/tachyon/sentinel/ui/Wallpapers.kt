@@ -20,12 +20,13 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** The 1.3 set: still pictures with depth, one part of each moving with the music. */
+val NewWallpapers = setOf(Wallpaper.ARCH, Wallpaper.DUNES, Wallpaper.BLOCKS, Wallpaper.PRISM, Wallpaper.CORNERS, Wallpaper.DISC, Wallpaper.DOT, Wallpaper.LINE)
+
 /** Wallpapers with too much detail to draw every frame: painted once into a bitmap, then shown as an image. */
 val PaintedWallpapers = setOf(Wallpaper.TOPO, Wallpaper.CIRCUIT, Wallpaper.HORIZON, Wallpaper.PILLS, Wallpaper.STRATA, Wallpaper.SLABS, Wallpaper.DITHER, Wallpaper.MIST, Wallpaper.TRACE,
     Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers
 
-/** The 1.3 set: still pictures with depth, one part of each moving with the music. */
-val NewWallpapers = setOf(Wallpaper.ARCH, Wallpaper.DUNES, Wallpaper.BLOCKS, Wallpaper.PRISM, Wallpaper.CORNERS, Wallpaper.DISC, Wallpaper.DOT, Wallpaper.LINE)
 
 /** Wallpapers with a part that can take the accent color. */
 val TintedWallpapers = setOf(Wallpaper.LOOP, Wallpaper.TILES, Wallpaper.TIERS, Wallpaper.LANES) + NewWallpapers
