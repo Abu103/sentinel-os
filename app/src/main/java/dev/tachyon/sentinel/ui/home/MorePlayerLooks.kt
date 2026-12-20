@@ -97,8 +97,8 @@ internal fun ColumnScope.VinylPlayer(track: Track, onMedia: (MediaAction) -> Uni
     val arm by animateFloatAsState(if (track.playing) 6f + 16f * done else -8f, tween(900), label = "arm")
     LookHeader(track, onClose)
     val plinth = RoundedCornerShape(26.dp)
-    Box(Modifier.fillMaxWidth().aspectRatio(1.06f).clip(plinth).background(Brush.verticalGradient(listOf(t.panel, t.bg))).border(1.dp, t.line(.12f), plinth)) {
-        Box(Modifier.padding(start = 20.dp, top = 20.dp).fillMaxWidth(.8f).aspectRatio(1f).graphicsLayer { rotationZ = turn }.clip(CircleShape).background(Vinyl).testTag("vinyl")) {
+    Box(Modifier.fillMaxWidth().aspectRatio(1.18f).clip(plinth).background(Brush.verticalGradient(listOf(t.panel, t.bg))).border(1.dp, t.line(.12f), plinth)) {
+        Box(Modifier.padding(start = 18.dp, top = 18.dp).fillMaxWidth(.74f).aspectRatio(1f).graphicsLayer { rotationZ = turn }.clip(CircleShape).background(Vinyl).testTag("vinyl")) {
             Canvas(Modifier.fillMaxSize()) {
                 var r = size.minDimension / 2 - 2.dp.toPx()
                 while (r > size.minDimension * .2f) { drawCircle(Color.White.copy(alpha = .045f), r, style = Stroke(1f)); r -= 3.dp.toPx() }
@@ -231,10 +231,10 @@ internal fun ColumnScope.OrbitPlayer(track: Track, onMedia: (MediaAction) -> Uni
     val grow by animateFloatAsState(if (track.playing) 1.03f else 1f, tween(500), label = "grow")
     LookHeader(track, onClose)
     Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-        HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 20.sp, display = true, spacing = 0.02.em, maxLines = 1)
+        HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 16.sp, display = true, spacing = 0.02.em, maxLines = 2)
         if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em, maxLines = 1)
     }
-    Box(Modifier.align(Alignment.CenterHorizontally).size(296.dp).testTag("seek").turnToSeek(track.seeker(preview)) { drag = it }) {
+    Box(Modifier.align(Alignment.CenterHorizontally).size(272.dp).testTag("seek").turnToSeek(track.seeker(preview)) { drag = it }) {
         val ticks: DrawScope.(FloatArray, Color, Color) -> Unit = { l, base, peak -> drawTicks(l, shown, base, peak, t.line(.25f)) }
         if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxSize(), preview, bands = 24, draw = ticks)
         else Canvas(Modifier.fillMaxSize()) { ticks(FloatArray(24), t.fg, accent) }
@@ -245,7 +245,7 @@ internal fun ColumnScope.OrbitPlayer(track: Track, onMedia: (MediaAction) -> Uni
             val a = shown * 2 * PI - PI / 2; val knob = c + Offset(cos(a).toFloat(), sin(a).toFloat()) * r
             drawCircle(t.fg, 9.dp.toPx(), knob); drawCircle(accent, 3.5f.dp.toPx(), knob)
         }
-        Cover(art, Modifier.align(Alignment.Center).size(176.dp).graphicsLayer { scaleX = grow; scaleY = grow }.clip(CircleShape))
+        Cover(art, Modifier.align(Alignment.Center).size(156.dp).graphicsLayer { scaleX = grow; scaleY = grow }.clip(CircleShape))
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             HudText(clockText(if (drag != null) (shown * track.duration).toLong() else at), size = 22.sp, display = true, spacing = 0.04.em)
             if (track.duration > 0) Caption("OF ${clockText(track.duration)}")
@@ -289,7 +289,7 @@ internal fun ColumnScope.TilesPlayer(track: Track, onMedia: (MediaAction) -> Uni
     val art = remember(track.art) { track.art?.asImageBitmap() }
     val tile = RoundedCornerShape(22.dp); val fill = t.fg.copy(alpha = .08f)
     LookHeader(track, onClose)
-    Box(Modifier.fillMaxWidth().height(232.dp).clip(tile)) {
+    Box(Modifier.fillMaxWidth().height(200.dp).clip(tile)) {
         Cover(art, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Color.Black.copy(alpha = .75f))))
         if (s?.viz == true) Viz(s, track.playing, Modifier.padding(16.dp).size(76.dp, 30.dp), preview, bands = 8)
@@ -298,7 +298,7 @@ internal fun ColumnScope.TilesPlayer(track: Track, onMedia: (MediaAction) -> Uni
             if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = Paper.copy(alpha = .7f), spacing = 0.15.em, maxLines = 1)
         }
     }
-    Row(Modifier.fillMaxWidth().height(150.dp), Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().height(128.dp), Arrangement.spacedBy(10.dp)) {
         val (path, label) = MediaAction.TOGGLE.icon(track.playing)
         HudButton({ onMedia(MediaAction.TOGGLE) }, Modifier.weight(1f).fillMaxHeight().clip(tile).background(t.fg), label = label) {
             LineIcon(path, Modifier.align(Alignment.TopStart).padding(16.dp), size = 34.dp, color = t.bg, fill = true)
@@ -330,7 +330,7 @@ internal fun ColumnScope.TilesPlayer(track: Track, onMedia: (MediaAction) -> Uni
             }
         }
         val (sleep, running, step) = sleepTimer(track, preview)
-        HudButton(step, Modifier.weight(1f).height(62.dp).clip(tile).background(if (running) t.fg else t.panel).border(1.dp, t.line(.1f), tile).testTag("sleep"), label = SLEEP_LABEL) {
+        HudButton(step, Modifier.weight(1f).height(56.dp).clip(tile).background(if (running) t.fg else t.panel).border(1.dp, t.line(.1f), tile).testTag("sleep"), label = SLEEP_LABEL) {
             Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                 LineIcon(Lucide.MOON, size = 14.dp, color = if (running) t.bg else t.fg); HudText(sleep, size = 9.sp, color = if (running) t.bg else t.fg, spacing = 0.2.em)
             }
@@ -341,11 +341,11 @@ internal fun ColumnScope.TilesPlayer(track: Track, onMedia: (MediaAction) -> Uni
 
 private const val VOLUME = "M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"
 
-/** A 62 dp tile whose background fills from the left to [value]. */
+/** A 56 dp tile whose background fills from the left to [value]. */
 @Composable
 private fun FillTile(value: Float, fill: Color, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
     val t = LocalTokens.current; val tile = RoundedCornerShape(22.dp)
-    Box(modifier.height(62.dp).clip(tile).background(t.panel).border(1.dp, t.line(.1f), tile)) {
+    Box(modifier.height(56.dp).clip(tile).background(t.panel).border(1.dp, t.line(.1f), tile)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(value.coerceIn(0f, 1f)).background(fill))
         Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically, content = content)
     }
