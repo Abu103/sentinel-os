@@ -68,7 +68,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
     val t = LocalTokens.current
     if (apps.isEmpty()) return
     val line = t.line(.3f)
-    // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all · TRAY: soft slots in a rounded tray
+    // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all · TRAY: one rounded tray behind the apps
     val row = when (s.dockStyle) {
         DockStyle.RAIL -> Modifier.border(1.dp, line)
         DockStyle.TRAY -> RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.line(.08f), it).padding(10.dp) }
@@ -80,22 +80,21 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
         val iconDp = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
         val tray = s.dockStyle == DockStyle.TRAY
         val tall = (iconDp + (if (s.dockLabel == DockLabel.ICON) 0 else 26) + if (s.dockStyle == DockStyle.BRACKETS) 30 else if (tray) 18 else 22).coerceAtLeast(64).dp
-        val slot = Brush.verticalGradient(listOf(t.fg.copy(alpha = .11f), t.fg.copy(alpha = .06f)))
         val cell = when (s.dockStyle) {
             DockStyle.BRACKETS -> Modifier.height(tall).brackets(t.fg)
             DockStyle.RAIL -> Modifier.height(tall).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
             DockStyle.MINIMAL -> Modifier.height(tall)
-            // names alone sit on a slot as wide as the cell; with icons the slot hugs the icon (below), so the badge is never cut off
-            DockStyle.TRAY -> if (s.dockLabel == DockLabel.NAME) Modifier.height(tall).background(slot, RoundedCornerShape(17.dp)) else Modifier.height(tall)
+            // like iOS: only the tray behind the apps, nothing round each one
+            DockStyle.TRAY -> Modifier.height(tall)
         }
         HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
             // with no icon, the badge sits in the corner of the cell
             if (s.dockLabel == DockLabel.NAME) alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).padding(Gap.Xs)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                 // the badge sits on the icon's top corner, in front of it
-                if (s.dockLabel != DockLabel.NAME) Box(if (tray) Modifier.size((s.iconSize.dp + 16).dp).background(slot, RoundedCornerShape(30)) else Modifier, Alignment.Center) {
+                if (s.dockLabel != DockLabel.NAME) Box {
                     AppIcon(app.key, s, icon, s.iconSize.dp.dp, pin = true)
-                    alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(if (tray) 2.dp else 6.dp, if (tray) (-2).dp else (-6).dp)) }
+                    alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)) }
                 }
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
             }
