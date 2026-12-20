@@ -13,7 +13,6 @@ import dev.tachyon.sentinel.ui.Badge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -79,7 +78,6 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
         apps.forEachIndexed { i, app ->
         // the cell grows with the icon so bigger icons never touch the frame
         val iconDp = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
-        val tray = s.dockStyle == DockStyle.TRAY
         val label = if (s.dockLabel == DockLabel.ICON) 0 else 26
         val tall = (iconDp + label + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
         val cell = when (s.dockStyle) {
@@ -94,9 +92,9 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
             if (s.dockLabel == DockLabel.NAME) alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).padding(Gap.Xs)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                 // the badge sits on the icon's top corner, in front of it
-                // in the tray the icons fill their share of the row, HUGE edge to edge
-                if (s.dockLabel != DockLabel.NAME) BoxWithConstraints {
-                    AppIcon(app.key, s, icon, if (tray) maxWidth * (s.iconSize.dp / 60f) else s.iconSize.dp.dp, pin = true)
+                // the same icon size in every style; the tray only sits behind them
+                if (s.dockLabel != DockLabel.NAME) Box {
+                    AppIcon(app.key, s, icon, s.iconSize.dp.dp, pin = true)
                     alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp)) }
                 }
                 if (s.dockLabel != DockLabel.ICON) HudText(app.label(s), Modifier.padding(horizontal = Gap.Xs), size = if (s.dockLabel == DockLabel.NAME) 12.sp else 10.sp, spacing = 0.06.em)
