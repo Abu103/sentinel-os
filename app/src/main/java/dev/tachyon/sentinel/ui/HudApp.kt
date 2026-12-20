@@ -62,6 +62,8 @@ import dev.tachyon.sentinel.system.AccessCard
 import dev.tachyon.sentinel.system.Sounds
 import dev.tachyon.sentinel.system.SilentRun
 import dev.tachyon.sentinel.system.UpdateCheck
+import dev.tachyon.sentinel.system.UpdateState
+import dev.tachyon.sentinel.system.Updater
 import dev.tachyon.sentinel.data.Release
 import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.ui.launch.Boot
@@ -152,7 +154,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 available = UpdateCheck.check(ctx, s.updates, BuildConfig.VERSION_NAME)
-                available?.takeIf { it.tag != told }?.let { told = it.tag; vm.toast("UPDATE AVAILABLE · ${it.tag.uppercase()}") }
+                available?.takeIf { it.tag != told }?.let { told = it.tag; vm.toast("UPDATE AVAILABLE · ${it.tag.uppercase()} · INSTALL IT FROM SIGNALS") }
                 delay(30 * 60_000L)
             }
         }
@@ -238,11 +240,23 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 )
             }
             val unread by vm.notice.unread.collectAsState()
+            val installing by Updater.state.collectAsState()
             Appear(Unit.takeIf { ui.nav.signals }, enter = fadeIn(motion())) {
                 val update = if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead)
                 else available?.let { r ->
-                    UpdateCard(r.tag.removePrefix("v"), "NEW VERSION ON GITHUB", listOf("DOWNLOAD THE APK FROM ITS PAGE AND OPEN IT", "IT INSTALLS OVER THIS ONE AND KEEPS YOUR SETTINGS"),
-                        { vm.openUrl(r.url) }, { UpdateCheck.dismiss(ctx, r.tag); available = null }, note = "AVAILABLE", primary = "GET UPDATE", secondary = "LATER")
+                    // with an APK on the release it downloads and installs right here; without one it opens the page
+                    val inApp = r.apk.isNotBlank()
+                    UpdateCard(r.tag.removePrefix("v"), "NEW VERSION ON GITHUB",
+                        if (inApp) listOf("SENTINEL DOWNLOADS IT AND ANDROID INSTALLS IT", "IT INSTALLS OVER THIS ONE AND KEEPS YOUR SETTINGS")
+                        else listOf("DOWNLOAD THE APK FROM ITS PAGE AND OPEN IT", "IT INSTALLS OVER THIS ONE AND KEEPS YOUR SETTINGS"),
+                        { if (!inApp) vm.openUrl(r.url) else if (!Updater.start(ctx, r)) vm.toast("ALLOW SENTINEL TO INSTALL APPS, THEN TAP AGAIN") },
+                        { UpdateCheck.dismiss(ctx, r.tag); available = null }, note = "AVAILABLE",
+                        primary = if (!inApp) "GET UPDATE" else when (val u = installing) {
+                            is UpdateState.Downloading -> "DOWNLOADING ${(u.progress * 100).toInt()}%"
+                            UpdateState.Installing -> "INSTALLING"
+                            UpdateState.Failed -> "TRY AGAIN"
+                            UpdateState.Idle -> "INSTALL UPDATE"
+                        }, secondary = "LATER")
                 }
                 SignalsPanel(ui.signals, ui.apps, s, { app: AppEntry?, pkg: String -> vm.repo.signalIcon(app?.key, pkg, s.iconPack, app?.let { s.customIcons[it.key] }) },
                     vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update, onPins = { f -> vm.update { it.copy(pins = f(it.pins)) } })

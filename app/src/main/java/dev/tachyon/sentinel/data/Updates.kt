@@ -9,8 +9,8 @@ import kotlinx.serialization.json.jsonPrimitive
 /** Which releases the update check looks at: none, stable ones, or betas too. */
 enum class UpdateChannel { OFF, STABLE, BETA }
 
-/** A release on GitHub: its tag (v1.2.0) and its page. */
-data class Release(val tag: String, val url: String)
+/** A release on GitHub: its tag (v1.2.0), its page, and its APK's download link when it has one. */
+data class Release(val tag: String, val url: String, val apk: String = "")
 
 /** "1.2.0", "v1.10.0" and "1.2.0-beta.201" as numbers to compare: version, then a final release above its betas, then the beta number. */
 private fun versionKey(v: String): List<Int> {
@@ -28,7 +28,8 @@ fun parseReleases(text: String): List<Release> = runCatching {
         val o = e as? JsonObject ?: return@mapNotNull null
         if (o["draft"]?.jsonPrimitive?.booleanOrNull == true) return@mapNotNull null
         val tag = o["tag_name"]?.jsonPrimitive?.content ?: return@mapNotNull null
-        Release(tag, o["html_url"]?.jsonPrimitive?.content ?: "")
+        val apk = (o["assets"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.get("browser_download_url")?.jsonPrimitive?.content }.firstOrNull { it.endsWith(".apk") }
+        Release(tag, o["html_url"]?.jsonPrimitive?.content ?: "", apk.orEmpty())
     }
 }.getOrDefault(emptyList())
 

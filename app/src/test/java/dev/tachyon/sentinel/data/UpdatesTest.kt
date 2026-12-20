@@ -22,6 +22,8 @@ class UpdatesTest {
         assertNull(pickUpdate(list, "1.2.0-beta.201"))
         assertEquals(listOf(Release("v1.1.0", "a")), parseReleases("""{"tag_name":"v1.1.0","html_url":"a"}"""))
         assertEquals(emptyList(), parseReleases("not json"))
+        // the APK among the assets is what the app downloads; a release without one falls back to its page
+        assertEquals("https://x/s.apk", parseReleases("""{"tag_name":"v1.3.0","html_url":"a","assets":[{"browser_download_url":"https://x/notes.txt"},{"browser_download_url":"https://x/s.apk"}]}""").single().apk)
     }
 
     // an answer, found or not, is trusted for a quarter hour, so a new beta shows up the same afternoon;
