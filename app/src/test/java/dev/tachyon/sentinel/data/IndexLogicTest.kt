@@ -157,6 +157,19 @@ class IndexLogicTest {
     @Test fun videoAppsAreKnownForThePlayerPreview() {
         assertEquals(true, isVideoApp("com.google.android.youtube"))
         assertEquals(false, isVideoApp("com.spotify.music"))
+        assertEquals(false, isVideoApp("com.google.android.apps.youtube.music"))
+        assertEquals(false, isVideoApp("app.morphe.android.apps.youtube.music"))
+    }
+
+    @Test fun theCoverShapeTellsVideoFromMusic() {
+        // a square song in YouTube Music, a wide MV in it, and a wide video from a client with no video word in its name
+        assertEquals(false, isVideo("com.google.android.apps.youtube.music", 544, 544))
+        assertEquals(true, isVideo("com.google.android.apps.youtube.music", 1280, 720))
+        assertEquals(true, isVideo("dev.some.yuno", 1280, 720))
+        assertEquals(false, isVideo("com.google.android.youtube", 720, 720))
+        // no cover: the app decides
+        assertEquals(true, isVideo("com.google.android.youtube", 0, 0))
+        assertEquals(false, isVideo("com.spotify.music", 0, 0))
     }
 
     @Test fun categoryFilterAndTypeSort() {

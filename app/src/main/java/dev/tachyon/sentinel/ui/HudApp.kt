@@ -250,7 +250,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             // sheets slide up on their own; leaving, they fade instead of vanishing
             val sheetIn = fadeIn(motion(120))
             Appear(ui.track.takeIf { ui.nav.player }, sheetIn) { track ->
-                PlayerSheet(track, dev.tachyon.sentinel.data.isVideoApp(track.pkg), vm::media, vm::openPlayer, vm::close, s)
+                PlayerSheet(track, dev.tachyon.sentinel.data.isVideo(track.pkg, track.art?.width ?: 0, track.art?.height ?: 0), vm::media, vm::openPlayer, vm::close, s)
             }
             Appear(ui.nav.card, sheetIn) { card ->
                 AccessSheet(card, { if (card == AccessCard.SIGNALS) openNotificationAccess(ctx) else openAccessibility(ctx); vm.showCard(null) }, { openOwnAppInfo(ctx) }, vm::close)
