@@ -218,12 +218,12 @@ private fun DrawScope.newOnFrame(w: Wallpaper, b: Beat, fg: Color, bg: Color, ac
         }
         // the line becomes the song's wave; the accent segment flares on the kick
         Wallpaper.LINE -> {
-            drawRect(bg, Offset(0f, FineLine.Y - 32), Size(W, 33f))
+            // the still line and its shade are covered and drawn again, so the flat line never shows under the wave
+            drawRect(bg, Offset(0f, FineLine.Y - FineLine.REACH), Size(W, FineLine.REACH + 220))
+            drawRect(Brush.verticalGradient(listOf(fg.a(.07f), fg.a(0f)), FineLine.Y, FineLine.Y + 220), Offset(0f, FineLine.Y), Size(W, 220f))
             fun wave(from: Float, to: Float) = Path().apply { var x = from; moveTo(x, FineLine.y(x, b.bands, b.time)); while (x < to) { x += 3; lineTo(x, FineLine.y(x, b.bands, b.time)) } }
             drawPath(wave(0f, W), fg.a(.55f), style = Stroke(1.5f))
-            val seg = wave(W / 2 - 30, W / 2 + 30)
-            drawPath(seg, hot.a(.25f + .35f * b.kick), style = Stroke(8f + 10 * b.kick, cap = StrokeCap.Round))
-            drawPath(seg, hot, style = Stroke(2.5f, cap = StrokeCap.Round))
+            drawPath(wave(W / 2 - 30, W / 2 + 30), hot, style = Stroke(2.5f, cap = StrokeCap.Round))
         }
         else -> Unit
     }

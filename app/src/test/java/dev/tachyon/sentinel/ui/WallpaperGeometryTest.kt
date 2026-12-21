@@ -41,6 +41,8 @@ class WallpaperGeometryTest {
         val loud = FloatArray(8) { 1f }
         assertTrue(kotlin.math.abs(FineLine.y(0f, loud, 1f) - FineLine.Y) < 1.5f)
         assertTrue((0..40).any { kotlin.math.abs(FineLine.y(180f, loud, it / 10f) - FineLine.Y) > 10 })
+        // never further than the strip the music layer redraws
+        assertTrue((0..360).all { x -> (0..40).all { kotlin.math.abs(FineLine.y(x.toFloat(), loud, it / 10f) - FineLine.Y) < FineLine.REACH - 3 } })
     }
 
     @Test fun theNewSetIsPaintedTintedAndReactive() {

@@ -371,7 +371,7 @@ private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, 
         c.drawRect(0f, y, W, y + 220, Paint().apply { shader = LinearGradient(0f, y, 0f, y + 220, ink(.07f), ink(0f), Shader.TileMode.CLAMP) })
         c.drawLine(0f, y, W, y, stroke(.55f, 1.5f))
         val seg = if (tint) accent else fg
-        c.drawLine(W / 2 - 30, y, W / 2 + 30, y, shadow(fill(seg).apply { strokeWidth = 2.5f; strokeCap = Paint.Cap.ROUND }, 10f, 0f, 0f, 1f, seg))
+        c.drawLine(W / 2 - 30, y, W / 2 + 30, y, fill(seg).apply { strokeWidth = 2.5f; strokeCap = Paint.Cap.ROUND })
     }
 
     /** Film grain: a tile of random specks of the drawing color, repeated over the frame. */

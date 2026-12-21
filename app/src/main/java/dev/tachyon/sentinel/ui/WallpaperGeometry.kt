@@ -73,13 +73,14 @@ internal object Disc { const val CX = 367.2f; const val CY = 468f; const val R =
 internal object Dot { const val CX = 180f; const val CY = 499.2f; val rings = floatArrayOf(44f, 92f, 150f) }
 
 internal object FineLine {
-    const val Y = 468f
-    /** The line's height at [x]: flat when still; with music a wave, strongest in the middle. */
+    /** Where the line sits, and how far the wave can reach above or below it. */
+    const val Y = 468f; const val REACH = 56f
+    /** The line's height at [x]: flat when still; with music a gentle wave, strongest in the middle. */
     fun y(x: Float, bands: FloatArray?, time: Float): Float {
         if (bands == null) return Y
         val u = (x - 180) / 180; val env = exp(-u * u * 3)
         var v = 0f; for (k in 0 until 4) v += bands[k * 2] * sin(x * (.04f + k * .03f) - time * (4 + k * 2))
-        return Y - env * v * 26
+        return Y - env * v * 12
     }
 }
 
