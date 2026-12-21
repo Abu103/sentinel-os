@@ -24,13 +24,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.ui.theme.LocalScale
 
 /** The 300 dp clock area. Tapping it opens the quick config. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Modifier = Modifier, onHold: (() -> Unit)? = null) {
     // home has Gap.Page (24 dp) of padding each side
-    val k = fitScale(s.faceScale, LocalConfiguration.current.screenWidthDp - 48)
+    val k = fitScale(s.faceScale, (LocalConfiguration.current.screenWidthDp / LocalScale.current).toInt() - 48)
     Box(
         modifier.width(300.dp * k).then(if (s.face.round) Modifier.height(300.dp * k) else Modifier.height(IntrinsicSize.Min)).combinedClickable(remember { MutableInteractionSource() }, null, onClickLabel = "Month and clock settings", role = Role.Button, onLongClickLabel = "Switch the clock face".takeIf { onHold != null }, onLongClick = onHold, onClick = onClick),
     ) {
