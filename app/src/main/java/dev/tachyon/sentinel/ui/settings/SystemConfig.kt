@@ -594,7 +594,7 @@ private fun PaletteRow(p: Palette, s: Settings, onUpdate: Update, tag: String = 
                         }
                         // NEW sits down here, so the name keeps its room beside SENTINEL
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            HudText(if (inUse) "IN USE · ${p.colors.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"}" else "${p.colors.size} ACCENTS · ${if (p.dark == null) "ACCENT ONLY" else "DARK AND LIGHT"}",
+                            HudText(if (inUse) "IN USE · ${p.colors.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"}" else "${p.colors.size} ACCENTS · ${if (p.dark == null) "ACCENT ONLY" else "DARK + LIGHT"}",
                                 Modifier.weight(1f, fill = false), size = 8.sp, color = t.dim, spacing = 0.14.em)
                             if (p.name in FreshPalettes) SourceTag("NEW")
                         }
