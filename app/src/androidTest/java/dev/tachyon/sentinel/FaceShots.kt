@@ -196,7 +196,7 @@ class FaceShots {
             rule.waitForIdle()
             save(dir, "settings_$title", "settings")
             if (title == "PALETTE") {
-                rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NORD"))
+                rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_POIMANDRES"))
                 rule.waitForIdle()
                 save(dir, "settings_PALETTE_LIST", "settings")
             }

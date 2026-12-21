@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.theme.FreshPalettes
 import dev.tachyon.sentinel.ui.launch.Boot
 import dev.tachyon.sentinel.ui.theme.favorites
 import dev.tachyon.sentinel.data.starred
@@ -424,7 +425,7 @@ private fun AppIcons(s: Settings, onUpdate: Update) {
 /** ICONS: your apps' icons, the same on every home, INDEX and dock, then the line icons across the HUD with their corners and line. */
 @Composable
 private fun IconsSection(s: Settings, onUpdate: Update) = Section("05", "ICONS", "YOUR APPS' ICONS AND THE HUD'S OWN · IN USE · ${s.uiIcons.label}") {
-    Group("APP ICONS · ON HOME, IN THE INDEX AND THE DOCK") { AppIcons(s, onUpdate) }
+    Group("APP ICONS") { AppIcons(s, onUpdate) }
     IconSample()
     Group("STYLE") { SettingRow("KEYLINE ICONS · MIT LICENSED · SENTINEL IS ITS OWN SET") { StyleTiles(s, onUpdate) } }
     Group("SHAPE") {
@@ -589,10 +590,14 @@ private fun PaletteRow(p: Palette, s: Settings, onUpdate: Update, tag: String = 
                     Tile(surface.bg, surface.fg, if (inUse) accent else Color(first), second = if (s.twoAccents) Color(if (inUse) s.accent2 ?: pairFor(p, first) else pairFor(p, first)) else null)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            HudText(p.name, Modifier.weight(1f, fill = false), size = 12.sp, display = true, spacing = 0.04.em); SourceTags(p.name, custom = false)
+                            HudText(p.name, Modifier.weight(1f, fill = false), size = 11.sp, display = true, spacing = 0.04.em); SourceTag("SENTINEL")
                         }
-                        HudText(if (inUse) "IN USE · ${p.colors.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"}" else "${p.colors.size} ACCENTS · ${if (p.dark == null) "ACCENT ONLY" else "DARK AND LIGHT"}",
-                            size = 8.sp, color = t.dim, spacing = 0.14.em)
+                        // NEW sits down here, so the name keeps its room beside SENTINEL
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            HudText(if (inUse) "IN USE · ${p.colors.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"}" else "${p.colors.size} ACCENTS · ${if (p.dark == null) "ACCENT ONLY" else "DARK AND LIGHT"}",
+                                Modifier.weight(1f, fill = false), size = 8.sp, color = t.dim, spacing = 0.14.em)
+                            if (p.name in FreshPalettes) SourceTag("NEW")
+                        }
                     }
                 }
             }
@@ -627,7 +632,7 @@ private fun MyRow(p: MyPalette, s: Settings, onUpdate: Update, onEdit: (MyPalett
                 Tile(Color(p.dark.bg), Color(p.dark.text), Color(p.dark.accent))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        HudText(p.name, Modifier.weight(1f, fill = false), size = 12.sp, display = true, spacing = 0.04.em); SourceTags(p.name, custom = true)
+                        HudText(p.name, Modifier.weight(1f, fill = false), size = 11.sp, display = true, spacing = 0.04.em); SourceTags(p.name, custom = true)
                     }
                     HudText(if (inUse) "IN USE · MADE BY YOU" else "MADE BY YOU", size = 8.sp, color = t.dim, spacing = 0.14.em)
                 }

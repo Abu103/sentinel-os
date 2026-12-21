@@ -120,8 +120,8 @@ private val plain = listOf(
         "BLUE" to 0xFF67B0E8, "GREEN" to 0xFF8CCF7E, "RED" to 0xFFE57474, "YELLOW" to 0xFFE5C76B, "MAGENTA" to 0xFFC47FD5, "CYAN" to 0xFF6CBFBF),
 )
 
-/** Palettes new in this release: they wear NEW beside SENTINEL until the next one. */
-val FreshPalettes = setOf("NEBULA", "INDIGO", "OXOCARBON", "KANAGAWA", "MOONFLY", "POIMANDRES", "AYU", "VITESSE", "EVERBLUSH")
+/** The latest palettes: they wear NEW next to SENTINEL until newer ones arrive. */
+val FreshPalettes = setOf("OXOCARBON", "KANAGAWA", "MOONFLY", "POIMANDRES", "AYU", "VITESSE", "EVERBLUSH")
 
 // Abstract Herbs palettes (abstractherbs.com): each keeps its HERB number; twins swap a color that would vanish on one side
 private fun herb(n: Int, dark: Tokens, light: Tokens, vararg colors: Triple<String, Long, Pair<Long?, Long?>>) = Palette(
