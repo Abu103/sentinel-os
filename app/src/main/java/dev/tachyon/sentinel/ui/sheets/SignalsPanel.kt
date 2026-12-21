@@ -82,6 +82,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.sign
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
 
 /** A row of the list: a section label, the update card, or a signal. */
 private sealed interface Item { val key: String }
@@ -135,7 +141,15 @@ fun SignalsPanel(
         Column(
             Modifier.fillMaxWidth().onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
                 .graphicsLayer { translationY = -size.height * drop.value - pulled }
-                .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).background(t.panel).border(1.dp, t.edge, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
+                .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).background(t.panel).drawWithContent {
+                    drawContent()
+                    // the OLED edge fades out toward the top, where the screen's own rounded corners would cut it
+                    if (t.edge.alpha > 0f) {
+                        val r = CornerRadius(22.dp.toPx()); val w = 1.dp.toPx()
+                        drawPath(Path().apply { addRoundRect(RoundRect(w / 2, -w, size.width - w / 2, size.height - w / 2, CornerRadius.Zero, CornerRadius.Zero, r, r)) },
+                            Brush.verticalGradient(0f to Color.Transparent, .55f to t.edge), style = Stroke(w))
+                    }
+                }
                 .draggable(rememberDraggableState { d -> pulled = (pulled - d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
                 .testTag("signals").statusBarsPadding().padding(top = Gap.L),
         ) {
