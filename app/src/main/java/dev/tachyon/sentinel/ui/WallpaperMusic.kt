@@ -38,6 +38,22 @@ class Beat {
     var phase = 0f
     var count = 0
     var time = 0f
+    /** How far this frame moves each part's share of the accent toward where the accent is now. */
+    var ease = 0f
+    private val accents = HashMap<Wallpaper, Accent>()
+
+    private class Accent(val share: FloatArray, var at: Int, var beat: Int)
+
+    /**
+     * Each of [parts]' share of the accent this frame, 0 to 1. It starts on the [still] parts, then moves to a random part on
+     * every beat and glides there, so it never jumps.
+     */
+    fun accent(w: Wallpaper, parts: Int, still: (Int) -> Boolean): FloatArray {
+        val a = accents.getOrPut(w) { Accent(FloatArray(parts) { if (still(it)) 1f else 0f }, (0 until parts).firstOrNull(still) ?: 0, count) }
+        if (a.beat != count) { a.at = nextAccent(a.at, parts, count); a.beat = count }
+        for (i in 0 until parts) a.share[i] += ((if (i == a.at) 1f else 0f) - a.share[i]) * ease
+        return a.share
+    }
 }
 
 /** Only the newest wallpapers react to music. */
@@ -53,8 +69,10 @@ fun rememberBeat(on: Boolean): Pair<Beat, State<Long>> {
     val tick = produceState(0L, on) {
         if (!on) return@produceState
         val heard = FloatArray(8); val demo = FloatArray(8)
+        var last = 0L
         while (true) withFrameNanos { ns ->
             val t = ns / 1e9; val beats = t * 128 / 60
+            beat.ease = if (last == 0L) 0f else 1 - exp(-(ns - last) / 2.2e8).toFloat(); last = ns
             beat.phase = (beats % 1).toFloat(); beat.count = beats.toInt(); beat.time = t.toFloat()
             val live = AudioViz.fft.value?.let { fftToBands(it, 8, 1f, heard) }?.takeUnless(::isSilent)
             val now = live ?: beatLevels(t, 8, true, demo)
@@ -128,62 +146,62 @@ private fun DrawScope.onFrame(w: Wallpaper, b: Beat, fg: Color, bg: Color, ac: C
  * The 1.3 wallpapers' moving part, drawn over the still picture with the same shapes. Where shapes grow (the dunes, the
  * blocks) the whole picture is drawn again on top, so nothing of the still one shows through.
  */
+/** Each part's share of the accent; with the accent part off, no part has any. */
+private fun accentOf(b: Beat, w: Wallpaper, parts: Int, tint: Boolean, still: (Int) -> Boolean) = if (tint) b.accent(w, parts, still) else FloatArray(parts)
+
 private fun DrawScope.newOnFrame(w: Wallpaper, b: Beat, fg: Color, bg: Color, ac: Color, tint: Boolean) {
     val bass = b.bands[0]; val hot = if (tint) ac else fg
     fun mix(t: Float, to: Color = fg) = lerp(bg, to, t.coerceIn(0f, 1f))
     when (w) {
-        // each arch brightens with its part of the song; the inner one glows on the kick
-        Wallpaper.ARCH -> for (k in 0 until Arch.N) {
-            val r = Arch.radius(k); val inner = k == Arch.N - 1
-            val path = Path().apply { moveTo(Arch.CX - r, H + 20); lineTo(Arch.CX - r, Arch.CY); arcTo(Rect(Arch.CX - r, Arch.CY - r, Arch.CX + r, Arch.CY + r), 180f, 180f, false); lineTo(Arch.CX + r, H + 20) }
-            if (inner) { drawPath(path, hot.a(.15f * b.kick), style = Stroke(Arch.WIDTH + 20)); drawPath(path, hot.a(.35f * b.kick), style = Stroke(Arch.WIDTH)) }
-            else drawPath(path, fg.a(.18f * b.bands[Arch.band(k)]), style = Stroke(Arch.WIDTH))
+        // the five flat ones are drawn whole again: each part brightens with its part of the song, and the accent glides to a new part on every beat
+        Wallpaper.ARCH -> {
+            drawRect(bg, Offset.Zero, Size(W, H))
+            val share = accentOf(b, w, Arch.N, tint) { it == Arch.ACCENT }
+            for (k in 0 until Arch.N) {
+                val r = Arch.radius(k)
+                val path = Path().apply { moveTo(Arch.CX - r, H + 20); lineTo(Arch.CX - r, Arch.CY); arcTo(Rect(Arch.CX - r, Arch.CY - r, Arch.CX + r, Arch.CY + r), 180f, 180f, false); lineTo(Arch.CX + r, H + 20) }
+                drawPath(path, lerp(mix(.1f + .4f * k / (Arch.N - 1) + .2f * b.bands[Arch.band(k)]), ac, share[k]), style = Stroke(Arch.WIDTH))
+            }
         }
-        // the sun swells and the dunes rise and roll, bass at the front
         Wallpaper.DUNES -> {
-            val r = Dunes.SUN_R * (1 + .14f * bass); val sun = Offset(Dunes.SUN_X, Dunes.SUN_Y)
-            drawCircle(Brush.radialGradient(listOf(hot.a(.2f * bass), hot.a(0f)), sun, r * 2.6f), r * 2.6f, sun)
-            drawCircle(if (tint) mix(.85f, ac) else mix(.7f), r, sun)
+            drawRect(bg, Offset.Zero, Size(W, H))
+            val share = accentOf(b, w, Dunes.LAYERS + 1, tint) { it == Dunes.SUN }
+            drawCircle(lerp(mix(.6f), ac, share[Dunes.SUN]), Dunes.SUN_R * (1 + .14f * bass), Offset(Dunes.SUN_X, Dunes.SUN_Y))
             for (k in 0 until Dunes.LAYERS) {
-                val band = b.bands[7 - k]; val near = k / 6f; val base = Dunes.base(k)
+                val band = b.bands[(7 - k * 2).coerceAtLeast(0)]
                 val path = Path().apply { moveTo(-5f, H + 5); var x = -5f; while (x <= W + 5) { lineTo(x, Dunes.top(k, x, band, b.time * .35f)); x += 5 }; lineTo(W + 5, H + 5); close() }
-                drawPath(path, Brush.verticalGradient(listOf(mix(.3f - near * .26f), mix(.14f - near * .13f)), base - 40, base + 90))
-                drawPath(path, fg.a(.08f + .1f * band), style = Stroke(1f))
+                drawPath(path, lerp(mix(Dunes.tone(k)), ac, share[k]))
             }
         }
-        // the blocks rise row by row with the song; the accent tops glow on the kick
         Wallpaper.BLOCKS -> {
-            val s = Blocks.SIDE
-            for (bl in Blocks.city) {
-                val band = b.bands[(bl.i + bl.j) % 8]; val h = bl.height * (1 + 1.1f * band)
-                val x = Blocks.OX + (bl.i - bl.j) * s; val y = Blocks.OY + (bl.i + bl.j) * s * .5f
-                fun face(vararg p: Float, color: Color) = drawPath(Path().apply { moveTo(p[0], p[1]); for (n in 2 until p.size step 2) lineTo(p[n], p[n + 1]); close() }, color)
-                face(x - s, y, x, y + s / 2, x, y + s / 2 - h, x - s, y - h, color = mix(.2f))
-                face(x + s, y, x, y + s / 2, x, y + s / 2 - h, x + s, y - h, color = mix(.1f))
-                face(x, y - s / 2 - h, x + s, y - h, x, y + s / 2 - h, x - s, y - h, color = if (bl.hot && tint) lerp(mix(.8f, ac), fg, .2f * b.kick) else mix(.42f + .2f * band))
+            drawRect(bg, Offset.Zero, Size(W, H))
+            val share = accentOf(b, w, Blocks.city.size, tint) { Blocks.city[it].hot }
+            Blocks.city.forEachIndexed { n, bl ->
+                val band = b.bands[(bl.i + bl.j) % 8]; val side = bl.side(band)
+                val at = Offset(Blocks.OX + bl.i * Blocks.CELL + (Blocks.CELL - side) / 2, Blocks.OY + bl.j * Blocks.CELL + (Blocks.CELL - side) / 2)
+                drawRoundRect(lerp(mix(.1f + .4f * bl.tall + .2f * band), ac, share[n]), at, Size(side, side), CornerRadius(3f))
             }
         }
-        // each band of the fan brightens with its part; the beam flashes on the kick; the glass goes back on top
         Wallpaper.PRISM -> {
-            val (fx, fy) = Prism.beamFrom; val (tx, ty) = Prism.beamTo
-            drawLine(fg.a(.45f * b.kick), Offset(fx, fy), Offset(tx, ty), 2 + 2 * b.kick)
+            drawRect(bg, Offset.Zero, Size(W, H))
+            val share = accentOf(b, w, 8, tint) { it == Prism.ACCENT }
+            drawLine(mix(.5f + .5f * b.kick), Offset(Prism.beamFrom[0], Prism.beamFrom[1]), Offset(Prism.beamTo[0], Prism.beamTo[1]), 2f)
             for (i in 0 until 8) {
                 val (a0, a1) = Prism.band(i); val (ox, oy) = Prism.out
-                val color = if (tint) lerp(ac, fg, i / 9f) else lerp(fg, bg, i * .06f)
-                drawPath(Path().apply { moveTo(ox, oy); lineTo(ox + cos(a0) * 900, oy + sin(a0) * 900); lineTo(ox + cos(a1) * 900, oy + sin(a1) * 900); close() }, color.a(.5f * b.bands[i]))
+                drawPath(Path().apply { moveTo(ox, oy); lineTo(ox + cos(a0) * 900, oy + sin(a0) * 900); lineTo(ox + cos(a1) * 900, oy + sin(a1) * 900); close() }, lerp(mix(.1f + .035f * i + .4f * b.bands[i]), ac, share[i]))
             }
-            val glass = Path().apply { moveTo(Prism.top[0], Prism.top[1]); lineTo(Prism.left[0], Prism.left[1]); lineTo(Prism.right[0], Prism.right[1]); close() }
-            drawPath(glass, mix(.05f))
-            drawPath(glass, Brush.linearGradient(listOf(fg.a(.2f), fg.a(.05f), fg.a(.14f)), Offset(Prism.left[0], Prism.top[1]), Offset(Prism.right[0], Prism.right[1])))
-            drawPath(glass, fg.a(.6f), style = Stroke(1.5f))
+            drawPath(Path().apply { moveTo(Prism.top[0], Prism.top[1]); lineTo(Prism.left[0], Prism.left[1]); lineTo(Prism.right[0], Prism.right[1]); close() }, mix(.12f))
         }
-        // the shapes brighten in turn; the accent ones glow on the kick
-        Wallpaper.CORNERS -> for (sh in Corners.grid) {
-            val color = if (sh.accent && tint) ac.a(.25f * b.kick) else fg.a(.22f * b.bands[sh.index % 8]); val s = Corners.SIDE
-            when {
-                sh.kind < .7f -> { val (cx, cy, start) = Corners.quarter(sh); drawArc(color, start, 90f, true, Offset(cx - s + 4, cy - s + 4), Size(2 * s - 8, 2 * s - 8)) }
-                sh.kind < .85f -> drawCircle(color, s / 2 - 8, Offset(sh.x + s / 2, sh.y + s / 2))
-                else -> drawRect(color, Offset(sh.x + 8, sh.y + 8), Size(s - 16, s - 16))
+        Wallpaper.CORNERS -> {
+            drawRect(bg, Offset.Zero, Size(W, H))
+            val share = accentOf(b, w, Corners.grid.size, tint) { Corners.grid[it].accent }; val s = Corners.SIDE
+            for (sh in Corners.grid) {
+                val color = lerp(mix(sh.tone + .2f * b.bands[sh.index % 8]), ac, share[sh.index])
+                when {
+                    sh.kind < .7f -> { val (cx, cy, start) = Corners.quarter(sh); drawArc(color, start, 90f, true, Offset(cx - s + 4, cy - s + 4), Size(2 * s - 8, 2 * s - 8)) }
+                    sh.kind < .85f -> drawCircle(color, s / 2 - 8, Offset(sh.x + s / 2, sh.y + s / 2))
+                    else -> drawRect(color, Offset(sh.x + 8, sh.y + 8), Size(s - 16, s - 16))
+                }
             }
         }
         // the accent arc grows round the rim with the bass

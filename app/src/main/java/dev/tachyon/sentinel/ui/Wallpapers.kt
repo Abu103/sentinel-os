@@ -302,76 +302,42 @@ private class Painter(val c: Canvas, val fg: Int, val bg: Int, val accent: Int, 
         p.apply { setShadowLayer(blur / 2, dx, dy, ColorUtils.setAlphaComponent(color, (alpha * 255).toInt())) }
     private fun archPath(r: Float) = Path().apply { moveTo(Arch.CX - r, H + 20); lineTo(Arch.CX - r, Arch.CY); arcTo(RectF(Arch.CX - r, Arch.CY - r, Arch.CX + r, Arch.CY + r), 180f, 180f); lineTo(Arch.CX + r, H + 20) }
 
-    /** Seven arches rising from the bottom, dark outside and light inside, each lifting off the next; the inner one in the accent. */
+    /** Seven flat arches rising from the bottom, dark outside and light inside; the inner one in the accent. */
     fun arch() {
-        for (k in 0 until Arch.N) {
-            val r = Arch.radius(k); val inner = k == Arch.N - 1 && tint
-            val p = fill(if (inner) mix(.75f, accent) else mix(.06f + .44f * k / (Arch.N - 1))).apply { style = Paint.Style.STROKE; strokeWidth = Arch.WIDTH }
-            if (inner) shadow(p, 10f, 0f, 0f, .25f, accent) else shadow(p, 18f, 0f, 6f, .55f)
-            c.drawPath(archPath(r), p)
-            c.drawArc(RectF(Arch.CX - r - 8.5f, Arch.CY - r - 8.5f, Arch.CX + r + 8.5f, Arch.CY + r + 8.5f), 180f, 180f, false, stroke(.05f + .05f * k / Arch.N, 1f))
-        }
+        for (k in 0 until Arch.N) c.drawPath(archPath(Arch.radius(k)), fill(if (k == Arch.ACCENT && tint) accent else mix(.1f + .4f * k / (Arch.N - 1))).apply { style = Paint.Style.STROKE; strokeWidth = Arch.WIDTH })
     }
 
-    /** Layered dunes fading into haze with a low sun behind them. */
+    /** Five flat dunes, lighter at the back, with a plain sun behind them. */
     fun dunes() {
-        c.drawRect(0f, 0f, W, H, Paint().apply { shader = LinearGradient(0f, 0f, 0f, H, intArrayOf(mix(.02f), mix(.12f), bg), floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP) })
-        val sun = if (tint) accent else fg
-        c.drawCircle(Dunes.SUN_X, Dunes.SUN_Y, Dunes.SUN_R * 2.6f, Paint().apply { shader = android.graphics.RadialGradient(Dunes.SUN_X, Dunes.SUN_Y, Dunes.SUN_R * 2.6f,
-            intArrayOf(ColorUtils.setAlphaComponent(sun, 56), ColorUtils.setAlphaComponent(sun, 0)), floatArrayOf(.23f, 1f), Shader.TileMode.CLAMP) })
-        c.drawCircle(Dunes.SUN_X, Dunes.SUN_Y, Dunes.SUN_R, fill(if (tint) mix(.85f, accent) else mix(.7f)))
-        for (k in 0 until Dunes.LAYERS) duneLayer(k) { x -> Dunes.top(k, x, 0f, 0f) }
+        c.drawCircle(Dunes.SUN_X, Dunes.SUN_Y, Dunes.SUN_R, fill(if (tint) accent else mix(.6f)))
+        for (k in 0 until Dunes.LAYERS) c.drawPath(Path().apply { moveTo(-5f, H + 5); var x = -5f; while (x <= W + 5) { lineTo(x, Dunes.top(k, x, 0f, 0f)); x += 5 }; lineTo(W + 5, H + 5); close() }, fill(mix(Dunes.tone(k))))
     }
 
-    private fun duneLayer(k: Int, top: (Float) -> Float) {
-        val path = Path().apply { moveTo(-5f, H + 5); var x = -5f; while (x <= W + 5) { lineTo(x, top(x)); x += 5 }; lineTo(W + 5, H + 5); close() }
-        val near = k / 6f; val b = Dunes.base(k)
-        c.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(0f, b - 40, 0f, b + 90, mix(.3f - near * .26f), mix(.14f - near * .13f), Shader.TileMode.CLAMP) })
-        c.drawPath(path, stroke(.08f, 1f))
-    }
-
-    /** A small city of blocks seen from above at an angle, three shades per block; a few tops in the accent. */
+    /** A small city seen from straight above: a grid of flat squares, taller blocks bigger and lighter, a few in the accent. */
     fun blocks() {
-        c.drawRect(0f, 0f, W, H, Paint().apply { shader = android.graphics.RadialGradient(W / 2, H * .62f, 420f, ink(.07f), ink(0f), Shader.TileMode.CLAMP) })
-        val s = Blocks.SIDE
         for (b in Blocks.city) {
-            val x = Blocks.OX + (b.i - b.j) * s; val y = Blocks.OY + (b.i + b.j) * s * .5f; val h = b.height
-            c.drawPath(Path().apply { moveTo(x - s, y); lineTo(x, y + s / 2); lineTo(x, y + s / 2 - h); lineTo(x - s, y - h); close() }, fill(mix(.2f)))
-            c.drawPath(Path().apply { moveTo(x + s, y); lineTo(x, y + s / 2); lineTo(x, y + s / 2 - h); lineTo(x + s, y - h); close() }, fill(mix(.1f)))
-            val top = Path().apply { moveTo(x, y - s / 2 - h); lineTo(x + s, y - h); lineTo(x, y + s / 2 - h); lineTo(x - s, y - h); close() }
-            c.drawPath(top, fill(if (b.hot && tint) mix(.8f, accent) else mix(.42f)))
-            c.drawPath(top, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f; color = ColorUtils.setAlphaComponent(bg, 89) })
+            val side = b.side(0f); val x = Blocks.OX + b.i * Blocks.CELL + (Blocks.CELL - side) / 2; val y = Blocks.OY + b.j * Blocks.CELL + (Blocks.CELL - side) / 2
+            c.drawRoundRect(RectF(x, y, x + side, y + side), 3f, 3f, fill(if (b.hot && tint) accent else mix(.1f + .4f * b.tall)))
         }
     }
 
-    /** A glass prism catching a beam from above and fanning it into eight bands. */
+    /** A plain triangle with a beam going in and a fan of eight flat bands coming out, one in the accent. */
     fun prism() {
-        val (fx, fy) = Prism.beamFrom.let { it[0] to it[1] }; val (tx, ty) = Prism.beamTo.let { it[0] to it[1] }
-        c.drawLine(fx, fy, tx, ty, Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 14f; shader = LinearGradient(0f, 0f, 0f, ty, ink(0f), ink(.12f), Shader.TileMode.CLAMP) })
-        c.drawLine(fx, fy, tx, ty, stroke(.55f, 2f))
-        for (i in 0 until 8) c.drawPath(prismBand(i), fill(ColorUtils.setAlphaComponent(prismColor(i), 41)))
-        prismGlass()
+        c.drawLine(Prism.beamFrom[0], Prism.beamFrom[1], Prism.beamTo[0], Prism.beamTo[1], fill(mix(.5f)).apply { strokeWidth = 2f })
+        for (i in 0 until 8) c.drawPath(prismBand(i), fill(if (i == Prism.ACCENT && tint) accent else mix(.1f + .035f * i)))
+        c.drawPath(Path().apply { moveTo(Prism.top[0], Prism.top[1]); lineTo(Prism.left[0], Prism.left[1]); lineTo(Prism.right[0], Prism.right[1]); close() }, fill(mix(.12f)))
     }
 
-    fun prismColor(i: Int) = if (tint) ColorUtils.blendARGB(accent, fg, i / 9f) else ColorUtils.blendARGB(fg, bg, i * .06f)
     private fun prismBand(i: Int) = Path().apply {
         val (a0, a1) = Prism.band(i); val (ox, oy) = Prism.out[0] to Prism.out[1]
         moveTo(ox, oy); lineTo(ox + kotlin.math.cos(a0) * 900, oy + sin(a0) * 900); lineTo(ox + kotlin.math.cos(a1) * 900, oy + sin(a1) * 900); close()
     }
-    private fun prismGlass() {
-        val (t, l, r) = Triple(Prism.top, Prism.left, Prism.right)
-        val glass = Path().apply { moveTo(t[0], t[1]); lineTo(l[0], l[1]); lineTo(r[0], r[1]); close() }
-        c.drawPath(glass, fill(mix(.05f)))
-        c.drawPath(glass, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(l[0], t[1], r[0], r[1], intArrayOf(ink(.2f), ink(.05f), ink(.14f)), null, Shader.TileMode.CLAMP) })
-        c.drawPath(glass, stroke(.6f, 1.5f))
-        c.drawLine(t[0], t[1] + 16, l[0] + 22, l[1] - 8, stroke(.18f, 1f))
-    }
 
-    /** A Bauhaus grid of quarter circles, circles and squares in stepped greys, each lifted by its shadow. */
+    /** A flat Bauhaus grid of quarter circles, circles and squares in three greys, two in the accent. */
     fun corners() {
         val s = Corners.SIDE
         for (sh in Corners.grid) {
-            val p = shadow(fill(if (sh.accent && tint) mix(.7f, accent) else mix(sh.tone)), 14f, 0f, 5f)
+            val p = fill(if (sh.accent && tint) accent else mix(sh.tone))
             when {
                 sh.kind < .7f -> { val (cx, cy, start) = Corners.quarter(sh); c.drawArc(RectF(cx - s + 4, cy - s + 4, cx + s - 4, cy + s - 4), start, 90f, true, p) }
                 sh.kind < .85f -> c.drawCircle(sh.x + s / 2, sh.y + s / 2, s / 2 - 8, p)
