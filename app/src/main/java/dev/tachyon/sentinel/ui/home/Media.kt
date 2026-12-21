@@ -169,7 +169,7 @@ fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit,
     Row(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = Gap.S).height(64.dp).brackets(t.line(.35f)).padding(start = Gap.S, end = Gap.Xs), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
         HudButton(onExpand, Modifier.weight(1f).height(56.dp), label = "Expand player") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).border(1.dp, t.line(.25f)).padding(bottom = Gap.M), Alignment.BottomCenter) { Levels(track.playing, s, 32.dp, 22.dp, 4.dp) }
+                Box(Modifier.size(48.dp).border(1.dp, t.edgeOr(t.line(.25f))).padding(bottom = Gap.M), Alignment.BottomCenter) { Levels(track.playing, s, 32.dp, 22.dp, 4.dp) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                     HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 12.sp, display = true, spacing = 0.06.em)
                     HudText(listOf(track.artist.uppercase(), clockText(at)).filter { it.isNotBlank() }.joinToString(" · "), size = 10.sp, color = t.dim)
@@ -192,7 +192,7 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             HudButton(onExpand, Modifier.weight(1f), label = "Expand player") {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                    Box(Modifier.size(64.dp).border(1.dp, t.line(.25f)), Alignment.Center) {
+                    Box(Modifier.size(64.dp).border(1.dp, t.edgeOr(t.line(.25f))), Alignment.Center) {
                         if (art != null) Image(art, "Album art", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Levels(track.playing, s, 44.dp, 30.dp, 4.dp)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {

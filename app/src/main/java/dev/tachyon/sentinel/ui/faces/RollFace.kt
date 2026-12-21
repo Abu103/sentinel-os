@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
@@ -96,6 +97,7 @@ private fun Flap(digit: Char, modifier: Modifier) {
         val now = glyph(shown); val was = glyph(prev)
         fun DrawScope.half(ink: Path, top: Boolean) = clipRect(top = if (top) 0f else mid, bottom = if (top) mid else size.height) {
             drawRoundRect(t.panel, cornerRadius = corner); drawPath(ink, t.fg)
+            if (t.edge.alpha > 0f) drawRoundRect(t.edge, Offset(.5.dp.toPx(), .5.dp.toPx()), Size(size.width - 1.dp.toPx(), size.height - 1.dp.toPx()), corner, Stroke(1.dp.toPx()))
         }
         onDrawBehind {
             val k = flip.value

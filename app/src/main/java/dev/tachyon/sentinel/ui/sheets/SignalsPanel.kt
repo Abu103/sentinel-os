@@ -135,7 +135,7 @@ fun SignalsPanel(
         Column(
             Modifier.fillMaxWidth().onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
                 .graphicsLayer { translationY = -size.height * drop.value - pulled }
-                .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).background(t.panel)
+                .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).background(t.panel).border(1.dp, t.edge, RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp))
                 .draggable(rememberDraggableState { d -> pulled = (pulled - d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
                 .testTag("signals").statusBarsPadding().padding(top = Gap.L),
         ) {
@@ -174,7 +174,7 @@ fun SignalsPanel(
                 }
                 if (signals.size > s.pins.count { p -> signals.any { it.key == p.key } }) {
                     val shape = RoundedCornerShape(8.dp)
-                    HudButton(onClear, Modifier.height(36.dp).clip(shape).border(1.dp, t.line(.18f), shape).testTag("clearSignals")) {
+                    HudButton(onClear, Modifier.height(36.dp).clip(shape).border(1.dp, t.edgeOr(t.line(.18f)), shape).testTag("clearSignals")) {
                         HudText(if (s.pins.isEmpty()) "CLEAR" else "CLEAR · KEEPS PINS", Modifier.padding(horizontal = Gap.M), size = 9.sp, color = t.soft, spacing = 0.2.em)
                     }
                 }
@@ -267,7 +267,7 @@ private fun SignalCard(
         }
         HudButton(onTap, Modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
             .graphicsLayer { translationX = dx.value }.clip(shape).background(card)
-            .border(1.dp, if (pinned) accent.copy(alpha = .55f) else t.line(.08f), shape)
+            .border(1.dp, if (pinned) accent.copy(alpha = .55f) else t.edgeOr(t.line(.08f)), shape)
             .then(if (head) Modifier.testTag("group_${sig.pkg}") else Modifier.testTag("signal_${sig.key}"))
             .semantics {
                 customActions = listOfNotNull(

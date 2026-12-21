@@ -173,9 +173,17 @@ class SwitchTest {
     }
 
     @Test fun oledTurnsTheBackgroundBlack() {
-        val t = tokensFor(Settings(palette = "SATOSHI"), light = false).oled()
+        val t = tokensFor(Settings(palette = "SATOSHI"), light = false).oled(Color(SENTINEL_RED))
         assertEquals(Color.Black, t.bg)
         assertEquals(Color(0xFFFFFFFF), t.fg)
+    }
+
+    // on pure black the panels would vanish, so they get a faint accent outline; without OLED they keep their own
+    @Test fun oledOutlinesPanelsInTheAccent() {
+        val plain = tokensFor(Settings(), light = false); val oled = plain.oled(Color(SENTINEL_RED))
+        assertEquals(Color(SENTINEL_RED).copy(alpha = .24f), oled.edge)
+        assertEquals(oled.edge, oled.edgeOr(Color.White))
+        assertEquals(Color.White, plain.edgeOr(Color.White))
     }
 
     @Test fun favoritesResolveInStarOrderAndWearWithTheirFirstAccent() {

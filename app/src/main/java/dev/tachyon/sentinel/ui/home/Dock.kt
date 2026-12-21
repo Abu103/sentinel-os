@@ -71,7 +71,7 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
     // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all · TRAY: one rounded tray behind the apps
     val row = when (s.dockStyle) {
         DockStyle.RAIL -> Modifier.border(1.dp, line)
-        DockStyle.TRAY -> RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.line(.08f), it).padding(12.dp) }
+        DockStyle.TRAY -> RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.edgeOr(t.line(.08f)), it).padding(12.dp) }
         else -> Modifier
     }
     Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(when (s.dockStyle) { DockStyle.BRACKETS -> Gap.S; DockStyle.TRAY -> 6.dp; else -> 0.dp })) {

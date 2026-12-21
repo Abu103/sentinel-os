@@ -9,8 +9,10 @@ import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme
 
 /** Surface colors; [ink] is drawn with alpha for hairlines, grids and fills. */
-data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color, val mute: Color, val soft: Color, val ink: Color) {
+data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color, val mute: Color, val soft: Color, val ink: Color, val edge: Color = Color.Transparent) {
     fun line(alpha: Float) = ink.copy(alpha = alpha)
+    /** The outline of a surface: the OLED [edge] when there is one, else [usual]. */
+    fun edgeOr(usual: Color) = if (edge.alpha > 0f) edge else usual
 }
 
 // text and lines in the same warm off-white as the WHITE accent
@@ -47,8 +49,11 @@ fun isLight(s: Settings, hour: Int, systemDark: Boolean): Boolean = when (s.them
 fun effectiveAccent(s: Settings, light: Boolean): Color = paletteAccent(s, light) ?:
     if (light && s.accent == WHITE_ACCENT) Color(0xFF111111) else Color(s.accent or 0xFF000000)
 
-/** OLED black: the background goes pure black and the panels halfway there, so no palette looks washed out. */
-fun Tokens.oled() = copy(bg = Color.Black, panel = lerp(Color.Black, panel, .5f))
+/**
+ * OLED black: the background goes pure black and the panels halfway there, so no palette looks washed out. On pure black
+ * the panels would vanish, so their outlines take a faint line of the [accent].
+ */
+fun Tokens.oled(accent: Color) = copy(bg = Color.Black, panel = lerp(Color.Black, panel, .5f), edge = accent.copy(alpha = .24f))
 
 /** WCAG contrast ratio, 1.0–21.0. */
 fun contrast(a: Color, b: Color): Double {

@@ -65,10 +65,11 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     val pack by produceState<IconPack?>(null, s.uiIcons != UiIcons.TODAY) {
         if (s.uiIcons != UiIcons.TODAY) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() }
     }
+    val accent = if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light)
     CompositionLocalProvider(
         LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
-        LocalTokens provides if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled() else it },
-        LocalAccent provides if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light),
+        LocalTokens provides if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled(accent) else it },
+        LocalAccent provides accent,
         LocalAccent2 provides if (night) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
         LocalDisplayFont provides display,
         LocalTextFont provides text,
