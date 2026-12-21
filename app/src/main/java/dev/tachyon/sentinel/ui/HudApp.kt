@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppShortcut
 import dev.tachyon.sentinel.data.WhatsNew
+import dev.tachyon.sentinel.data.needsWeather
 import dev.tachyon.sentinel.data.updatedText
 import dev.tachyon.sentinel.ui.sheets.UpdateCard
 import androidx.compose.runtime.produceState
@@ -166,8 +167,8 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     }
     // weather by location asks for rough location once it is turned on without a city
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
-    LaunchedEffect(s.weather != WxMode.OFF || Readout.WX in s.slots, s.wxCity.isBlank()) {
-        if ((s.weather != WxMode.OFF || Readout.WX in s.slots) && s.wxCity.isBlank() && !ui.access.location) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+    LaunchedEffect(s.needsWeather, s.wxCity.isBlank()) {
+        if (s.needsWeather && s.wxCity.isBlank() && !ui.access.location) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
     }
     // backups: a folder picked once, and any zip to restore from
     val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::setBackupFolder) }

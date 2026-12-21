@@ -6,7 +6,8 @@ enum class ReadoutGroup { DEVICE, YOU, OUTSIDE }
 /** Where a readout is listed and what it shows, in plain words, so nobody has to know HDG or STOR by heart. */
 fun readoutInfo(r: Readout): Pair<ReadoutGroup, String> = when (r) {
     Readout.PWR -> ReadoutGroup.DEVICE to "Battery level"
-    Readout.FUEL -> ReadoutGroup.DEVICE to "Battery time left at this pace"
+    Readout.TEMP -> ReadoutGroup.DEVICE to "How warm the battery is"
+    Readout.RAM -> ReadoutGroup.DEVICE to "Memory in use"
     Readout.STOR -> ReadoutGroup.DEVICE to "Storage in use"
     Readout.NET -> ReadoutGroup.DEVICE to "Connection and speed"
     Readout.DATA -> ReadoutGroup.DEVICE to "Mobile data used this month"
@@ -15,7 +16,13 @@ fun readoutInfo(r: Readout): Pair<ReadoutGroup, String> = when (r) {
     Readout.ALARM -> ReadoutGroup.YOU to "Next alarm"
     Readout.NEXT -> ReadoutGroup.YOU to "Next event in your calendar"
     Readout.COUNT -> ReadoutGroup.YOU to "Days left to a date you set"
+    Readout.SCREEN -> ReadoutGroup.YOU to "Screen time today"
+    Readout.DAY -> ReadoutGroup.YOU to "How much of the day has passed"
     Readout.WX -> ReadoutGroup.OUTSIDE to "Weather now"
+    Readout.RAIN -> ReadoutGroup.OUTSIDE to "Highest chance of rain today"
+    Readout.UV -> ReadoutGroup.OUTSIDE to "UV index now"
+    Readout.AIR -> ReadoutGroup.OUTSIDE to "Air quality, US index"
+    Readout.MOON -> ReadoutGroup.OUTSIDE to "How much of the moon is lit"
     Readout.SUN -> ReadoutGroup.OUTSIDE to "Next sunrise or sunset"
     Readout.HDG -> ReadoutGroup.OUTSIDE to "Compass heading"
 }

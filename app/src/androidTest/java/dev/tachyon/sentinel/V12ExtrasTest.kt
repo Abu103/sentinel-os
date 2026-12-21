@@ -31,15 +31,14 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-/** What the 1.2 picks add on the home screen: readout details, time left, the month peek and the face switcher. */
+/** What the 1.2 picks add on the home screen: readout details, the month peek and the face switcher. */
 class V12ExtrasTest {
     @get:Rule val rule = createComposeRule()
 
-    @Test fun aReadoutOpensItsDetailsAndFuelSaysTimeLeft() {
+    @Test fun aReadoutOpensItsDetails() {
         var opened: Readout? = null
-        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.FUEL, Readout.SUN, Readout.COUNT), mapOf(Readout.FUEL to "62%", Readout.SUN to "SET 19:41", Readout.COUNT to "243 DAYS"),
+        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.PWR, Readout.SUN, Readout.COUNT), mapOf(Readout.PWR to "62%", Readout.SUN to "SET 19:41", Readout.COUNT to "243 DAYS"),
             false, labels = mapOf(Readout.COUNT to "TRIP"), power = Power(62, false, 380), sun = .5f, onOpen = { opened = it }) } }
-        rule.onNodeWithText("~6H 20M LEFT").assertExists()
         rule.onNodeWithText("TRIP").assertExists()
         rule.onNodeWithTag("readout_SUN").performClick()
         rule.runOnIdle { assertEquals(Readout.SUN, opened) }

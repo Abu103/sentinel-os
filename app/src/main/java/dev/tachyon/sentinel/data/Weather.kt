@@ -31,6 +31,8 @@ data class Weather(
     val sunrise: Long = 0, val sunset: Long = 0, val rainSlots: List<Pair<Long, Int>> = emptyList(),
     /** Today hour by hour, from 00 to 23: temperature and chance of rain. */
     val hourTemps: List<Int> = emptyList(), val hourRain: List<Int> = emptyList(),
+    /** UV index now, the day's highest and hour by hour; null or empty when the model has none. */
+    val uv: Int? = null, val uvMax: Int? = null, val hourUv: List<Int> = emptyList(),
 )
 
 /** WMO weather code to a plain word. */
@@ -40,8 +42,8 @@ fun condition(code: Int): String = when (code) {
 }
 
 fun forecastUrl(lat: Double, lon: Double, unit: WxUnit, source: WxSource = WxSource.BEST) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-    "&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
-    "&minutely_15=precipitation_probability&forecast_minutely_15=12&hourly=temperature_2m,precipitation_probability" +
+    "&current=temperature_2m,weather_code,wind_speed_10m,uv_index&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max" +
+    "&minutely_15=precipitation_probability&forecast_minutely_15=12&hourly=temperature_2m,precipitation_probability,uv_index" +
     "&timezone=auto&forecast_days=1" + (if (unit == WxUnit.F) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else "") +
     (source.model?.let { "&models=$it" } ?: "")
 
@@ -57,6 +59,26 @@ fun agreement(json: String, cond: String): Int? = runCatching {
     val seen = panel.mapNotNull { now["weather_code_$it"]?.jsonPrimitive?.doubleOrNull?.toInt()?.let(::condition) }
     if (seen.isEmpty()) null else seen.count { it == cond } * 100 / seen.size
 }.getOrNull()
+
+/** Air quality now: the US index and what is in the air, in µg/m³. */
+data class Air(val aqi: Int, val pm25: Int, val pm10: Int, val ozone: Int, val no2: Int)
+
+fun airUrl(lat: Double, lon: Double) = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide"
+
+fun parseAir(json: String): Air? = runCatching {
+    val now = Json.parseToJsonElement(json).jsonObject["current"]?.jsonObject ?: return@runCatching null
+    val aqi = now["us_aqi"]?.jsonPrimitive?.doubleOrNull ?: return@runCatching null
+    Air(aqi.roundToInt(), now.num("pm2_5").roundToInt(), now.num("pm10").roundToInt(), now.num("ozone").roundToInt(), now.num("nitrogen_dioxide").roundToInt())
+}.getOrNull()
+
+/** The US index in its own words. */
+fun airWord(aqi: Int) = when { aqi <= 50 -> "GOOD"; aqi <= 100 -> "MODERATE"; aqi <= 150 -> "BAD IF SENSITIVE"; aqi <= 200 -> "UNHEALTHY"; aqi <= 300 -> "VERY UNHEALTHY"; else -> "HAZARDOUS" }
+
+/** The UV index in the WHO's words. */
+fun uvWord(uv: Int) = when { uv <= 2 -> "LOW"; uv <= 5 -> "MODERATE"; uv <= 7 -> "HIGH"; uv <= 10 -> "VERY HIGH"; else -> "EXTREME" }
+
+/** The first of [names] that says something, for the weather's place: city, then district, neighbourhood and state. */
+fun placeName(vararg names: String?) = names.firstOrNull { !it.isNullOrBlank() }?.trim()?.uppercase() ?: "LOCAL"
 
 fun geocodeUrl(city: String) = "https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + URLEncoder.encode(city.trim(), "UTF-8")
 
@@ -82,6 +104,7 @@ fun parseWeather(json: String): Weather? = runCatching {
         day.first("temperature_2m_max").roundToInt(), day.first("temperature_2m_min").roundToInt(), day.first("precipitation_probability_max").roundToInt(),
         instant(firstText("sunrise")), instant(firstText("sunset")), slots,
         hourly(root, "temperature_2m"), hourly(root, "precipitation_probability"),
+        now["uv_index"]?.jsonPrimitive?.doubleOrNull?.roundToInt(), day["uv_index_max"]?.jsonArray?.firstOrNull()?.jsonPrimitive?.doubleOrNull?.roundToInt(), hourly(root, "uv_index"),
     )
 }.getOrNull()
 

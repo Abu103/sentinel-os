@@ -5,15 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class GaugesTest {
-    @Test fun fuelLightsAMarkPerTenthRoundingUp() {
-        assertEquals(10, fuelLit(100)); assertEquals(8, fuelLit(72)); assertEquals(1, fuelLit(3)); assertEquals(0, fuelLit(0))
-    }
-
-    @Test fun theChargingSweepRunsFromTheChargeToFull() {
-        assertEquals(5, sweepFill(5, 0f)); assertEquals(8, sweepFill(5, .5f)); assertEquals(10, sweepFill(5, .99f)); assertEquals(10, sweepFill(5, 1f))
-        assertEquals(10, sweepFill(10, .5f)) // a full battery has nowhere to sweep
-    }
-
     @Test fun headingReadsThreeDigitsAndAPoint() {
         assertEquals("000° N", headingText(359.7f))
         assertEquals("274° W", headingText(274f))

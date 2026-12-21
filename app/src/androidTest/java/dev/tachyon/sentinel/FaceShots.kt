@@ -217,9 +217,9 @@ class FaceShots {
             rule.waitForIdle()
             save(dir, "wall_${w.name}", "wall")
         }
-        // ACCENT on every wallpaper, on VOLT's lime: the four new ones paint one part, the rest draw in it
+        // ACCENT on every wallpaper, on NOT YELLOW: the four new ones paint one part, the rest draw in it
         for (w in Wallpaper.entries - Wallpaper.CUSTOM - Wallpaper.NONE) {
-            s = base.copy(wallpaper = w, wpAccent = true, palette = "VOLT", accent = 0xFFD1FF00)
+            s = base.copy(wallpaper = w, wpAccent = true, palette = "NOT YELLOW", accent = 0xFFF3CE34)
             rule.waitForIdle()
             save(dir, "wall_${w.name}_ACCENT", "wall")
         }
@@ -338,7 +338,6 @@ class FaceShots {
         val rain = listOf(10, 10, 5, 0, 0, 0, 0, 5, 10, 20, 40, 70, 100, 100, 90, 60, 40, 20, 10, 10, 5, 5, 5, 0)
         val samples = listOf(
             Detail("PWR", "76%", lines = "ON BATTERY" to "~9H 40M LEFT", caption = "LAST 3 HOURS", pic = Pic.Cells(76, listOf(.92f, .9f, .88f, .85f, .82f, .8f, .78f, .76f)), tiles = listOf("TIME LEFT" to "~9H 40M", "TEMPERATURE" to "31.2°C", "VOLTAGE" to "4.02 V", "HEALTH" to "GOOD")),
-            Detail("FUEL", "9H 40M", lines = "LEFT AT THIS RATE" to "EMPTY ~22:00", caption = "NOW TO EMPTY", pic = Pic.Runway(76, "12:20", "EMPTY ~22:00"), tiles = listOf("LEVEL" to "76%", "EMPTY AT" to "~22:00")),
             Detail("NET", "4.2 M/S", lines = "WIFI" to "PEAK 9.8 M/S", caption = "LAST MINUTE", pic = Pic.Trace(listOf(.1f, .3f, .2f, .5f, .7f, .4f, 1f, .6f, .4f, .5f)), tiles = listOf("CONNECTION" to "WIFI", "PEAK" to "9.8 M/S")),
             Detail("STOR", "41 GB", "FREE", "OF 128 GB" to "68% USED", "STORAGE", Pic.Ring(.68f, "87 GB", "41 GB"), listOf("USED" to "87 GB", "TOTAL" to "128 GB")),
             Detail("DATA", "6.4 GB", lines = "MOBILE · DECEMBER" to "LIMIT 10 GB", caption = "EACH DAY THIS MONTH", pic = Pic.Days(listOf(.3f, .5f, .2f, .6f, .4f, .8f, .3f, .2f, .5f, .7f, .4f, .3f, 1f), 31, .64f), tiles = listOf("TODAY" to "420 MB", "THIS MONTH" to "6.4 GB")),

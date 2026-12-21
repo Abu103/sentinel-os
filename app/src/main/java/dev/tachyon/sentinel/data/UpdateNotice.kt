@@ -11,7 +11,7 @@ import java.util.Locale
 
 /** What the update notice lists for this version; the release page has the rest. */
 val WhatsNew = listOf(
-    "NEBULA AND INDIGO · TAGS ON EVERY PALETTE",
+    "NINE NEW PALETTES · EIGHT NEW READOUTS",
     "SIGNALS REDESIGNED · PIN WHAT MATTERS",
     "ICONS, 14 NEW PALETTES, TWO ACCENTS, OLED BLACK",
     "NEW FACES, WALLPAPERS THAT MOVE WITH MUSIC",

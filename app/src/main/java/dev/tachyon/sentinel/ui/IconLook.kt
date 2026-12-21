@@ -27,8 +27,8 @@ class IconPack(private val art: Map<String, Map<String, List<IconPart>>>) {
 }
 
 /** How line icons draw right now: today's paths, or [pack]'s art for them; the weight scales every line. */
-data class IconLook(val style: UiIcons = UiIcons.TODAY, val sharp: Boolean = false, val weight: Float = 2f, val pack: IconPack? = null) {
-    fun art(path: String) = if (style == UiIcons.TODAY) null else keylineNames[path]?.let { pack?.art(it, style, sharp) }
+data class IconLook(val style: UiIcons = UiIcons.SENTINEL, val sharp: Boolean = false, val weight: Float = 2f, val pack: IconPack? = null) {
+    fun art(path: String) = if (style == UiIcons.SENTINEL) null else keylineNames[path]?.let { pack?.art(it, style, sharp) }
 }
 
 val LocalIconLook = staticCompositionLocalOf { IconLook() }
@@ -54,7 +54,6 @@ val keylineNames = mapOf(
     Lucide.EYE_OFF to "eye-off",
     Lucide.FILTER to "sliders-horizontal",
     Lucide.FOG to "cloud-fog",
-    Lucide.FUEL to "fuel",
     Lucide.GAUGE to "gauge",
     Lucide.GRID to "grid-2x2",
     Lucide.HAND to "hand-pointer",

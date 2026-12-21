@@ -39,6 +39,22 @@ class WeatherTest {
         assertEquals(null, parsePlace("""{"generationtime_ms":0.5}"""))
     }
 
+    @Test fun uvComesAlongWhenTheModelHasIt() {
+        val w = parseWeather(json.replace("\"wind_speed_10m\":12.4", "\"wind_speed_10m\":12.4,\"uv_index\":6.6").replace("\"precipitation_probability_max\":[70]", "\"precipitation_probability_max\":[70],\"uv_index_max\":[9.2]"))!!
+        assertEquals(7, w.uv); assertEquals(9, w.uvMax); assertEquals("HIGH", uvWord(7))
+        assertEquals(null, parseWeather(json.replace("12.4", "12.4,\"uv_index\":null"))!!.uv)
+    }
+
+    @Test fun airReadsTheUsIndex() {
+        assertEquals(Air(42, 8, 15, 61, 12), parseAir("""{"current":{"us_aqi":42,"pm2_5":8.1,"pm10":15.2,"ozone":61,"nitrogen_dioxide":11.9}}"""))
+        assertEquals(null, parseAir("""{"current":{"us_aqi":null}}"""))
+        assertEquals("GOOD", airWord(42)); assertEquals("UNHEALTHY", airWord(180))
+    }
+
+    @Test fun thePlaceIsTheFirstNameThatSaysSomething() {
+        assertEquals("OLINDA", placeName(null, " ", "Olinda", "Pernambuco")); assertEquals("LOCAL", placeName(null, ""))
+    }
+
     // a reply missing a part gives no weather instead of a crash
     @Test fun partialRepliesGiveNothing() {
         assertEquals(null, parseWeather("""{"current":{"temperature_2m":20}}"""))

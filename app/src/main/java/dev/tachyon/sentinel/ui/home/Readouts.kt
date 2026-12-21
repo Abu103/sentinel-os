@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
-import dev.tachyon.sentinel.data.spanText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,10 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import dev.tachyon.sentinel.data.BINGO
 import dev.tachyon.sentinel.data.Readout
-import dev.tachyon.sentinel.data.fuelLit
-import dev.tachyon.sentinel.data.sweepFill
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Size
@@ -64,8 +60,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             Modifier.weight(1f).then(if (onOpen != null) Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "${r.name} details", role = Role.Button) { onOpen(r) } else Modifier)
                 .testTag("readout_${r.name}"),
         ) {
-        val bingo = r == Readout.FUEL && power != null && power.level <= BINGO && !power.charging
-        val alert = r == Readout.NOTIF && notifAlert || bingo || (r == Readout.PWR || r == Readout.FUEL) && power?.charging == true
+        val alert = r == Readout.NOTIF && notifAlert || r == Readout.PWR && power?.charging == true
         Column(
             // with a badge the line stops short of it, so the gap is real and whatever is behind shows through
             Modifier.fillMaxWidth().drawBehind {
@@ -73,17 +68,10 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             }.padding(top = Gap.S),
             verticalArrangement = Arrangement.spacedBy(Gap.Xs),
         ) {
-            when {
-                (r == Readout.PWR || r == Readout.FUEL) && power?.charging == true -> Caption("CHARGING", color = accent)
-                bingo -> Caption("BINGO", color = accent)
-                else -> Caption(labels[r] ?: r.name)
-            }
+            if (r == Readout.PWR && power?.charging == true) Caption("CHARGING", color = accent) else Caption(labels[r] ?: r.name)
             if (r == Readout.HDG && heading != null) HeadingValue(heading)
-            else HudText(values[r] ?: "--", size = 16.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert || bingo) accent else LocalTokens.current.fg)
-            if (r == Readout.FUEL && power != null) FuelGauge(power.level, bingo, power.charging)
+            else HudText(values[r] ?: "--", size = 16.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else LocalTokens.current.fg)
             if (r == Readout.PWR && power?.charging == true) ChargeLine(power.level)
-            // FUEL also says how long: what's left unplugged, or until full while charging
-            if (r == Readout.FUEL) power?.minutes?.let { Caption(if (power.charging) "FULL ~${spanText(it)}" else "~${spanText(it)} LEFT") }
             if (r == Readout.SUN) SunArc(sun)
             if (r == Readout.DATA) dataUsed?.let { Meter(it) }
             if (r == Readout.HDG && heading != null) HeadingTape(heading)
@@ -111,25 +99,6 @@ private fun HeadingValue(heading: State<Float?>) =
 @Composable
 private fun rememberSweep(charging: Boolean): State<Float>? =
     if (charging && LocalMotion.current) rememberInfiniteTransition("charge").animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), "sweep") else null
-
-/**
- * Ten marks lit by the battery level, like a fuel gauge from E to F; in the accent at BINGO. While charging the charge
- * shows in the accent and a sweep fills the marks above it up to full, then starts over.
- */
-@Composable
-private fun FuelGauge(level: Int, bingo: Boolean, charging: Boolean) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val fill2 = LocalAccent2.current ?: accent
-    val sweep = rememberSweep(charging); val lit = fuelLit(level)
-    Canvas(Modifier.fillMaxWidth().height(6.dp)) {
-        val gap = 2.dp.toPx(); val w = (size.width - gap * 9) / 10
-        val fill = sweep?.let { sweepFill(lit, it.value) } ?: lit
-        for (i in 0 until 10) drawRect(when {
-            i < lit -> if (bingo) accent else if (charging) fill2 else t.fg
-            i < fill -> fill2.copy(alpha = .35f)
-            else -> t.line(.18f)
-        }, Offset(i * (w + gap), 0f), Size(w, size.height))
-    }
-}
 
 /** Under PWR while charging: a thin line with the charge in the accent and the same sweep running on to full. */
 @Composable

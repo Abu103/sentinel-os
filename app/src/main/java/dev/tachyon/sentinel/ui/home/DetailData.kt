@@ -11,7 +11,16 @@ import dev.tachyon.sentinel.data.Pic
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Sun
+import dev.tachyon.sentinel.data.airWord
 import dev.tachyon.sentinel.data.compassPoint
+import dev.tachyon.sentinel.data.dayPassed
+import dev.tachyon.sentinel.data.isRaining
+import dev.tachyon.sentinel.data.moonAt
+import dev.tachyon.sentinel.data.rainSoon
+import dev.tachyon.sentinel.data.uvWord
+import dev.tachyon.sentinel.system.dayStart
+import dev.tachyon.sentinel.system.memory
+import dev.tachyon.sentinel.system.screenTime
 import dev.tachyon.sentinel.data.dataText
 import dev.tachyon.sentinel.data.daysUntil
 import dev.tachyon.sentinel.data.hourOf
@@ -31,6 +40,7 @@ import java.time.format.DateTimeFormatter
 
 private const val STEP_GOAL = 10_000
 private val weekdays = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+private fun daysText(d: Double) = d.toInt().let { if (it == 1) "1 DAY" else "$it DAYS" }
 private fun inText(ms: Long) = "IN " + spanText(((ms - System.currentTimeMillis()) / 60_000).coerceAtLeast(0))
 
 /** Everything a readout's sheet shows; reads the phone, so call it off the main thread. */
@@ -43,12 +53,44 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
                 tiles = listOfNotNull(it.minutes?.let { m -> (if (it.charging) "FULL IN" else "TIME LEFT") to "~${spanText(m)}" }, it.tempC?.let { t -> "TEMPERATURE" to "%.1f°C".format(t) },
                     it.volts?.let { v -> "VOLTAGE" to "%.2f V".format(v) }, "HEALTH" to it.health))
         } ?: Detail("PWR", "--")
-        Readout.FUEL -> b?.let {
-            val end = it.minutes?.let { m -> clockOf(now + m * 60_000) } ?: "--"
-            Detail("FUEL", it.minutes?.let(::spanText) ?: "--", lines = (if (it.charging) "UNTIL FULL" else "AT THIS RATE") to "${if (it.charging) "FULL" else "EMPTY"} ~$end",
-                caption = if (it.charging) "NOW TO FULL" else "NOW TO EMPTY", pic = Pic.Runway(it.level, clockOf(now), "${if (it.charging) "FULL" else "EMPTY"} ~$end"),
-                tiles = listOf("LEVEL" to "${it.level}%", (if (it.charging) "FULL AT" else "EMPTY AT") to "~$end", "STATE" to if (it.charging) "CHARGING" else "ON BATTERY", "HEALTH" to it.health))
-        } ?: Detail("FUEL", "--")
+        Readout.TEMP -> b?.let { it.tempC?.let { c ->
+            Detail("TEMP", "%.1f°".format(c), "C", (when { c >= 45 -> "TOO HOT"; c >= 38 -> "WARM"; c < 5 -> "COLD"; else -> "NORMAL" }) to if (it.charging) "CHARGING" else "ON BATTERY",
+                tiles = listOfNotNull("FAHRENHEIT" to "%.0f°F".format(c * 1.8f + 32), "LEVEL" to "${it.level}%", it.volts?.let { v -> "VOLTAGE" to "%.2f V".format(v) }, "HEALTH" to it.health))
+        } } ?: Detail("TEMP", "--")
+        Readout.RAM -> memory(ctx).let { m ->
+            val used = m.totalMem - m.availMem; val f = used.toFloat() / m.totalMem
+            Detail("RAM", "${(f * 100).toInt()}%", "USED", "OF ${dataText(m.totalMem)}" to if (m.lowMemory) "RUNNING LOW" else "PLENTY LEFT", "MEMORY", Pic.Ring(f, dataText(used), dataText(m.availMem)),
+                listOf("USED" to dataText(used), "FREE" to dataText(m.availMem)))
+        }
+        Readout.SCREEN -> screenTime(ctx)?.let { hours ->
+            val total = hours.sum() / 60_000; val top = hours.withIndex().maxBy { it.value }
+            Detail("SCREEN", spanText(total), lines = "SCREEN ON" to "SINCE MIDNIGHT", caption = "EACH HOUR TODAY", pic = Pic.Hours(scaled(hours), java.time.LocalTime.now().hour, null),
+                tiles = listOf("BUSIEST HOUR" to if (top.value > 0) "%02d:00".format(top.index) else "--", "THIS HOUR" to spanText(hours[java.time.LocalTime.now().hour] / 60_000)))
+        } ?: Detail("SCREEN", "--", lines = "NEEDS" to "USAGE ACCESS (19)")
+        Readout.DAY -> {
+            val from = dayStart(); val to = dayStart(1); val pct = dayPassed(now, from, to)
+            Detail("DAY", "$pct%", "PASSED", weekdays[today.dayOfWeek.value - 1] to "${spanText((to - now) / 60_000)} LEFT", "MIDNIGHT TO MIDNIGHT", Pic.Cells(pct, emptyList()),
+                listOf("DAY OF THE YEAR" to "${today.dayOfYear}", "WEEK" to "${today.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)}", "YEAR PASSED" to "${today.dayOfYear * 100 / today.lengthOfYear()}%", "DAYS LEFT" to "${today.lengthOfYear() - today.dayOfYear}"))
+        }
+        Readout.MOON -> moonAt(now).let { m ->
+            Detail("MOON", "${m.lit}%", "LIT", m.name to "DAY ${m.age.toInt() + 1} OF 30", "NEW MOON TO NEW MOON", Pic.Cells((m.age / 29.53 * 100).toInt(), emptyList()),
+                listOf("FULL MOON IN" to daysText(m.toFull), "NEW MOON IN" to daysText(m.toNew)))
+        }
+        Readout.RAIN -> ui.atmos?.let { a ->
+            val w = a.weather; val soon = rainSoon(w.rainSlots, now, isRaining(w.cond)); val top = w.hourRain.withIndex().maxByOrNull { it.value }
+            Detail("RAIN", "${w.rain}%", lines = (when { isRaining(w.cond) -> "RAINING NOW"; soon != null -> "RAIN IN ${soon.first} MIN"; else -> "NOT SOON" }) to a.place, caption = "CHANCE EACH HOUR",
+                pic = w.hourRain.takeIf { it.size == 24 }?.let { Pic.Hours(it.map { r -> r / 100f }, java.time.LocalTime.now().hour, null) },
+                tiles = listOfNotNull(top?.takeIf { it.value > 0 }?.let { "LIKELIEST AT" to "%02d:00".format(it.index) }, "SKY" to w.cond))
+        } ?: Detail("RAIN", "--", lines = "NEEDS" to "LOCATION OR A CITY (07)")
+        Readout.UV -> ui.atmos?.weather?.let { w -> w.uv?.let { uv ->
+            val top = w.hourUv.withIndex().maxByOrNull { it.value }
+            Detail("UV", "$uv", lines = uvWord(uv) to if (uv >= 3) "WEAR SUNSCREEN" else "NO NEED FOR SUNSCREEN", caption = "EACH HOUR TODAY",
+                pic = w.hourUv.takeIf { it.size == 24 }?.let { Pic.Hours(it.map { u -> (u / 11f).coerceAtMost(1f) }, java.time.LocalTime.now().hour, null) },
+                tiles = listOfNotNull(w.uvMax?.let { "HIGHEST TODAY" to "$it" }, top?.takeIf { it.value > 0 }?.let { "PEAK AT" to "%02d:00".format(it.index) }))
+        } } ?: Detail("UV", "--", lines = "NEEDS" to "LOCATION OR A CITY (07)")
+        Readout.AIR -> ui.atmos?.let { wx -> wx.air?.let { a ->
+            Detail("AIR", "${a.aqi}", "AQI", airWord(a.aqi) to wx.place, tiles = listOf("PM2.5" to "${a.pm25} µg/m³", "PM10" to "${a.pm10} µg/m³", "OZONE" to "${a.ozone} µg/m³", "NO2" to "${a.no2} µg/m³"))
+        } } ?: Detail("AIR", "--", lines = "NEEDS" to "LOCATION OR A CITY (07)")
         Readout.NET -> {
             val peak = speeds.maxOrNull() ?: 0f; val avg = if (speeds.isEmpty()) 0f else speeds.average().toFloat()
             Detail("NET", net?.second ?: "--", lines = (net?.first ?: "OFF") to "PEAK ${speedText(peak.toLong())}", caption = "LAST MINUTE", pic = Pic.Trace(scaled(speeds)),

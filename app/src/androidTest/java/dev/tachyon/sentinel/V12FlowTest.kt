@@ -116,12 +116,12 @@ class V12FlowTest {
         rule.onNodeWithText("OPEN MUSIC →").assertExists()
     }
 
-    // while charging FUEL and PWR both say so and run the sweep, which never idles, so the test moves the clock
-    @Test fun chargingSweepsFuelAndPower() {
+    // while charging PWR says so and runs the sweep, which never idles, so the test moves the clock
+    @Test fun chargingSweepsPower() {
         rule.mainClock.autoAdvance = false
-        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.FUEL, Readout.PWR, Readout.NET), mapOf(Readout.FUEL to "43%", Readout.PWR to "43%"), false, power = Power(43, true)) } }
+        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.PWR, Readout.NET), mapOf(Readout.PWR to "43%"), false, power = Power(43, true)) } }
         rule.mainClock.advanceTimeBy(800)
-        rule.onAllNodesWithText("CHARGING").assertCountEquals(2)
+        rule.onAllNodesWithText("CHARGING").assertCountEquals(1)
     }
 
     // at night every app icon is tinted red, color or not; by day COLOR icons keep their colors

@@ -4,7 +4,10 @@ import dev.tachyon.sentinel.data.monthDates
 import dev.tachyon.sentinel.data.CalEvent
 import dev.tachyon.sentinel.data.DayPlan
 import android.Manifest
+import android.app.ActivityManager
 import android.app.AlarmManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -20,6 +23,10 @@ import android.telephony.TelephonyManager
 import dev.tachyon.sentinel.data.NextEvent
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.dataText
+import dev.tachyon.sentinel.data.dayPassed
+import dev.tachyon.sentinel.data.moonAt
+import dev.tachyon.sentinel.data.screenHours
+import dev.tachyon.sentinel.data.spanText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -37,9 +44,29 @@ fun readout(r: Readout, ctx: Context): String = runCatching {
         Readout.NEXT -> nextEvent(ctx)
         Readout.DATA -> mobileData(ctx, monthStart())?.let(::dataText) ?: "--"
         Readout.STEPS -> Steps.log.value?.takeIf { it.day == java.time.LocalDate.now().toString() }?.today?.let { "%,d".format(it) } ?: if (Steps.allowed(ctx)) "0" else "--"
-        Readout.NOTIF, Readout.WX, Readout.FUEL, Readout.HDG, Readout.SUN, Readout.COUNT -> "--"
+        Readout.TEMP -> Battery.state.value?.tempC?.let { "%.0f°".format(it) } ?: "--"
+        Readout.RAM -> "${memory(ctx).run { 100 - availMem * 100 / totalMem }}%"
+        Readout.SCREEN -> screenTime(ctx)?.let { spanText(it.sum() / 60_000) } ?: "--"
+        Readout.DAY -> "${dayPassed(System.currentTimeMillis(), dayStart(), dayStart(1))}%"
+        Readout.MOON -> "${moonAt(System.currentTimeMillis()).lit}%"
+        Readout.NOTIF, Readout.WX, Readout.RAIN, Readout.UV, Readout.AIR, Readout.HDG, Readout.SUN, Readout.COUNT -> "--"
     }
 }.getOrDefault("--")
+
+fun memory(ctx: Context) = ActivityManager.MemoryInfo().also { ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+
+/** Milliseconds the screen was on in each hour of today; null without usage access. */
+fun screenTime(ctx: Context): List<Long>? = runCatching {
+    if (!usageAllowed(ctx)) return null
+    val start = dayStart(); val now = System.currentTimeMillis()
+    val log = ctx.getSystemService(UsageStatsManager::class.java).queryEvents(start, now); val e = UsageEvents.Event()
+    screenHours(buildList {
+        while (log.getNextEvent(e)) when (e.eventType) {
+            UsageEvents.Event.SCREEN_INTERACTIVE -> add(e.timeStamp to true)
+            UsageEvents.Event.SCREEN_NON_INTERACTIVE -> add(e.timeStamp to false)
+        }
+    }, start, now)
+}.getOrNull()
 
 /** Mobile data used (down and up) since [from], in bytes; null without usage access. */
 @Suppress("DEPRECATION")
@@ -50,7 +77,8 @@ fun mobileData(ctx: Context, from: Long, to: Long = System.currentTimeMillis()):
 }.getOrNull()
 
 fun monthStart(): Long = java.time.LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-fun dayStart(): Long = java.time.LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+/** Midnight today, or [plus] days later. */
+fun dayStart(plus: Long = 0): Long = java.time.LocalDate.now().plusDays(plus).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
 /** Connection type: WIFI, ETHERNET, 5G / 4G+ / LTE / 3G / 2G (MOBILE without phone-state access), or OFF. */
 fun network(ctx: Context): String {

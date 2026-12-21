@@ -9,7 +9,7 @@
 <img src="docs/screenshots/home-mocha.jpg" width="250" alt="The IMMERSE player, with the album art fading into the controls and the DOTS visualizer">
 
 <img src="docs/screenshots/home-block.jpg" width="250" alt="The wallpaper picker, with phone-shaped previews and the REACTIVE tag">&nbsp;
-<img src="docs/screenshots/palettes.jpg" width="250" alt="The built-in palettes: Sentinel, Catppuccin, Dracula, Nord, Gruvbox and more">&nbsp;
+<img src="docs/screenshots/palettes.jpg" width="250" alt="The built-in palettes: Sentinel, Catppuccin, Dracula, Nord and more">&nbsp;
 <img src="docs/screenshots/settings.jpg" width="250" alt="System Config, with numbered settings sections">
 
 <a href="https://github.com/Tachyon-os/sentinel-os/releases/latest"><img src="https://img.shields.io/badge/Download-APK-fbfaf2?style=for-the-badge&labelColor=0a0a0b" height="56" alt="Download the APK"></a>&nbsp;
@@ -54,7 +54,7 @@ New builds install over the old one as updates and keep your settings. Only buil
 
 **Look**
 - Dark, light, automatic, or Material You colors from your wallpaper
-- Themed palettes: Catppuccin (all four flavors), Dracula, Nord, Gruvbox, Tokyo Night, Rosé Pine, Solarized, One Dark and Everforest, plus seven HERB palettes (1924, 1959, 2132, 2102, 1873, 2254 and 1668), each with a light and a dark side
+- Themed palettes: Catppuccin (all four flavors), Dracula, Nord, Tokyo Night, Rosé Pine, Solarized, Everforest, [Oxocarbon](https://github.com/nyoom-engineering/oxocarbon.nvim), [Kanagawa](https://github.com/rebelot/kanagawa.nvim), [Moonfly](https://github.com/bluz71/vim-moonfly-colors), [Poimandres](https://github.com/drcmda/poimandres-theme), [Ayu](https://github.com/ayu-theme/ayu-colors), [Vitesse](https://github.com/antfu/vscode-theme-vitesse) and [Everblush](https://github.com/Everblush/nvim), plus three HERB palettes (2132, 2102 and 1668) and more, each with a light and a dark side
 - 43 typefaces grouped as tech, sans, round, mono and dots + pixels, or your own font file
 - Built-in wallpapers or your own image, with dim, blur and an optional grid
 

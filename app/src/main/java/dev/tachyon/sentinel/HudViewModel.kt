@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.freshIndex
-import dev.tachyon.sentinel.data.WxMode
+import dev.tachyon.sentinel.data.needsWeather
 import dev.tachyon.sentinel.system.Atmos
 import dev.tachyon.sentinel.system.WeatherSource
 import android.graphics.Typeface
@@ -108,7 +108,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { store.settings.map { it.chargeAlert }.distinctUntilChanged().collect { Battery.alertAt = it } }
         // weather refreshes every 30 minutes while shown, and at once when its settings or location access change
         viewModelScope.launch {
-            combine(store.settings, access) { s, a -> (s.weather != WxMode.OFF || Readout.WX in s.slots).takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource) } }
+            combine(store.settings, access) { s, a -> s.needsWeather.takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource, Readout.AIR in s.slots) } }
                 .distinctUntilChanged()
                 .collectLatest { key ->
                     if (key == null) { atmos.value = null; return@collectLatest }

@@ -6,9 +6,15 @@ import dev.tachyon.sentinel.data.parseCity
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
+import dev.tachyon.sentinel.data.Air
+import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.airUrl
+import dev.tachyon.sentinel.data.parseAir
+import dev.tachyon.sentinel.data.placeName
 import dev.tachyon.sentinel.data.Weather
 import dev.tachyon.sentinel.data.forecastUrl
 import dev.tachyon.sentinel.data.agreement
@@ -25,16 +31,17 @@ import java.net.URL
 import kotlin.coroutines.resume
 
 /** Weather plus the name of the place it is for. */
-data class Atmos(val weather: Weather, val place: String, val source: String = "AUTO", val agree: Int? = null)
+data class Atmos(val weather: Weather, val place: String, val source: String = "AUTO", val agree: Int? = null, val air: Air? = null)
 
 /** Open-Meteo, no account or key: the city you typed, else your rough location. */
 object WeatherSource {
     suspend fun fetch(ctx: Context, s: Settings): Atmos? = withContext(Dispatchers.IO) {
         runCatching {
-            val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, "LOCAL") }
+            val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, nameOf(ctx, it)) }
             val (lat, lon, place) = spot ?: return@runCatching null
             parseWeather(get(forecastUrl(lat, lon, s.wxUnit, s.wxSource)))?.let { w ->
-                Atmos(w, place, s.wxSource.title, runCatching { agreement(get(panelUrl(lat, lon)), w.cond) }.getOrNull())
+                Atmos(w, place, s.wxSource.title, runCatching { agreement(get(panelUrl(lat, lon)), w.cond) }.getOrNull(),
+                    if (Readout.AIR in s.slots) runCatching { parseAir(get(airUrl(lat, lon))) }.getOrNull() else null)
             }
         }.getOrNull()
     }
@@ -46,6 +53,12 @@ object WeatherSource {
         connectTimeout = 8000; readTimeout = 8000
         try { inputStream.bufferedReader().readText() } finally { disconnect() }
     }
+
+    /** The city [at] is in, from Android's own geocoder; LOCAL when it has no answer. Already off the main thread. */
+    @Suppress("DEPRECATION")
+    private fun nameOf(ctx: Context, at: Location): String = runCatching {
+        Geocoder(ctx).getFromLocation(at.latitude, at.longitude, 1)?.firstOrNull()?.let { placeName(it.locality, it.subAdminArea, it.subLocality, it.adminArea) }
+    }.getOrNull() ?: "LOCAL"
 
     private suspend fun here(ctx: Context): Location? {
         if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null

@@ -45,5 +45,5 @@ fun applyThemeCode(s: Settings, code: String): Settings? = runCatching {
     val text = ByteArrayOutputStream().also { out ->
         Inflater().run { setInput(packed); val buf = ByteArray(1024); while (!finished()) { val n = inflate(buf); if (n == 0 && (needsInput() || needsDictionary())) break; out.write(buf, 0, n) }; end() }
     }.toString(Charsets.UTF_8)
-    s.withLook(codeJson.decodeFromString(Settings.serializer(), text))
+    s.withLook(codeJson.decodeFromString(Settings.serializer(), text).movedPalettes())
 }.getOrNull()

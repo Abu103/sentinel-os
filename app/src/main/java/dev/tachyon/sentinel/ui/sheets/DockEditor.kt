@@ -1,9 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
 import dev.tachyon.sentinel.ui.settings.Opt
-import androidx.compose.ui.platform.LocalContext
-import dev.tachyon.sentinel.system.IconPacks
-import dev.tachyon.sentinel.data.IconStyle
 import dev.tachyon.sentinel.data.IconSize
 import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.data.dockApps
@@ -12,6 +9,7 @@ import dev.tachyon.sentinel.data.moveInDock
 import dev.tachyon.sentinel.data.toggleDock
 import dev.tachyon.sentinel.ui.settings.choices
 import dev.tachyon.sentinel.ui.settings.OptionGroup
+import dev.tachyon.sentinel.data.DockLabel
 import dev.tachyon.sentinel.data.DockStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,16 +67,12 @@ fun DockEditor(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     DockApps(s, apps, onUpdate)
 }
 
-/** How the dock looks: a live preview, then its style and the icons' color, pack and size. */
+/** How the dock looks: a live preview, then its style, labels and icon size. */
 @Composable
 fun DockLook(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     DockPreview(dockApps(apps, s), s, Modifier.padding(Gap.M))
     OptionGroup("DOCK STYLE", choices(s.dockStyle, DockStyle.BRACKETS to "BRACKETS", DockStyle.RAIL to "RAIL", DockStyle.MINIMAL to "MINIMAL", DockStyle.TRAY to "TRAY") { v -> onUpdate { it.copy(dockStyle = v) } }, 2)
-    OptionGroup("ICON COLOR", choices(s.iconStyle, IconStyle.MONO to "MONOCHROME", IconStyle.COLOR to "COLOR") { v -> onUpdate { it.copy(iconStyle = v) } }, 2)
-    val ctx = LocalContext.current
-    val packs = remember { IconPacks.installed(ctx) }
-    if (packs.isEmpty()) SettingRow("NONE INSTALLED · PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE") { RowLabel("ICON PACK") }
-    else OptionGroup("ICON PACK", (listOf("" to "APP ICONS") + packs).map { (pkg, name) -> Opt(name.uppercase(), s.iconPack == pkg) { onUpdate { it.copy(iconPack = pkg) } } }, 2)
+    OptionGroup("DOCK LABELS", choices(s.dockLabel, DockLabel.BOTH to "BOTH", DockLabel.ICON to "ICON", DockLabel.NAME to "NAME") { v -> onUpdate { it.copy(dockLabel = v) } }, 3)
     OptionGroup("ICON SIZE", choices(s.iconSize, IconSize.S to "SMALL", IconSize.M to "MEDIUM", IconSize.L to "LARGE", IconSize.XL to "HUGE") { v -> onUpdate { it.copy(iconSize = v) } }, 4)
 }
 

@@ -140,17 +140,6 @@ private fun Picture(pic: Pic) {
                 line(pts, fg, 2.dp.toPx(), k); if (k >= 1f) drawCircle(hi, 4.dp.toPx(), pts.last())
             }
         }
-        is Pic.Runway -> Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            Canvas(Modifier.fillMaxWidth().height(56.dp)) {
-                val y0 = size.height * (1 - pic.level / 100f) * .9f + 4.dp.toPx(); val base = size.height - 2.dp.toPx(); val x0 = size.width * .1f
-                drawLine(faint, Offset(0f, base), Offset(size.width, base), 1.5.dp.toPx())
-                drawLine(fg.copy(alpha = .6f), Offset(x0, y0), Offset(x0 + (size.width - x0 - 6.dp.toPx()) * k, y0 + (base - y0) * k), 2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 6.dp.toPx())))
-                drawLine(fg, Offset(0f, y0 - 6.dp.toPx()), Offset(x0, y0), 2.dp.toPx(), StrokeCap.Round)
-                drawCircle(hi, 5.dp.toPx(), Offset(x0, y0)); if (k >= 1f) drawCircle(fg, 4.dp.toPx(), Offset(size.width - 6.dp.toPx(), base))
-            }
-            Ticks("NOW ${pic.nowAt}", pic.emptyAt)
-        }
         is Pic.Trace -> Canvas(Modifier.fillMaxWidth().height(90.dp)) {
             if (pic.values.size < 2) return@Canvas
             val pts = pic.values.mapIndexed { i, v -> Offset(i * size.width / (pic.values.size - 1), size.height - v * size.height * .92f) }
@@ -274,10 +263,10 @@ private fun Picture(pic: Pic) {
                 drawLine(faint, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
             }
             Ticks("00", "06", "12", "18", "24")
-            Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+            pic.goal?.let { goal -> Canvas(Modifier.fillMaxWidth().height(8.dp)) {
                 drawRoundRect(faint, cornerRadius = CornerRadius(size.height / 2))
-                drawRoundRect(hi, size = Size(size.width * pic.goal.coerceIn(0f, 1f) * k, size.height), cornerRadius = CornerRadius(size.height / 2))
-            }
+                drawRoundRect(hi, size = Size(size.width * goal.coerceIn(0f, 1f) * k, size.height), cornerRadius = CornerRadius(size.height / 2))
+            } }
         }
         is Pic.Compass -> Canvas(Modifier.fillMaxWidth().height(60.dp)) {
             val c = size.width / 2; val px = size.width / 110f

@@ -1,6 +1,9 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,26 +52,30 @@ import kotlinx.coroutines.withContext
 
 /**
  * The READOUTS page's slots: the three as home shows them, then every readout as a tile with its icon, what it shows
- * and a live value. Tap a slot, then a tile; a readout already in use swaps places, and the next slot is picked.
+ * and a live value. Tap a readout and the slots light up; tap the one it goes in. One already in use swaps places.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ReadoutPicker(s: Settings, access: Access, grants: Grants, onUpdate: Update) {
     val t = LocalTokens.current; val ctx = LocalContext.current
-    var sel by rememberSaveable { mutableIntStateOf(0) }
+    var held by rememberSaveable { mutableStateOf<Readout?>(null) }
+    // picking one further down brings the slots back into view
+    val top = remember { BringIntoViewRequester() }
+    LaunchedEffect(held) { if (held != null) top.bringIntoView() }
     val values by produceState(emptyMap<Readout, String>()) {
         value = withContext(Dispatchers.IO) { Readout.entries.associateWith { readout(it, ctx) }.filterValues { it != "--" } }
     }
     // what each readout still needs before it can show anything, and how to ask for it
     val needs = mapOf(Readout.STEPS to (access.steps to grants.steps), Readout.NEXT to (access.calendar to grants.calendar),
-        Readout.DATA to (access.usage to grants.usage), Readout.NOTIF to (access.notifications to grants.notifications))
+        Readout.DATA to (access.usage to grants.usage), Readout.SCREEN to (access.usage to grants.usage), Readout.NOTIF to (access.notifications to grants.notifications))
     Group("ON HOME") {
-        SettingRow("SLOT 0${sel + 1} · ${readoutInfo(s.slots[sel]).second.uppercase()} · TAP A SLOT TO CHANGE IT") {
+        SettingRow(held?.let { "${it.name} · TAP THE SLOT IT GOES IN" } ?: "TAP A READOUT BELOW, THEN ITS SLOT HERE", Modifier.bringIntoViewRequester(top)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                s.slots.forEachIndexed { i, r -> Slot(r, values[r], i, i == sel, Modifier.weight(1f)) { sel = i } }
+                s.slots.forEachIndexed { i, r -> Slot(r, values[r], i, held != null, Modifier.weight(1f)) { held?.let { h -> onUpdate { it.copy(slots = pickSlot(it.slots, i, h)) } }; held = null } }
             }
         }
     }
-    Group("PICK FOR SLOT 0${sel + 1}") {
+    Group("READOUTS") {
         ReadoutGroup.entries.forEach { group ->
             SettingRow {
                 HudText(group.name, size = 8.sp, color = t.mute, spacing = 0.3.em)
@@ -74,10 +83,9 @@ fun ReadoutPicker(s: Settings, access: Access, grants: Grants, onUpdate: Update)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
                         pair.forEach { r ->
                             val (granted, grant) = needs[r] ?: (true to {})
-                            Tile(r, values[r], s.slots.indexOf(r), sel, !granted, Modifier.weight(1f)) {
-                                onUpdate { it.copy(slots = pickSlot(it.slots, sel, r)) }
-                                if (!granted) grant()
-                                sel = (sel + 1) % s.slots.size
+                            Tile(r, values[r], s.slots.indexOf(r), r == held, !granted, Modifier.weight(1f)) {
+                                held = if (held == r) null else r
+                                if (held != null && !granted) grant()
                             }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -88,7 +96,7 @@ fun ReadoutPicker(s: Settings, access: Access, grants: Grants, onUpdate: Update)
     }
 }
 
-/** One slot as home draws it: a line with the icon badge, the name and the value; the one being changed is lit. */
+/** One slot as home draws it: a line with the icon badge, the name and the value; all three light up while a readout waits for its place. */
 @Composable
 private fun Slot(r: Readout, value: String?, i: Int, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val mark = if (on) accent else t.fg
@@ -107,8 +115,8 @@ private fun Slot(r: Readout, value: String?, i: Int, on: Boolean, modifier: Modi
 
 /** One readout to pick: icon, name and live value, what it shows, and whether a slot already has it or it needs access. */
 @Composable
-private fun Tile(r: Readout, value: String?, at: Int, sel: Int, locked: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val here = at == sel
+private fun Tile(r: Readout, value: String?, at: Int, here: Boolean, locked: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
     val shape = RoundedCornerShape(8.dp)
     HudButton(onClick, modifier.testTag("pick_${r.name}"), label = "${r.name}: ${readoutInfo(r).second}") {
         Column(Modifier.fillMaxWidth().heightIn(min = 76.dp).background(if (here) accent.copy(alpha = .08f) else t.bg.copy(alpha = 0f), shape)

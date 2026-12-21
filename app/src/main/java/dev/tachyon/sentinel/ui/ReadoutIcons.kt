@@ -23,7 +23,10 @@ object Lucide {
     const val FILTER = "M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"
     const val BATTERY = "M10 14v-4M22 14v-4M6 14v-4M4 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2Z"
     const val BATTERY_CHARGING = "M11 7l-3 5h4l-3 5M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935M22 14v-4M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936"
-    const val FUEL = "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16M2 21h13M3 9h11"
+    const val WIND = "M12.8 19.6A2 2 0 1 0 14 16H2M17.5 8a2.5 2.5 0 1 1 2 4H2M9.8 4.4A2 2 0 1 1 11 8H2"
+    const val THERMOMETER = "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0"
+    const val MEMORY = "M12 12v-2M12 18v-2M16 12v-2M16 18v-2M2 11h1.5M20 18v-2M20.5 11H22M4 18v-2M8 12v-2M8 18v-2M4 6h16a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2Z"
+    const val PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2ZM12 18h.01"
     const val WIFI = "M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0"
     const val WIFI_OFF = "M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20"
     const val DRIVE = "M10 16h.01M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM21.946 12.013H2.054M6 16h.01"
@@ -71,7 +74,14 @@ object Lucide {
 /** The badge icon on a readout's line; charging, new signals and the sky change it. */
 fun readoutIcon(r: Readout, charging: Boolean = false, alert: Boolean = false, sky: String? = null): String = when (r) {
     Readout.PWR -> if (charging) Lucide.BATTERY_CHARGING else Lucide.BATTERY
-    Readout.FUEL -> if (charging) Lucide.BATTERY_CHARGING else Lucide.FUEL
+    Readout.TEMP -> Lucide.THERMOMETER
+    Readout.RAM -> Lucide.MEMORY
+    Readout.SCREEN -> Lucide.PHONE
+    Readout.DAY -> Lucide.CLOCK
+    Readout.RAIN -> Lucide.RAIN
+    Readout.UV -> Lucide.SUN
+    Readout.AIR -> Lucide.WIND
+    Readout.MOON -> Lucide.MOON
     Readout.NET -> Lucide.WIFI
     Readout.STOR -> Lucide.DRIVE
     Readout.DATA -> Lucide.DATA

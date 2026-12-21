@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.data
 
+import dev.tachyon.sentinel.ui.theme.Palettes
 import dev.tachyon.sentinel.ui.theme.SENTINEL_RED
 import dev.tachyon.sentinel.ui.theme.WHITE_ACCENT
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -37,7 +38,10 @@ enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
 enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES,
     ARCH, DUNES, BLOCKS, PRISM, CORNERS, DISC, DOT, LINE, CUSTOM }
-enum class Readout { PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, FUEL, HDG, SUN, COUNT, DATA }
+/** FUEL left in 1.3: a slot that had it shows PWR, whose details say how long is left. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN }
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
@@ -85,8 +89,8 @@ data class Settings(
     val accent2: Long? = null,
     /** Pure black behind everything on the dark side, whatever the palette. */
     val oled: Boolean = false,
-    /** The line icons across the HUD: today's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
-    val uiIcons: UiIcons = UiIcons.TODAY,
+    /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
+    val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,
     val iconWeight: Float = 2f,
     val font: FontId = FontId.MICHROMA,
@@ -232,13 +236,35 @@ fun decodeSettings(text: String?): Settings =
     // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one;
     // double-tap no longer locks (1.3), so a double-tap that did opens SIGNALS
     else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
-        doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap).fontsInTheirPlace() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+        doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
+        slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
 
 /** A font kept where it may not go (Major Mono as labels from before 1.1, say) falls back to that slot's default. */
 private fun Settings.fontsInTheirPlace(): Settings {
     val slot = { id: FontId -> fontCatalog.firstOrNull { it.id == id }?.slot ?: FontSlot.BOTH }
     return copy(font = if (slot(font) == FontSlot.TEXT) FontId.MICHROMA else font, body = if (slot(body) == FontSlot.CLOCK) FontId.SHARE else body)
 }
+
+/** A slot FUEL left behind next to PWR takes the first readout not on home yet. */
+private fun List<Readout>.noTwice(): List<Readout> = fold(emptyList()) { done, r -> done + if (r in done) Readout.entries.first { it !in done && it !in this } else r }
+
+/** Palettes cut in 1.3, too close to others, and the one each phone wearing them gets; "" is Sentinel's own. */
+private val movedTo = mapOf(
+    "ONE DARK" to "TOKYO NIGHT", "HERB 1924" to "NEBULA", "ROSE" to "LOUD", "HERB 2254" to "GRAPHIC GARDEN",
+    "NOIR" to "", "VOLT" to "", "HERB 1959" to "", "GRUVBOX" to "", "MOSSY" to "", "HERB 1873" to "",
+)
+
+/** Swaps cut palettes for their replacements, worn with the first accent, and moves their stars along. */
+fun Settings.movedPalettes(): Settings {
+    val favs = favPalettes.map { k -> movedTo[k]?.ifEmpty { "SENTINEL" } ?: k }.distinct()
+    val to = movedTo[palette] ?: return copy(favPalettes = favs)
+    val accent = if (to.isEmpty()) SENTINEL_RED else Palettes.first { it.name == to }.colors.first().second
+    return copy(palette = to, accent = accent, accent2 = null, favPalettes = favs)
+}
+
+/** Readouts that come from the forecast, so weather is fetched for them even with ATMOS off. */
+private val skyReadouts = setOf(Readout.WX, Readout.RAIN, Readout.UV, Readout.AIR, Readout.SUN)
+val Settings.needsWeather get() = weather != WxMode.OFF || slots.any { it in skyReadouts }
 
 /** Starring a starred palette unstars it; a new star goes first. */
 fun starred(favs: List<String>, key: String) = if (key in favs) favs - key else listOf(key) + favs

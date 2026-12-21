@@ -10,8 +10,6 @@ data class Detail(
 sealed interface Pic {
     /** PWR: the level as 20 cells, and the levels of the last hours as a line; while [charging] a sweep runs up to full. */
     data class Cells(val level: Int, val trace: List<Float>, val charging: Boolean = false) : Pic
-    /** FUEL: a line from now to empty, with when that is. */
-    data class Runway(val level: Int, val nowAt: String, val emptyAt: String) : Pic
     /** NET: the speed of the last minute. */
     data class Trace(val values: List<Float>) : Pic
     /** STOR: how full, as a ring. */
@@ -30,8 +28,8 @@ sealed interface Pic {
     data class Bars(val rows: List<Pair<String, Int>>) : Pic
     /** ALARM: the hours from now to the alarm, with the night shaded. */
     data class Until(val hours: Float, val nowText: String, val atText: String) : Pic
-    /** STEPS: each hour of today, now, and how far to the goal. */
-    data class Hours(val values: List<Float>, val now: Int, val goal: Float) : Pic
+    /** STEPS, SCREEN, RAIN and UV: each hour of today, now, and how far to the goal when there is one. */
+    data class Hours(val values: List<Float>, val now: Int, val goal: Float?) : Pic
     /** HDG: a compass strip at this heading. */
     data class Compass(val deg: Float) : Pic
 }

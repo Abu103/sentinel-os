@@ -115,7 +115,7 @@ class PaletteThemeTest {
 
     @Test fun herbPalettesReadOnBothSides() {
         val herbs = Palettes.filter { it.name.startsWith("HERB ") }
-        assertEquals(listOf(1924, 1959, 2132, 2102, 1873, 2254, 1668).map { "HERB $it" }, herbs.map { it.name })
+        assertEquals(listOf(2132, 2102, 1668).map { "HERB $it" }, herbs.map { it.name })
         for (p in herbs) for ((_, hex) in p.colors) for (light in listOf(false, true)) {
             val s = Settings(palette = p.name, accent = hex)
             val accent = paletteAccent(s, light) ?: error("${p.name} has no accent")
@@ -134,21 +134,10 @@ class SwitchTest {
         assertEquals(dark, dev.tachyon.sentinel.ui.settings.switchRing(Color(0xFFFF5A60), light, dark))
     }
 
-    @Test fun mossyLeadsWithMatchaOnDeepGreen() {
-        val mossy = Palettes.first { it.name == "MOSSY" }
-        assertEquals("MATCHA" to 0xFFA9C93E, mossy.colors.first())
-        val s = pick(Settings(), mossy, 0xFFA9C93E)
-        assertEquals(Color(0xFF0F2A12), tokensFor(s, light = false).bg)
-        assertEquals(Color(0xFFFFF4E6), tokensFor(s, light = true).bg)
-        // the bright green stays itself on the deep side and turns to its darker twin on the cream one
-        assertEquals(Color(0xFFA9C93E), paletteAccent(s, light = false))
-        assertEquals(Color(0xFF5E7A10), paletteAccent(s, light = true))
-    }
-
     @Test fun aPaletteBringsItsOwnPairAndOthersGetTheFurthestHue() {
-        val mossy = Palettes.first { it.name == "MOSSY" }
-        assertEquals(0xFFFF4F6D, pairFor(mossy, 0xFFA9C93E))
-        assertEquals(0xFFA9C93E, pairFor(mossy, 0xFFFF4F6D))
+        val ayu = Palettes.first { it.name == "AYU" }
+        assertEquals(0xFF59C2FF, pairFor(ayu, 0xFFE6B450))
+        assertEquals(0xFFE6B450, pairFor(ayu, 0xFF59C2FF))
         // MOCHA's GREEN is not half of its pair: its partner is the accent furthest round the wheel, never itself
         val mocha = Palettes.first { it.name == "CATPPUCCIN · MOCHA" }
         assertTrue(pairFor(mocha, 0xFFA6E3A1) != 0xFFA6E3A1)
@@ -164,12 +153,19 @@ class SwitchTest {
     }
 
     @Test fun everyNewPaletteHasBothSidesAndAPair() {
-        val names = listOf("CLOUD", "SHADES", "JET STREAM", "NOIR", "SATOSHI", "NOT YELLOW", "LOUD", "GRAPHIC GARDEN", "HOMETEAM", "ROSE", "AMBER", "VOLT", "NEBULA", "INDIGO")
+        val names = listOf("CLOUD", "SHADES", "JET STREAM", "SATOSHI", "NOT YELLOW", "LOUD", "GRAPHIC GARDEN", "HOMETEAM", "AMBER", "NEBULA", "INDIGO",
+            "OXOCARBON", "KANAGAWA", "MOONFLY", "POIMANDRES", "AYU", "VITESSE", "EVERBLUSH")
         for (n in names) {
             val p = Palettes.first { it.name == n }
             assertTrue(p.dark != null && p.light != null && p.pair != null, n)
             for (t in listOfNotNull(p.dark, p.light)) assertTrue(contrast(t.dim, t.bg) >= 4.5, n)
         }
+    }
+
+    @Test fun ayuWearsItsOwnLightAccents() {
+        val s = Settings(palette = "AYU", accent = 0xFFE6B450)
+        assertEquals(Color(0xFFE6B450), paletteAccent(s, light = false))
+        assertTrue(contrast(paletteAccent(s, light = true)!!, tokensFor(s, light = true).bg) >= 3.0)
     }
 
     @Test fun oledTurnsTheBackgroundBlack() {
@@ -187,10 +183,10 @@ class SwitchTest {
     }
 
     @Test fun favoritesResolveInStarOrderAndWearWithTheirFirstAccent() {
-        val s = Settings(favPalettes = listOf("VOLT", "GONE", "SENTINEL"), palette = "VOLT", accent = 0xFFD1FF00)
+        val s = Settings(favPalettes = listOf("NORD", "GONE", "SENTINEL"), palette = "NORD", accent = 0xFF8FBCBB)
         val favs = favorites(s)
         // a palette that no longer exists drops out
-        assertEquals(listOf("VOLT", "SENTINEL"), favs.map { it.key })
+        assertEquals(listOf("NORD", "SENTINEL"), favs.map { it.key })
         assertEquals(listOf(true, false), favs.map { it.worn })
         val worn = favs[1].wear(s)
         assertEquals("", worn.palette)

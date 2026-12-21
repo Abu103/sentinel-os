@@ -1,12 +1,18 @@
 package dev.tachyon.sentinel.data
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
+
 /** Icons: Sentinel's monochrome look, or each app's own colors. */
 enum class IconStyle { MONO, COLOR }
 
 /** Where the line icons come from: Sentinel's own, or one of Keyline's four styles (Keyline Icons, MIT). */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
 enum class UiIcons(val folder: String) {
-    TODAY(""), STROKE("stroke"), TWO_TONE("two-tone"), DUOTONE("duotone"), FILL("fill");
-    val label get() = if (this == TODAY) "TODAY" else name.replace('_', '-')
+    @JsonNames("TODAY") SENTINEL(""), STROKE("stroke"), TWO_TONE("two-tone"), DUOTONE("duotone"), FILL("fill");
+    val label get() = name.replace('_', '-')
 }
 
 /** A hand-picked icon, stored per app as "pack/drawable". */

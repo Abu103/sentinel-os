@@ -73,7 +73,8 @@ import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AutoBy
 import dev.tachyon.sentinel.data.Backdrop
-import dev.tachyon.sentinel.data.DockLabel
+import dev.tachyon.sentinel.data.IconStyle
+import dev.tachyon.sentinel.system.IconPacks
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Readout
@@ -218,7 +219,6 @@ fun SystemConfig(
                         ToggleRow("HEADER", s.showHeader) { v -> onUpdate { it.copy(showHeader = v) } }
                         ToggleRow("READOUTS", s.showSlots) { v -> onUpdate { it.copy(showSlots = v) } }
                         ToggleRow("GESTURE HINT", s.showHint) { v -> onUpdate { it.copy(showHint = v) } }
-                        OptionGroup("DOCK LABELS", choices(s.dockLabel, DockLabel.BOTH to "BOTH", DockLabel.ICON to "ICON", DockLabel.NAME to "NAME") { v -> onUpdate { it.copy(dockLabel = v) } }, 3)
                     }
                     Group("EXTRAS") {
                         ToggleRow("NEXT EVENT", s.nextLine, hint = "FROM YOUR CALENDAR") { v -> onUpdate { it.copy(nextLine = v) } }
@@ -285,7 +285,7 @@ fun SystemConfig(
             item {
                 Section("13", "INDEX", "THE APP LIST AND ITS SEARCH") {
                     Group("LIST") {
-                        ToggleRow("APP ICONS", s.indexIcons, hint = "ICONS FOLLOW THE DOCK: MONOCHROME OR COLOR AND ICON PACK · HOLD AN APP › ICON TO SWAP ONE, IN THE DOCK OR HERE: IT CHANGES IN BOTH") { v -> onUpdate { it.copy(indexIcons = v) } }
+                        ToggleRow("APP ICONS", s.indexIcons, hint = "THEIR PACK AND COLOR ARE SET IN ICONS (05) · HOLD AN APP › ICON TO SWAP ONE, IN THE DOCK OR HERE: IT CHANGES IN BOTH") { v -> onUpdate { it.copy(indexIcons = v) } }
                         OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 3)
                         ToggleRow("PACKAGES", s.showPkg) { v -> onUpdate { it.copy(showPkg = v) } }
                         OptionGroup("ALPHABET STRIP", choices(s.alphabet, AlphaMode.OFF to "OFF", AlphaMode.TOUCH to "ON TOUCH", AlphaMode.ALWAYS to "ALWAYS") { v -> onUpdate { it.copy(alphabet = v) } }, 3)
@@ -411,14 +411,25 @@ private fun Display(s: Settings, onUpdate: Update) =
         }
     }
 
-/** ICONS: every line icon across the HUD, Sentinel's own or Keyline's, with their corners and line. */
+/** The icon pack and color every app icon follows; an icon picked by hand still wins. */
 @Composable
-private fun IconsSection(s: Settings, onUpdate: Update) = Section("05", "ICONS", "THE LINE ICONS ACROSS THE HUD · IN USE · ${s.uiIcons.label}") {
+private fun AppIcons(s: Settings, onUpdate: Update) {
+    val ctx = LocalContext.current
+    val packs = remember { IconPacks.installed(ctx) }
+    if (packs.isEmpty()) SettingRow("NONE INSTALLED · PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE") { RowLabel("ICON PACK") }
+    else OptionGroup("ICON PACK", (listOf("" to "APP ICONS") + packs).map { (pkg, name) -> Opt(name.uppercase(), s.iconPack == pkg) { onUpdate { it.copy(iconPack = pkg) } } }, 2)
+    OptionGroup("ICON COLOR", choices(s.iconStyle, IconStyle.MONO to "MONOCHROME", IconStyle.COLOR to "COLOR") { v -> onUpdate { it.copy(iconStyle = v) } }, 2)
+}
+
+/** ICONS: your apps' icons, the same on every home, INDEX and dock, then the line icons across the HUD with their corners and line. */
+@Composable
+private fun IconsSection(s: Settings, onUpdate: Update) = Section("05", "ICONS", "YOUR APPS' ICONS AND THE HUD'S OWN · IN USE · ${s.uiIcons.label}") {
+    Group("APP ICONS · ON HOME, IN THE INDEX AND THE DOCK") { AppIcons(s, onUpdate) }
     IconSample()
-    Group("STYLE") { SettingRow("KEYLINE ICONS · MIT LICENSED · TODAY IS SENTINEL'S OWN SET") { StyleTiles(s, onUpdate) } }
+    Group("STYLE") { SettingRow("KEYLINE ICONS · MIT LICENSED · SENTINEL IS ITS OWN SET") { StyleTiles(s, onUpdate) } }
     Group("SHAPE") {
         OptionGroup("CORNERS", choices(s.iconSharp, false to "ROUNDED", true to "SHARP") { v -> onUpdate { it.copy(iconSharp = v) } }, 2,
-            hint = if (s.uiIcons == UiIcons.TODAY) "TODAY'S ICONS KEEP THEIR OWN CORNERS" else null)
+            hint = if (s.uiIcons == UiIcons.SENTINEL) "SENTINEL'S ICONS KEEP THEIR OWN CORNERS" else null)
         OptionGroup("LINE", choices(s.iconWeight, 1.5f to "THIN", 2f to "REGULAR", 2.5f to "BOLD") { v -> onUpdate { it.copy(iconWeight = v) } }, 3)
     }
     Group("YOUR OWN") { SettingRow("YOUR OWN ICON SETS ARE ON THE WAY · THEY WILL SIT HERE, NEXT TO KEYLINE") { RowLabel("CUSTOM SETS") } }

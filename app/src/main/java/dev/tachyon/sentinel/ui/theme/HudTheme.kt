@@ -62,8 +62,8 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     val ctx = LocalContext.current; val you = s.palette == MATERIAL_YOU
     val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
     val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
-    val pack by produceState<IconPack?>(null, s.uiIcons != UiIcons.TODAY) {
-        if (s.uiIcons != UiIcons.TODAY) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() }
+    val pack by produceState<IconPack?>(null, s.uiIcons != UiIcons.SENTINEL) {
+        if (s.uiIcons != UiIcons.SENTINEL) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() }
     }
     val accent = if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light)
     CompositionLocalProvider(
