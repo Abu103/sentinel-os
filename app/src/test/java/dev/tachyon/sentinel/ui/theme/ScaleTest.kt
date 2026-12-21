@@ -6,11 +6,11 @@ import kotlin.test.assertEquals
 class ScaleTest {
     private fun scale(wDp: Int, hDp: Int, density: Float = 3f) = screenScale((wDp * density).toInt(), (hDp * density).toInt(), density)
 
-    @Test fun theBasePhoneIsDrawnAsDesigned() = assertEquals(1f, scale(370, 840), .001f)
+    @Test fun theBasePhoneIsDrawnAsDesigned() = assertEquals(1f, scale(363, 840), .001f)
 
     @Test fun smallPhonesShrinkAndBigOnesGrow() {
-        assertEquals(340 / 370f, scale(340, 800), .001f)
-        assertEquals(412 / 370f, scale(412, 915), .001f)
+        assertEquals(340 / 363f, scale(340, 800), .001f)
+        assertEquals(412 / 363f, scale(412, 915), .001f)
     }
 
     @Test fun theScaleStaysBetweenItsLimits() {
@@ -18,7 +18,7 @@ class ScaleTest {
         assertEquals(1.25f, scale(800, 1280), .001f)
     }
 
-    @Test fun shortScreensShrinkToFitTheirHeight() = assertEquals(720 / 792f, scale(392, 720), .001f)
+    @Test fun shortScreensShrinkToFitTheirHeight() = assertEquals(720 / 778f, scale(392, 720), .001f)
 
     @Test fun sidewaysTheShortSideCountsAsTheWidth() = assertEquals(scale(392, 872), scale(872, 392), .001f)
 

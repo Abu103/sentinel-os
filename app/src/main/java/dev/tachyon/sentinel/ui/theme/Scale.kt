@@ -11,8 +11,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 
 /** The screen every layout is drawn for, in dp at the phone's default display size. */
-const val BASE_WIDTH_DP = 370f
-const val BASE_HEIGHT_DP = 792f
+const val BASE_WIDTH_DP = 363f
+const val BASE_HEIGHT_DP = 778f
 
 /**
  * How much bigger or smaller everything is drawn on a screen of [widthPx] × [heightPx] at [stableDensity] (px per dp at
@@ -29,7 +29,7 @@ val LocalScale = staticCompositionLocalOf { 1f }
 
 /**
  * Draws [content] at the screen's scale: every dp and sp in the app grows or shrinks together, so each layout keeps the
- * proportions it has on a 370 dp phone. The phone's display size and font size settings still apply on top.
+ * proportions it has on a 363 dp phone. The phone's display size and font size settings still apply on top.
  */
 @Composable
 fun AdaptiveScale(content: @Composable () -> Unit) {
