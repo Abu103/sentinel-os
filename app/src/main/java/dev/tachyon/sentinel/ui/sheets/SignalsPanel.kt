@@ -73,6 +73,10 @@ import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
@@ -104,6 +108,7 @@ fun SignalsPanel(
     signals: List<Signal>, apps: List<AppEntry>, s: Settings, icon: (AppEntry?, String) -> ImageBitmap?,
     onOpen: (Signal) -> Unit, onClear: () -> Unit, onClose: () -> Unit, onDismiss: (Signal) -> Unit = {}, update: UpdateCard? = null,
     onPins: ((List<Pin>) -> List<Pin>) -> Unit = {}, now: Long = remember { System.currentTimeMillis() },
+    onCopyCode: (Signal) -> Unit = {}, onCallBack: (Signal) -> Unit = {}, onReply: (Signal, String) -> Boolean = { _, _ -> false },
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val motion = LocalMotion.current
     val scope = rememberCoroutineScope()
@@ -125,12 +130,15 @@ fun SignalsPanel(
     val filter = only?.takeIf { id -> chips.any { it.first == id } }
     val items = remember(pinned, rest, open, filter, s.groupSignals, update != null, now) {
         fun shown(l: List<Signal>) = l.filter { filter == null || "${it.pkg}/${it.userId}" == filter }
-        val (recent, older) = shown(rest).partition { now - it.time < 3_600_000 }
+        // missed calls wait on top, under the pins
+        val (missed, other) = shown(rest).partition { it.missed }
+        val (recent, older) = other.partition { now - it.time < 3_600_000 }
         buildList {
             val top = shown(pinned)
             if (top.isNotEmpty() || (update != null && filter == null)) add(Heading("PINNED"))
             if (update != null && filter == null) add(News)
             top.forEach { add(Entry(SignalRow(it), true)) }
+            if (missed.isNotEmpty()) { add(Heading("MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
             if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); signalRows(recent, open, s.groupSignals).forEach { add(Entry(it, false)) } }
             if (older.isNotEmpty()) { add(Heading("EARLIER")); signalRows(older, open, s.groupSignals).forEach { add(Entry(it, false)) } }
         }
@@ -172,7 +180,8 @@ fun SignalsPanel(
                                 expanded = row.id in open,
                                 onTap = { if (head) open = if (row.id in open) open - row.id else open + row.id else if (!sig.gone) onOpen(sig) },
                                 onPin = { onPins { togglePin(it, sig) } },
-                                onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem())
+                                onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem(),
+                                onCopy = { onCopyCode(sig) }, onCall = { onCallBack(sig) }, onReply = { onReply(sig, it) })
                         }
                     }
                 }
@@ -249,6 +258,7 @@ private fun AppTile(sig: Signal, app: AppEntry?, icon: (AppEntry?, String) -> Im
 private fun SignalCard(
     row: SignalRow, name: String, pinned: Boolean, ago: String, s: Settings, icon: (AppEntry?, String) -> ImageBitmap?, app: AppEntry?,
     expanded: Boolean, onTap: () -> Unit, onPin: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier,
+    onCopy: () -> Unit = {}, onCall: () -> Unit = {}, onReply: (String) -> Boolean = { false },
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val scope = rememberCoroutineScope()
     val sig = row.sig; val head = row.group > 0; val kid = row.inGroup
@@ -270,7 +280,7 @@ private fun SignalCard(
         if (side != 0f) Row(Modifier.matchParentSize().graphicsLayer { alpha = reach() }.clip(shape).background(if (side > 0) accent.copy(alpha = .2f) else t.line(.07f))
             .padding(horizontal = 18.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             if (side > 0 && !head) {
-                LineIcon(if (pinned) Lucide.PIN_OFF else Lucide.PIN, size = 16.dp, color = accent, round = true)
+                LineIcon(if (pinned) Lucide.PIN_OFF else Lucide.PIN, size = 16.dp, color = accent)
                 HudText(if (pinned) "UNPIN" else "PIN", size = 9.sp, color = accent, spacing = 0.24.em)
             }
             Box(Modifier.weight(1f))
@@ -315,10 +325,44 @@ private fun SignalCard(
                     HudText(if (s.previews) listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — ") else "CONTENT HIDDEN",
                         size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
                     if (sig.gone) HudText("CLEARED BY THE APP · KEPT", size = 8.sp, color = accent, spacing = 0.22.em)
+                    else if (!head && (sig.code.isNotEmpty() || sig.missed || sig.replies != null)) SignalActions(sig, s.previews, onCopy, onCall, onReply)
                 }
                 if (!head) HudButton(onPin, Modifier.size(40.dp), label = if (pinned) "Unpin $name" else "Pin $name") {
-                    LineIcon(Lucide.PIN, size = 14.dp, color = if (pinned) accent else t.dim, round = true, stroke = if (pinned) 2f else 1.5f)
+                    LineIcon(Lucide.PIN, size = 14.dp, color = if (pinned) accent else t.dim, stroke = if (pinned) 2f else 1.5f)
                 }
+            }
+        }
+    }
+}
+
+/** What a signal lets you do in place: COPY its login code, CALL BACK a missed call, or REPLY with Android's suggestions or your own words. */
+@Composable
+private fun SignalActions(sig: Signal, previews: Boolean, onCopy: () -> Unit, onCall: () -> Unit, onReply: (String) -> Boolean) {
+    val t = LocalTokens.current; val small = RoundedCornerShape(8.dp)
+    var copied by remember(sig.key) { mutableStateOf(false) }
+    var replying by remember(sig.key) { mutableStateOf(false) }
+    var draft by remember(sig.key) { mutableStateOf("") }
+    fun send(text: String) { if (text.isNotBlank() && onReply(text.trim())) { replying = false; draft = "" } }
+    @Composable fun act(text: String, tag: String, filled: Boolean = false, onClick: () -> Unit) =
+        HudButton(onClick, Modifier.height(34.dp).clip(small).then(if (filled) Modifier.background(t.fg) else Modifier.border(1.dp, t.line(.3f), small)).testTag(tag)) {
+            HudText(text, Modifier.padding(horizontal = Gap.M), size = 9.sp, color = if (filled) t.bg else t.fg, spacing = 0.2.em)
+        }
+    Column(Modifier.padding(top = 4.dp, end = Gap.S), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // the code itself only shows when previews are on
+            if (sig.code.isNotEmpty()) act(if (copied) "COPIED" else if (previews) "COPY ${sig.code}" else "COPY CODE", "copyCode", filled = true) { onCopy(); copied = true }
+            if (sig.missed) act("CALL BACK", "callBack", filled = true, onClick = onCall)
+            else if (sig.replies != null) act(if (replying) "CANCEL" else "REPLY", "reply") { replying = !replying }
+        }
+        if (replying) {
+            if (!sig.replies.isNullOrEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+                sig.replies.forEach { r -> act(r.uppercase(), "suggestion") { send(r) } }
+            }
+            Row(Modifier.fillMaxWidth().height(40.dp).clip(small).border(1.dp, t.line(.3f), small).padding(start = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                BasicTextField(draft, { draft = it }, Modifier.weight(1f).testTag("replyField"), singleLine = true, cursorBrush = SolidColor(t.fg),
+                    textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.04.em, fontFamily = LocalTextFont.current),
+                    decorationBox = { field -> Box { if (draft.isEmpty()) HudText("MESSAGE", size = 11.sp, color = t.dim, spacing = 0.2.em); field() } })
+                HudButton({ send(draft) }, Modifier.size(40.dp).testTag("sendReply"), label = "Send reply") { LineIcon(Lucide.SEND, size = 15.dp) }
             }
         }
     }

@@ -178,7 +178,7 @@ private fun DayPlans(d: LocalDate, plans: List<CalEvent>, onAdd: () -> Unit) {
         plans.forEach { PlanRow(it) }
         HudButton(onAdd, Modifier.height(36.dp).border(1.dp, t.line(.3f), RoundedCornerShape(10.dp)).testTag("addPlan"), label = "Add a plan") {
             Row(Modifier.padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-                LineIcon(Lucide.PLUS, size = 14.dp, stroke = 2f, round = true); HudText("ADD IN CALENDAR", size = 10.sp, spacing = 0.15.em)
+                LineIcon(Lucide.PLUS, size = 14.dp, stroke = 2f); HudText("ADD IN CALENDAR", size = 10.sp, spacing = 0.15.em)
             }
         }
     }
@@ -206,7 +206,7 @@ private fun MonthList(month: YearMonth, today: LocalDate, days: Map<LocalDate, L
 internal fun Tool(path: String, label: String, modifier: Modifier = Modifier, lit: Boolean = false, onClick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(11.dp)
     HudButton(onClick, modifier.size(36.dp).then(if (lit) Modifier.background(t.fg, shape) else Modifier.border(1.dp, t.line(.2f), shape)), label = label) {
-        LineIcon(path, size = 15.dp, stroke = 2f, round = true, color = if (lit) t.bg else t.fg)
+        LineIcon(path, size = 15.dp, stroke = 2f, color = if (lit) t.bg else t.fg)
     }
 }
 

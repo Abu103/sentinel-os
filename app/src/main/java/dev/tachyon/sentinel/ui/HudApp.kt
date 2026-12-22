@@ -64,6 +64,10 @@ import dev.tachyon.sentinel.system.Sounds
 import dev.tachyon.sentinel.system.SilentRun
 import dev.tachyon.sentinel.system.UpdateCheck
 import dev.tachyon.sentinel.system.Updater
+import dev.tachyon.sentinel.system.CrashLog
+import dev.tachyon.sentinel.system.SignalsListener
+import dev.tachyon.sentinel.system.crashHeadline
+import dev.tachyon.sentinel.system.copyText
 import dev.tachyon.sentinel.ui.sheets.UpdateSheet
 import dev.tachyon.sentinel.data.Release
 import dev.tachyon.sentinel.system.Cue
@@ -242,15 +246,23 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 )
             }
             val unread by vm.notice.unread.collectAsState()
+            var crash by remember { mutableStateOf(CrashLog.read(ctx)) }
             val installing by Updater.state.collectAsState()
             Appear(Unit.takeIf { ui.nav.signals }, enter = fadeIn(motion())) {
-                val update = if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead)
+                // after a crash its log waits on top, ready to paste into an issue, until it's dismissed
+                val update = crash?.let { log ->
+                    UpdateCard(BuildConfig.VERSION_NAME, "THE LAST RUN CRASHED", listOf(crashHeadline(log), "COPY THE LOG AND PASTE IT IN A GITHUB ISSUE"),
+                        { copyText(ctx, "Sentinel crash log", log) }, { CrashLog.clear(ctx); crash = null }, note = "SEND THE LOG", primary = "COPY LOG", secondary = "DISMISS")
+                } ?: if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead)
                 else available?.let { r ->
                     UpdateCard(r.tag.removePrefix("v"), "NEW VERSION ON GITHUB", listOf("SEE WHAT'S NEW AND INSTALL IT HERE", "IT INSTALLS OVER THIS ONE AND KEEPS YOUR SETTINGS"),
                         { vm.close(); updateOpen = true }, { UpdateCheck.dismiss(ctx, r.tag); available = null }, note = "AVAILABLE", primary = "SEE UPDATE", secondary = "LATER")
                 }
                 SignalsPanel(ui.signals, ui.apps, s, { app: AppEntry?, pkg: String -> vm.repo.signalIcon(app?.key, pkg, s.iconPack, app?.let { s.customIcons[it.key] }) },
-                    vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update, onPins = { f -> vm.update { it.copy(pins = f(it.pins)) } })
+                    vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update, onPins = { f -> vm.update { it.copy(pins = f(it.pins)) } },
+                    onCopyCode = { copyText(ctx, "Login code", it.code, sensitive = true) },
+                    onCallBack = { if (!SignalsListener.callBack(it.key)) vm.openSignal(it) },
+                    onReply = { sig, text -> SignalsListener.reply(sig.key, text) })
             }
             // sheets slide up on their own; leaving, they fade instead of vanishing
             val sheetIn = fadeIn(motion(120))

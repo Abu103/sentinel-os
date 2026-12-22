@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
     private val vm: HudViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        dev.tachyon.sentinel.system.CrashLog.install(this)
         super.onCreate(savedInstanceState)
         dev.tachyon.sentinel.system.Sounds.load(this)
         dev.tachyon.sentinel.system.Battery.start(this)

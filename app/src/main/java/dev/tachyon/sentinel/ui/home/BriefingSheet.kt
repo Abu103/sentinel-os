@@ -161,7 +161,7 @@ private fun Tile(color: Color, modifier: Modifier = Modifier, content: @Composab
 
 @Composable
 private fun Key(icon: String, text: String) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-    LineIcon(icon, size = 12.dp, round = true); HudText(text, size = 8.5.sp, color = LocalTokens.current.dim, spacing = 0.28.em)
+    LineIcon(icon, size = 12.dp); HudText(text, size = 8.5.sp, color = LocalTokens.current.dim, spacing = 0.28.em)
 }
 
 /** The lead tile: the next plan big, how long until it, and the day 06–24 with the morning so far and every plan on it. */
@@ -222,7 +222,7 @@ private fun AtmosTile(w: Weather, hour: Int, tile: Color, shown: Animatable<Floa
     val rain = remember(w, hour) { rainAhead(w.hourRain, hour) }
     Tile(tile, modifier.testTag("briefingAtmos")) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            LineIcon(readoutIcon(Readout.WX, sky = w.cond), size = 40.dp, stroke = 1.6f, round = true)
+            LineIcon(readoutIcon(Readout.WX, sky = w.cond), size = 40.dp, stroke = 1.6f)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 HudText("${w.temp}°", size = 26.sp, display = true)
                 HudText(listOfNotNull("H${w.hi} · L${w.lo}", rainFrom(w.hourRain, hour)?.let { "RAIN FROM ${it.toString().padStart(2, '0')}:00" }).joinToString(" · "), size = 8.5.sp, color = t.soft, spacing = 0.16.em)

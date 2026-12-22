@@ -86,7 +86,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
 private fun Badge(path: String, alert: Boolean, modifier: Modifier) {
     val t = LocalTokens.current
     Box(modifier.size(20.dp).background(if (alert) LocalAccent.current else LocalAccent2.current ?: t.fg, RoundedCornerShape(5.dp)), Alignment.Center) {
-        LineIcon(path, size = 14.dp, color = t.bg, stroke = 2f, round = true)
+        LineIcon(path, size = 14.dp, color = t.bg, stroke = 2f)
     }
 }
 

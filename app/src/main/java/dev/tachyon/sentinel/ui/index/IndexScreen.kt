@@ -140,7 +140,7 @@ fun IndexScreen(
                 keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } ?: dismiss() else dismiss() }),
                 decorationBox = { field ->
                     Row(Modifier.fillMaxSize().well(RoundedCornerShape(12.dp)).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-                        LineIcon(Lucide.SEARCH, size = 16.dp, color = t.dim, stroke = 2f, round = true)
+                        LineIcon(Lucide.SEARCH, size = 16.dp, color = t.dim, stroke = 2f)
                         Box(Modifier.weight(1f), Alignment.CenterStart) {
                             if (query.isEmpty()) HudText("SEARCH", size = 13.sp, color = t.mute, spacing = 0.15.em)
                             field()
@@ -248,7 +248,7 @@ private fun Modifier.favSwipe(fav: Boolean, onFav: (Boolean) -> Unit): Modifier 
 private fun IconTab(path: String, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val t = LocalTokens.current
     HudButton(onClick, modifier.size(44.dp).then(if (on) Modifier.background(t.fg, RoundedCornerShape(12.dp)) else Modifier.well(RoundedCornerShape(12.dp))), label = label) {
-        LineIcon(path, size = 18.dp, color = if (on) t.bg else t.fg, stroke = 2f, round = true)
+        LineIcon(path, size = 18.dp, color = if (on) t.bg else t.fg, stroke = 2f)
     }
 }
 

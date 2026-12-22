@@ -38,7 +38,7 @@ object Icons {
 
 /** A line icon on a 24-unit grid, drawn in the icon look worn ([LocalIconLook]): today's path, or its Keyline art. */
 @Composable
-fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, color: Color = LocalTokens.current.fg, stroke: Float = 1.5f, fill: Boolean = false, round: Boolean = false) {
+fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, color: Color = LocalTokens.current.fg, stroke: Float = 1.5f, fill: Boolean = false) {
     val look = LocalIconLook.current
     val w = stroke * look.weight / 2f
     val art = if (fill) null else look.art(path)
@@ -46,9 +46,8 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
         art?.map { it to PathParser().parsePathString(it.d).toPath().apply { fillType = if (it.e) PathFillType.EvenOdd else PathFillType.NonZero } }
             ?: listOf(IconPart(path, if (fill) 1f else 0f, !fill) to PathParser().parsePathString(path).toPath())
     }
-    // Keyline is drawn round unless sharp; today's icons keep the corners each caller asked for
-    val line = if (art != null && look.sharp) Stroke(w, cap = StrokeCap.Square, join = StrokeJoin.Miter)
-        else if (art != null || round) Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round) else Stroke(w)
+    // every line is drawn with round ends and corners, so no icon looks sharper than its neighbours; only Keyline's SHARP squares them
+    val line = if (art != null && look.sharp) Stroke(w, cap = StrokeCap.Square, join = StrokeJoin.Miter) else Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round)
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f
         scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {

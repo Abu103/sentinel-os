@@ -104,7 +104,7 @@ private fun Slot(r: Readout, value: String?, i: Int, on: Boolean, modifier: Modi
         Column(Modifier.fillMaxWidth().background(if (on) t.fg.copy(alpha = .05f) else t.bg.copy(alpha = 0f), RoundedCornerShape(8.dp)).padding(6.dp, 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f).height(1.dp).background(if (on) accent else t.fg.copy(alpha = .25f)))
-                Box(Modifier.padding(start = 6.dp).size(20.dp).background(mark, RoundedCornerShape(5.dp)), Alignment.Center) { LineIcon(readoutIcon(r), size = 12.dp, color = t.bg, round = true) }
+                Box(Modifier.padding(start = 6.dp).size(20.dp).background(mark, RoundedCornerShape(5.dp)), Alignment.Center) { LineIcon(readoutIcon(r), size = 12.dp, color = t.bg) }
             }
             HudText(r.name, Modifier.padding(top = 6.dp), size = 8.5.sp, color = t.dim, spacing = 0.3.em)
             HudText(value ?: "--", Modifier.padding(top = 6.dp), size = 15.sp, display = true)
@@ -124,7 +124,7 @@ private fun Tile(r: Readout, value: String?, at: Int, here: Boolean, locked: Boo
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(22.dp).background(if (here) accent else t.fg.copy(alpha = .08f), RoundedCornerShape(6.dp)), Alignment.Center) {
-                    LineIcon(readoutIcon(r), size = 13.dp, color = if (here) t.bg else t.fg, round = true)
+                    LineIcon(readoutIcon(r), size = 13.dp, color = if (here) t.bg else t.fg)
                 }
                 HudText(r.name, Modifier.weight(1f), size = 11.sp, spacing = 0.14.em)
                 value?.let { HudText(it, size = 9.sp, color = t.dim, spacing = 0.02.em) }

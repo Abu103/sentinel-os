@@ -69,4 +69,26 @@ class SignalsTest {
         assertEquals(listOf("NOW", "2M", "59M", "1H", "23H", "2D"),
             listOf(0L, 2L, 59L, 60L, 23L * 60 + 59, 2L * 1440).map { agoText(now, now - it * 60_000) })
     }
+
+    @Test fun loginCodesAreFoundNextToTheirWord() {
+        assertEquals("482913", loginCode("Bank", "Your verification code is 482913"))
+        assertEquals("123456", loginCode("", "Seu código de acesso: 123 456"))
+        assertEquals("725193", loginCode("", "G-725193 is your Google verification code."))
+        assertEquals("4821", loginCode("Login", "Use 4821 to sign in. Don't share this code"))
+    }
+
+    @Test fun amountsPhonesAndTextsWithoutACodeWordAreNotCodes() {
+        assertEquals("", loginCode("Pix", "Pix de R$ 1500 recebido"))
+        assertEquals("", loginCode("", "Code ready, call 11 98765-4321"))
+        assertEquals("", loginCode("Seu código", "Total: R$ 1500"))
+        assertEquals("", loginCode("", "Your code: 12.50"))
+        assertEquals("", loginCode("Ana", "See you at 1530 tomorrow"))
+    }
+
+    @Test fun missedCallsAreKnownByCategoryOrWords() {
+        kotlin.test.assertTrue(isMissedCall("missed_call", "Ana", ""))
+        kotlin.test.assertTrue(isMissedCall(null, "Chamada perdida", "Ana"))
+        kotlin.test.assertTrue(isMissedCall("call", "1 missed call", "Ana"))
+        kotlin.test.assertFalse(isMissedCall("msg", "Ana", "Call me later"))
+    }
 }

@@ -297,7 +297,7 @@ private fun SectionRow(num: String, title: String, desc: String, group: String?,
         HudButton(onOpen, Modifier.fillMaxWidth().card(t.panel, t.line(.14f), first, last).testTag("section_$title"), label = "Open $title") {
             Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M, vertical = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).border(1.5.dp, t.line(.2f), RoundedCornerShape(4.dp)), Alignment.Center) {
-                    sectionIcons[title]?.let { LineIcon(it, size = 17.dp, stroke = 2f, round = true) }
+                    sectionIcons[title]?.let { LineIcon(it, size = 17.dp, stroke = 2f) }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
@@ -306,7 +306,7 @@ private fun SectionRow(num: String, title: String, desc: String, group: String?,
                     }
                     HudText(desc, size = 8.sp, color = t.dim, spacing = 0.14.em, maxLines = 1)
                 }
-                LineIcon(Lucide.NEXT, size = 15.dp, color = t.mute, stroke = 2f, round = true)
+                LineIcon(Lucide.NEXT, size = 15.dp, color = t.mute, stroke = 2f)
             }
         }
     }

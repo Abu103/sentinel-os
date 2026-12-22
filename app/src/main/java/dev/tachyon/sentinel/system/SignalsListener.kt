@@ -18,6 +18,11 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.messageCount
+import dev.tachyon.sentinel.data.loginCode
+import dev.tachyon.sentinel.data.isMissedCall
+import android.app.RemoteInput
+import android.content.Intent
+import android.os.Bundle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -32,6 +37,25 @@ class SignalsListener : NotificationListenerService() {
         fun dismissAll() = runCatching { instance?.cancelAllNotifications() }
         fun find(key: String): StatusBarNotification? = runCatching { instance?.activeNotifications?.firstOrNull { it.key == key } }.getOrNull()
         fun intentFor(key: String): PendingIntent? = find(key)?.notification?.contentIntent
+
+        /** Sends [text] through the notification's own reply action; false when there is none or it failed. */
+        fun reply(key: String, text: String): Boolean {
+            val ctx = instance ?: return false
+            val action = find(key)?.replyAction() ?: return false
+            val input = action.remoteInputs.first { it.allowFreeFormInput }
+            val intent = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            RemoteInput.addResultsToIntent(arrayOf(input), intent, Bundle().apply { putCharSequence(input.resultKey, text) })
+            return runCatching { action.actionIntent.send(ctx, 0, intent); true }.getOrDefault(false)
+        }
+
+        private val callWords = Regex("call|ligar|retornar|llamar", RegexOption.IGNORE_CASE)
+
+        /** Presses the missed call's own CALL BACK action; false when it has none. */
+        fun callBack(key: String): Boolean {
+            val ctx = instance ?: return false
+            val action = find(key)?.notification?.actions?.firstOrNull { it.remoteInputs.isNullOrEmpty() && callWords.containsMatchIn(it.title ?: "") } ?: return false
+            return runCatching { action.actionIntent.send(ctx, 0, null); true }.getOrDefault(false)
+        }
 
         private val _track = MutableStateFlow<Track?>(null)
         /** What is playing right now, from any player that shows a media notification. */
@@ -123,7 +147,20 @@ class SignalsListener : NotificationListenerService() {
             media = media, app = nameOf(packageName),
             // five messages from one person are one notification: count the messages, not the notification
             count = messageCount(notification.number, @Suppress("DEPRECATION") extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.size ?: 0),
+            code = loginCode(title, text),
+            missed = isMissedCall(notification.category, title, text),
+            replies = replyAction()?.let { a -> (a.remoteInputs.flatMap { it.choices.orEmpty().map(CharSequence::toString) } + smartReplies(key)).distinct().take(3) },
         )
+    }
+
+    private val ranking = NotificationListenerService.Ranking()
+
+    /** The replies Android suggests for a notification, if any. */
+    private fun smartReplies(key: String): List<String> = runCatching {
+        if (currentRanking.getRanking(key, ranking)) ranking.smartReplies.map(CharSequence::toString) else emptyList()
+    }.getOrDefault(emptyList())
     }
 }
 
+/** The action that takes a typed reply, like a chat app's REPLY. */
+private fun StatusBarNotification.replyAction(): Notification.Action? = notification.actions?.firstOrNull { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true }

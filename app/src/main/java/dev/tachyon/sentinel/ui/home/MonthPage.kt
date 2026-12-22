@@ -196,7 +196,7 @@ private fun PlanCard(p: CalEvent, past: Boolean) {
             HudText(planTime(p, ::clock), size = 9.5.sp, color = t.dim, spacing = 0.08.em)
             HudText(p.title, size = 14.sp, spacing = 0.01.em, maxLines = 2)
             if (p.place.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                LineIcon(Lucide.PLACE, size = 12.dp, color = t.dim, round = true); HudText(p.place, size = 10.sp, color = t.dim, spacing = 0.02.em, maxLines = 1)
+                LineIcon(Lucide.PLACE, size = 12.dp, color = t.dim); HudText(p.place, size = 10.sp, color = t.dim, spacing = 0.02.em, maxLines = 1)
             }
         }
         Box(Modifier.align(Alignment.BottomEnd).size(30.dp).border(1.5.dp, color, CircleShape).padding(3.dp).background(color, CircleShape), Alignment.Center) {
@@ -215,14 +215,14 @@ private fun Bar(view: MonthView, onToday: Boolean, modifier: Modifier, onAdd: ()
                 val on = if (v == null) view == MonthView.DAY && onToday else view == v
                 HudButton({ onPick(v) }, Modifier.weight(1f).height(46.dp).background(if (on) lit else Color.Transparent, CircleShape).testTag("tab_$name"), label = name) {
                     Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-                        LineIcon(icon, size = 16.dp, color = if (on) t.fg else t.dim, round = true)
+                        LineIcon(icon, size = 16.dp, color = if (on) t.fg else t.dim)
                         HudText(name, Modifier.padding(top = 4.dp), size = 7.5.sp, color = if (on) t.fg else t.dim, spacing = 0.18.em)
                     }
                 }
             }
         }
         HudButton(onAdd, Modifier.size(56.dp).shadow(14.dp, CircleShape).background(accent, CircleShape).testTag("pageAdd"), label = "Add a plan") {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Lucide.PLUS, size = 22.dp, color = t.bg, stroke = 2.4f, round = true) }
+            Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Lucide.PLUS, size = 22.dp, color = t.bg, stroke = 2.4f) }
         }
     }
 }

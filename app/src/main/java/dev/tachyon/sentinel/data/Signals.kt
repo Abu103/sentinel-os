@@ -10,7 +10,27 @@ data class Signal(
     val count: Int = 1,
     /** A pinned copy whose notification the app has since cleared. */
     val gone: Boolean = false,
+    /** A login code found in it, for one-tap COPY; empty when there is none, or when Android hid the text from Sentinel. */
+    val code: String = "",
+    /** A missed call: it sits on top of SIGNALS with CALL BACK. */
+    val missed: Boolean = false,
+    /** Null when the app takes no reply from here; else the replies Android suggests, maybe none. */
+    val replies: List<String>? = null,
 )
+
+private val codeWords = Regex("""\b(code|c[oó]digo|otp|pin|token|verif\w*|senha|password|passcode|2fa|login)\b""", RegexOption.IGNORE_CASE)
+// 4 to 8 digits, or 3 + 3 split by a space or dash, maybe after a letter prefix like G-; never part of an amount, a time, a date or a phone number
+private val codeShape = Regex("""(?<![\d$€£.,/:-])(?<!\$ )(?:[A-Z]-)?(\d{3}[ -]\d{3}|\d{4,8})(?![\d.,/:%-])""")
+
+/** The login code in a notification, digits only, or empty: it needs a word like CODE or SENHA next to it. */
+fun loginCode(title: String, text: String): String = "$title $text".let { all ->
+    if (!codeWords.containsMatchIn(all)) "" else codeShape.find(all)?.groupValues?.get(1)?.filter(Char::isDigit).orEmpty()
+}
+
+private val missedWords = Regex("missed call|chamada perdida|liga[çc][ãa]o perdida|llamada perdida", RegexOption.IGNORE_CASE)
+
+/** Whether a notification is a missed call: by the category the phone app gives it, or by its words. */
+fun isMissedCall(category: String?, title: String, text: String) = category == "missed_call" || missedWords.containsMatchIn("$title $text")
 
 /** Messages in one notification: the count the app gives, else the messages it lists, and at least one. */
 fun messageCount(number: Int, listed: Int) = maxOf(1, if (number > 0) number else listed)

@@ -257,7 +257,7 @@ private fun StepBody(step: TourStep, s: Settings, access: Access, g: Grants, onU
             body("FREE, ALWAYS, AND OPEN SOURCE. A STAR HELPS OTHERS FIND IT; A COFFEE KEEPS IT GOING. NONE OF IT IS NEEDED. REPLAY THIS TOUR FROM SETTINGS › IDENTITY.")
             HudButton({ links.openUri(SOURCE) }, Modifier.fillMaxWidth().height(44.dp).clip(well).background(t.fg).testTag("tourStar"), label = "Star Sentinel on GitHub") {
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon(Lucide.STAR, size = 16.dp, color = t.bg, round = true, stroke = 2f)
+                    LineIcon(Lucide.STAR, size = 16.dp, color = t.bg, stroke = 2f)
                     HudText("STAR IT ON GITHUB ›", size = 10.sp, color = t.bg, spacing = 0.2.em)
                 }
             }

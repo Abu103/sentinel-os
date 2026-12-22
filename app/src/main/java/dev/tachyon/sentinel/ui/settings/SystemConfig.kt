@@ -170,7 +170,7 @@ fun SystemConfig(
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
             decorationBox = { field ->
                 Row(Modifier.fillMaxSize().padding(start = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                    LineIcon(Lucide.SEARCH, size = 15.dp, color = t.dim, stroke = 2f, round = true)
+                    LineIcon(Lucide.SEARCH, size = 15.dp, color = t.dim, stroke = 2f)
                     Box(Modifier.weight(1f), Alignment.CenterStart) {
                         if (search.isEmpty()) HudText("SEARCH SETTINGS", size = 12.sp, color = t.dim, spacing = 0.2.em)
                         field()
@@ -444,11 +444,11 @@ private fun IconSample() {
     Column(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(14.dp, Gap.M).testTag("iconSample"), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
             listOf(Lucide.BATTERY_CHARGING, Lucide.BELL_DOT, Lucide.ATMOS, Lucide.STEPS).forEach {
-                Box(Modifier.size(28.dp).background(t.fg, RoundedCornerShape(6.dp)), Alignment.Center) { LineIcon(it, size = 18.dp, color = t.bg, stroke = 2f, round = true) }
+                Box(Modifier.size(28.dp).background(t.fg, RoundedCornerShape(6.dp)), Alignment.Center) { LineIcon(it, size = 18.dp, color = t.bg, stroke = 2f) }
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-            sampleIcons.forEach { LineIcon(it, size = 22.dp, stroke = 2f, round = true) }
+            sampleIcons.forEach { LineIcon(it, size = 22.dp, stroke = 2f) }
         }
     }
 }
@@ -469,7 +469,7 @@ private fun StyleTiles(s: Settings, onUpdate: Update) {
                 .testTag("icons_${style.name}"), label = "${style.label} icons") {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CompositionLocalProvider(LocalIconLook provides look.copy(style = style, pack = pack)) {
-                        LineIcon(Lucide.PALETTE, size = 22.dp, color = if (on) t.bg else t.fg, stroke = 2f, round = true)
+                        LineIcon(Lucide.PALETTE, size = 22.dp, color = if (on) t.bg else t.fg, stroke = 2f)
                     }
                     HudText(style.label, size = 7.sp, color = if (on) t.bg else t.dim, spacing = 0.1.em, maxLines = 1)
                 }
@@ -496,7 +496,7 @@ private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPale
         Group("FAVORITES · ${favorites(s).size}") {
             val favs = favorites(s)
             if (favs.isEmpty()) SettingRow { Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
-                LineIcon(Lucide.STAR, size = 16.dp, color = LocalTokens.current.dim, round = true)
+                LineIcon(Lucide.STAR, size = 16.dp, color = LocalTokens.current.dim)
                 Note("STAR A PALETTE BELOW TO KEEP IT HERE, AND IN QUICK CONFIG")
             } }
             favs.forEach { f ->
@@ -650,7 +650,7 @@ private fun MyRow(p: MyPalette, s: Settings, onUpdate: Update, onEdit: (MyPalett
 private fun FavStar(key: String, name: String, s: Settings, onUpdate: Update) {
     val on = key in s.favPalettes
     HudButton({ onUpdate { it.copy(favPalettes = starred(it.favPalettes, key)) } }, Modifier.size(44.dp).testTag("star_$key"), label = if (on) "Unstar $name" else "Star $name") {
-        LineIcon(Lucide.STAR, size = 17.dp, color = if (on) LocalAccent.current else LocalTokens.current.dim, fill = on, round = true)
+        LineIcon(Lucide.STAR, size = 17.dp, color = if (on) LocalAccent.current else LocalTokens.current.dim, fill = on)
     }
 }
 
