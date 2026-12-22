@@ -55,6 +55,9 @@ fun Settings.toggleDock(key: String): Settings = when {
 
 fun Settings.moveInDock(key: String, dir: Int) = copy(dock = dockKeys.move(key, dir))
 
+/** Puts [new] in [old]'s slot; [old] leaves the dock but stays a favorite. */
+fun Settings.replaceInDock(old: String, new: String) = copy(dock = dockKeys.map { if (it == old) new else it }.distinct())
+
 /** Swaps [key] with its neighbour in direction [dir]; unchanged at the edges or when absent. */
 fun List<String>.move(key: String, dir: Int): List<String> {
     val i = indexOf(key); val j = i + dir

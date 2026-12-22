@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -132,7 +133,8 @@ private fun diskFile(ctx: android.content.Context, k: String) = java.io.File(ctx
 @Composable
 fun AppIcon(key: String, s: Settings, icon: (String) -> ImageBitmap?, size: Dp, modifier: Modifier = Modifier, pin: Boolean = false) {
     val k = shownKey(key, s); val ctx = LocalContext.current
-    val bmp by produceState(pinned[k] ?: shown[k], k) {
+    // keyed so a moved slot or a new icon starts fresh instead of keeping the last bitmap
+    val bmp by key(k) { produceState(pinned[k] ?: shown[k], k) {
         if (value != null) return@produceState
         value = withContext(Dispatchers.IO) {
             if (pin) runCatching { android.graphics.BitmapFactory.decodeFile(diskFile(ctx, k).path)?.asImageBitmap() }.getOrNull()?.let { return@withContext it }
@@ -141,7 +143,7 @@ fun AppIcon(key: String, s: Settings, icon: (String) -> ImageBitmap?, size: Dp, 
             for (i in 0 until 8) { got = icon(key); if (got != null) break; delay(150) }
             got?.also { if (pin) runCatching { diskFile(ctx, k).apply { parentFile?.mkdirs() }.outputStream().use { o -> it.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) } } }
         }?.also { shown.put(k, it); if (pin) pinned[k] = it }
-    }
+    } }
     // THEMED: the app's own monochrome icon in the accent on a tinted tile; apps without one, or icons from a pack, are recolored
     val monoOf = LocalMonoIcon.current
     val themed = s.iconStyle == IconStyle.THEMED && s.iconPack.isEmpty() && s.customIcons[key] == null && !LocalNight.current

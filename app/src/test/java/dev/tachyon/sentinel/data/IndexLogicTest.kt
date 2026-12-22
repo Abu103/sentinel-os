@@ -103,6 +103,13 @@ class IndexLogicTest {
         assertEquals(listOf("k2", "k1", "k3", "k4", "k5"), full.moveInDock("k2", -1).dockKeys)
     }
 
+    @Test fun replaceKeepsTheSlotAndTheFavorite() {
+        val s = Settings(favs = listOf("a", "b", "c"), dock = listOf("a", "b", "c"))
+        assertEquals(listOf("a", "x", "c"), s.replaceInDock("b", "x").dockKeys)
+        assertEquals(listOf("a", "b", "c"), s.replaceInDock("b", "x").favs)
+        assertEquals(listOf("a", "c"), s.replaceInDock("b", "c").dockKeys) // never twice
+    }
+
     @Test fun moveSwapsNeighboursAndClampsAtEdges() {
         val l = listOf("a", "b", "c")
         assertEquals(listOf("b", "a", "c"), l.move("b", -1))

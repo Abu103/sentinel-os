@@ -256,8 +256,8 @@ fun SystemConfig(
             }
             item {
                 Section("10", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") {
-                    Group("LOOK") { DockLook(s, apps, onUpdate) }
                     Group("IN THE DOCK") { DockApps(s, apps, onUpdate) }
+                    Group("LOOK") { DockLook(s, apps, onUpdate) }
                 }
             }
             item {

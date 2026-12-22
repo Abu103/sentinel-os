@@ -133,8 +133,10 @@ class SettingsFlowTest {
 
     @Test fun dockTabReordersAndRemoves() {
         host(Settings(favs = apps.map { it.key })) { s, update -> QuickConfig(QuickTab.DOCK, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithContentDescription("Pick PHONE").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Move PHONE left").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf("Camera", "Phone", "Chrome").map { app(it).key }, current.dockKeys) }
+        rule.onNodeWithContentDescription("Pick CAMERA").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Remove CAMERA").performScrollTo().performClick()
         rule.runOnIdle {
             assertEquals(listOf("Phone", "Chrome").map { app(it).key }, current.dockKeys)
@@ -145,13 +147,26 @@ class SettingsFlowTest {
     @Test fun settingsDockListsFavoritesAndSearchesToAdd() {
         host(Settings(favs = listOf(app("Camera").key))) { s, update -> SystemConfig(s, apps, update, {}) }
         open("DOCK")
+        rule.onNodeWithContentDescription("Pick CAMERA").assertExists()
+        rule.onNodeWithContentDescription("Add to slot 2").performScrollTo().performClick()
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("dockSearch"))
-        rule.onNodeWithContentDescription("Remove CAMERA").assertExists()
         rule.onNodeWithContentDescription("Add CHROME").assertDoesNotExist()
         rule.onNodeWithTag("dockSearch").performTextInput("chr")
         rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Add CHROME")) // the keyboard covers the lower half
         rule.onNodeWithContentDescription("Add CHROME").performClick()
         rule.runOnIdle { assertEquals(listOf("Camera", "Chrome").map { app(it).key }, current.dockKeys) }
+    }
+
+    @Test fun settingsDockChangesAnAppInItsSlot() {
+        host(Settings(dock = listOf("Camera", "Phone").map { app(it).key })) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("DOCK")
+        rule.onNodeWithContentDescription("Pick CAMERA").performClick()
+        rule.onNodeWithContentDescription("Change CAMERA").performClick()
+        rule.onNodeWithText("SLOT 1 · IN PLACE OF CAMERA").assertExists()
+        rule.onNodeWithTag("dockSearch").performTextInput("chr")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Add CHROME"))
+        rule.onNodeWithContentDescription("Add CHROME").performClick()
+        rule.runOnIdle { assertEquals(listOf("Chrome", "Phone").map { app(it).key }, current.dockKeys) }
     }
 
     @Test fun resetAllRestoresDefaults() {
