@@ -20,6 +20,7 @@ import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.messageCount
 import dev.tachyon.sentinel.data.loginCode
 import dev.tachyon.sentinel.data.isMissedCall
+import dev.tachyon.sentinel.data.parcelStep
 import android.app.RemoteInput
 import android.content.Intent
 import android.os.Bundle
@@ -46,6 +47,13 @@ class SignalsListener : NotificationListenerService() {
             val intent = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
             RemoteInput.addResultsToIntent(arrayOf(input), intent, Bundle().apply { putCharSequence(input.resultKey, text) })
             return runCatching { action.actionIntent.send(ctx, 0, intent); true }.getOrDefault(false)
+        }
+
+        /** Presses the app's own MARK READ; false when it has none. */
+        fun markRead(key: String): Boolean {
+            val ctx = instance ?: return false
+            val action = find(key)?.markReadAction() ?: return false
+            return runCatching { action.actionIntent.send(ctx, 0, null); true }.getOrDefault(false)
         }
 
         private val callWords = Regex("call|ligar|retornar|llamar", RegexOption.IGNORE_CASE)
@@ -149,6 +157,8 @@ class SignalsListener : NotificationListenerService() {
             count = messageCount(notification.number, @Suppress("DEPRECATION") extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.size ?: 0),
             code = loginCode(title, text),
             missed = isMissedCall(notification.category, title, text),
+            markRead = markReadAction() != null,
+            parcel = parcelStep(packageName, title, text),
             replies = replyAction()?.let { a -> (a.remoteInputs.flatMap { it.choices.orEmpty().map(CharSequence::toString) } + smartReplies(key)).distinct().take(3) },
         )
     }
@@ -159,6 +169,13 @@ class SignalsListener : NotificationListenerService() {
     private fun smartReplies(key: String): List<String> = runCatching {
         if (currentRanking.getRanking(key, ranking)) ranking.smartReplies.map(CharSequence::toString) else emptyList()
     }.getOrDefault(emptyList())
+}
+
+private val readWords = Regex("mark as read|marcar como lid", RegexOption.IGNORE_CASE)
+
+/** The app's own MARK READ action, by its meaning or its words. */
+private fun StatusBarNotification.markReadAction(): Notification.Action? = notification.actions?.firstOrNull {
+    it.semanticAction == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ || readWords.containsMatchIn(it.title ?: "")
 }
 
 /** The action that takes a typed reply, like a chat app's REPLY. */

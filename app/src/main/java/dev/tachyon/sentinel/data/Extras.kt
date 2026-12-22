@@ -58,6 +58,13 @@ fun feedbackUrl(version: String, model: String, android: String): String {
     return "https://github.com/Tachyon-os/sentinel-os/issues/new?body=" + java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")
 }
 
+/** A new GitHub issue with a crash log already in it; the log is cut so the link stays short enough to open. */
+fun crashIssueUrl(log: String): String {
+    val body = "**Crash log**\n\n```\n${log.take(5000)}\n```\n\n**What were you doing when it crashed?**\n"
+    return "https://github.com/Tachyon-os/sentinel-os/issues/new?title=" + java.net.URLEncoder.encode("Crash: " + log.lines().drop(2).firstOrNull { it.isNotBlank() }.orEmpty().trim().take(80), "UTF-8").replace("+", "%20") +
+        "&body=" + java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")
+}
+
 /** The month as whole weeks from Monday: the days before the 1st and after the last come from the months around it. */
 fun monthDates(month: java.time.YearMonth): List<LocalDate> {
     val from = month.atDay(1).let { it.minusDays(it.dayOfWeek.value - 1L) }

@@ -16,7 +16,31 @@ data class Signal(
     val missed: Boolean = false,
     /** Null when the app takes no reply from here; else the replies Android suggests, maybe none. */
     val replies: List<String>? = null,
+    /** The app offers its own MARK READ. */
+    val markRead: Boolean = false,
+    /** A delivery's step from a shop's notification, 0 ORDERED to 3 OUT FOR DELIVERY; -1 when it isn't one. */
+    val parcel: Int = -1,
 )
+
+private val parcelSteps = listOf(
+    "saiu para entrega|out for delivery|chega hoje|arriving today",
+    "em tr[âa]nsito|in transit|a caminho|on (its|the) way|em rota",
+    "enviad|shipped|despachad|postad",
+    "pedido (confirmado|aprovado|recebido)|order (confirmed|placed)|pagamento aprovado",
+).map { Regex(it, RegexOption.IGNORE_CASE) }
+private val parcelWords = Regex("pedido|order|pacote|package|encomenda|entrega|delivery|compra", RegexOption.IGNORE_CASE)
+private val shops = setOf("com.shopee.br", "com.mercadolibre", "com.amazon.mShop.android.shopping", "com.alibaba.aliexpresshd", "com.zzkko", "com.luizalabs.mlapp", "com.einnovation.temu", "br.com.correios.preatendimento")
+private val chats = Regex("whatsapp|telegram|messag|discord|instagram|orca|signal", RegexOption.IGNORE_CASE)
+
+/** Where a delivery is, from a shop's notification: 3 OUT FOR DELIVERY down to 0 ORDERED, or -1. Chats never count; others need a word like PEDIDO. */
+fun parcelStep(pkg: String, title: String, text: String): Int {
+    val all = "$title $text"
+    if (chats.containsMatchIn(pkg) || (pkg !in shops && !parcelWords.containsMatchIn(all))) return -1
+    val i = parcelSteps.indexOfFirst { it.containsMatchIn(all) }
+    return if (i < 0) -1 else 3 - i
+}
+
+val PARCEL_STEPS = listOf("ORDERED", "SHIPPED", "IN TRANSIT", "OUT FOR DELIVERY")
 
 private val codeWords = Regex("""\b(code|c[oó]digo|otp|pin|token|verif\w*|senha|password|passcode|2fa|login)\b""", RegexOption.IGNORE_CASE)
 // 4 to 8 digits, or 3 + 3 split by a space or dash, maybe after a letter prefix like G-; never part of an amount, a time, a date or a phone number

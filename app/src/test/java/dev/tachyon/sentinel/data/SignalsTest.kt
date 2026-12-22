@@ -91,4 +91,17 @@ class SignalsTest {
         kotlin.test.assertTrue(isMissedCall("call", "1 missed call", "Ana"))
         kotlin.test.assertFalse(isMissedCall("msg", "Ana", "Call me later"))
     }
+
+    @Test fun shopNotificationsBecomeParcels() {
+        assertEquals(3, parcelStep("com.shopee.br", "Shopee", "Seu pedido saiu para entrega"))
+        assertEquals(2, parcelStep("com.mercadolibre", "", "Your package is in transit"))
+        assertEquals(1, parcelStep("com.other.shop", "Pedido #123", "Seu pedido foi enviado"))
+        assertEquals(0, parcelStep("com.zzkko", "", "Pedido confirmado!"))
+    }
+
+    @Test fun chatsAndPlainTextAreNotParcels() {
+        assertEquals(-1, parcelStep("com.whatsapp", "Ana", "Seu pedido saiu para entrega"))
+        assertEquals(-1, parcelStep("com.other.app", "Ana", "I'm on the way"))
+        assertEquals(-1, parcelStep("com.shopee.br", "Shopee", "Flash sale today"))
+    }
 }

@@ -70,6 +70,7 @@ import dev.tachyon.sentinel.data.SUPPORT_EVERY
 import dev.tachyon.sentinel.data.supportDue
 import dev.tachyon.sentinel.system.SignalsListener
 import dev.tachyon.sentinel.system.crashHeadline
+import dev.tachyon.sentinel.data.crashIssueUrl
 import dev.tachyon.sentinel.system.copyText
 import dev.tachyon.sentinel.ui.sheets.UpdateSheet
 import dev.tachyon.sentinel.data.Release
@@ -262,8 +263,8 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             Appear(Unit.takeIf { ui.nav.signals }, enter = fadeIn(motion())) {
                 // after a crash its log waits on top, ready to paste into an issue, until it's dismissed
                 val update = crash?.let { log ->
-                    UpdateCard(BuildConfig.VERSION_NAME, "THE LAST RUN CRASHED", listOf(crashHeadline(log), "COPY THE LOG AND PASTE IT IN A GITHUB ISSUE"),
-                        { copyText(ctx, "Sentinel crash log", log) }, { CrashLog.clear(ctx); crash = null }, note = "SEND THE LOG", primary = "COPY LOG", secondary = "DISMISS")
+                    UpdateCard(BuildConfig.VERSION_NAME, "THE LAST RUN CRASHED", listOf(crashHeadline(log), "OPEN ISSUE FILLS A GITHUB ISSUE WITH THE LOG · IT'S ALSO COPIED"),
+                        { copyText(ctx, "Sentinel crash log", log); vm.openUrl(crashIssueUrl(log)) }, { CrashLog.clear(ctx); crash = null }, note = "SEND THE LOG", primary = "OPEN ISSUE", secondary = "DISMISS")
                 } ?: if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead)
                 else available?.let { r ->
                     UpdateCard(r.tag.removePrefix("v"), "NEW VERSION ON GITHUB", listOf("SEE WHAT'S NEW AND INSTALL IT HERE", "IT INSTALLS OVER THIS ONE AND KEEPS YOUR SETTINGS"),
@@ -273,7 +274,8 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     vm::openSignal, vm::clearSignals, vm::close, vm::dismissSignal, update, onPins = { f -> vm.update { it.copy(pins = f(it.pins)) } },
                     onCopyCode = { copyText(ctx, "Login code", it.code, sensitive = true) },
                     onCallBack = { if (!SignalsListener.callBack(it.key)) vm.openSignal(it) },
-                    onReply = { sig, text -> SignalsListener.reply(sig.key, text) })
+                    onReply = { sig, text -> SignalsListener.reply(sig.key, text) },
+                    onMarkRead = { if (!SignalsListener.markRead(it.key)) vm.toast("THE APP DIDN'T TAKE IT") })
             }
             // sheets slide up on their own; leaving, they fade instead of vanishing
             val sheetIn = fadeIn(motion(120))

@@ -37,10 +37,11 @@ class V12MoreTest {
     @Test fun powerLinkTracesTheEdgeAndLeaves() {
         rule.mainClock.autoAdvance = false
         var done = false
-        rule.setContent { HudTheme(Settings(), 12, null) { PowerLink(43) { done = true } } }
-        rule.mainClock.advanceTimeBy(1500)
-        rule.onNodeWithText("LINK · 43%").assertExists()
-        rule.mainClock.advanceTimeBy(800)
+        rule.setContent { HudTheme(Settings(), 12, null) { PowerLink(43, 80) { done = true } } }
+        rule.mainClock.advanceTimeBy(1600)
+        rule.onNodeWithText("43%").assertExists()
+        rule.onNodeWithText("· FULL IN 1H 20M").assertExists()
+        rule.mainClock.advanceTimeBy(1600)
         assertEquals(true, done)
     }
 }

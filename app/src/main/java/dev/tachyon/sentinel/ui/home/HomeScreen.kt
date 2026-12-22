@@ -249,7 +249,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         if (due) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
             briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString()
         }
-        if (link) power?.let { PowerLink(it.level) { link = false } }
+        if (link) power?.let { PowerLink(it.level, it.minutes) { link = false } }
         if (peek) {
             var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
             var full by remember { mutableStateOf(false) }

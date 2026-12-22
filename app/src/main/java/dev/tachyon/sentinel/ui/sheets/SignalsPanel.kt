@@ -60,6 +60,7 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Pin
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
+import dev.tachyon.sentinel.data.PARCEL_STEPS
 import dev.tachyon.sentinel.data.SignalRow
 import dev.tachyon.sentinel.data.agoText
 import dev.tachyon.sentinel.data.label
@@ -109,6 +110,7 @@ fun SignalsPanel(
     onOpen: (Signal) -> Unit, onClear: () -> Unit, onClose: () -> Unit, onDismiss: (Signal) -> Unit = {}, update: UpdateCard? = null,
     onPins: ((List<Pin>) -> List<Pin>) -> Unit = {}, now: Long = remember { System.currentTimeMillis() },
     onCopyCode: (Signal) -> Unit = {}, onCallBack: (Signal) -> Unit = {}, onReply: (Signal, String) -> Boolean = { _, _ -> false },
+    onMarkRead: (Signal) -> Unit = {},
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val motion = LocalMotion.current
     val scope = rememberCoroutineScope()
@@ -132,13 +134,16 @@ fun SignalsPanel(
         fun shown(l: List<Signal>) = l.filter { filter == null || "${it.pkg}/${it.userId}" == filter }
         // missed calls wait on top, under the pins
         val (missed, other) = shown(rest).partition { it.missed }
-        val (recent, older) = other.partition { now - it.time < 3_600_000 }
+        // deliveries gather under PARCELS, nearest to the door first
+        val (parcels, plain) = other.partition { it.parcel >= 0 }
+        val (recent, older) = plain.partition { now - it.time < 3_600_000 }
         buildList {
             val top = shown(pinned)
             if (top.isNotEmpty() || (update != null && filter == null)) add(Heading("PINNED"))
             if (update != null && filter == null) add(News)
             top.forEach { add(Entry(SignalRow(it), true)) }
             if (missed.isNotEmpty()) { add(Heading("MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
+            if (parcels.isNotEmpty()) { add(Heading("PARCELS · ${parcels.size} ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
             if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); signalRows(recent, open, s.groupSignals).forEach { add(Entry(it, false)) } }
             if (older.isNotEmpty()) { add(Heading("EARLIER")); signalRows(older, open, s.groupSignals).forEach { add(Entry(it, false)) } }
         }
@@ -181,7 +186,7 @@ fun SignalsPanel(
                                 onTap = { if (head) open = if (row.id in open) open - row.id else open + row.id else if (!sig.gone) onOpen(sig) },
                                 onPin = { onPins { togglePin(it, sig) } },
                                 onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem(),
-                                onCopy = { onCopyCode(sig) }, onCall = { onCallBack(sig) }, onReply = { onReply(sig, it) })
+                                onCopy = { onCopyCode(sig) }, onCall = { onCallBack(sig) }, onReply = { onReply(sig, it) }, onMarkRead = { onMarkRead(sig) })
                         }
                     }
                 }
@@ -258,7 +263,7 @@ private fun AppTile(sig: Signal, app: AppEntry?, icon: (AppEntry?, String) -> Im
 private fun SignalCard(
     row: SignalRow, name: String, pinned: Boolean, ago: String, s: Settings, icon: (AppEntry?, String) -> ImageBitmap?, app: AppEntry?,
     expanded: Boolean, onTap: () -> Unit, onPin: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier,
-    onCopy: () -> Unit = {}, onCall: () -> Unit = {}, onReply: (String) -> Boolean = { false },
+    onCopy: () -> Unit = {}, onCall: () -> Unit = {}, onReply: (String) -> Boolean = { false }, onMarkRead: () -> Unit = {},
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val scope = rememberCoroutineScope()
     val sig = row.sig; val head = row.group > 0; val kid = row.inGroup
@@ -325,7 +330,10 @@ private fun SignalCard(
                     HudText(if (s.previews) listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — ") else "CONTENT HIDDEN",
                         size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
                     if (sig.gone) HudText("CLEARED BY THE APP · KEPT", size = 8.sp, color = accent, spacing = 0.22.em)
-                    else if (!head && (sig.code.isNotEmpty() || sig.missed || sig.replies != null)) SignalActions(sig, s.previews, onCopy, onCall, onReply)
+                    else {
+                        if (!head && sig.parcel >= 0) ParcelSteps(sig.parcel)
+                        if (!head && (sig.code.isNotEmpty() || sig.missed || sig.replies != null || sig.markRead)) SignalActions(sig, s.previews, onCopy, onCall, onReply, onMarkRead)
+                    }
                 }
                 if (!head) HudButton(onPin, Modifier.size(40.dp), label = if (pinned) "Unpin $name" else "Pin $name") {
                     LineIcon(Lucide.PIN, size = 14.dp, color = if (pinned) accent else t.dim, stroke = if (pinned) 2f else 1.5f)
@@ -337,7 +345,7 @@ private fun SignalCard(
 
 /** What a signal lets you do in place: COPY its login code, CALL BACK a missed call, or REPLY with Android's suggestions or your own words. */
 @Composable
-private fun SignalActions(sig: Signal, previews: Boolean, onCopy: () -> Unit, onCall: () -> Unit, onReply: (String) -> Boolean) {
+private fun SignalActions(sig: Signal, previews: Boolean, onCopy: () -> Unit, onCall: () -> Unit, onReply: (String) -> Boolean, onMarkRead: () -> Unit) {
     val t = LocalTokens.current; val small = RoundedCornerShape(8.dp)
     var copied by remember(sig.key) { mutableStateOf(false) }
     var replying by remember(sig.key) { mutableStateOf(false) }
@@ -353,6 +361,7 @@ private fun SignalActions(sig: Signal, previews: Boolean, onCopy: () -> Unit, on
             if (sig.code.isNotEmpty()) act(if (copied) "COPIED" else if (previews) "COPY ${sig.code}" else "COPY CODE", "copyCode", filled = true) { onCopy(); copied = true }
             if (sig.missed) act("CALL BACK", "callBack", filled = true, onClick = onCall)
             else if (sig.replies != null) act(if (replying) "CANCEL" else "REPLY", "reply") { replying = !replying }
+            if (sig.markRead && !sig.missed && !replying) act("MARK READ", "markRead", onClick = onMarkRead)
         }
         if (replying) {
             if (!sig.replies.isNullOrEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
@@ -364,6 +373,18 @@ private fun SignalActions(sig: Signal, previews: Boolean, onCopy: () -> Unit, on
                     decorationBox = { field -> Box { if (draft.isEmpty()) HudText("MESSAGE", size = 11.sp, color = t.dim, spacing = 0.2.em); field() } })
                 HudButton({ send(draft) }, Modifier.size(40.dp).testTag("sendReply"), label = "Send reply") { LineIcon(Lucide.SEND, size = 15.dp) }
             }
+        }
+    }
+}
+
+/** A delivery's four steps as a bar, with where it is now. */
+@Composable
+private fun ParcelSteps(step: Int) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Column(Modifier.padding(top = 2.dp, end = Gap.S), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        HudText(PARCEL_STEPS[step], size = 9.sp, color = if (step == 3) accent else t.soft, spacing = 0.2.em)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+            repeat(4) { i -> Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (i <= step) t.fg else t.line(.15f))) }
         }
     }
 }
