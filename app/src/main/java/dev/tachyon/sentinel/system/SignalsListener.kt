@@ -159,7 +159,6 @@ class SignalsListener : NotificationListenerService() {
     private fun smartReplies(key: String): List<String> = runCatching {
         if (currentRanking.getRanking(key, ranking)) ranking.smartReplies.map(CharSequence::toString) else emptyList()
     }.getOrDefault(emptyList())
-    }
 }
 
 /** The action that takes a typed reply, like a chat app's REPLY. */
