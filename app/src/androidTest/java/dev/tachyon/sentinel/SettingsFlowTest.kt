@@ -171,7 +171,7 @@ class SettingsFlowTest {
     }
 
     @Test fun homePartsHideFromTheLittleHome() {
-        host(Settings(showHeader = true)) { s, update -> SystemConfig(s, apps, update, {}) }
+        host(Settings(showHeader = true, briefing = false)) { s, update -> SystemConfig(s, apps, update, {}) }
         open("HOME")
         rule.onNodeWithTag("zone_HEADER").performClick()
         rule.runOnIdle { assertEquals(false, current.showHeader) }
