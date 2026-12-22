@@ -77,6 +77,5 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         LocalLight provides light,
         LocalNight provides night,
         LocalFeedback provides Feedback(s.haptics && !s.silent, s.sound && !s.silent),
-        content = content,
-    )
+    ) { AdaptiveScale(content) }
 }
