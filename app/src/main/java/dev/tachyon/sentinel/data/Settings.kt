@@ -41,14 +41,31 @@ enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, ST
 /** FUEL left in 1.3: a slot that had it shows PWR, whose details say how long is left. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN }
+enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN, DEV }
+/** DEV reads the sound gear around the phone: headphones, speakers and watches it can hear. */
 enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
+/** The header over the clock: everything on it, only the name and status, or gone. */
+enum class HeaderStyle { FULL, MINIMAL, OFF }
+/** How the readouts under the clock draw: lines as ever, rounded pills, or rings around their values. */
+enum class ReadoutStyle { LINES, PILLS, RINGS }
+/** The shape of the tile behind a themed icon. */
+enum class IconShape { ROUND, SQUIRCLE, SQUARE }
+/** The whole HUD's manner: plain as ever, soft corners and calmer lines, or paper like printed stock. */
+enum class Look { HUD, SOFT, PAPER }
+/** Battery saver look: off, forced on, or on by itself under 20 %. */
+enum class Saver { OFF, ON, AUTO }
+/** How home arranges itself: the HUD as ever, a classic icon grid, signals first, a gauge dashboard, or a deck of pages. */
+enum class HomeStyle { HUD, CLASSIC, SIGNAL, DASH, DECK }
+/** The INDEX's layout: sections by type, one page per type, or tabs across the top. */
+enum class IndexStyle { SECTIONS, PAGES, TABS }
+/** How fast the HUD moves: snappy, smooth as ever, or calm and slow. [k] scales every motion's time. */
+enum class Feel(val k: Float) { SNAPPY(.7f), SMOOTH(1f), CALM(1.4f) }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE }
-enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
+enum class Sort { AZ, ZA, USAGE, SMART, CUSTOM, TYPE }
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }
 /** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
@@ -83,12 +100,31 @@ data class Settings(
     val night: Night = Night.OFF,
     val nightFrom: Int = 22,
     val nightTo: Int = 7,
+    /** The HUD's manner: plain, SOFT (round corners, calmer lines) or PAPER (printed stock). */
+    val look: Look = Look.HUD,
+    /** A fine film grain over everything, the way old stock has. */
+    val grain: Boolean = false,
+    /** A curated type pair (see [typePairs]); "" keeps the two fonts picked by hand. */
+    val typePair: String = "",
+    /** Pure black behind everything on the dark side, whatever the palette. */
+    val oled: Boolean = false,
+    /** The battery saver look: pure black, no motion, a dim accent; AUTO turns it on under 20 %. */
+    val saver: Saver = Saver.OFF,
+    /** Bigger text everywhere, 80 to 130 % of its usual size. */
+    val textScale: Int = 100,
+    /** HIGH CONTRAST: brighter ink, deeper dims, for sun on the screen or tired eyes. */
+    val highContrast: Boolean = false,
+    /** Scheduled looks: a palette and wallpaper for the day and for the night, on the night clock. */
+    val dayPalette: String = "",
+    val nightPalette: String = "",
+    val dayWallpaper: Wallpaper = Wallpaper.NONE,
+    val nightWallpaper: Wallpaper = Wallpaper.NONE,
     val accent: Long = SENTINEL_RED,
     /** A second accent for markers and bars that fill up; off, everything wears [accent]. Null picks the palette's pair. */
     val twoAccents: Boolean = false,
     val accent2: Long? = null,
-    /** Pure black behind everything on the dark side, whatever the palette. */
-    val oled: Boolean = false,
+    /** The accent taken from the album art while a song plays, instead of the picked one. */
+    val accentFromArt: Boolean = false,
     /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
     val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,
@@ -109,8 +145,23 @@ data class Settings(
     /** When APPLY was last tapped: Android's home screen takes the wallpaper, with its accent and dim, only then. */
     val wpApplied: Long = 0,
     // home
+    val homeStyle: HomeStyle = HomeStyle.HUD,
+    /** Swipe between pages: home, weather, agenda and system. The DECK style always has them. */
+    val homePages: Boolean = false,
+    /** The big clock while the phone charges on its side, bright enough to read across the room. */
+    val standby: Boolean = true,
+    /** The quick note under the clock, when there is one; editing it opens from its own tap. */
+    val showNote: Boolean = true,
+    /** LAYOUT LOCK: nothing on home may be moved, renamed, hidden or docked until it is off. */
+    val layoutLock: Boolean = false,
+    /** Tap targets: the clock opens the clock app and the date opens the calendar, like on other phones. */
+    val tapTargets: Boolean = false,
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
     val showHeader: Boolean = true,
+    /** The header's cut: FULL as ever, MINIMAL (name and status only), or OFF. An old install that hid the header wears OFF. */
+    val headerStyle: HeaderStyle = HeaderStyle.FULL,
+    /** How the readouts draw: their lines, pills, or rings. */
+    val readoutStyle: ReadoutStyle = ReadoutStyle.LINES,
     val showHint: Boolean = true,
     val showSlots: Boolean = true,
     /** COUNT: days to [countDate] (yyyy-mm-dd), under the name [countName]. */
@@ -140,6 +191,8 @@ data class Settings(
     val favs: List<String> = emptyList(),
     /** Dock apps in order; null means "your first favorites", as before the dock had its own list. */
     val dock: List<String>? = null,
+    /** A horizontal swipe across the dock runs this action; NONE leaves the dock still. */
+    val dockSwipe: Action = Action.NONE,
     val labels: Map<String, String> = emptyMap(),
     val categories: Map<String, AppCategory> = emptyMap(),
     val hidden: List<String> = emptyList(),
@@ -153,8 +206,21 @@ data class Settings(
     val hold: Action = Action.QUICK,
     val twoDown: Action = Action.NONE,
     val pinch: Action = Action.NONE,
+    /** Widgets on CLASSIC and DECK home, in order: Android widget ids managed by Sentinel's own host. */
+    val widgetIds: List<Int> = emptyList(),
     // index
     val sort: Sort = Sort.AZ,
+    /** The INDEX's layout: sections by type, one page per type, or tabs across the top. */
+    val indexStyle: IndexStyle = IndexStyle.SECTIONS,
+    /** The INDEX opens as a half-sheet drawer over home instead of its own screen. */
+    val indexAsSheet: Boolean = false,
+    /** A row of the four apps launched last, at the top of the INDEX. */
+    val recentRow: Boolean = true,
+    /** PRIVATE UNITS: app keys behind the fingerprint; a locked INDEX leaves them out. */
+    val privateApps: List<String> = emptyList(),
+    /** FOCUS MODE: the INDEX shows only the allowed units and the favorites until it is off. */
+    val focus: Boolean = false,
+    val focusAllow: List<String> = emptyList(),
     val favFilter: Boolean = false,
     val catFilter: AppCategory? = null,
     val showPkg: Boolean = true,
@@ -172,6 +238,8 @@ data class Settings(
     val dockStyle: DockStyle = DockStyle.BRACKETS,
     val iconSize: IconSize = IconSize.M,
     val iconStyle: IconStyle = IconStyle.MONO,
+    /** The shape every app icon is cut to: round, a squircle, or nearly square. */
+    val iconShape: IconShape = IconShape.ROUND,
     /** Package of the icon pack in use; empty means each app uses its own icon. */
     val iconPack: String = "",
     /** Icons picked by hand from a pack, per app key, as "pack/drawable". */
@@ -186,6 +254,8 @@ data class Settings(
     val weather: WxMode = WxMode.OFF,
     val wxUnit: WxUnit = WxUnit.C,
     val wxCity: String = "",
+    /** Cities the weather page keeps at hand, besides the one in use. */
+    val wxCities: List<String> = emptyList(),
     val wxSource: WxSource = WxSource.BEST,
     // media player
     val media: MediaMode = MediaMode.BAR,
@@ -202,6 +272,8 @@ data class Settings(
     val vizColor: VizColor = VizColor.ACCENT,
     // signals
     val badges: Boolean = true,
+    /** A brief glow along the screen's edge when something new comes in while home shows. */
+    val glow: Boolean = true,
     val previews: Boolean = true,
     /** SILENT RUN: no Sentinel sounds, haptics, badges or signals, and Do Not Disturb on, until it is turned off. */
     val silent: Boolean = false,
@@ -215,6 +287,16 @@ data class Settings(
     // system
     val haptics: Boolean = true,
     val sound: Boolean = true,
+    /** How fast the HUD moves: SNAPPY, SMOOTH as ever, or CALM. */
+    val feel: Feel = Feel.SMOOTH,
+    /** Sheets over the screen blur whatever is behind them. */
+    val blurSheets: Boolean = true,
+    /** An app zooms open out of its icon, instead of fading in from the middle. */
+    val openFromIcon: Boolean = true,
+    /** A backup written to the backup folder by itself once a day, after a settings change. */
+    val autoBackup: Boolean = false,
+    /** When the last automatic backup was written, on the wall clock; 0 means never. */
+    val lastBackup: Long = 0,
     /** A short start-up sequence when Sentinel starts fresh. */
     val boot: Boolean = true,
     /** Looks on GitHub for a newer version: off, stable releases, or betas too. */
@@ -237,7 +319,7 @@ fun decodeSettings(text: String?): Settings =
     // double-tap no longer locks (1.3), so a double-tap that did opens SIGNALS
     else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
         doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
-        slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+        slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes().headerCut() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
 
 /** A font kept where it may not go (Major Mono as labels from before 1.1, say) falls back to that slot's default. */
 private fun Settings.fontsInTheirPlace(): Settings {
@@ -261,6 +343,9 @@ fun Settings.movedPalettes(): Settings {
     val accent = if (to.isEmpty()) SENTINEL_RED else Palettes.first { it.name == to }.colors.first().second
     return copy(palette = to, accent = accent, accent2 = null, favPalettes = favs)
 }
+
+/** An install from before the header styles hid its header with the switch; that wears OFF now. */
+private fun Settings.headerCut(): Settings = if (!showHeader && headerStyle == HeaderStyle.FULL) copy(headerStyle = HeaderStyle.OFF) else this
 
 /** Readouts that come from the forecast, so weather is fetched for them even with ATMOS off. */
 private val skyReadouts = setOf(Readout.WX, Readout.RAIN, Readout.UV, Readout.AIR, Readout.SUN)

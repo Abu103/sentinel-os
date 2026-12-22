@@ -2,22 +2,39 @@ package dev.tachyon.sentinel.data
 
 const val MAX_DOCK = 5
 
-fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>): List<AppEntry> {
+fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>,
+                lasts: Map<String, Long> = emptyMap(), privateOpen: Boolean = false): List<AppEntry> {
     val q = query.trim()
     val byLabel = compareBy<AppEntry> { it.label(s) }
     val order = when (s.sort) {
         Sort.AZ -> byLabel
         Sort.ZA -> byLabel.reversed()
         Sort.USAGE -> compareByDescending<AppEntry> { uses[it.key] ?: 0 }.then(byLabel)
+        // smart: the ones you went to last first, then the often-used, then A–Z
+        Sort.SMART -> compareByDescending<AppEntry> { lasts[it.key] ?: 0L }.thenByDescending { uses[it.key] ?: 0 }.then(byLabel)
         Sort.TYPE -> compareBy<AppEntry> { it.type(s).ordinal }.then(byLabel)
         Sort.CUSTOM -> compareBy<AppEntry> { s.order.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }.then(byLabel)
     }
     return apps.filter { a ->
         val shown = a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch)))
-        shown && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
+        // private units stay away until the fingerprint says otherwise; focus keeps only what it allows, favorites always
+        shown && (a.key !in s.privateApps || privateOpen) && (!s.focus || a.key in s.focusAllow || a.key in s.favs) &&
+            (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
             (q.isEmpty() || a.label(s).contains(q, ignoreCase = true) || a.name.contains(q, ignoreCase = true))
     }.sortedWith(order)
 }
+
+/** An app from the work profile; the INDEX's WORK chip keeps them together. */
+val AppEntry.work get() = userId > 0
+
+/** Whether the INDEX still shows anything with focus on and nothing allowed yet (favorites count as allowed). */
+fun Settings.focusKeepsSomething(apps: List<AppEntry>) =
+    apps.any { it.key in focusAllow || it.key in favs }
+
+/** The four apps launched last, newest first, for the INDEX's recent row; keys that are gone or hidden stay out. */
+fun recentKeys(lasts: Map<String, Long>, s: Settings, installed: Set<String>, n: Int = 4): List<String> =
+    lasts.entries.filter { it.key in installed && it.key !in s.hidden && it.key !in s.privateApps }
+        .sortedByDescending { it.value }.take(n).map { it.key }
 
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
 fun unitCount(apps: List<AppEntry>, s: Settings) = apps.count { it.key !in s.hidden }
@@ -64,6 +81,17 @@ fun List<String>.move(key: String, dir: Int): List<String> {
 
 /** The INDEX as it opens: filters cleared unless the user chose to keep them. Sort is a preference and stays. */
 fun Settings.freshIndex() = if (keepFilters) this else copy(catFilter = null, favFilter = false)
+
+/** The TABS/PAGES types this phone has, as chip words; WORK joins them when the profile has apps. */
+fun chipsFor(apps: List<AppEntry>, s: Settings, counts: Map<AppCategory, Int>): List<String> =
+    AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.map { it.title } + listOfNotNull("WORK".takeIf { apps.any { a -> a.work && a.key !in s.hidden } })
+
+/** Whether an app stays under a picked chip; null keeps everything. */
+fun chipKeeps(a: AppEntry, s: Settings, chip: String?): Boolean = when {
+    chip == null -> true
+    chip == "WORK" -> a.work
+    else -> a.type(s).title == chip && !a.work
+}
 
 /** The letter an app files under: accents dropped, anything that is not A–Z goes under '#'. */
 fun letterOf(label: String): Char =
