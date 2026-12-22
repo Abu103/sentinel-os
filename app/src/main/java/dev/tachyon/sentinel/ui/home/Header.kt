@@ -21,18 +21,17 @@ import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
 
-/** Top row: unit id and live seconds (hideable), settings button (always there). */
+/** Top row: unit id, live seconds and status. HEADER off leaves it out of home. */
 @Composable
 fun Header(s: Settings, seconds: () -> String) {
     val t = LocalTokens.current
-    val shown = Modifier.alpha(if (s.showHeader) 1f else 0f)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
-        Column(shown.spot("unit"), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+        Column(Modifier.spot("unit"), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
             HudText("UNIT // ${s.unitId}")
             if (s.unitSub.isNotBlank()) HudText(s.unitSub, color = t.dim)
         }
         // the settings button moved to the end of the INDEX
-        Column(shown, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 if (s.headerSecs) HudText("T+${seconds()}", color = t.dim)
                 if (s.headerStatus) Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).alpha(blink()).background(LocalAccent2.current ?: LocalAccent.current))
