@@ -67,6 +67,14 @@ import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.pinnedFirst
 import dev.tachyon.sentinel.data.signalRows
 import dev.tachyon.sentinel.data.togglePin
+import dev.tachyon.sentinel.data.PanelStyle
+import dev.tachyon.sentinel.data.peopleFirst
+import dev.tachyon.sentinel.data.person
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -126,14 +134,15 @@ fun SignalsPanel(
     fun nameOf(sig: Signal) = appFor[sig.pkg to sig.userId]?.label(s) ?: sig.app.ifBlank { sig.pkg }.uppercase()
     var open by remember { mutableStateOf(emptySet<String>()) }
     var only by remember { mutableStateOf<String?>(null) }
-    val (pinned, rest) = remember(signals, s.pins) { pinnedFirst(signals, s.pins) }
+    val fresh = s.panelStyle != PanelStyle.ORIGINAL
+    val (pinned, rest) = remember(signals, s.pins, s.vips) { pinnedFirst(signals, s.pins).let { (p, r) -> p to peopleFirst(r, s.vips) } }
     val chips = remember(pinned, rest) { (pinned + rest).groupBy { "${it.pkg}/${it.userId}" }.map { (id, g) -> Triple(id, g.first(), g.size) } }
     // an app whose signals all went no longer filters
     val filter = only?.takeIf { id -> chips.any { it.first == id } }
-    val items = remember(pinned, rest, open, filter, s.groupSignals, update != null, now) {
+    val items = remember(pinned, rest, open, filter, s.groupSignals, update != null, now, fresh) {
         fun shown(l: List<Signal>) = l.filter { filter == null || "${it.pkg}/${it.userId}" == filter }
-        // missed calls wait on top, under the pins
-        val (missed, other) = shown(rest).partition { it.missed }
+        // missed calls (and, in the new styles, login codes) wait on top, under the pins
+        val (missed, other) = shown(rest).partition { it.missed || (fresh && it.code.isNotEmpty()) }
         // deliveries gather under PARCELS, nearest to the door first
         val (parcels, plain) = other.partition { it.parcel >= 0 }
         val (recent, older) = plain.partition { now - it.time < 3_600_000 }
@@ -142,8 +151,8 @@ fun SignalsPanel(
             if (top.isNotEmpty() || (update != null && filter == null)) add(Heading("PINNED"))
             if (update != null && filter == null) add(News)
             top.forEach { add(Entry(SignalRow(it), true)) }
-            if (missed.isNotEmpty()) { add(Heading("MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
-            if (parcels.isNotEmpty()) { add(Heading("PARCELS · ${parcels.size} ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
+            if (missed.isNotEmpty()) { add(Heading(if (fresh) "NOW" else "MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
+            if (parcels.isNotEmpty()) { add(Heading(if (fresh) "ON THE WAY · ${parcels.size}" else "PARCELS · ${parcels.size} ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
             if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); signalRows(recent, open, s.groupSignals).forEach { add(Entry(it, false)) } }
             if (older.isNotEmpty()) { add(Heading("EARLIER")); signalRows(older, open, s.groupSignals).forEach { add(Entry(it, false)) } }
         }
@@ -166,11 +175,12 @@ fun SignalsPanel(
                 .draggable(rememberDraggableState { d -> pulled = (pulled - d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
                 .testTag("signals").statusBarsPadding().padding(top = Gap.L),
         ) {
-            Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+            if (fresh) BigCount(signals, s.pins.size)
+            else Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("${signals.size.toString().padStart(2, '0')} ACTIVE" + if (s.pins.isEmpty()) "" else " · ${s.pins.size.toString().padStart(2, '0')} PINNED", color = accent)
             }
-            if (chips.size > 1) Chips(chips, filter, { only = it }, ::nameOf, icon, appFor, s)
+            if (chips.size > 1) { if (fresh) AppBubbles(chips, filter, { only = it }, ::nameOf, icon, appFor, s) else Chips(chips, filter, { only = it }, ::nameOf, icon, appFor, s) }
             else Box(Modifier.height(Gap.M))
             LazyColumn(Modifier.heightIn(max = 470.dp).padding(horizontal = 14.dp)) {
                 items(items, key = { it.key }) { item ->
@@ -181,9 +191,13 @@ fun SignalsPanel(
                             val row = item.row; val sig = row.sig; val head = row.group > 0
                             // a folded group dismisses its own signals; pinned ones from that app stay
                             val all = if (head) rest.filter { "${it.pkg}/${it.userId}" == row.id } else listOf(sig)
-                            SignalCard(row, nameOf(sig), item.pinned, agoText(now, sig.time), s, icon, appFor[sig.pkg to sig.userId],
-                                expanded = row.id in open,
-                                onTap = { if (head) open = if (row.id in open) open - row.id else open + row.id else if (!sig.gone) onOpen(sig) },
+                            val onTap: () -> Unit = { if (head) open = if (row.id in open) open - row.id else open + row.id else if (!sig.gone) onOpen(sig) }
+                            if (s.panelStyle == PanelStyle.TIMELINE) TimelineRow(row, nameOf(sig), item.pinned, agoText(now, sig.time), s, icon, appFor[sig.pkg to sig.userId],
+                                expanded = row.id in open, onTap = onTap, onPin = { onPins { togglePin(it, sig) } },
+                                onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem(),
+                                onCopy = { onCopyCode(sig) }, onCall = { onCallBack(sig) }, onReply = { onReply(sig, it) }, onMarkRead = { onMarkRead(sig) })
+                            else SignalCard(row, nameOf(sig), item.pinned, agoText(now, sig.time), s, icon, appFor[sig.pkg to sig.userId],
+                                expanded = row.id in open, onTap = onTap,
                                 onPin = { onPins { togglePin(it, sig) } },
                                 onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem(),
                                 onCopy = { onCopyCode(sig) }, onCall = { onCallBack(sig) }, onReply = { onReply(sig, it) }, onMarkRead = { onMarkRead(sig) })
@@ -267,7 +281,8 @@ private fun SignalCard(
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val scope = rememberCoroutineScope()
     val sig = row.sig; val head = row.group > 0; val kid = row.inGroup
-    val shape = RoundedCornerShape(12.dp)
+    val fresh = s.panelStyle == PanelStyle.CARDS
+    val shape = RoundedCornerShape(if (fresh) 18.dp else 12.dp)
     val card = t.line(.05f).compositeOver(t.panel)
     val dx = remember { Animatable(0f) }
     var width by remember { mutableFloatStateOf(1f) }
@@ -323,11 +338,13 @@ private fun SignalCard(
                     if (!kid) Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                             HudText(name, Modifier.weight(1f, fill = false), size = 10.sp, display = true, spacing = 0.08.em)
+                            if (sig.person in s.vips) HudText("★", size = 10.sp, color = accent)
                             if (head) HudText("×${row.group} ${if (expanded) "▴" else "▾"}", size = 9.sp, color = accent, spacing = 0.1.em)
                         }
                         HudText(ago, size = 9.sp, color = t.dim, spacing = 0.14.em)
                     }
-                    HudText(if (s.previews) listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — ") else "CONTENT HIDDEN",
+                    if (fresh && !head && sig.code.isNotEmpty() && s.previews) HudText(sig.code.chunked(3).joinToString(" "), size = 22.sp, display = true, spacing = 0.12.em)
+                    else HudText(if (s.previews) listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — ") else "CONTENT HIDDEN",
                         size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
                     if (sig.gone) HudText("CLEARED BY THE APP · KEPT", size = 8.sp, color = accent, spacing = 0.22.em)
                     else {
@@ -337,6 +354,109 @@ private fun SignalCard(
                 }
                 if (!head) HudButton(onPin, Modifier.size(40.dp), label = if (pinned) "Unpin $name" else "Pin $name") {
                     LineIcon(Lucide.PIN, size = 14.dp, color = if (pinned) accent else t.dim, stroke = if (pinned) 2f else 1.5f)
+                }
+            }
+        }
+    }
+}
+
+/** The new styles' header: how many signals, big, and what needs you in a few coral chips. */
+@Composable
+private fun BigCount(signals: List<Signal>, pins: Int) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val notes = listOfNotNull(
+        signals.count { it.missed }.takeIf { it > 0 }?.let { "$it MISSED" },
+        signals.count { it.code.isNotEmpty() }.takeIf { it > 0 }?.let { "$it CODE" },
+        signals.count { it.parcel >= 0 }.takeIf { it > 0 }?.let { "$it PARCEL" },
+    )
+    Row(Modifier.fillMaxWidth().padding(horizontal = Gap.Page).testTag("bigCount"), Arrangement.spacedBy(Gap.M), Alignment.Bottom) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            HudText(signals.size.toString().padStart(2, '0'), size = 34.sp, display = true)
+            HudText("SIGNALS" + if (pins > 0) " · $pins PINNED" else "", size = 10.sp, spacing = 0.24.em)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            notes.forEach { HudText(it, Modifier.clip(RoundedCornerShape(10.dp)).background(accent.copy(alpha = .16f)).padding(10.dp, 5.dp), size = 8.sp, color = accent, spacing = 0.14.em) }
+        }
+    }
+}
+
+/** The new styles' filter: each app as its round icon with a count; tap one to show only it, again for all. */
+@Composable
+private fun AppBubbles(
+    chips: List<Triple<String, Signal, Int>>, only: String?, onPick: (String?) -> Unit, nameOf: (Signal) -> String,
+    icon: (AppEntry?, String) -> ImageBitmap?, appFor: Map<Pair<String, Int>, AppEntry>, s: Settings,
+) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Gap.Page, vertical = Gap.M), Arrangement.spacedBy(10.dp)) {
+        chips.forEach { (id, sig, n) ->
+            val on = only == id
+            HudButton({ onPick(if (on) null else id) }, Modifier.size(46.dp).graphicsLayer { alpha = if (only != null && !on) .35f else 1f; scaleX = if (on) 1.08f else 1f; scaleY = scaleX }
+                .testTag("chip_$id"), label = "Only ${nameOf(sig)}") {
+                AppTile(sig, appFor[sig.pkg to sig.userId], icon, s, 38.dp)
+                HudText("$n", Modifier.align(Alignment.TopEnd).clip(CircleShape).background(t.fg).padding(horizontal = 5.dp), size = 9.sp, color = t.bg, spacing = 0.em)
+            }
+        }
+    }
+}
+
+/**
+ * TIMELINE: one thin line down the left; each signal hangs off it at its time, its app's icon on the line (ringed when pinned),
+ * no box. Swipe right to pin, left to dismiss, like the cards.
+ */
+@Composable
+private fun TimelineRow(
+    row: SignalRow, name: String, pinned: Boolean, ago: String, s: Settings, icon: (AppEntry?, String) -> ImageBitmap?, app: AppEntry?,
+    expanded: Boolean, onTap: () -> Unit, onPin: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier,
+    onCopy: () -> Unit = {}, onCall: () -> Unit = {}, onReply: (String) -> Boolean = { false }, onMarkRead: () -> Unit = {},
+) {
+    val t = LocalTokens.current; val accent = LocalAccent.current; val scope = rememberCoroutineScope()
+    val sig = row.sig; val head = row.group > 0
+    val dx = remember { Animatable(0f) }
+    var width by remember { mutableFloatStateOf(1f) }
+    val line = t.line(.14f)
+    Box(modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+        .drawBehind { drawRect(line, Offset(50.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height)) }
+        .graphicsLayer { translationX = dx.value }
+        .then(if (head) Modifier.testTag("group_${sig.pkg}") else Modifier.testTag("signal_${sig.key}"))
+        .semantics {
+            customActions = listOfNotNull(
+                CustomAccessibilityAction(if (head) "Dismiss all ${row.group} from $name" else "Dismiss $name") { onDismiss(); true },
+                if (head) null else CustomAccessibilityAction(if (pinned) "Unpin" else "Pin") { onPin(); true },
+            )
+        }
+        .pointerInput(sig.key, head, pinned) {
+            detectHorizontalDragGestures(
+                onDragEnd = { scope.launch {
+                    when {
+                        dx.value < -width / 3 -> { dx.animateTo(-width * 1.1f, tween(180)); onDismiss() }
+                        dx.value > width / 3 && !head -> { dx.animateTo(0f, tween(200)); onPin() }
+                        else -> dx.animateTo(0f, tween(200))
+                    }
+                } },
+                onDragCancel = { scope.launch { dx.animateTo(0f) } },
+            ) { change, d -> change.consume(); scope.launch { dx.snapTo(dx.value + d) } }
+        }) {
+        HudButton(onTap, Modifier.fillMaxWidth(), label = name) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.Top) {
+                HudText(ago, Modifier.width(32.dp).padding(top = 5.dp), size = 8.sp, color = t.dim, spacing = 0.06.em)
+                Box(Modifier.size(24.dp).clip(CircleShape).background(t.panel).border(if (pinned) 2.dp else 0.dp, if (pinned) accent else Color.Transparent, CircleShape), Alignment.Center) {
+                    AppTile(sig, app, icon, s, 20.dp)
+                }
+                Column(Modifier.weight(1f).padding(end = Gap.S), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+                        HudText(name, Modifier.weight(1f, fill = false), size = 10.sp, display = true, spacing = 0.08.em)
+                        if (sig.person in s.vips) HudText("★", size = 10.sp, color = accent)
+                        if (head) HudText("×${row.group} ${if (expanded) "▴" else "▾"}", size = 9.sp, color = accent, spacing = 0.1.em)
+                        if (sig.missed) HudText("MISSED", size = 8.sp, color = accent, spacing = 0.2.em)
+                    }
+                    if (!head && sig.code.isNotEmpty() && s.previews) HudText(sig.code.chunked(3).joinToString(" "), size = 20.sp, display = true, spacing = 0.12.em)
+                    else HudText(if (s.previews) listOf(sig.title, sig.text).filter { it.isNotBlank() }.joinToString(" — ") else "CONTENT HIDDEN",
+                        size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
+                    if (sig.gone) HudText("CLEARED BY THE APP · KEPT", size = 8.sp, color = accent, spacing = 0.22.em)
+                    else {
+                        if (!head && sig.parcel >= 0) ParcelSteps(sig.parcel)
+                        if (!head && (sig.code.isNotEmpty() || sig.missed || sig.replies != null || sig.markRead)) SignalActions(sig, s.previews, onCopy, onCall, onReply, onMarkRead)
+                    }
                 }
             }
         }

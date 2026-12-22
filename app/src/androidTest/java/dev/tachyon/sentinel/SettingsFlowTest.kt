@@ -189,6 +189,17 @@ class SettingsFlowTest {
         rule.onNodeWithText("AUTO FOLLOWS").assertDoesNotExist()
     }
 
+    @Test fun signalsPagePicksAStyleAndStarsSomeone() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("SIGNALS")
+        rule.onNodeWithTag("panel_TIMELINE").performClick()
+        rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.PanelStyle.TIMELINE, current.panelStyle) }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("vipField"))
+        rule.onNodeWithTag("vipField").performTextInput("ana")
+        rule.onNodeWithTag("addVip").performClick()
+        rule.runOnIdle { assertEquals(setOf("ANA"), current.vips) }
+    }
+
     @Test fun resetAllNeedsAHold() {
         host(Settings(face = Face.TAPE, unitId = "X-1")) { s, update -> SystemConfig(s, apps, update, {}) }
         open("IDENTITY")

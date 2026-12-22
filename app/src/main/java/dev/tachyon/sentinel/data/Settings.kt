@@ -33,6 +33,9 @@ enum class BlockLayout { STACK, ROW }
 enum class WordsStyle { PHRASE, POSTER, EXACT }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
+
+/** How the SIGNALS panel lays its signals out. */
+enum class PanelStyle { ORIGINAL, CARDS, TIMELINE }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
@@ -208,6 +211,15 @@ data class Settings(
     /** SILENT RUN: no Sentinel sounds, haptics, badges or signals, and Do Not Disturb on, until it is turned off. */
     val silent: Boolean = false,
     val groupSignals: Boolean = true,
+    val panelStyle: PanelStyle = PanelStyle.ORIGINAL,
+    /** QUIET HOURS: SILENT RUN on its own from [quietFrom] until [quietTo] (hours, may wrap past midnight). */
+    val quietHours: Boolean = false,
+    val quietFrom: Int = 22,
+    val quietTo: Int = 7,
+    /** Packages kept off SIGNALS and their badges. */
+    val quietApps: Set<String> = emptySet(),
+    /** People (a signal's title, upper case) whose signals sit on top. */
+    val vips: Set<String> = emptySet(),
     /** Pinned signals, newest first; each a copy that outlives its notification until unpinned. */
     val pins: List<Pin> = emptyList(),
     /** The welcome tour has been seen or skipped. A fresh install starts without it (see [decodeSettings]). */

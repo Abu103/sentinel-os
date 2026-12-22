@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.silentAt
 import dev.tachyon.sentinel.data.IconStyle
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -90,6 +91,6 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         LocalMotion provides s.motion,
         LocalLight provides light,
         LocalNight provides night,
-        LocalFeedback provides Feedback(s.haptics && !s.silent, s.sound && !s.silent),
+        LocalFeedback provides Feedback(s.haptics && !s.silentAt(hour), s.sound && !s.silentAt(hour)),
     ) { AdaptiveScale(content) }
 }

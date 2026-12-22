@@ -79,6 +79,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.BuildConfig
+import dev.tachyon.sentinel.ui.theme.LocalTextFont
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.BasicTextField
+import dev.tachyon.sentinel.data.silentAt
+import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.PanelStyle
+import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AutoBy
 import dev.tachyon.sentinel.data.BarStyle
 import dev.tachyon.sentinel.data.BlockLayout
@@ -651,4 +661,158 @@ private fun LookCode(s: Settings, onUpdate: Update) {
             }
         }
     }
+}
+
+// ---------- 15 SIGNALS
+
+@Composable
+fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val hour = remember { java.time.LocalTime.now().hour }
+    SignalsSample(s, s.silentAt(hour))
+    Caption("MADE-UP SIGNALS · THEY FOLLOW EVERY SWITCH BELOW", Modifier.align(Alignment.CenterHorizontally))
+    Group("PANEL STYLE") {
+        SettingRow("HOW THE PANEL THAT DROPS OVER HOME LAYS THEM OUT") {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for (style in PanelStyle.entries)
+                    LiftTile(style.name, s.panelStyle == style, { onUpdate { it.copy(panelStyle = style) } }, Modifier.weight(1f), height = 84.dp, tag = "panel_${style.name}") { PanelArt(style) }
+            }
+        }
+    }
+    Group("SHOWING THEM") {
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                SwitchTile("BADGES", s.badges, Modifier.weight(1f), Lucide.BELL_DOT) { onUpdate { it.copy(badges = !it.badges) } }
+                SwitchTile("PREVIEWS", s.previews, Modifier.weight(1f), Lucide.EYE_OFF.takeIf { !s.previews } ?: Lucide.LIST) { onUpdate { it.copy(previews = !it.previews) } }
+                SwitchTile("GROUP", s.groupSignals, Modifier.weight(1f), Lucide.GRID) { onUpdate { it.copy(groupSignals = !it.groupSignals) } }
+            }
+        }
+    }
+    Group("QUIET") {
+        DemoRow("SILENT RUN", "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (12)", s.silent, { v -> onUpdate { it.copy(silent = v) } }) {
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (s.silent) accent.copy(alpha = .2f) else t.line(.08f)), Alignment.Center) { LineIcon(Lucide.MOON, size = 16.dp, color = if (s.silent) accent else t.fg) }
+        }
+        ToggleRow("QUIET HOURS", s.quietHours, hint = "SILENT RUN ON ITS OWN AT NIGHT · NO DO NOT DISTURB") { v -> onUpdate { it.copy(quietHours = v) } }
+        if (s.quietHours) SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                HourChip("FROM", s.quietFrom, Modifier.weight(1f)) { onUpdate { it.copy(quietFrom = (it.quietFrom + 1) % 24) } }
+                HourChip("UNTIL", s.quietTo, Modifier.weight(1f)) { onUpdate { it.copy(quietTo = (it.quietTo + 1) % 24) } }
+            }
+        }
+    }
+    Group("QUIET APPS") { SettingRow("THEY STAY OFF SIGNALS AND LOSE THEIR BADGE") { QuietApps(s, apps, onUpdate) } }
+    Group("PEOPLE FIRST") { SettingRow("STARRED PEOPLE STAY ON TOP, EVEN WHEN GROUPED · THE NAME AS IT SHOWS ON THE SIGNAL") { People(s, onUpdate) } }
+}
+
+/** A few made-up signals with a dock under them, following the switches; silent run or quiet hours dims them. */
+@Composable
+private fun SignalsSample(s: Settings, quiet: Boolean) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val all = listOf(Triple("CHAT", "ANA", "are we still on for tonight?"), Triple("CHAT", "LEO", "sent a photo"), Triple("MAIL", "GITHUB", "CI passed on v1.3"))
+    val sorted = all.sortedBy { it.second !in s.vips }
+    val shown = if (!s.groupSignals) sorted else sorted.groupBy { it.first }.map { (app, g) ->
+        Triple(app, if (g.size > 1) "$app · ${g.size}" else g[0].second, g.joinToString(" · ") { "${it.second}: ${it.third}" })
+    }
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(16.dp).testTag("signalsSample")) {
+        Column(Modifier.graphicsLayer { alpha = if (quiet) .15f else 1f }, verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+            shown.forEach { (app, who, what) ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(t.line(.12f)), Alignment.Center) { HudText(app.take(1), size = 12.sp, display = true) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { HudText(who, size = 10.sp, spacing = 0.16.em); if (who in s.vips) HudText("★", size = 10.sp, color = accent) }
+                        HudText(if (s.previews) what else "NEW · OPEN TO READ", size = 9.sp, color = t.dim, spacing = 0.06.em)
+                    }
+                    HudText("2M", size = 9.sp, color = t.mute)
+                }
+            }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(t.line(.07f)).padding(10.dp), Arrangement.SpaceBetween) {
+                listOf("C", "M", "P", "S", "B").forEachIndexed { i, l ->
+                    Box(Modifier.size(32.dp)) {
+                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(t.line(.14f)), Alignment.Center) { HudText(l, size = 11.sp, display = true) }
+                        if (s.badges && i < 2) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-3).dp).size(9.dp).clip(CircleShape).background(accent))
+                    }
+                }
+            }
+        }
+        if (quiet) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            HudText(if (s.silent) "SILENT RUN" else "QUIET HOURS", size = 16.sp, display = true, spacing = 0.06.em)
+            Caption("SIGNALS AND BADGES HIDDEN")
+        }
+    }
+}
+
+/** Each panel style drawn small. */
+@Composable
+private fun PanelArt(style: PanelStyle) {
+    val t = LocalTokens.current
+    Canvas(Modifier.size(56.dp, 52.dp)) {
+        val c = t.fg.copy(alpha = .8f); val dim = t.line(.25f); val w = size.width
+        when (style) {
+            PanelStyle.ORIGINAL -> repeat(3) { i -> drawRoundRect(dim, Offset(0f, i * 18.dp.toPx()), Size(w, 14.dp.toPx()), CornerRadius(3.dp.toPx())); drawRect(c, Offset(4.dp.toPx(), i * 18.dp.toPx() + 4.dp.toPx()), Size(6.dp.toPx(), 6.dp.toPx())) }
+            PanelStyle.CARDS -> repeat(3) { i -> drawRoundRect(dim, Offset(0f, i * 18.dp.toPx()), Size(w, 14.dp.toPx()), CornerRadius(7.dp.toPx())); drawCircle(c, 3.5.dp.toPx(), Offset(8.dp.toPx(), i * 18.dp.toPx() + 7.dp.toPx())) }
+            PanelStyle.TIMELINE -> {
+                drawRect(dim, Offset(10.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height))
+                repeat(3) { i -> val y = i * 18.dp.toPx() + 7.dp.toPx(); drawCircle(c, 4.dp.toPx(), Offset(10.75.dp.toPx(), y)); drawRoundRect(dim, Offset(20.dp.toPx(), y - 2.dp.toPx()), Size(w - 20.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx())) }
+            }
+        }
+    }
+}
+
+/** The apps kept quiet as chips (× lets one back), and a search to add one. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuietApps(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
+    val t = LocalTokens.current
+    var adding by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val byPkg = remember(apps) { apps.associateBy { it.pkg } }
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        s.quietApps.forEach { pkg ->
+            val name = byPkg[pkg]?.label(s) ?: pkg.substringAfterLast('.').uppercase()
+            Chip(name, Icons.CLOSE, "Let $name back") { onUpdate { it.copy(quietApps = it.quietApps - pkg) } }
+        }
+        Chip("ADD APP", Lucide.PLUS, "Keep an app quiet", outlined = true, tag = "addQuietApp") { adding = !adding }
+    }
+    if (!adding) return
+    TextBox(query, "SEARCH APPS", "quietSearch") { query = it }
+    if (query.isBlank()) return
+    apps.filter { it.pkg !in s.quietApps && it.label(s).contains(query.trim(), ignoreCase = true) }.distinctBy { it.pkg }.sortedBy { it.label(s) }.take(6).forEach { a ->
+        HudButton({ onUpdate { it.copy(quietApps = it.quietApps + a.pkg) }; query = ""; adding = false }, Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.06f)), label = "Quiet ${a.label(s)}") {
+            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { HudText(a.label(s), size = 10.sp, spacing = 0.12.em); LineIcon(Lucide.PLUS, size = 14.dp) }
+        }
+    }
+}
+
+/** Starred people as chips (× unstars), and a field to star someone by name. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun People(s: Settings, onUpdate: Update) {
+    var name by remember { mutableStateOf("") }
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        s.vips.forEach { p -> Chip("★ $p", Icons.CLOSE, "Unstar $p") { onUpdate { it.copy(vips = it.vips - p) } } }
+    }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { TextBox(name, "A NAME, LIKE ANA", "vipField") { name = it } }
+        HudButton({ name.trim().uppercase().takeIf { it.isNotEmpty() }?.let { n -> onUpdate { it.copy(vips = it.vips + n) } }; name = "" },
+            Modifier.height(44.dp).clip(RoundedCornerShape(12.dp)).background(LocalTokens.current.fg).testTag("addVip"), label = "Star this person") {
+            HudText("STAR", Modifier.padding(horizontal = 14.dp), size = 10.sp, color = LocalTokens.current.bg, spacing = 0.2.em)
+        }
+    }
+}
+
+@Composable
+private fun Chip(text: String, icon: String, label: String, outlined: Boolean = false, tag: String? = null, onClick: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(12.dp)
+    HudButton(onClick, Modifier.height(36.dp).clip(shape).then(if (outlined) Modifier.border(1.dp, t.line(.25f), shape) else Modifier.background(t.line(.08f))).then(if (tag != null) Modifier.testTag(tag) else Modifier), label = label) {
+        Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { HudText(text, size = 10.sp, spacing = 0.14.em); LineIcon(icon, size = 12.dp) }
+    }
+}
+
+@Composable
+private fun TextBox(value: String, hint: String, tag: String, onChange: (String) -> Unit) {
+    val t = LocalTokens.current
+    BasicTextField(value, onChange, Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.06f)).testTag(tag), singleLine = true,
+        textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.12.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
+        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters),
+        decorationBox = { field -> Box(Modifier.fillMaxSize().padding(horizontal = 14.dp), Alignment.CenterStart) { if (value.isEmpty()) HudText(hint, size = 11.sp, color = t.dim, spacing = 0.14.em); field() } })
 }

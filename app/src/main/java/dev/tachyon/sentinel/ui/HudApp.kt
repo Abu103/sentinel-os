@@ -100,6 +100,8 @@ import dev.tachyon.sentinel.ui.theme.HudTheme
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
+import dev.tachyon.sentinel.data.heard
+import dev.tachyon.sentinel.data.silentAt
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.motion
 import dev.tachyon.sentinel.ui.theme.Appear
@@ -108,8 +110,9 @@ import androidx.compose.animation.fadeIn
 @Composable
 fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val state by vm.ui.collectAsStateWithLifecycle()
-    // silent run keeps every signal off the screen until it is turned off
-    val ui = state.let { if (it.settings.silent) it.copy(signals = emptyList()) else it }
+    // silent run (or quiet hours) keeps every signal off the screen; quiet apps never show
+    val clockHour by produceState(java.time.LocalTime.now().hour) { while (true) { delay(60_000 - System.currentTimeMillis() % 60_000); value = java.time.LocalTime.now().hour } }
+    val ui = state.let { if (it.settings.silentAt(clockHour)) it.copy(signals = emptyList()) else it.copy(signals = it.signals.heard(it.settings)) }
     val s = ui.settings
     val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader || s.face == dev.tachyon.sentinel.data.Face.BLOCK)
     val now = remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())

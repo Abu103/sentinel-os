@@ -29,6 +29,24 @@ class SignalsFlowTest {
     private val now = 10_000_000_000L
     private fun sig(k: String, pkg: String, app: String, ago: Long = 2) = Signal(k, pkg, 0, "Ana", "hi", now - ago * 60_000, ongoing = false, summary = false, app = app)
 
+    @Test fun timelineStillDismissesAndStarsPeople() {
+        val gone = mutableListOf<String>()
+        val s = Settings(panelStyle = dev.tachyon.sentinel.data.PanelStyle.TIMELINE, vips = setOf("ANA"))
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(listOf(sig("k1", "com.whatsapp", "WhatsApp")), emptyList(), s, { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }, now = now) } }
+        rule.onNodeWithTag("bigCount").assertExists()
+        rule.onNodeWithText("★").assertExists()
+        rule.onNodeWithTag("signal_k1").performTouchInput { swipeLeft() }
+        rule.runOnIdle { assertEquals(listOf("k1"), gone) }
+    }
+
+    @Test fun cardsPutTheCodeUnderNow() {
+        val s = Settings(panelStyle = dev.tachyon.sentinel.data.PanelStyle.CARDS)
+        val code = sig("k1", "com.bank", "Bank").copy(code = "482913")
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(listOf(code), emptyList(), s, { _, _ -> null }, {}, {}, {}, now = now) } }
+        rule.onNodeWithText("NOW").assertExists()
+        rule.onNodeWithText("482 913").assertExists()
+    }
+
     @Test fun swipingLeftDismissesOneSignal() {
         val gone = mutableListOf<String>()
         rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(listOf(sig("k1", "com.whatsapp", "WhatsApp")), emptyList(), Settings(), { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }, now = now) } }

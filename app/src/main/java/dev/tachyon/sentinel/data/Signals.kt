@@ -109,3 +109,18 @@ fun toClear(live: List<Signal>, pins: List<Pin>): List<Signal> = pins.mapTo(Hash
 fun agoText(now: Long, time: Long): String = ((now - time) / 60_000).coerceAtLeast(0).let { m ->
     when { m < 1 -> "NOW"; m < 60 -> "${m}M"; m < 1440 -> "${m / 60}H"; else -> "${m / 1440}D" }
 }
+
+/** Whether [hour] falls in quiet hours running from [from] until [to]; the range may wrap past midnight. */
+fun inQuietHours(hour: Int, from: Int, to: Int): Boolean = if (from <= to) hour in from until to else hour >= from || hour < to
+
+/** SILENT RUN, either switched on or because it is quiet hours at [hour]. */
+fun Settings.silentAt(hour: Int): Boolean = silent || quietHours && inQuietHours(hour, quietFrom, quietTo)
+
+/** The name a signal is starred by: its title (the sender, in a chat) in upper case. */
+val Signal.person get() = title.trim().uppercase()
+
+/** Starred people's signals first, the rest after, each part in its own order. */
+fun peopleFirst(list: List<Signal>, vips: Set<String>): List<Signal> = if (vips.isEmpty()) list else list.sortedBy { it.person !in vips }
+
+/** Signals from apps that aren't kept quiet. */
+fun List<Signal>.heard(s: Settings): List<Signal> = if (s.quietApps.isEmpty()) this else filterNot { it.pkg in s.quietApps }

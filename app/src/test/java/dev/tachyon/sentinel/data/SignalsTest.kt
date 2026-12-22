@@ -104,4 +104,16 @@ class SignalsTest {
         assertEquals(-1, parcelStep("com.other.app", "Ana", "I'm on the way"))
         assertEquals(-1, parcelStep("com.shopee.br", "Shopee", "Flash sale today"))
     }
+
+    @Test fun quietHoursWrapPastMidnight() {
+        assertEquals(true, inQuietHours(23, 22, 7)); assertEquals(true, inQuietHours(3, 22, 7)); assertEquals(false, inQuietHours(7, 22, 7)); assertEquals(false, inQuietHours(12, 22, 7))
+        assertEquals(true, inQuietHours(13, 13, 15)); assertEquals(false, inQuietHours(15, 13, 15))
+        assertEquals(true, Settings(quietHours = true).silentAt(23)); assertEquals(false, Settings(quietHours = false).silentAt(23)); assertEquals(true, Settings(silent = true).silentAt(12))
+    }
+
+    @Test fun starredPeopleComeFirstAndQuietAppsGo() {
+        val a = sig("a", "chat").copy(title = "Leo"); val b = sig("b", "chat").copy(title = "Ana"); val c = sig("c", "shop")
+        assertEquals(listOf("b", "a", "c"), peopleFirst(listOf(a, b, c), setOf("ANA")).map { it.key })
+        assertEquals(listOf("a", "b"), listOf(a, b, c).heard(Settings(quietApps = setOf("shop"))).map { it.key })
+    }
 }

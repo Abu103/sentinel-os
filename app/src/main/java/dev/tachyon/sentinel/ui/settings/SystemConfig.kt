@@ -294,17 +294,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("15", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (19)") {
-                    SignalsSample(s)
-                    Group("SHOWING THEM") {
-                        ToggleRow("BADGES", s.badges, hint = "A DOT ON APPS WITH SOMETHING NEW") { v -> onUpdate { it.copy(badges = v) } }
-                        OptionGroup("PREVIEW TEXT", choices(s.previews, true to "SHOW", false to "HIDE") { v -> onUpdate { it.copy(previews = v) } }, 2, hint = "HIDE KEEPS WHAT THEY SAY OFF THE SCREEN")
-                        ToggleRow("GROUP BY APP", s.groupSignals, hint = "TAP A GROUP TO OPEN IT") { v -> onUpdate { it.copy(groupSignals = v) } }
-                    }
-                    Group("QUIET") {
-                        ToggleRow("SILENT RUN", s.silent, hint = "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (12)") { v -> onUpdate { it.copy(silent = v) } }
-                    }
-                }
+                Section("15", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (19)") { SignalsPage(s, apps, onUpdate) }
             }
             item {
                 Section("16", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") { SystemPage(s, onUpdate) }
@@ -647,37 +637,6 @@ data class BackupUi(
     val folder: String? = null, val files: List<Pair<String, Uri>> = emptyList(),
     val pickFolder: () -> Unit = {}, val export: () -> Unit = {}, val restore: (Uri) -> Unit = {}, val importFile: () -> Unit = {},
 )
-
-/** A few made-up signals that follow the switches below, so each one shows what it changes. */
-@Composable
-private fun SignalsSample(s: Settings) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    val all = listOf(Triple("CHAT", "ANA", "are we still on for tonight?"), Triple("CHAT", "LEO", "sent a photo"), Triple("MAIL", "GITHUB", "CI passed on v1.2"))
-    val shown = if (!s.groupSignals) all else all.groupBy { it.first }.map { (app, g) ->
-        Triple(app, if (g.size > 1) "$app · ${g.size}" else g[0].second, g.joinToString(" · ") { "${it.second}: ${it.third}" })
-    }
-    Box(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(14.dp, Gap.M).testTag("signalsSample")) {
-        Column(Modifier.alpha(if (s.silent) .2f else 1f), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-            shown.forEach { (app, who, what) ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(30.dp)) {
-                        Box(Modifier.fillMaxSize().border(1.dp, t.line(.25f), RoundedCornerShape(5.dp)), Alignment.Center) { HudText(app.take(1), size = 12.sp, display = true) }
-                        if (s.badges) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-3).dp).size(7.dp).clip(CircleShape).background(accent))
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        HudText(who, size = 10.sp, spacing = 0.16.em)
-                        HudText(if (s.previews) what else "NEW · OPEN TO READ", size = 9.sp, color = t.dim, spacing = 0.06.em)
-                    }
-                    HudText("2M", size = 9.sp, color = t.mute)
-                }
-            }
-        }
-        if (s.silent) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            HudText("SILENT RUN", size = 13.sp, display = true, spacing = 0.06.em)
-            Caption("SIGNALS AND BADGES HIDDEN")
-        }
-    }
-}
 
 /** The visualizer's options, with a live preview on a demo beat at the top. */
 @Composable
