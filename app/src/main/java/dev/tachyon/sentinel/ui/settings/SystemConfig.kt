@@ -219,6 +219,7 @@ fun SystemConfig(
                     Group("ON SCREEN") {
                         ToggleRow("HEADER", s.showHeader) { v -> onUpdate { it.copy(showHeader = v) } }
                         ToggleRow("READOUTS", s.showSlots) { v -> onUpdate { it.copy(showSlots = v) } }
+                        ToggleRow("DOCK", s.showDock, hint = "OFF, THE UNITS HANDLE AND A SWIPE UP STILL OPEN THE INDEX".takeIf { !s.showDock }) { v -> onUpdate { it.copy(showDock = v) } }
                         ToggleRow("GESTURE HINT", s.showHint) { v -> onUpdate { it.copy(showHint = v) } }
                     }
                     Group("EXTRAS") {

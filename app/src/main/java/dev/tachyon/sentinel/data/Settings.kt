@@ -111,6 +111,8 @@ data class Settings(
     // home
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
     val showHeader: Boolean = true,
+    /** The dock on home; off, the UNITS handle and a swipe up still open the INDEX. */
+    val showDock: Boolean = true,
     val showHint: Boolean = true,
     val showSlots: Boolean = true,
     /** COUNT: days to [countDate] (yyyy-mm-dd), under the name [countName]. */
