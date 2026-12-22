@@ -62,4 +62,11 @@ class WeatherTest {
         assertEquals(null, parsePlace("""{"results":[{"latitude":1,"longitude":2}]}"""))
         assertEquals(null, agreement("{}", "RAIN"))
     }
+
+    @Test fun modelTempsReadEachSourceAndSkipGaps() {
+        val json = """{"current":{"temperature_2m_best_match":24.4,"temperature_2m_ecmwf_ifs025":23.6,"temperature_2m_gfs_seamless":null,"temperature_2m_jma_seamless":21.2}}"""
+        assertEquals(mapOf(WxSource.BEST to 24, WxSource.ECMWF to 24, WxSource.JMA to 21), modelTemps(json))
+        assertEquals(emptyMap(), modelTemps("nope"))
+        assertTrue(modelsUrl(1.0, 2.0, WxUnit.F).let { "best_match,ecmwf_ifs025" in it && "fahrenheit" in it })
+    }
 }

@@ -52,6 +52,19 @@ fun forecastUrl(lat: Double, lon: Double, unit: WxUnit, source: WxSource = WxSou
     "&timezone=auto&forecast_days=1" + (if (unit == WxUnit.F) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else "") +
     (source.model?.let { "&models=$it" } ?: "")
 
+/** The current temperature from every model at once (AUTO as best_match), for comparing sources side by side. */
+fun modelsUrl(lat: Double, lon: Double, unit: WxUnit) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m" +
+    "&models=best_match," + WxSource.entries.mapNotNull { it.model }.joinToString(",") + (if (unit == WxUnit.F) "&temperature_unit=fahrenheit" else "")
+
+/** What each source says the temperature is now, rounded; sources without a model (or that gave nothing) are left out. */
+fun modelTemps(json: String): Map<WxSource, Int> = runCatching {
+    val now = Json.parseToJsonElement(json).jsonObject["current"]?.jsonObject ?: return@runCatching emptyMap()
+    WxSource.entries.mapNotNull { src ->
+        val model = src.model ?: "best_match".takeIf { src == WxSource.BEST } ?: return@mapNotNull null
+        now["temperature_2m_$model"]?.jsonPrimitive?.doubleOrNull?.let { src to it.roundToInt() }
+    }.toMap()
+}.getOrDefault(emptyMap())
+
 /** Current weather codes from four big models at once, for [agreement]. */
 fun panelUrl(lat: Double, lon: Double) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=weather_code&models=${panel.joinToString(",")}"
 

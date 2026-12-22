@@ -193,21 +193,7 @@ fun SystemConfig(
                 Section("06", "WALLPAPER", "IN USE · ${s.wallpaper.name}", onOpen = { walls = true })
             }
             item {
-                Section("07", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") {
-                    Group("ON HOME") {
-                        OptionGroup("WEATHER", choices(s.weather, WxMode.OFF to "OFF", WxMode.LINE to "LINE", WxMode.PANEL to "PANEL") { v -> onUpdate { it.copy(weather = v) } }, 3)
-                        OptionGroup("UNIT", choices(s.wxUnit, WxUnit.C to "°C · KM/H", WxUnit.F to "°F · MPH") { v -> onUpdate { it.copy(wxUnit = v) } }, 2)
-                    }
-                    Group("FORECAST") {
-                        OptionGroup("SOURCE", choices(s.wxSource, *WxSource.entries.map { it to it.title }.toTypedArray()) { v -> onUpdate { it.copy(wxSource = v) } }, 2,
-                            hint = "NO FREE SERVICE PUBLISHES ITS ACCURACY · THE PANEL SHOWS AGREEMENT: HOW MANY OF 4 MAJOR MODELS SEE THE SAME SKY")
-                        Field("CITY", s.wxCity, "cityField", hint = "EMPTY FOLLOWS YOUR LOCATION") { v -> onUpdate { it.copy(wxCity = v.take(40)) } }
-                        ToggleRow("RAIN SOON", s.rainAlert, hint = "A NOTIFICATION BEFORE IT RAINS") { v ->
-                            if (v && !access.alerts) grants.alerts()
-                            onUpdate { it.copy(rainAlert = v) }
-                        }
-                    }
-                }
+                Section("07", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") { AtmosPage(s, onUpdate, access, grants) }
             }
             item {
                 Section("08", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) }

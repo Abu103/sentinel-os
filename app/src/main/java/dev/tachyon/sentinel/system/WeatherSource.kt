@@ -12,6 +12,8 @@ import android.location.LocationManager
 import dev.tachyon.sentinel.data.Air
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.modelsUrl
+import dev.tachyon.sentinel.data.modelTemps
 import dev.tachyon.sentinel.data.airUrl
 import dev.tachyon.sentinel.data.parseAir
 import dev.tachyon.sentinel.data.placeName
@@ -51,6 +53,14 @@ object WeatherSource {
                     if (Readout.AIR in s.slots) runCatching { parseAir(get(airUrl(lat, lon))) }.getOrNull() else null)
             }
         }.getOrNull()
+    }
+
+    /** What every source says for now at the same spot, for ATMOS to compare them. */
+    suspend fun compare(ctx: Context, s: Settings): Map<WxSource, Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, "") }
+            spot?.let { (lat, lon) -> modelTemps(get(modelsUrl(lat, lon, s.wxUnit))) }
+        }.getOrNull().orEmpty()
     }
 
     /** Finds any place by name, with its time zone, for ROLL's world times. */

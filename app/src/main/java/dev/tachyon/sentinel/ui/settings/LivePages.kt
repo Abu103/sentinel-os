@@ -79,6 +79,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.BuildConfig
+import kotlin.math.roundToInt
+import dev.tachyon.sentinel.ui.home.WeatherPanel
+import dev.tachyon.sentinel.ui.home.WeatherLine
+import dev.tachyon.sentinel.system.WeatherSource
+import dev.tachyon.sentinel.system.Atmos
+import dev.tachyon.sentinel.system.Access
+import dev.tachyon.sentinel.data.WxUnit
+import dev.tachyon.sentinel.data.WxMode
+import dev.tachyon.sentinel.data.WxSource
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -815,4 +824,105 @@ private fun TextBox(value: String, hint: String, tag: String, onChange: (String)
         textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.12.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters),
         decorationBox = { field -> Box(Modifier.fillMaxSize().padding(horizontal = 14.dp), Alignment.CenterStart) { if (value.isEmpty()) HudText(hint, size = 11.sp, color = t.dim, spacing = 0.14.em); field() } })
+}
+
+// ---------- 07 ATMOS
+
+/** Where each forecast comes from, for its card. */
+private val sourceArea = mapOf(
+    WxSource.BEST to "BEST FOR WHERE YOU ARE", WxSource.ECMWF to "EUROPE · GLOBAL", WxSource.GFS to "USA · GLOBAL", WxSource.ICON to "GERMANY · GLOBAL",
+    WxSource.METEOFRANCE to "FRANCE · GLOBAL", WxSource.UKMO to "UK · GLOBAL", WxSource.JMA to "JAPAN · GLOBAL", WxSource.GEM to "CANADA · GLOBAL", WxSource.METNO to "NORDICS · YR",
+)
+
+@Composable
+fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants: Grants) {
+    val t = LocalTokens.current; val ctx = LocalContext.current
+    val atmos by produceState<Atmos?>(null, s.wxSource, s.wxUnit, s.wxCity) { value = WeatherSource.fetch(ctx, s) }
+    val temps by produceState(emptyMap<WxSource, Int>(), s.wxUnit, s.wxCity) { value = WeatherSource.compare(ctx, s) }
+    val clock by produceState(clockState(LocalDateTime.now(), s), s.h24) { while (true) { value = clockState(LocalDateTime.now(), s); delay(30_000) } }
+    // your weather as home will show it
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(18.dp, 16.dp).testTag("liveWeather"), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+        HudText(clock.time, size = 40.sp, display = true)
+        val a = atmos
+        when {
+            s.weather == WxMode.OFF -> Caption("NO WEATHER ON HOME")
+            a == null -> Caption(if (s.wxCity.isBlank() && !access.location) "NEEDS LOCATION (19) OR A CITY BELOW" else "LOOKING…")
+            s.weather == WxMode.LINE -> WeatherLine(a, {})
+            else -> WeatherPanel(a, s.wxUnit, {})
+        }
+    }
+    Caption(if (s.weather == WxMode.OFF) "PICK LINE OR PANEL TO SEE IT HERE" else "FROM ${s.wxSource.title} · ${s.wxCity.ifBlank { "FOLLOWING YOUR LOCATION" }.uppercase()}", Modifier.align(Alignment.CenterHorizontally))
+    Group("ON HOME") {
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for ((mode, name) in listOf(WxMode.OFF to "OFF", WxMode.LINE to "LINE", WxMode.PANEL to "PANEL"))
+                    LiftTile(name, s.weather == mode, { onUpdate { it.copy(weather = mode) } }, Modifier.weight(1f), height = 76.dp, tag = "wx_$name") {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            HudText("16:46", size = 14.sp, display = true)
+                            when (mode) {
+                                WxMode.OFF -> Spacer(Modifier.height(4.dp))
+                                WxMode.LINE -> Box(Modifier.size(48.dp, 4.dp).clip(CircleShape).background(t.fg.copy(alpha = .7f)))
+                                WxMode.PANEL -> Box(Modifier.size(58.dp, 24.dp).clip(RoundedCornerShape(7.dp)).background(t.line(.18f)))
+                            }
+                        }
+                    }
+            }
+        }
+        SettingRow {
+            RowLabel("UNIT")
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                val c = atmos?.weather?.temp?.let { if (s.wxUnit == WxUnit.F) ((it - 32) * 5f / 9).roundToInt() else it }
+                for ((unit, name) in listOf(WxUnit.C to "°C · KM/H", WxUnit.F to "°F · MPH"))
+                    LiftTile(name, s.wxUnit == unit, { onUpdate { it.copy(wxUnit = unit) } }, Modifier.weight(1f), height = 58.dp, tag = "unit_${unit.name}") {
+                        HudText(c?.let { if (unit == WxUnit.F) "${(it * 9f / 5 + 32).roundToInt()}°" else "$it°" } ?: if (unit == WxUnit.F) "°F" else "°C", size = 18.sp, display = true)
+                    }
+            }
+        }
+    }
+    Group("FORECAST") {
+        SettingRow("NO FREE SERVICE PUBLISHES ITS ACCURACY · THE PANEL SHOWS HOW MANY OF 4 MAJOR MODELS SEE THE SAME SKY") {
+            RowLabel("SOURCE · WHAT EACH ONE SAYS FOR NOW")
+            SourceCard(WxSource.BEST, s, temps, Modifier.fillMaxWidth(), onUpdate)
+            WxSource.entries.drop(1).chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                    pair.forEach { SourceCard(it, s, temps, Modifier.weight(1f), onUpdate) }
+                    if (pair.size == 1) Box(Modifier.weight(1f))
+                }
+            }
+        }
+        Field("CITY", s.wxCity, "cityField", hint = if (s.wxCity.isBlank()) "EMPTY FOLLOWS YOUR LOCATION · REFRESHES WHEN YOU MOVE 2 KM" else "SHOWS ${s.wxCity.uppercase()} WHEREVER YOU ARE") { v -> onUpdate { it.copy(wxCity = v.take(40)) } }
+        if (s.wxCity.isNotBlank()) SettingRow {
+            Chip("USE MY LOCATION", Lucide.PLACE, "Follow your location", outlined = true, tag = "useLocation") { onUpdate { it.copy(wxCity = "") } }
+        }
+    }
+    Group("ALERTS") {
+        ToggleRow("RAIN SOON", s.rainAlert, hint = "A NOTIFICATION BEFORE IT RAINS") { v ->
+            if (v && !access.alerts) grants.alerts()
+            onUpdate { it.copy(rainAlert = v) }
+        }
+        if (s.rainAlert) SettingRow {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(t.line(.07f)).padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                LineIcon(Lucide.RAIN, size = 16.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    HudText("RAIN IN 20 MIN", size = 10.sp, spacing = 0.2.em)
+                    HudText("WHAT IT LOOKS LIKE · LIGHT RAIN UNTIL 18:40", size = 9.sp, color = t.dim, spacing = 0.08.em)
+                }
+            }
+        }
+    }
+}
+
+/** A forecast source: its name, where it comes from, and what it says for now; a ring on the one in use. */
+@Composable
+private fun SourceCard(src: WxSource, s: Settings, temps: Map<WxSource, Int>, modifier: Modifier, onUpdate: Update) {
+    val t = LocalTokens.current; val on = s.wxSource == src; val shape = RoundedCornerShape(16.dp)
+    HudButton({ onUpdate { it.copy(wxSource = src) } }, modifier.height(56.dp).clip(shape).background(t.line(if (on) .1f else .055f)).border(if (on) 2.dp else 0.dp, if (on) t.fg else Color.Transparent, shape).testTag("source_${src.name}"), label = src.title) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                HudText(src.title, size = 9.sp, spacing = 0.14.em)
+                HudText(sourceArea[src].orEmpty(), size = 7.sp, color = t.dim, spacing = 0.1.em)
+            }
+            HudText(temps[src]?.let { "$it°" } ?: "—", size = 15.sp, display = true)
+        }
+    }
 }
