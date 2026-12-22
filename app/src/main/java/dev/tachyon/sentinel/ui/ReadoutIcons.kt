@@ -32,7 +32,7 @@ object Lucide {
     const val DRIVE = "M10 16h.01M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM21.946 12.013H2.054M6 16h.01"
     const val DATA = "M3 16l4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"
     const val SUNSET = "M12 9V3M15 6l-3 3-3-3M16 17a4 4 0 00-8 0M19.07 9.93l-1.41 1.41M2 17h2M20 17h2M22 21H2M4.93 9.93l1.41 1.41"
-    const val SUNRISE = "M12 3v6M16 17a4 4 0 00-8 0M19.07 9.93l-1.41 1.41M2 17h2M20 17h2M22 21H2M4.93 9.93l1.41 1.41M9 6l3-3 3 3"
+    const val SUNRISE = "M12 3v6M16 17a4 4 0 00-8 0M19.07 9.93l-1.41 1.41M2 17h2M20 12h2M22 21H2M4.93 9.93l1.41 1.41M9 6l3-3 3 3"
     const val HOURGLASS = "M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"
     const val CALENDAR = "M16 2v3M17 15.5v1.7l1 .625M21 8.936V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h3.935M3 9h9.873M8 2v3M12 17a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"
     const val BELL = "M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
@@ -48,6 +48,7 @@ object Lucide {
     const val RAIN = "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M16 14v6M8 14v6M12 16v6"
     const val SNOW = "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01"
     const val STORM = "M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973M13 12l-3 5h4l-3 5"
+    const val HEADPHONES = "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2H3a2 2 0 0 1 -2 -2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-3a2 2 0 0 1 2 -2h3"
     // settings sections
     const val DISPLAY = "M12 2v2M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715M16 12a4 4 0 0 0-4-4M19 5l-1.256 1.256M20 12h2"
     const val PALETTE = "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8zM13 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0M17 10.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0M6 12.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0M8 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0"
@@ -83,6 +84,7 @@ fun readoutIcon(r: Readout, charging: Boolean = false, alert: Boolean = false, s
     Readout.AIR -> Lucide.WIND
     Readout.MOON -> Lucide.MOON
     Readout.NET -> Lucide.WIFI
+    Readout.DEV -> Lucide.HEADPHONES
     Readout.STOR -> Lucide.DRIVE
     Readout.DATA -> Lucide.DATA
     Readout.SUN -> Lucide.SUNSET

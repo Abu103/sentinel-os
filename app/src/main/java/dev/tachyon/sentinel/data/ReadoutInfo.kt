@@ -11,6 +11,7 @@ fun readoutInfo(r: Readout): Pair<ReadoutGroup, String> = when (r) {
     Readout.STOR -> ReadoutGroup.DEVICE to "Storage in use"
     Readout.NET -> ReadoutGroup.DEVICE to "Connection and speed"
     Readout.DATA -> ReadoutGroup.DEVICE to "Mobile data used this month"
+    Readout.DEV -> ReadoutGroup.DEVICE to "Sound gear around the phone"
     Readout.NOTIF -> ReadoutGroup.YOU to "Notifications waiting"
     Readout.STEPS -> ReadoutGroup.YOU to "Steps walked today"
     Readout.ALARM -> ReadoutGroup.YOU to "Next alarm"
