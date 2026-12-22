@@ -1,0 +1,653 @@
+package dev.tachyon.sentinel.ui.settings
+
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.BuildConfig
+import dev.tachyon.sentinel.data.AutoBy
+import dev.tachyon.sentinel.data.BarStyle
+import dev.tachyon.sentinel.data.BlockLayout
+import dev.tachyon.sentinel.data.Face
+import dev.tachyon.sentinel.data.MAX_CITIES
+import dev.tachyon.sentinel.data.MediaMode
+import dev.tachyon.sentinel.data.Night
+import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.Theme
+import dev.tachyon.sentinel.data.UpdateChannel
+import dev.tachyon.sentinel.data.WordsStyle
+import dev.tachyon.sentinel.data.applyThemeCode
+import dev.tachyon.sentinel.data.backupStamp
+import dev.tachyon.sentinel.data.daysAgo
+import dev.tachyon.sentinel.data.fitScale
+import dev.tachyon.sentinel.data.themeCode
+import dev.tachyon.sentinel.data.toggleCity
+import dev.tachyon.sentinel.system.UpdateCheck
+import dev.tachyon.sentinel.ui.launch.Boot
+import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.Hatch
+import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.Icons
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.system.ShareSetup
+import dev.tachyon.sentinel.ui.faces.FacePreview
+import dev.tachyon.sentinel.ui.faces.clockState
+import dev.tachyon.sentinel.ui.home.Header
+import dev.tachyon.sentinel.ui.sheets.ChronoFormat
+import dev.tachyon.sentinel.ui.sheets.CitySearch
+import dev.tachyon.sentinel.ui.sheets.Update
+import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.LocalMotion
+import dev.tachyon.sentinel.ui.theme.LocalTokens
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+// The settings pages that show what they change: a little phone, a live clock, the header itself, tiles instead of rows.
+
+/** A tile that lifts with a ring when it's the one picked, its name (and a smaller line) under it. */
+@Composable
+fun LiftTile(name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 112.dp, sub: String? = null, tag: String? = null, art: @Composable BoxScope.() -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(16.dp)
+    val lift by animateDpAsState(if (on) (-3).dp else 0.dp, label = "lift")
+    HudButton(onClick, modifier.semantics { stateDescription = if (on) "Picked" else "" }.then(if (tag != null) Modifier.testTag(tag) else Modifier), label = name) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            Box(Modifier.fillMaxWidth().height(height).offset(y = lift).clip(shape).background(t.line(if (on) .09f else .05f)).border(if (on) 2.dp else 1.dp, if (on) t.fg else t.line(.12f), shape), Alignment.Center, content = art)
+            HudText(name, size = 9.sp, color = if (on) t.fg else t.dim, spacing = 0.2.em)
+            sub?.let { HudText(it, size = 8.sp, color = t.dim, spacing = 0.14.em) }
+        }
+    }
+}
+
+/** An on/off tile: filled with ink when on, an icon (or none) and its name. */
+@Composable
+fun SwitchTile(name: String, on: Boolean, modifier: Modifier = Modifier, icon: String? = null, height: Dp = 54.dp, onClick: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(14.dp)
+    val fill by animateColorAsState(if (on) t.fg else t.line(.06f), label = "tile")
+    val ink = if (on) t.bg else t.fg
+    HudButton(onClick, modifier.height(height).clip(shape).background(fill).semantics { stateDescription = if (on) "On" else "Off" }.testTag("tile_$name"), label = name) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.spacedBy(Gap.M, if (icon == null) Alignment.CenterHorizontally else Alignment.Start), Alignment.CenterVertically) {
+            icon?.let { LineIcon(it, size = 15.dp, color = ink) }
+            HudText(name, size = 9.sp, color = ink, spacing = 0.16.em, maxLines = 2)
+        }
+    }
+}
+
+/** A part of a little screen that hides when tapped, leaving a dashed outline with its name. */
+@Composable
+fun Zone(name: String, on: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onToggle, modifier.fillMaxWidth().semantics { stateDescription = if (on) "Shown" else "Hidden" }.testTag("zone_$name"), label = name) {
+        if (on) Box(Modifier.fillMaxWidth()) { content() }
+        else Box(Modifier.fillMaxWidth().heightIn(min = 24.dp).dashedEdge(t.line(.4f), 8.dp), Alignment.Center) { HudText("$name · OFF", size = 8.sp, color = t.dim, spacing = 0.24.em) }
+    }
+}
+
+/** Hold to confirm: the bar fills slowly while held and snaps back if let go early; a quick tap does nothing. */
+@Composable
+fun HoldButton(text: String, doneText: String, tag: String, onDone: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current; val shape = RoundedCornerShape(14.dp)
+    val fill = remember { Animatable(0f) }; val scope = rememberCoroutineScope(); val view = LocalView.current
+    var done by remember { mutableStateOf(false) }
+    LaunchedEffect(done) { if (done) { delay(2500); done = false; fill.snapTo(0f) } }
+    val latest by rememberUpdatedState(onDone)
+    val finish = { done = true; view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); latest() }
+    Box(
+        Modifier.fillMaxWidth().height(48.dp).clip(shape).background(accent.copy(alpha = .14f))
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    val job = scope.launch { fill.animateTo(1f, tween(1200, easing = LinearEasing)); finish() }
+                    tryAwaitRelease()
+                    if (!done) { job.cancel(); scope.launch { fill.animateTo(0f, tween(200, easing = FastOutSlowInEasing)) } }
+                })
+            }
+            .semantics { role = Role.Button; onLongClick(text) { finish(); true } }.testTag(tag),
+        Alignment.Center,
+    ) {
+        Box(Modifier.matchParentSize().drawBehind { drawRect(accent, size = Size(size.width * fill.value, size.height)) })
+        HudText(if (done) doneText else text, size = 10.sp, color = if (fill.value > .5f) t.bg else accent, spacing = 0.22.em)
+    }
+}
+
+/** A dashed rounded outline, for parts that are off or slots that are free. */
+fun Modifier.dashedEdge(color: Color, radius: Dp) = drawBehind {
+    drawRoundRect(color, cornerRadius = CornerRadius(radius.toPx()), style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
+}
+
+/** A switch row with something drawn beside the switch (a demo, a little orbit). */
+@Composable
+private fun DemoRow(label: String, hint: String, on: Boolean, onChange: (Boolean) -> Unit, demo: @Composable () -> Unit) {
+    val t = LocalTokens.current
+    HudButton({ onChange(!on) }, Modifier.fillMaxWidth().semantics { stateDescription = if (on) "On" else "Off" }.testTag("toggle_$label"), label = label) {
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                demo()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText(label, size = 10.sp, spacing = 0.24.em, maxLines = 2)
+                    HudText(hint, size = 9.sp, color = t.dim, spacing = 0.08.em, maxLines = 3)
+                }
+                HudSwitch(on)
+            }
+        }
+    }
+}
+
+/** One loop for the little demos; it stands still when [on] is false or motion is off. */
+@Composable
+private fun loop(on: Boolean, ms: Int): Float {
+    val turn by rememberInfiniteTransition(label = "demo").animateFloat(0f, 1f, infiniteRepeatable(tween(ms, easing = LinearEasing)), label = "t")
+    return if (on && LocalMotion.current) turn else 0f
+}
+
+// ---------- 01 DISPLAY
+
+@Composable
+fun ColumnScope.DisplayPage(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    Group("COLORS") {
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for ((theme, name) in listOf(Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO"))
+                    LiftTile(name, s.theme == theme, { onUpdate { it.copy(theme = theme) } }, Modifier.weight(1f), tag = "theme_$name") { ThemeArt(theme, s.oled) }
+            }
+        }
+        if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "ANDROID", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2,
+            hint = if (s.autoBy == AutoBy.SYSTEM) "FOLLOWS ANDROID'S DARK MODE" else "LIGHT FROM 07:00 TO 19:00, DARK THE REST")
+        ToggleRow("OLED BLACK", s.oled, hint = "PURE BLACK BEHIND EVERYTHING ON THE DARK SIDE, WHATEVER THE PALETTE") { v -> onUpdate { it.copy(oled = v) } }
+    }
+    Group("NIGHT MODE") {
+        SettingRow("EASY ON THE EYES IN THE DARK") {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1A0503)), Alignment.Center) { LineIcon(Lucide.MOON, size = 16.dp, color = Color(0xFFFF453A)) }
+                RowLabel("DIM RED ON BLACK")
+            }
+            OptionGrid(choices(s.night, Night.OFF to "OFF", Night.SCHEDULE to "SCHEDULE", Night.ON to "ALWAYS") { v -> onUpdate { it.copy(night = v) } }, 3)
+            if (s.night == Night.SCHEDULE) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                HourChip("FROM", s.nightFrom, Modifier.weight(1f)) { onUpdate { it.copy(nightFrom = if (it.nightFrom >= 23) 20 else it.nightFrom + 1) } }
+                HourChip("UNTIL", s.nightTo, Modifier.weight(1f)) { onUpdate { it.copy(nightTo = if (it.nightTo >= 8) 5 else it.nightTo + 1) } }
+            }
+        }
+    }
+    Group("MOVEMENT") {
+        DemoRow("MOTION", if (s.motion) "SPINS, SWEEPS AND SLIDES" else "EVERYTHING STAYS STILL", s.motion, { v -> onUpdate { it.copy(motion = v) } }) {
+            val a = loop(s.motion, 3000) * 360f
+            Canvas(Modifier.size(30.dp)) {
+                drawCircle(t.line(.4f), style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))))
+                rotate(a) { drawCircle(t.fg, 3.dp.toPx(), Offset(center.x, 0f)) }
+            }
+        }
+    }
+}
+
+/** A tap moves the hour on by one, round its range. */
+@Composable
+private fun HourChip(label: String, hour: Int, modifier: Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onClick, modifier.height(40.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.08f)), label = "$label $hour:00") {
+        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            HudText(label, size = 9.sp, color = t.dim, spacing = 0.2.em); HudText("%02d:00".format(hour), size = 11.sp, spacing = 0.12.em)
+        }
+    }
+}
+
+/** A tiny phone in a theme: dark, light, or split corner to corner for auto. */
+@Composable
+private fun ThemeArt(theme: Theme, oled: Boolean) = Canvas(Modifier.fillMaxSize()) {
+    val dark = if (oled) Color.Black else Color(0xFF151517); val light = Color(0xFFF2F0E8); val ink = Color(0xFF141414); val paper = Color(0xFFFBFAF2)
+    val u = size.width / 10
+    when (theme) {
+        Theme.DARK -> drawRect(dark)
+        Theme.LIGHT -> drawRect(light)
+        Theme.AUTO -> { drawRect(light); drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, dark) }
+    }
+    if (theme == Theme.AUTO) {
+        drawRoundRect(ink, Offset(u, u * 1.4f), Size(u * 3f, u * .6f), CornerRadius(2f))
+        drawRoundRect(paper, Offset(size.width - u * 4.4f, size.height - u * 3f), Size(u * 3.4f, u * .6f), CornerRadius(2f))
+    } else {
+        val c = if (theme == Theme.LIGHT) ink else paper
+        drawRoundRect(c, Offset(u, u * 1.4f), Size(u * 3.2f, u * .6f), CornerRadius(2f))
+        drawRoundRect(c, Offset(u, u * 2.6f), Size(u * 5f, u * 1.4f), CornerRadius(3f))
+        drawRoundRect(c.copy(alpha = .18f), Offset(u, size.height - u * 2.4f), Size(size.width - 2 * u, u * 1.4f), CornerRadius(u * .7f))
+    }
+}
+
+// ---------- 03 CHRONO
+
+@Composable
+fun ColumnScope.ChronoPage(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    val clock by produceState(clockState(LocalDateTime.now(), s), s) {
+        while (true) { value = clockState(LocalDateTime.now(), s); delay(1000 - System.currentTimeMillis() % 1000) }
+    }
+    // your clock as it is now, at its size
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).heightIn(min = 180.dp).padding(18.dp).testTag("liveClock"), Alignment.Center) {
+        FacePreview(clock, s, fitScale(s.faceScale, maxWidth.value.toInt()))
+    }
+    Group("FACE") {
+        SettingRow("OR HOLD THE CLOCK ON HOME TO SWITCH") {
+            LazyRow(Modifier.fillMaxWidth().testTag("faceStrip"), rememberLazyListState(Face.entries.indexOf(s.face).coerceAtLeast(0)), PaddingValues(0.dp), horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
+                items(Face.entries) { f ->
+                    LiftTile(f.name, f == s.face, { onUpdate { it.copy(face = f) } }, Modifier.width(96.dp), height = 92.dp, tag = "face_${f.name}") {
+                        FacePreview(clock, s.copy(face = f), .26f)
+                    }
+                }
+            }
+        }
+        HudSlider("SIZE · ${s.face.name}", s.faceSizes[s.face] ?: 100, 70..130, 5, "%") { v -> onUpdate { it.copy(faceSizes = it.faceSizes + (it.face to v)) } }
+        if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "IN A ROW") { v -> onUpdate { it.copy(block = v) } }, 2)
+        if (s.face == Face.WORDS) OptionGroup("WORDS", choices(s.words, WordsStyle.PHRASE to "PHRASE", WordsStyle.POSTER to "POSTER", WordsStyle.EXACT to "EXACT") { v -> onUpdate { it.copy(words = v) } }, 3)
+    }
+    Group("FORMAT") { ChronoFormat(s, onUpdate) }
+    if (s.face == Face.ROLL) Group("WORLD TIMES") {
+        ToggleRow("UNDER THE CLOCK", s.showWorld) { v -> onUpdate { it.copy(showWorld = v) } }
+        if (s.showWorld) SettingRow { CityChips(s, onUpdate) }
+    }
+}
+
+/** The places as chips (× takes one off), and ADD CITY opening the search. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CityChips(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    var adding by remember { mutableStateOf(false) }
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        s.worldTimes.forEach { c ->
+            HudButton({ onUpdate { it.toggleCity(c) } }, Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.08f)), label = "Remove ${c.name}") {
+                Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { HudText(c.name, size = 10.sp, spacing = 0.14.em); LineIcon(Icons.CLOSE, size = 12.dp) }
+            }
+        }
+        if (s.worldTimes.size < MAX_CITIES) HudButton({ adding = !adding }, Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, if (adding) LocalAccent.current else t.line(.25f), RoundedCornerShape(12.dp)).testTag("worldTimes"), label = "Add a city") {
+            Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { LineIcon(Lucide.PLUS, size = 12.dp); HudText("ADD CITY", size = 10.sp, spacing = 0.14.em) }
+        }
+    }
+    if (adding) CitySearch(s, onUpdate)
+}
+
+// ---------- 08 HOME
+
+@Composable
+fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    // a small home screen: tap a part to hide or show it
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).border(1.dp, t.line(.14f), RoundedCornerShape(22.dp)).padding(14.dp, 12.dp).testTag("miniHome"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Zone("HEADER", s.showHeader, { onUpdate { it.copy(showHeader = !it.showHeader) } }) {
+            Row(Modifier.fillMaxWidth().padding(2.dp, 4.dp), Arrangement.SpaceBetween) { HudText("UNIT // ${s.unitId}", size = 8.sp, spacing = 0.2.em); HudText("PWR 84%", size = 8.sp, color = t.dim, spacing = 0.2.em) }
+        }
+        HudText("16:46", Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp), size = 40.sp, display = true, spacing = 0.02.em)
+        if (s.media == MediaMode.TAB) Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(8.dp)).background(t.line(.1f)).padding(8.dp, 3.dp)) { HudText("♪ NIGHTCALL", size = 7.sp, spacing = 0.14.em) }
+        Zone("READOUTS", s.showSlots, { onUpdate { it.copy(showSlots = !it.showSlots) } }) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(5.dp)) {
+                for (v in listOf("24°", "WIFI", "12K")) Box(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(8.dp)).background(t.line(.08f)), Alignment.Center) { HudText(v, size = 8.sp, spacing = 0.12.em) }
+            }
+        }
+        Zone("NEXT EVENT", s.nextLine, { onUpdate { it.copy(nextLine = !it.nextLine) } }) {
+            Row(Modifier.padding(2.dp, 5.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { LineIcon(Lucide.CALENDAR, size = 10.dp); HudText("18:00 · DENTIST", size = 8.sp, spacing = 0.16.em) }
+        }
+        Spacer(Modifier.height(Gap.L))
+        if (s.media == MediaMode.BAR) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(t.line(.09f)).padding(8.dp, if (s.barStyle == BarStyle.SLIM) 5.dp else 7.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            if (s.barStyle != BarStyle.SLIM) Box(Modifier.size(if (s.barStyle == BarStyle.COVER) 30.dp else 20.dp).clip(RoundedCornerShape(6.dp)).background(LocalAccent.current))
+            HudText("NIGHTCALL · KAVINSKY", Modifier.weight(1f), size = 7.sp, spacing = 0.14.em)
+        }
+        Zone("DOCK", s.showDock, { onUpdate { it.copy(showDock = !it.showDock) } }) {
+            Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp), Arrangement.SpaceBetween) { repeat(5) { Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(t.line(.16f))) } }
+        }
+        Zone("GESTURE HINT", s.showHint, { onUpdate { it.copy(showHint = !it.showHint) } }) {
+            HudText("SWIPE UP · INDEX", Modifier.fillMaxWidth().padding(vertical = 4.dp), size = 7.sp, color = t.dim, spacing = 0.24.em)
+        }
+    }
+    Caption("TAP A PART TO HIDE OR SHOW IT", Modifier.align(Alignment.CenterHorizontally))
+    Group("ON SCREEN") {
+        SettingRow(if (!s.showDock) "DOCK OFF: THE UNITS HANDLE AND A SWIPE UP STILL OPEN THE INDEX" else "NEXT EVENT COMES FROM YOUR CALENDAR · BRIEFING OPENS ONCE IN THE MORNING") {
+            val tiles = listOf(
+                Triple("HEADER", Lucide.USER, s.showHeader) to { st: Settings -> st.copy(showHeader = !st.showHeader) },
+                Triple("READOUTS", Lucide.GAUGE, s.showSlots) to { st: Settings -> st.copy(showSlots = !st.showSlots) },
+                Triple("DOCK", Lucide.DOCK, s.showDock) to { st: Settings -> st.copy(showDock = !st.showDock) },
+                Triple("GESTURE HINT", Lucide.HAND, s.showHint) to { st: Settings -> st.copy(showHint = !st.showHint) },
+                Triple("NEXT EVENT", Lucide.CALENDAR, s.nextLine) to { st: Settings -> st.copy(nextLine = !st.nextLine) },
+                Triple("BRIEFING", Lucide.SUN, s.briefing) to { st: Settings -> st.copy(briefing = !st.briefing) },
+            )
+            tiles.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                    pair.forEach { (info, flip) -> SwitchTile(info.first, info.third, Modifier.weight(1f), info.second) { onUpdate(flip) } }
+                }
+            }
+        }
+    }
+    Group("MEDIA PLAYER · WHILE MUSIC PLAYS") {
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for ((mode, name) in listOf(MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB"))
+                    LiftTile(name, s.media == mode, { onUpdate { it.copy(media = mode) } }, Modifier.weight(1f), height = 52.dp) {
+                        when (mode) {
+                            MediaMode.OFF -> HudText("—", color = t.dim)
+                            MediaMode.BAR -> Box(Modifier.align(Alignment.BottomCenter).padding(8.dp).fillMaxWidth().height(9.dp).clip(RoundedCornerShape(3.dp)).background(t.fg))
+                            MediaMode.TAB -> Box(Modifier.size(26.dp, 9.dp).clip(RoundedCornerShape(5.dp)).background(t.fg))
+                        }
+                    }
+            }
+        }
+        if (s.media == MediaMode.BAR) SettingRow {
+            RowLabel("BAR STYLE")
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for ((style, name) in listOf(BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM"))
+                    LiftTile(name, s.barStyle == style, { onUpdate { it.copy(barStyle = style) } }, Modifier.weight(1f), height = 44.dp) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(if (style == BarStyle.SLIM) 12.dp else if (style == BarStyle.COVER) 26.dp else 20.dp).clip(RoundedCornerShape(6.dp)).background(t.line(.14f)).padding(horizontal = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                            if (style != BarStyle.SLIM) Box(Modifier.size(if (style == BarStyle.COVER) 18.dp else 12.dp).clip(RoundedCornerShape(3.dp)).background(if (style == BarStyle.COVER) LocalAccent.current else t.fg))
+                            Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(t.line(.4f)))
+                        }
+                    }
+            }
+        }
+        if (s.media != MediaMode.OFF) ToggleRow("TAP TO EXPAND", s.mediaExpand, hint = "OPENS THE FULL PLAYER") { v -> onUpdate { it.copy(mediaExpand = v) } }
+        if (s.media == MediaMode.TAB) ToggleRow("SWITCH TO MEDIA ON PLAY", s.mediaAuto) { v -> onUpdate { it.copy(mediaAuto = v) } }
+    }
+}
+
+// ---------- 16 SYSTEM
+
+@Composable
+fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current; val view = LocalView.current; val ctx = LocalContext.current; val scope = rememberCoroutineScope()
+    Group("FEEL") {
+        SettingRow("TAP ONE TO FEEL OR HEAR IT") {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                FeelTile("HAPTICS", Lucide.PHONE, s.haptics, Modifier.weight(1f)) { onUpdate { it.copy(haptics = !it.haptics) }; if (!s.haptics) view.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+                FeelTile("UI SOUNDS", Lucide.VISUALIZER, s.sound, Modifier.weight(1f)) { onUpdate { it.copy(sound = !it.sound) } }
+            }
+        }
+    }
+    Group("MOMENTS") {
+        DemoRow("BOOT SEQUENCE", "THE MARK DRAWS ITSELF WHEN SENTINEL STARTS", s.boot, { v -> onUpdate { it.copy(boot = v) } }) {
+            val p = loop(s.boot, 2400)
+            MiniPhone { Canvas(Modifier.fillMaxSize()) {
+                val path = Path().apply { moveTo(size.width * .27f, size.height * .56f); lineTo(size.width * .5f, size.height * .4f); lineTo(size.width * .73f, size.height * .56f) }
+                val len = size.width * .6f; val drawn = if (s.boot && p > 0f) (p / .6f).coerceAtMost(1f) else 1f
+                drawPath(path, t.fg, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(len * drawn, len))))
+            } }
+        }
+        DemoRow("POWER LINK", "A LINE ROUND THE EDGE WHEN YOU PLUG IN", s.plugAnim, { v -> onUpdate { it.copy(plugAnim = v) } }) {
+            val p = loop(s.plugAnim, 2400)
+            MiniPhone { Canvas(Modifier.fillMaxSize()) {
+                if (s.plugAnim) drawRoundRect(Color(0xFF58D68D), Offset(2.dp.toPx(), 2.dp.toPx()), Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()), CornerRadius(8.dp.toPx()),
+                    style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(40.dp.toPx(), 160.dp.toPx()), -p * 200.dp.toPx())))
+            } }
+        }
+        DemoRow("ROTATE", "CLOCK AND DOCK SIDE BY SIDE WHEN TURNED", s.rotate, { v -> onUpdate { it.copy(rotate = v) } }) {
+            val turn by rememberInfiniteTransition(label = "rotate").animateFloat(0f, 0f, infiniteRepeatable(keyframes { durationMillis = 3200; 0f at 900; -90f at 1600; -90f at 2600; 0f at 3200 }, RepeatMode.Restart), label = "r")
+            val moving = s.rotate && LocalMotion.current
+            Box(Modifier.size(52.dp, 72.dp), Alignment.Center) {
+                MiniPhone(Modifier.graphicsLayer { rotationZ = if (moving) turn else 0f }) {
+                    Box(Modifier.padding(8.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(2.dp)).background(t.fg))
+                    Box(Modifier.align(Alignment.BottomCenter).padding(8.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(3.dp)).background(t.line(.3f)))
+                }
+            }
+        }
+    }
+    Group("BARS") {
+        SettingRow("TAP THE TOP OR THE BOTTOM TO SHOW OR HIDE ITS BAR · HIDDEN BARS COME BACK FOR A MOMENT WHEN YOU SWIPE FROM THE EDGE") {
+            Column(Modifier.align(Alignment.CenterHorizontally).size(150.dp, 250.dp).clip(RoundedCornerShape(26.dp)).border(1.5.dp, t.line(.3f), RoundedCornerShape(26.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Zone("STATUS BAR", !s.hideStatusBar, { onUpdate { it.copy(hideStatusBar = !it.hideStatusBar) } }, Modifier.height(24.dp)) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { HudText("16:53", size = 8.sp); HudText("84%", size = 8.sp) }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { HudText("16:53", size = 28.sp, display = true) }
+                Zone("NAV BAR", !s.hideNavBar, { onUpdate { it.copy(hideNavBar = !it.hideNavBar) } }, Modifier.height(24.dp)) {
+                    Box(Modifier.fillMaxSize(), Alignment.Center) { Box(Modifier.size(44.dp, 4.dp).clip(CircleShape).background(t.fg)) }
+                }
+            }
+        }
+    }
+    Group("UPDATES") {
+        OptionGroup("UPDATE CHECK", choices(s.updates, UpdateChannel.OFF to "OFF", UpdateChannel.STABLE to "STABLE", UpdateChannel.BETA to "BETAS TOO") { v -> onUpdate { it.copy(updates = v) } }, 3,
+            hint = "ON GITHUB, EVERY 15 MINUTES")
+        var note by remember { mutableStateOf<String?>(null) }
+        val at = remember(note) { UpdateCheck.lastAt(ctx) }
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText("V${BuildConfig.VERSION_NAME}", size = 11.sp, spacing = 0.1.em)
+                    HudText(note ?: if (s.updates == UpdateChannel.OFF) "NOT CHECKING" else if (at == 0L) "NOT CHECKED YET" else "CHECKED ${minutesAgo(at)}", size = 9.sp, color = t.dim, spacing = 0.1.em, maxLines = 2)
+                }
+                if (s.updates != UpdateChannel.OFF) HudButton({
+                    note = "LOOKING ON GITHUB…"
+                    scope.launch { UpdateCheck.forget(ctx); val r = UpdateCheck.check(ctx, s.updates, BuildConfig.VERSION_NAME); note = r?.let { "${it.tag} IS OUT · IT SHOWS ON HOME" } ?: "UP TO DATE" }
+                }, Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.08f)).testTag("checkNow"), label = "Check for updates now") {
+                    Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { LineIcon(Icons.UPDATE, size = 12.dp); HudText("CHECK NOW", size = 10.sp, spacing = 0.14.em) }
+                }
+            }
+        }
+    }
+}
+
+private fun minutesAgo(at: Long): String = ((System.currentTimeMillis() - at) / 60000).let { if (it < 1) "JUST NOW" else if (it < 60) "$it MIN AGO" else "${it / 60} H AGO" }
+
+/** A big tile for a feel: icon, name, ON or OFF; it gives a little shake when turned on. */
+@Composable
+private fun FeelTile(name: String, icon: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(20.dp)
+    val fill by animateColorAsState(if (on) t.fg else t.line(.06f), label = "feel")
+    val ink = if (on) t.bg else t.fg
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(on) { if (on) { for (x in listOf(-2f, 2f, -1f, 1f, 0f)) shake.animateTo(x, tween(50)) } }
+    HudButton(onClick, modifier.height(96.dp).clip(shape).background(fill).semantics { stateDescription = if (on) "On" else "Off" }.testTag("toggle_$name"), label = name) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.graphicsLayer { translationX = shake.value * density }) { LineIcon(icon, size = 20.dp, color = ink) }
+            HudText(name, size = 9.sp, color = ink, spacing = 0.2.em)
+            HudText(if (on) "ON" else "OFF", size = 8.sp, color = ink.copy(alpha = .6f), spacing = 0.16.em)
+        }
+    }
+}
+
+@Composable
+private fun MiniPhone(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val t = LocalTokens.current
+    Box(modifier.size(44.dp, 72.dp).clip(RoundedCornerShape(10.dp)).border(1.5.dp, t.line(.35f), RoundedCornerShape(10.dp)), content = content)
+}
+
+// ---------- 17 IDENTITY
+
+@Composable
+fun ColumnScope.IdentityPage(s: Settings, onUpdate: Update, onClose: () -> Unit) {
+    val t = LocalTokens.current
+    val start = remember { System.currentTimeMillis() }
+    val secs by produceState(0L) { while (true) { value = (System.currentTimeMillis() - start) / 1000; delay(1000) } }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(18.dp, 16.dp).testTag("liveHeader"), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+        Caption("ON YOUR HOME")
+        Header(s) { "%02d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60) }
+        if (s.hatch) Hatch(Modifier.width(110.dp))
+    }
+    Group("THE HEADER") {
+        Field("UNIT ID", s.unitId, "unitField", hint = "SHOWN TOP LEFT · ${14 - s.unitId.length} LETTERS LEFT") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
+        Field("SUBTITLE", s.unitSub, "subField", hint = "UNDER THE UNIT ID · EMPTY HIDES IT · ${20 - s.unitSub.length} LEFT") { v -> onUpdate { it.copy(unitSub = v.uppercase().take(20)) } }
+        Field("STATUS WORD", s.statusWord, "statusField", hint = "NEXT TO THE BLINKING SQUARE · ${10 - s.statusWord.length} LEFT") { v -> onUpdate { it.copy(statusWord = v.uppercase().take(10)) } }
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                SwitchTile("STATUS", s.headerStatus, Modifier.weight(1f), height = 50.dp) { onUpdate { it.copy(headerStatus = !it.headerStatus) } }
+                SwitchTile("COUNTER", s.headerSecs, Modifier.weight(1f), height = 50.dp) { onUpdate { it.copy(headerSecs = !it.headerSecs) } }
+                SwitchTile("HATCH BAR", s.hatch, Modifier.weight(1f), height = 50.dp) { onUpdate { it.copy(hatch = !it.hatch) } }
+            }
+        }
+    }
+    Group("REPLAY") {
+        ReplayRow("THE START-UP", "THE MARK DRAWS ITSELF, YOUR UNIT COMES ONLINE · OVER HOME", Lucide.BOLT, "replayBoot") { Boot.replays.intValue++; onClose() }
+        ReplayRow("THE WELCOME TOUR", "CALL SIGN, ACCENT, GESTURES, READOUTS, ACCESS, SUPPORT · IT STARTS ON HOME", Lucide.STAR, "replayTour") { onUpdate { it.copy(toured = false) }; onClose() }
+    }
+    Group("CLEAN SLATE") {
+        SettingRow("EVERY SETTING GOES BACK TO HOW SENTINEL STARTS · YOUR BACKUPS STAY") {
+            HoldButton("HOLD TO RESET EVERYTHING", "RESET · STARTING FRESH", "resetAll") { onUpdate { Settings() } }
+        }
+    }
+}
+
+@Composable
+private fun ReplayRow(title: String, hint: String, icon: String, tag: String, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onClick, Modifier.fillMaxWidth().testTag(tag), label = "Replay ${title.lowercase()}") {
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(t.line(.09f)), Alignment.Center) { LineIcon(icon, size = 17.dp) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText(title, size = 10.sp, spacing = 0.22.em); HudText(hint, size = 9.sp, color = t.dim, spacing = 0.08.em, maxLines = 3)
+                }
+                LineIcon(Icons.PLAY, size = 14.dp)
+            }
+        }
+    }
+}
+
+// ---------- 18 BACKUP
+
+@Composable
+fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    val stamps = b.files.map { (name, _) -> backupStamp(name) }
+    val last = stamps.firstOrNull()
+    val today = LocalDate.now()
+    // when you last saved comes first
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(20.dp).testTag("backupHero"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Caption("LAST BACKUP")
+        HudText(last?.let { daysAgo(it.second, today) } ?: if (b.folder == null) "NO FOLDER YET" else "NONE YET", size = 28.sp, display = true, spacing = 0.02.em)
+        HudText(last?.let { "%02d.%02d.%d · %d IN THE FOLDER".format(it.second.dayOfMonth, it.second.monthValue, it.second.year, b.files.size) } ?: "PICK A FOLDER, THEN EXPORT",
+            size = 9.sp, color = t.dim, spacing = 0.14.em)
+        Spacer(Modifier.height(Gap.M))
+        HudButton(if (b.folder == null) b.pickFolder else b.export, Modifier.face(t, solid = true).testTag("exportBackup"), label = "Export a backup") {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) { LineIcon(Lucide.ARCHIVE, size = 14.dp, color = t.bg); HudText("EXPORT NOW", size = 10.sp, color = t.bg, spacing = 0.22.em) }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.08f)).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                LineIcon(Lucide.ARCHIVE, size = 12.dp); HudText(b.folder ?: "NO FOLDER", size = 10.sp, spacing = 0.14.em)
+            }
+            HudButton(b.pickFolder, Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.08f)), label = "Change the backup folder") {
+                HudText(if (b.folder == null) "PICK" else "CHANGE", Modifier.padding(horizontal = 12.dp), size = 10.sp, spacing = 0.14.em)
+            }
+        }
+    }
+    if (b.files.isNotEmpty()) Group("IN THE FOLDER") {
+        var open by remember { mutableStateOf<Int?>(null) }
+        b.files.take(6).forEachIndexed { i, (name, uri) ->
+            val stamp = stamps[i]
+            HudButton({ open = if (open == i) null else i }, Modifier.fillMaxWidth().testTag("backup_$i"), label = name) {
+                SettingRow {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(t.line(.09f)), Alignment.Center) { HudText("%02d".format(stamp?.first ?: i + 1), size = 12.sp, display = true) }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            HudText(stamp?.second?.let { "%02d.%02d.%d".format(it.dayOfMonth, it.monthValue, it.year) } ?: name.removeSuffix(".zip"), size = 11.sp, spacing = 0.12.em)
+                            HudText((stamp?.let { daysAgo(it.second, today) } ?: "") + if (i == 0) " · LATEST" else "", size = 9.sp, color = t.dim, spacing = 0.1.em)
+                        }
+                        LineIcon(if (open == i) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
+                    }
+                }
+            }
+            if (open == i) SettingRow("SETTINGS · DOCK · RENAMES · HIDDEN APPS · PICKED ICONS · WALLPAPER · FONT") {
+                HoldButton("HOLD TO RESTORE", "RESTORING…", "restore_$i") { b.restore(uri) }
+            }
+        }
+    }
+    HudButton(b.importFile, Modifier.face(t).testTag("restoreFile"), label = "Restore from a file") { HudText("RESTORE FROM ANOTHER FILE", size = 10.sp, spacing = 0.2.em) }
+    Group("YOUR LOOK AS A CODE") { LookCode(s, onUpdate) }
+}
+
+/** The look as a code you can see, copy and paste, and a picture of your home to share with it. */
+@Composable
+private fun LookCode(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current; val clipboard = LocalClipboardManager.current
+    var note by remember { mutableStateOf<String?>(null) }
+    val code = remember(s) { themeCode(s) }
+    SettingRow(note ?: "FACE, COLORS, TYPE AND WALLPAPER · YOUR APPS AND LAYOUT STAY") {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(t.line(.07f)).padding(14.dp)) { HudText(code, size = 11.sp, spacing = 0.1.em, maxLines = 2) }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+            HudButton({ clipboard.setText(AnnotatedString(code)); note = "COPIED · PASTE IT ANYWHERE TO SHARE YOUR LOOK" },
+                Modifier.weight(1f).face(t, solid = true).testTag("copyTheme"), label = "Copy your theme code") { HudText("COPY", size = 10.sp, color = t.bg, spacing = 0.2.em) }
+            HudButton({
+                val worn = clipboard.getText()?.text?.let { applyThemeCode(s, it) }
+                if (worn != null) { onUpdate { worn }; note = "THEME APPLIED · YOUR APPS AND LAYOUT STAY" } else note = "NO THEME CODE ON THE CLIPBOARD · COPY ONE FIRST"
+            }, Modifier.weight(1f).face(t).testTag("pasteTheme"), label = "Paste a theme code") { HudText("PASTE", size = 10.sp, spacing = 0.2.em) }
+        }
+        HudButton({ ShareSetup.wanted.value = true }, Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, t.line(.18f), RoundedCornerShape(16.dp)).testTag("shareSetup"), label = "Share a picture of your home screen with the theme code") {
+            Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Box(Modifier.size(34.dp, 54.dp).clip(RoundedCornerShape(8.dp)).background(t.bg).border(1.dp, t.line(.25f), RoundedCornerShape(8.dp)), Alignment.Center) { HudText("16:46", size = 8.sp, display = true) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText("SHARE MY SETUP", size = 10.sp, spacing = 0.22.em); HudText("A PICTURE OF YOUR HOME + THE CODE", size = 9.sp, color = t.dim, spacing = 0.08.em)
+                }
+                LineIcon(Lucide.SEND, size = 15.dp)
+            }
+        }
+    }
+}

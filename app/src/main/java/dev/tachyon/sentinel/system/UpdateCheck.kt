@@ -32,6 +32,12 @@ object UpdateCheck {
         found?.takeIf { compareVersions(it.tag, current) > 0 && it.tag != prefs.getString("dismissed", null) }
     }
 
+    /** When it last looked on GitHub (0 if never). */
+    fun lastAt(ctx: Context): Long = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).getLong("at", 0)
+
+    /** Makes the next [check] look on GitHub again instead of reusing the last answer. */
+    fun forget(ctx: Context) = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putLong("at", 0).apply()
+
     fun dismiss(ctx: Context, tag: String) = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE).edit().putString("dismissed", tag).apply()
 
     private fun get(url: String): String = (URL(url).openConnection() as HttpURLConnection).run {

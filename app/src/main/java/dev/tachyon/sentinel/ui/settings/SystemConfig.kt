@@ -127,8 +127,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import dev.tachyon.sentinel.ui.theme.DarkTokens
-import dev.tachyon.sentinel.ui.sheets.ChronoFace
-import dev.tachyon.sentinel.ui.sheets.ChronoFormat
 import dev.tachyon.sentinel.ui.sheets.DockLook
 import dev.tachyon.sentinel.ui.sheets.DockApps
 
@@ -184,10 +182,7 @@ fun SystemConfig(
             item { Display(s, onUpdate) }
             item { PaletteSection(s, onUpdate) { p, new -> editing = p to new } }
             item {
-                Section("03", "CHRONO", "CLOCK FACE AND TIME FORMAT") {
-                    Group("ON HOME") { ChronoFace(s, onUpdate) }
-                    Group("FORMAT") { ChronoFormat(s, onUpdate) }
-                }
+                Section("03", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoPage(s, onUpdate) }
             }
             item {
                 // the typefaces and the wallpapers have pages of their own, so their rows open those straight away
@@ -215,24 +210,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("08", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") {
-                    Group("ON SCREEN") {
-                        ToggleRow("HEADER", s.showHeader) { v -> onUpdate { it.copy(showHeader = v) } }
-                        ToggleRow("READOUTS", s.showSlots) { v -> onUpdate { it.copy(showSlots = v) } }
-                        ToggleRow("DOCK", s.showDock, hint = "OFF, THE UNITS HANDLE AND A SWIPE UP STILL OPEN THE INDEX".takeIf { !s.showDock }) { v -> onUpdate { it.copy(showDock = v) } }
-                        ToggleRow("GESTURE HINT", s.showHint) { v -> onUpdate { it.copy(showHint = v) } }
-                    }
-                    Group("EXTRAS") {
-                        ToggleRow("NEXT EVENT", s.nextLine, hint = "FROM YOUR CALENDAR") { v -> onUpdate { it.copy(nextLine = v) } }
-                        ToggleRow("DAILY BRIEFING", s.briefing) { v -> onUpdate { it.copy(briefing = v) } }
-                    }
-                    Group("MEDIA PLAYER · WHILE MUSIC PLAYS") {
-                        OptionGroup("PLAYER", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
-                        if (s.media == MediaMode.BAR) OptionGroup("BAR STYLE", choices(s.barStyle, BarStyle.CLASSIC to "CLASSIC", BarStyle.COVER to "COVER", BarStyle.SLIM to "SLIM") { v -> onUpdate { it.copy(barStyle = v) } }, 3)
-                        if (s.media != MediaMode.OFF) ToggleRow("TAP TO EXPAND", s.mediaExpand) { v -> onUpdate { it.copy(mediaExpand = v) } }
-                        if (s.media == MediaMode.TAB) ToggleRow("SWITCH TO MEDIA ON PLAY", s.mediaAuto) { v -> onUpdate { it.copy(mediaAuto = v) } }
-                    }
-                }
+                Section("08", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) }
             }
             item {
                 Section("09", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
@@ -329,60 +307,12 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("16", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") {
-                    Group("FEEL") {
-                        ToggleRow("HAPTICS", s.haptics) { v -> onUpdate { it.copy(haptics = v) } }
-                        ToggleRow("UI SOUNDS", s.sound) { v -> onUpdate { it.copy(sound = v) } }
-                        ToggleRow("BOOT SEQUENCE", s.boot, hint = "WHEN SENTINEL STARTS") { v -> onUpdate { it.copy(boot = v) } }
-                        ToggleRow("POWER LINK", s.plugAnim, hint = "A LINE ROUND THE EDGE WHEN YOU PLUG IN") { v -> onUpdate { it.copy(plugAnim = v) } }
-                        ToggleRow("ROTATE", s.rotate, hint = "CLOCK AND DOCK SIDE BY SIDE WHEN TURNED") { v -> onUpdate { it.copy(rotate = v) } }
-                    }
-                    Group("BARS") {
-                        OptionGroup("STATUS BAR", choices(s.hideStatusBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideStatusBar = v) } }, 2)
-                        OptionGroup("NAV BAR", choices(s.hideNavBar, false to "SHOW", true to "HIDE") { v -> onUpdate { it.copy(hideNavBar = v) } }, 2,
-                            hint = "HIDDEN BARS COME BACK FOR A MOMENT WHEN YOU SWIPE FROM THE EDGE")
-                    }
-                    Group("UPDATES") {
-                        OptionGroup("UPDATE CHECK", choices(s.updates, UpdateChannel.OFF to "OFF", UpdateChannel.STABLE to "STABLE", UpdateChannel.BETA to "BETAS TOO") { v -> onUpdate { it.copy(updates = v) } }, 3,
-                            hint = "ON GITHUB, EVERY 15 MINUTES")
-                    }
-                }
+                Section("16", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") { SystemPage(s, onUpdate) }
             }
             item {
-                Section("17", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") {
-                    Group("THE HEADER") {
-                        Field("UNIT ID", s.unitId, "unitField", hint = "SHOWN TOP LEFT") { v -> onUpdate { it.copy(unitId = v.uppercase().take(14)) } }
-                        Field("SUBTITLE", s.unitSub, "subField", hint = "UNDER THE UNIT ID · EMPTY HIDES IT") { v -> onUpdate { it.copy(unitSub = v.uppercase().take(20)) } }
-                        Field("STATUS WORD", s.statusWord, "statusField", hint = "NEXT TO THE BLINKING SQUARE") { v -> onUpdate { it.copy(statusWord = v.uppercase().take(10)) } }
-                        ToggleRow("SECONDS COUNTER", s.headerSecs) { v -> onUpdate { it.copy(headerSecs = v) } }
-                        ToggleRow("STATUS", s.headerStatus) { v -> onUpdate { it.copy(headerStatus = v) } }
-                        ToggleRow("HATCH BAR", s.hatch) { v -> onUpdate { it.copy(hatch = v) } }
-                    }
-                    Group("REPLAY") {
-                        SettingRow("THE HORIZON MARK DRAWING ITSELF AND YOUR UNIT COMING ONLINE · OVER HOME") {
-                            HudButton({ Boot.replays.intValue++; onClose() }, Modifier.face(t).testTag("replayBoot")) {
-                                HudText("REPLAY THE START-UP", size = 10.sp, spacing = 0.25.em)
-                            }
-                        }
-                        SettingRow("SEVEN STEPS: CALL SIGN, ACCENT, GESTURES, READOUTS, ACCESS, SUPPORT · IT STARTS ON HOME") {
-                            HudButton({ onUpdate { it.copy(toured = false) }; onClose() }, Modifier.face(t).testTag("replayTour")) {
-                                HudText("REPLAY THE WELCOME TOUR", size = 10.sp, spacing = 0.25.em)
-                            }
-                        }
-                    }
-                    Group("CLEAN SLATE") {
-                        val accent = LocalAccent.current
-                        var armed by remember { mutableStateOf(false) }
-                        LaunchedEffect(armed) { if (armed) { delay(3000); armed = false } }
-                        SettingRow("EVERY SETTING GOES BACK TO HOW SENTINEL STARTS") {
-                            HudButton({ if (armed) onUpdate { Settings() } else armed = true }, Modifier.face(t, edge = accent)) {
-                                HudText(if (armed) "TAP AGAIN TO RESET EVERYTHING" else "RESET ALL TO DEFAULTS", size = 10.sp, color = accent, spacing = 0.25.em)
-                            }
-                        }
-                    }
-                }
+                Section("17", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
             }
-            item { BackupSection(backup, s, onUpdate) }
+            item { Section("18", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
             item { AccessSection(access, grants) }
             if (open == null) item { CreatorCard() }
         }
@@ -392,24 +322,7 @@ fun SystemConfig(
 
 @Composable
 private fun Display(s: Settings, onUpdate: Update) =
-    Section("01", "DISPLAY", "THEME, NIGHT MODE AND MOTION") {
-        Group("COLORS") {
-            OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
-            if (s.theme == Theme.AUTO) OptionGroup("AUTO FOLLOWS", choices(s.autoBy, AutoBy.SYSTEM to "SYSTEM", AutoBy.SCHEDULE to "LIGHT 07–19") { v -> onUpdate { it.copy(autoBy = v) } }, 2,
-                hint = "SYSTEM FOLLOWS ANDROID'S DARK MODE")
-            ToggleRow("OLED BLACK", s.oled, hint = "PURE BLACK BEHIND EVERYTHING ON THE DARK SIDE, WHATEVER THE PALETTE") { v -> onUpdate { it.copy(oled = v) } }
-        }
-        Group("NIGHT MODE · DIM RED ON BLACK") {
-            OptionGroup("WHEN", choices(s.night, Night.OFF to "OFF", Night.SCHEDULE to "SCHEDULE", Night.ON to "ALWAYS") { v -> onUpdate { it.copy(night = v) } }, 3, hint = "EASY ON THE EYES IN THE DARK")
-            if (s.night == Night.SCHEDULE) {
-                OptionGroup("FROM", choices(s.nightFrom, *(20..23).map { h -> h to "$h:00" }.toTypedArray()) { v -> onUpdate { it.copy(nightFrom = v) } }, 4)
-                OptionGroup("UNTIL", choices(s.nightTo, *(5..8).map { h -> h to "0$h:00" }.toTypedArray()) { v -> onUpdate { it.copy(nightTo = v) } }, 4)
-            }
-        }
-        Group("MOVEMENT") {
-            ToggleRow("MOTION", s.motion, hint = "SPINS, SWEEPS AND SLIDES · OFF KEEPS EVERYTHING STILL") { v -> onUpdate { it.copy(motion = v) } }
-        }
-    }
+    Section("01", "DISPLAY", "THEME, NIGHT MODE AND MOTION") { DisplayPage(s, onUpdate) }
 
 /** The icon pack and color every app icon follows; an icon picked by hand still wins. */
 @Composable
@@ -734,57 +647,6 @@ data class BackupUi(
     val folder: String? = null, val files: List<Pair<String, Uri>> = emptyList(),
     val pickFolder: () -> Unit = {}, val export: () -> Unit = {}, val restore: (Uri) -> Unit = {}, val importFile: () -> Unit = {},
 )
-
-@Composable
-private fun BackupSection(b: BackupUi, s: Settings, onUpdate: Update) = Section("18", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    Group("EVERYTHING") {
-        SettingRow {
-            Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { RowLabel("FOLDER"); Note(b.folder ?: "NONE PICKED YET") }
-                OptionButton(Opt(if (b.folder == null) "PICK" else "CHANGE", b.folder == null, onClick = b.pickFolder), Modifier.width(96.dp))
-            }
-        }
-        SettingRow("A BACKUP HOLDS EVERY SETTING, THE DOCK, RENAMES, HIDDEN APPS, PICKED ICONS, YOUR WALLPAPER AND FONT · APPS MATCH BY PACKAGE ON ANOTHER PHONE") {
-            HudButton(if (b.folder == null) b.pickFolder else b.export, Modifier.face(t, solid = true), label = "Export a backup") { HudText("EXPORT BACKUP", size = 10.sp, color = t.bg, spacing = 0.25.em) }
-            HudButton(b.importFile, Modifier.face(t), label = "Restore from a file") { HudText("RESTORE FROM ANOTHER FILE", size = 10.sp, spacing = 0.2.em) }
-        }
-        if (b.files.isNotEmpty()) SettingRow {
-            RowLabel("IN THE FOLDER · TAP RESTORE TWICE")
-            b.files.take(6).forEach { (name, uri) ->
-                var armed by remember(name) { mutableStateOf(false) }
-                LaunchedEffect(armed) { if (armed) { delay(3000); armed = false } }
-                Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                    HudText(name.removeSuffix(".zip"), Modifier.weight(1f), size = 11.sp, spacing = 0.08.em)
-                    HudButton({ if (armed) b.restore(uri) else armed = true }, Modifier.width(110.dp).height(40.dp).border(1.dp, if (armed) accent else t.line(.3f), RoundedCornerShape(5.dp))) {
-                        HudText(if (armed) "SURE?" else "RESTORE", size = 10.sp, color = if (armed) accent else t.fg, spacing = 0.2.em)
-                    }
-                }
-            }
-        }
-    }
-    Group("YOUR LOOK AS A CODE") { ThemeCodeGroup(s, onUpdate) }
-}
-
-/** THEME CODE: the look as a short code to copy, and a code from someone else to paste; apps and layout stay as they are. */
-@Composable
-private fun ThemeCodeGroup(s: Settings, onUpdate: Update) {
-    val t = LocalTokens.current; val clipboard = LocalClipboardManager.current
-    var note by remember { mutableStateOf<String?>(null) }
-    SettingRow(note ?: "FACE, COLORS, TYPE AND WALLPAPER · YOUR APPS AND LAYOUT STAY") {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-            HudButton({ clipboard.setText(AnnotatedString(themeCode(s))); note = "COPIED · PASTE IT ANYWHERE TO SHARE YOUR LOOK" },
-                Modifier.weight(1f).face(t, solid = true).testTag("copyTheme"), label = "Copy your theme code") { HudText("COPY CODE", size = 10.sp, color = t.bg, spacing = 0.2.em) }
-            HudButton({
-                val worn = clipboard.getText()?.text?.let { applyThemeCode(s, it) }
-                if (worn != null) { onUpdate { worn }; note = "THEME APPLIED · YOUR APPS AND LAYOUT STAY" } else note = "NO THEME CODE ON THE CLIPBOARD · COPY ONE FIRST"
-            }, Modifier.weight(1f).face(t).testTag("pasteTheme"), label = "Paste a theme code") { HudText("PASTE CODE", size = 10.sp, spacing = 0.2.em) }
-        }
-        HudButton({ ShareSetup.wanted.value = true }, Modifier.fillMaxWidth().height(44.dp).brackets(t.fg).testTag("shareSetup"), label = "Share a picture of your home screen with the theme code") {
-            HudText("SHARE MY SETUP · PICTURE + CODE ›", size = 10.sp, spacing = 0.2.em)
-        }
-    }
-}
 
 /** A few made-up signals that follow the switches below, so each one shows what it changes. */
 @Composable

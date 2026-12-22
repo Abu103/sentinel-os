@@ -33,4 +33,20 @@ class BackupTest {
     }
 
     @Test fun theBackupFolderBelongsToThePhone() = assertEquals("", Settings().backupFolder)
+
+    @Test fun stampReadsNumberAndDayBackFromTheName() {
+        assertEquals(4 to java.time.LocalDate.of(2026, 12, 20), backupStamp("Sentinel-04-20-12-2026.zip"))
+        assertEquals(null, backupStamp("notes.zip"))
+        assertEquals(null, backupStamp("Sentinel-01-32-13-2026.zip"))
+    }
+
+    @Test fun daysAgoInWords() {
+        val today = java.time.LocalDate.of(2026, 12, 22)
+        assertEquals("TODAY", daysAgo(today, today))
+        assertEquals("YESTERDAY", daysAgo(today.minusDays(1), today))
+        assertEquals("2 DAYS AGO", daysAgo(today.minusDays(2), today))
+        assertEquals("1 WEEK AGO", daysAgo(today.minusDays(7), today))
+        assertEquals("3 WEEKS AGO", daysAgo(today.minusDays(21), today))
+        assertEquals("2 MONTHS AGO", daysAgo(today.minusDays(65), today))
+    }
 }

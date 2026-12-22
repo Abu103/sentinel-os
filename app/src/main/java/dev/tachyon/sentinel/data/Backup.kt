@@ -16,6 +16,23 @@ fun backupName(number: Int, date: LocalDate): String = "Sentinel-%02d-%s.zip".fo
 fun nextBackupNumber(names: List<String>): Int =
     (names.mapNotNull { Regex("""^Sentinel-(\d+)-""").find(it)?.groupValues?.get(1)?.toIntOrNull() }.maxOrNull() ?: 0) + 1
 
+/** A backup file's number and the day it was made, read back from its name; null for other files. */
+fun backupStamp(name: String): Pair<Int, LocalDate>? = Regex("""^Sentinel-(\d+)-(\d{2})-(\d{2})-(\d{4})""").find(name)?.groupValues?.let { g ->
+    runCatching { g[1].toInt() to LocalDate.of(g[4].toInt(), g[3].toInt(), g[2].toInt()) }.getOrNull()
+}
+
+/** How long ago [day] was, in words: TODAY, YESTERDAY, 3 DAYS AGO, 2 WEEKS AGO, 4 MONTHS AGO. */
+fun daysAgo(day: LocalDate, today: LocalDate): String {
+    val d = java.time.temporal.ChronoUnit.DAYS.between(day, today)
+    return when {
+        d <= 0 -> "TODAY"
+        d == 1L -> "YESTERDAY"
+        d < 7 -> "$d DAYS AGO"
+        d < 31 -> (d / 7).let { if (it == 1L) "1 WEEK AGO" else "$it WEEKS AGO" }
+        else -> (d / 30).let { if (it == 1L) "1 MONTH AGO" else "$it MONTHS AGO" }
+    }
+}
+
 /** What a backup holds: the settings, and the wallpaper and font files as (original name, bytes). */
 class Backup(val settings: String, val wallpaper: Pair<String, ByteArray>? = null, val font: Pair<String, ByteArray>? = null)
 

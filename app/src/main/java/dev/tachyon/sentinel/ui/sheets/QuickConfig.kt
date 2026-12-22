@@ -151,7 +151,7 @@ fun ChronoFormat(s: Settings, onUpdate: Update) {
 @Composable
 private fun WorldTimes(s: Settings, onUpdate: Update) {
     var open by remember { mutableStateOf(false) }
-    val t = LocalTokens.current; val scope = rememberCoroutineScope()
+    val t = LocalTokens.current
     HudButton({ open = !open }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, if (open) LocalAccent.current else t.line(.3f), RoundedCornerShape(6.dp)).testTag("worldTimes"), label = "World times") {
         Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Caption("WORLD TIMES")
@@ -159,7 +159,13 @@ private fun WorldTimes(s: Settings, onUpdate: Update) {
             LineIcon(if (open) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
         }
     }
-    if (!open) return
+    if (open) CitySearch(s, onUpdate)
+}
+
+/** A search for any city plus a few quick picks; up to four, in the order added. */
+@Composable
+internal fun CitySearch(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current; val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("TYPE ANY CITY · UP TO $MAX_CITIES · TAP ONE TO TAKE IT OFF") }
     fun add() {

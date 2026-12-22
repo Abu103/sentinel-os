@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -61,8 +63,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * TYPEFACE as its own page. A switch picks what you're setting (the clock and titles, or labels and readouts), a strip shows
- * both picks together, and the fonts come grouped by kind; the chips jump to a group and light up for the one in view.
+ * TYPEFACE as its own page. Two tiles show what's in use (the clock and titles, and labels and readouts); tap one to set it.
+ * Pairs that work come next, then the fonts for that slot, one kind at a time, each drawn in itself.
  */
 @Composable
 fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: File?, onClose: () -> Unit) {
@@ -70,45 +72,76 @@ fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: 
     val t = LocalTokens.current
     var clock by rememberSaveable { mutableStateOf(true) }
     val groups = remember(clock) { fontGroups(clock) }
-    val scroll = rememberScrollState(); val scope = rememberCoroutineScope()
-    // where each group starts in the list, and the last one whose start has scrolled up to the top
-    val tops = remember { mutableStateMapOf<FontKind, Int>() }
-    val inView by remember(groups) { derivedStateOf { groups.keys.lastOrNull { (tops[it] ?: Int.MAX_VALUE) <= scroll.value + 40 } ?: groups.keys.first() } }
+    val current = if (clock) s.font else s.body
+    val inUse = groups.entries.firstOrNull { (_, fonts) -> fonts.any { it.id == current } }?.key
+    var kind by rememberSaveable(clock) { mutableStateOf(inUse ?: groups.keys.first()) }
+    val slot = if (clock) "display" else "text"
+    val sample = if (clock) "16:46" else "PWR 63%"
+    val size = if (clock) 26 else 16
+    val pick = { id: FontId -> onUpdate { if (clock) it.copy(font = id) else it.copy(body = id) } }
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to settings") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("TYPEFACE", size = 18.sp, display = true, spacing = 0.08.em)
-                Caption("${fontLabel(s.font)} · ${fontLabel(s.body)}")
+                Caption("ONE FONT FOR THE CLOCK, ONE FOR THE LABELS")
             }
         }
-        Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-            Both(fontFamily(s.font, customFont), fontFamily(s.body, customFont))
-            OptionGrid(choices(clock, true to "CLOCK + TITLES", false to "LABELS + READOUTS") { if (it != clock) { clock = it; scope.launch { scroll.scrollTo(0) } } }, 2)
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Gap.Page, vertical = Gap.Xs), Arrangement.spacedBy(Gap.S)) {
-            groups.filterKeys { it != FontKind.SYSTEM }.forEach { (kind, fonts) ->
-                Chip("${kind.title}  ${fonts.size}", kind == inView, "jump_${kind.name}") { scope.launch { scroll.animateScrollTo(tops[kind] ?: 0) } }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
+            val display = fontFamily(s.font, customFont); val text = fontFamily(s.body, customFont)
+            Group("IN USE") {
+                SettingRow("TAP ONE · THE FONTS BELOW CHANGE IT") {
+                    Row(Modifier.fillMaxWidth().testTag("fontBoth"), Arrangement.spacedBy(Gap.S)) {
+                        LiftTile("CLOCK", clock, { clock = true }, Modifier.weight(1f), height = 118.dp, sub = fontLabel(s.font), tag = "slot_display") { Sample("16:46", display, 40, t.fg) }
+                        LiftTile("LABELS", !clock, { clock = false }, Modifier.weight(1f), height = 118.dp, sub = fontLabel(s.body), tag = "slot_text") {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                for (v in listOf("PWR 63%", "NET 5G", "24° RAIN")) Box(Modifier.clip(RoundedCornerShape(7.dp)).background(t.line(.08f)).padding(10.dp, 3.dp)) { Sample(v, text, 13, t.fg) }
+                            }
+                        }
+                    }
+                }
             }
-        }
-        Column(Modifier.weight(1f).verticalScroll(scroll).padding(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
-            val pick = { id: FontId -> onUpdate { if (clock) it.copy(font = id) else it.copy(body = id) } }
-            val slot = if (clock) "display" else "text"
-            val sample = if (clock) "19:28" else "PWR 63%"
-            val current = if (clock) s.font else s.body
-            groups.forEach { (kind, fonts) ->
-                Box(Modifier.onGloballyPositioned { tops[kind] = it.positionInParent().y.toInt() }) {
-                    Group("${kind.title} · ${fonts.size}") {
-                        fonts.forEach { f -> FontRow(f.id, f.name, sample, f.new, f.id == current, customFont, "font_${f.id.name}_$slot") { pick(f.id) } }
+            Group("PAIRS THAT WORK") {
+                SettingRow {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
+                        PAIRS.forEach { (a, b) ->
+                            val on = s.font == a && s.body == b; val shape = RoundedCornerShape(16.dp)
+                            HudButton({ onUpdate { it.copy(font = a, body = b) } }, Modifier.width(118.dp).clip(shape).background(t.line(if (on) .1f else .055f))
+                                .border(if (on) 2.dp else 0.dp, if (on) t.fg else Color.Transparent, shape).testTag("pair_${a.name}_${b.name}"), label = "${fontLabel(a)} with ${fontLabel(b)}") {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Sample("16:46", fontFamily(a, customFont), 24, t.fg)
+                                    Sample("PWR 63%", fontFamily(b, customFont), 11, t.fg)
+                                    HudText("${fontLabel(a)} + ${fontLabel(b)}", size = 7.sp, color = t.dim, spacing = 0.14.em, maxLines = 2)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Group(if (clock) "FONTS FOR THE CLOCK" else "FONTS FOR LABELS") {
+                SettingRow("THE DOT MARKS THE GROUP OF THE FONT IN USE") {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
+                        groups.forEach { (k, fonts) -> Chip("${k.title}  ${fonts.size}${if (k == inUse) "  •" else ""}", k == kind, "jump_${k.name}") { kind = k } }
+                    }
+                    groups[kind].orEmpty().chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                            pair.forEach { f -> FontCard(f.name, sample, size, fontFamily(f.id, customFont), f.new, f.id == current, Modifier.weight(1f), "font_${f.id.name}_$slot") { pick(f.id) } }
+                            if (pair.size == 1) Box(Modifier.weight(1f))
+                        }
                     }
                 }
             }
             Group("YOUR OWN · TTF OTF WOFF") {
-                if (customFont != null) FontRow(FontId.CUSTOM, "YOUR FONT", sample, false, current == FontId.CUSTOM, customFont, "font_CUSTOM_$slot") { pick(FontId.CUSTOM) }
                 SettingRow("IT JOINS BOTH LISTS") {
-                    HudButton(onUpload, Modifier.face(t).testTag("uploadFont")) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                            LineIcon(Icons.UPLOAD, size = 14.dp); HudText(if (customFont != null) "REPLACE FONT FILE" else "UPLOAD FONT FILE", size = 10.sp, spacing = 0.2.em)
+                    if (customFont != null) FontCard("YOUR FONT", sample, size, fontFamily(FontId.CUSTOM, customFont), false, current == FontId.CUSTOM, Modifier.fillMaxWidth(), "font_CUSTOM_$slot") { pick(FontId.CUSTOM) }
+                    HudButton(onUpload, Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.5.dp, t.line(.22f), RoundedCornerShape(16.dp)).testTag("uploadFont"), label = "Upload a font file") {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(t.line(.09f)), Alignment.Center) { HudText("Aa", size = 16.sp, display = true) }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                HudText(if (customFont != null) "REPLACE FONT FILE" else "UPLOAD A FONT FILE", size = 10.sp, spacing = 0.2.em)
+                                HudText("TTF, OTF OR WOFF", size = 9.sp, color = t.dim, spacing = 0.1.em)
+                            }
+                            LineIcon(Icons.UPLOAD, size = 15.dp)
                         }
                     }
                 }
@@ -117,16 +150,23 @@ fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: 
     }
 }
 
-/** Both picks at once: the clock in the display type, two readouts in the text type. */
+/** Pairs that read well together: the clock font, then the label font. */
+private val PAIRS = listOf(
+    FontId.ORBITRON to FontId.SHARE, FontId.ARCHIVO to FontId.JET, FontId.MICHROMA to FontId.GEISTMONO,
+    FontId.NUNITO to FontId.QUICKSAND, FontId.DOTO to FontId.VT323, FontId.GEIST to FontId.GEISTMONO,
+)
+
+/** One font as a card: the sample drawn in it, its name and NEW; a ring on the one in use. */
 @Composable
-private fun Both(display: FontFamily, text: FontFamily) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    Row(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(18.dp, 14.dp).testTag("fontBoth"), verticalAlignment = Alignment.Bottom) {
-        Text(buildAnnotatedString { append("19"); withStyle(SpanStyle(color = accent)) { append(":") }; append("28") },
-            Modifier.weight(1f), color = t.fg, fontFamily = display, fontSize = 40.sp, lineHeight = 44.sp, maxLines = 1)
-        Column(horizontalAlignment = Alignment.End) {
-            for ((k, v) in listOf("PWR" to "63%", "NET" to "4.2M")) Text(buildAnnotatedString { withStyle(SpanStyle(color = t.dim)) { append("$k ") }; append(v) },
-                color = t.fg, fontFamily = text, fontSize = 13.sp, letterSpacing = 0.1.em, maxLines = 1)
+private fun FontCard(name: String, sample: String, size: Int, family: FontFamily, new: Boolean, on: Boolean, modifier: Modifier, tag: String, pick: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(16.dp)
+    HudButton(pick, modifier.height(76.dp).clip(shape).background(t.line(if (on) .1f else .055f)).border(if (on) 2.dp else 0.dp, if (on) t.fg else Color.Transparent, shape).testTag(tag), label = name) {
+        Column(Modifier.fillMaxSize().padding(12.dp, 11.dp), Arrangement.SpaceBetween) {
+            Sample(sample, family, size, t.fg)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                HudText(name, size = 7.sp, color = if (on) t.fg else t.dim, spacing = 0.16.em)
+                if (new) Box(Modifier.clip(RoundedCornerShape(4.dp)).background(LocalAccent.current).padding(4.dp, 1.dp)) { HudText("NEW", size = 6.sp, color = Color.White, spacing = 0.12.em) }
+            }
         }
     }
 }
@@ -138,27 +178,6 @@ private fun Chip(text: String, on: Boolean, tag: String, onClick: () -> Unit) {
     HudButton(onClick, Modifier.testTag(tag), label = text) {
         Box(Modifier.clip(shape).background(if (on) t.line(.1f) else Color.Transparent).border(1.dp, if (on) t.fg else t.line(.2f), shape).padding(12.dp, 7.dp)) {
             HudText(text, size = 10.sp, spacing = 0.16.em)
-        }
-    }
-}
-
-/** One typeface: its name in itself, where it comes from, a sample, and a tick on the one in use. */
-@Composable
-private fun FontRow(id: FontId, name: String, sample: String, new: Boolean, on: Boolean, customFont: File?, tag: String, pick: () -> Unit) {
-    val t = LocalTokens.current; val family = fontFamily(id, customFont)
-    HudButton(pick, Modifier.fillMaxWidth().testTag(tag), label = name) {
-        SettingRow {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Sample(name, family, 14, t.fg)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-                        HudText(when (id) { FontId.SYSTEM -> "SYSTEM FONT"; FontId.CUSTOM -> "YOUR FILE"; else -> "BUILT IN" }, size = 8.sp, color = t.dim, spacing = 0.14.em)
-                        if (new) HudText("NEW", size = 8.sp, color = LocalAccent.current, spacing = 0.14.em)
-                    }
-                }
-                Sample(sample, family, 16, if (on) t.fg else t.dim)
-                Box(Modifier.size(18.dp), Alignment.Center) { if (on) LineIcon(Icons.CHECK, size = 16.dp) }
-            }
         }
     }
 }

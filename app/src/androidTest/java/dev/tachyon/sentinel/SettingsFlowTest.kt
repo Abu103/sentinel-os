@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -169,13 +170,32 @@ class SettingsFlowTest {
         rule.runOnIdle { assertEquals(listOf("Chrome", "Phone").map { app(it).key }, current.dockKeys) }
     }
 
-    @Test fun resetAllRestoresDefaults() {
+    @Test fun homePartsHideFromTheLittleHome() {
+        host(Settings(showHeader = true)) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("HOME")
+        rule.onNodeWithTag("zone_HEADER").performClick()
+        rule.runOnIdle { assertEquals(false, current.showHeader) }
+        rule.onNodeWithText("HEADER · OFF").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("tile_BRIEFING"))
+        rule.onNodeWithTag("tile_BRIEFING").performClick()
+        rule.runOnIdle { assertEquals(true, current.briefing) }
+    }
+
+    @Test fun themePhonesPickTheTheme() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("DISPLAY")
+        rule.onNodeWithTag("theme_LIGHT").performClick()
+        rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.Theme.LIGHT, current.theme) }
+        rule.onNodeWithText("AUTO FOLLOWS").assertDoesNotExist()
+    }
+
+    @Test fun resetAllNeedsAHold() {
         host(Settings(face = Face.TAPE, unitId = "X-1")) { s, update -> SystemConfig(s, apps, update, {}) }
         open("IDENTITY")
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("RESET ALL TO DEFAULTS"))
-        rule.onNodeWithText("RESET ALL TO DEFAULTS").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("resetAll"))
+        rule.onNodeWithTag("resetAll").performClick() // a quick tap does nothing
         rule.runOnIdle { assertEquals(Face.TAPE, current.face) }
-        rule.onNodeWithText("TAP AGAIN TO RESET EVERYTHING").performClick()
+        rule.onNodeWithTag("resetAll").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
         rule.runOnIdle { assertEquals(Settings(), current) }
     }
 
