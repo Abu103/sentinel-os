@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.refreshAccess()
+        vm.wxResume()
     }
 
 

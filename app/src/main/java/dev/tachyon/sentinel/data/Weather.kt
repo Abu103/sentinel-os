@@ -11,6 +11,9 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.time.Instant
+import java.time.OffsetDateTime
+import kotlin.math.abs
 
 enum class WxMode { OFF, LINE, PANEL }
 enum class WxUnit { C, F }
@@ -19,6 +22,8 @@ enum class WxUnit { C, F }
 enum class WxSource(val title: String, val model: String?) {
     BEST("AUTO", null), ECMWF("ECMWF", "ecmwf_ifs025"), GFS("NOAA GFS", "gfs_seamless"), ICON("DWD ICON", "icon_seamless"),
     METEOFRANCE("MÉTÉO-FRANCE", "meteofrance_seamless"), UKMO("UK MET OFFICE", "ukmo_seamless"), JMA("JMA JAPAN", "jma_seamless"), GEM("CANADA GEM", "gem_seamless"),
+    /** MET Norway's own forecast (Yr) for temperature, sky and wind; rain, UV and the sun still come from Open-Meteo. */
+    METNO("MET NORWAY", null),
 }
 
 /** The four models compared for [agreement]. */
@@ -114,3 +119,38 @@ fun parsePlace(json: String): Triple<Double, Double, String>? = runCatching {
     val name = hit["name"]?.jsonPrimitive?.content ?: return@runCatching null
     Triple(hit.num("latitude"), hit.num("longitude"), name.uppercase(Locale.ROOT))
 }.getOrNull()
+
+/** MET Norway's forecast for a spot; it asks for at most four decimals. */
+fun metUrl(lat: Double, lon: Double) = String.format(Locale.US, "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=%.4f&lon=%.4f", lat, lon)
+
+/** The place's offset from UTC in an Open-Meteo answer, in seconds. */
+fun utcOffset(json: String): Int = runCatching { Json.parseToJsonElement(json).jsonObject.num("utc_offset_seconds").toInt() }.getOrDefault(0)
+
+/** A MET Norway symbol like partlycloudy_day to the same plain word [condition] gives. */
+fun metCondition(symbol: String): String = symbol.substringBefore('_').let {
+    when {
+        "thunder" in it -> "STORM"; "snow" in it || "sleet" in it -> "SNOW"; "drizzle" in it -> "DRIZZLE"; "rain" in it -> "RAIN"
+        it == "fog" -> "FOG"; it == "clearsky" || it == "fair" -> "CLEAR"; it == "partlycloudy" || it == "cloudy" -> "CLOUDY"; else -> "--"
+    }
+}
+
+/**
+ * MET Norway's forecast laid over Open-Meteo's: the temperature, sky and wind now, and today's hours from now on, with
+ * the day's high and low from those hours. Rain, UV and the sun stay as they were. Any problem leaves [w] as it is.
+ */
+fun applyMet(w: Weather, json: String, offsetSec: Int, nowMs: Long, fahrenheit: Boolean): Weather = runCatching {
+    val zone = ZoneOffset.ofTotalSeconds(offsetSec)
+    fun temp(c: Double) = if (fahrenheit) c * 9 / 5 + 32 else c
+    val points = Json.parseToJsonElement(json).jsonObject["properties"]!!.jsonObject["timeseries"]!!.jsonArray.map { it.jsonObject }.map { e ->
+        val data = e["data"]!!.jsonObject; val now = data["instant"]!!.jsonObject["details"]!!.jsonObject
+        Triple(OffsetDateTime.parse(e["time"]!!.jsonPrimitive.content).withOffsetSameInstant(zone), now,
+            data["next_1_hours"]?.jsonObject?.get("summary")?.jsonObject?.get("symbol_code")?.jsonPrimitive?.content)
+    }
+    val (_, here, symbol) = points.minBy { abs(it.first.toInstant().toEpochMilli() - nowMs) }
+    val today = Instant.ofEpochMilli(nowMs).atOffset(zone).toLocalDate()
+    val ahead = points.filter { it.first.toLocalDate() == today }.associate { it.first.hour to temp(it.second.num("air_temperature")).roundToInt() }
+    val hours = w.hourTemps.mapIndexed { h, old -> ahead[h] ?: old }
+    val wind = here.num("wind_speed") * if (fahrenheit) 2.237 else 3.6
+    w.copy(temp = temp(here.num("air_temperature")).roundToInt(), cond = symbol?.let(::metCondition)?.takeIf { it != "--" } ?: w.cond, wind = wind.roundToInt(),
+        hi = hours.maxOrNull() ?: w.hi, lo = hours.minOrNull() ?: w.lo, hourTemps = hours)
+}.getOrDefault(w)

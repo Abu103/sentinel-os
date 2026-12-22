@@ -28,18 +28,25 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.HttpURLConnection
 import java.net.URL
+import dev.tachyon.sentinel.data.WxUnit
+import dev.tachyon.sentinel.data.WxSource
+import dev.tachyon.sentinel.data.utcOffset
+import dev.tachyon.sentinel.data.metUrl
+import dev.tachyon.sentinel.data.applyMet
+import dev.tachyon.sentinel.BuildConfig
 import kotlin.coroutines.resume
 
 /** Weather plus the name of the place it is for. */
 data class Atmos(val weather: Weather, val place: String, val source: String = "AUTO", val agree: Int? = null, val air: Air? = null)
 
-/** Open-Meteo, no account or key: the city you typed, else your rough location. */
+/** Open-Meteo, no account or key, and MET Norway when picked: the city you typed, else your rough location from the last 15 minutes. */
 object WeatherSource {
     suspend fun fetch(ctx: Context, s: Settings): Atmos? = withContext(Dispatchers.IO) {
         runCatching {
             val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, nameOf(ctx, it)) }
             val (lat, lon, place) = spot ?: return@runCatching null
-            parseWeather(get(forecastUrl(lat, lon, s.wxUnit, s.wxSource)))?.let { w ->
+            val json = get(forecastUrl(lat, lon, s.wxUnit, s.wxSource))
+            parseWeather(json)?.let { if (s.wxSource == WxSource.METNO) runCatching { applyMet(it, get(metUrl(lat, lon)), utcOffset(json), System.currentTimeMillis(), s.wxUnit == WxUnit.F) }.getOrDefault(it) else it }?.let { w ->
                 Atmos(w, place, s.wxSource.title, runCatching { agreement(get(panelUrl(lat, lon)), w.cond) }.getOrNull(),
                     if (Readout.AIR in s.slots) runCatching { parseAir(get(airUrl(lat, lon))) }.getOrNull() else null)
             }
@@ -51,6 +58,8 @@ object WeatherSource {
 
     private fun get(url: String): String = (URL(url).openConnection() as HttpURLConnection).run {
         connectTimeout = 8000; readTimeout = 8000
+        // MET Norway asks every app to say who it is
+        setRequestProperty("User-Agent", "SentinelOS/${BuildConfig.VERSION_NAME} github.com/Tachyon-os/sentinel-os")
         try { inputStream.bufferedReader().readText() } finally { disconnect() }
     }
 
@@ -65,7 +74,7 @@ object WeatherSource {
         val lm = ctx.getSystemService(LocationManager::class.java)
         val providers = lm.getProviders(true)
         providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-            ?.takeIf { System.currentTimeMillis() - it.time < 3 * 3_600_000 }?.let { return it }
+            ?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000 }?.let { return it }
         val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in providers } ?: return null
         return withTimeoutOrNull(15_000) {
             suspendCancellableCoroutine { cont -> lm.getCurrentLocation(provider, null, ctx.mainExecutor) { cont.resume(it) } }

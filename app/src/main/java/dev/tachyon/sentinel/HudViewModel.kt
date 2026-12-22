@@ -37,6 +37,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.withTimeoutOrNull
+import android.annotation.SuppressLint
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
 import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.freshIndex
@@ -93,6 +99,9 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     val mediaVersion = MutableStateFlow(0)
 
     private val access = MutableStateFlow(readAccess(app))
+    // weather asks for a fresh fetch through this; [wxAt] is when the last one ran
+    private val wxPoke = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private var wxAt = 0L
     val notice = UpdateNotice(app)
     private val atmos = MutableStateFlow<Atmos?>(null)
 
@@ -106,16 +115,22 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         if (notice.takeToast()) viewModelScope.launch { delay(1500); toast("UPDATED // v${notice.version} · SWIPE DOWN FOR WHAT'S NEW") }
         // the charge alert's level follows settings; the battery listener runs for the whole app
         viewModelScope.launch { store.settings.map { it.chargeAlert }.distinctUntilChanged().collect { Battery.alertAt = it } }
-        // weather refreshes every 30 minutes while shown, and at once when its settings or location access change
+        // weather refreshes every 15 minutes while shown, at once when its settings or location access change, when
+        // home comes back after 15 minutes, and when you've moved about 2 km
         viewModelScope.launch {
             combine(store.settings, access) { s, a -> s.needsWeather.takeIf { it }?.let { listOf(s.wxUnit, s.wxCity.trim(), a.location, s.wxSource, Readout.AIR in s.slots) } }
                 .distinctUntilChanged()
                 .collectLatest { key ->
                     if (key == null) { atmos.value = null; return@collectLatest }
-                    while (true) {
-                        WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it; warnRain(it) }
-                        delay(if (atmos.value == null) 60_000 else 30 * 60_000)
-                    }
+                    val moved = LocationListener { wxPoke.tryEmit(Unit) }
+                    val listening = store.settings.first().wxCity.isBlank() && listenForMoves(moved)
+                    try {
+                        while (true) {
+                            WeatherSource.fetch(getApplication(), store.settings.first())?.let { atmos.value = it; warnRain(it) }
+                            wxAt = System.currentTimeMillis()
+                            withTimeoutOrNull(if (atmos.value == null) 60_000L else WX_EVERY) { wxPoke.first() }
+                        }
+                    } finally { if (listening) getApplication<Application>().getSystemService(LocationManager::class.java).removeUpdates(moved) }
                 }
         }
     }
@@ -133,6 +148,17 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */
     // several permission and binder checks: off the main thread, so coming back home never waits on them
+    /** Back on home: weather older than 15 minutes is fetched again. */
+    fun wxResume() { if (System.currentTimeMillis() - wxAt > WX_EVERY) wxPoke.tryEmit(Unit) }
+
+    /** Hears fixes other apps already asked for (no extra battery) and calls [moved] after about 2 km. */
+    @SuppressLint("MissingPermission")
+    private fun listenForMoves(moved: LocationListener): Boolean {
+        val app = getApplication<Application>()
+        if (app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+        return runCatching { app.getSystemService(LocationManager::class.java).requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 5 * 60_000L, 2000f, moved, Looper.getMainLooper()); true }.getOrDefault(false)
+    }
+
     fun refreshAccess() { viewModelScope.launch(Dispatchers.Default) { access.value = readAccess(getApplication()) } }
     fun showCard(card: AccessCard?) = nav.update { it.copy(card = card) }
 
@@ -317,3 +343,6 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.NONE -> Unit
     }
 }
+
+/** How often weather is fetched while home is in use. */
+const val WX_EVERY = 15 * 60_000L
