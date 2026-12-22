@@ -10,6 +10,8 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
@@ -24,6 +26,7 @@ import dev.tachyon.sentinel.data.NextEvent
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.dataText
 import dev.tachyon.sentinel.data.dayPassed
+import dev.tachyon.sentinel.data.gearOf
 import dev.tachyon.sentinel.data.moonAt
 import dev.tachyon.sentinel.data.screenHours
 import dev.tachyon.sentinel.data.spanText
@@ -46,6 +49,7 @@ fun readout(r: Readout, ctx: Context): String = runCatching {
         Readout.STEPS -> Steps.log.value?.takeIf { it.day == java.time.LocalDate.now().toString() }?.today?.let { "%,d".format(it) } ?: if (Steps.allowed(ctx)) "0" else "--"
         Readout.TEMP -> Battery.state.value?.tempC?.let { "%.0f°".format(it) } ?: "--"
         Readout.RAM -> "${memory(ctx).run { 100 - availMem * 100 / totalMem }}%"
+        Readout.DEV -> audioGear(ctx)
         Readout.SCREEN -> screenTime(ctx)?.let { spanText(it.sum() / 60_000) } ?: "--"
         Readout.DAY -> "${dayPassed(System.currentTimeMillis(), dayStart(), dayStart(1))}%"
         Readout.MOON -> "${moonAt(System.currentTimeMillis()).lit}%"
@@ -54,6 +58,11 @@ fun readout(r: Readout, ctx: Context): String = runCatching {
 }.getOrDefault("--")
 
 fun memory(ctx: Context) = ActivityManager.MemoryInfo().also { ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+
+/** The word for the gear sound plays through: the first output around the phone, "--" when none is attached. */
+fun audioGear(ctx: Context): String = runCatching {
+    gearOf(ctx.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type })
+}.getOrDefault("--")
 
 /** Milliseconds the screen was on in each hour of today; null without usage access. */
 fun screenTime(ctx: Context): List<Long>? = runCatching {

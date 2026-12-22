@@ -72,6 +72,9 @@ fun gearWord(type: Int): String = when (type) {
     else -> "DEVICE"
 }
 
+/** The word for the first piece of real gear among [types]; telephony is not gear, and "--" when nothing else is there. */
+fun gearOf(types: List<Int>): String = types.firstOrNull { it != AudioDeviceInfo.TYPE_TELEPHONY }?.let(::gearWord) ?: "--"
+
 /** The month as whole weeks from Monday: the days before the 1st and after the last come from the months around it. */
 fun monthDates(month: java.time.YearMonth): List<LocalDate> {
     val from = month.atDay(1).let { it.minusDays(it.dayOfWeek.value - 1L) }

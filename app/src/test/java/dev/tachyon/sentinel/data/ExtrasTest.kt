@@ -33,6 +33,17 @@ class ExtrasTest {
         assertEquals("6.4 GB", dataText(6_400_000_000)); assertEquals("850 MB", dataText(850_000_000)); assertEquals("12 KB", dataText(12_000))
     }
 
+    @Test fun gearGetsItsWordAndTelephonyIsNotGear() {
+        assertEquals("SPEAKER", gearWord(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
+        assertEquals("HEADPHONES", gearWord(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET))
+        assertEquals("BLUETOOTH", gearWord(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP))
+        assertEquals("HDMI", gearWord(android.media.AudioDeviceInfo.TYPE_HDMI_EARC))
+        assertEquals("DEVICE", gearWord(99)) // anything rarer stays DEVICE
+        val telephony = android.media.AudioDeviceInfo.TYPE_TELEPHONY
+        assertEquals("SPEAKER", gearOf(listOf(telephony, android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)))
+        assertEquals("--", gearOf(listOf(telephony))); assertEquals("--", gearOf(emptyList()))
+    }
+
     @Test fun rainSoonFindsTheFirstWetSlotAhead() {
         val slots = listOf(h to 10, h + 15 * 60_000 to 40, h + 30 * 60_000 to 80, h + 45 * 60_000 to 90)
         assertEquals(30L to 80, rainSoon(slots, h, raining = false))
