@@ -271,13 +271,13 @@ fun SystemConfig(
             item {
                 Section("12", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
                     Group("ON HOME") {
-                        GestureMap(listOf(
-                            GestureSpec("SWIPE UP", s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) },
-                            GestureSpec("SWIPE DOWN", s.swipeDown, listOf(Action.SIGNALS, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) },
-                            GestureSpec("DOUBLE-TAP", s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.NONE)) { st, a -> st.copy(doubleTap = a) },
-                            GestureSpec("HOLD", s.hold, listOf(Action.QUICK, Action.FULL, Action.NONE)) { st, a -> st.copy(hold = a) },
-                            GestureSpec("TWO-FINGER SWIPE DOWN", s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(twoDown = a) },
-                            GestureSpec("PINCH", s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
+                        GestureCards(listOf(
+                            GestureSpec("SWIPE UP", Move.UP, s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) },
+                            GestureSpec("SWIPE DOWN", Move.DOWN, s.swipeDown, listOf(Action.SIGNALS, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) },
+                            GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.NONE)) { st, a -> st.copy(doubleTap = a) },
+                            GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.NONE)) { st, a -> st.copy(hold = a) },
+                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(twoDown = a) },
+                            GestureSpec("PINCH", Move.PINCH, s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
                         ), actions, onUpdate)
                     }
                 }

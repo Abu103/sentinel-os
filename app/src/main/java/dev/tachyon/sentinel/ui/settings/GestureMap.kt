@@ -1,16 +1,28 @@
 package dev.tachyon.sentinel.ui.settings
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,12 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -35,61 +46,88 @@ import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-/** One home gesture: what it's called, what it does now, what it can do, and how to save a new choice. */
-class GestureSpec(val label: String, val current: Action, val options: List<Action>, val set: (Settings, Action) -> Settings)
+/** One home gesture: what it's called, how it moves, what it does now, what it can do, and how to save a new choice. */
+class GestureSpec(val label: String, val move: Move, val current: Action, val options: List<Action>, val set: (Settings, Action) -> Settings)
+
+/** How a gesture is drawn in its little demo. */
+enum class Move { UP, DOWN, DOUBLE_TAP, HOLD, TWO_DOWN, PINCH }
 
 /** The action after [current] in [options], round again after the last. */
 fun nextAction(current: Action, options: List<Action>): Action = options[(options.indexOf(current) + 1) % options.size]
 
 /**
- * GESTURES as a map: a phone with every gesture drawn where you make it, and the list under it. Tapping a row lights
- * its gesture on the map; tapping its action steps to the next choice. [gestures] are drawn in this order: swipe up,
- * swipe down, double-tap, hold, two-finger swipe down, pinch.
+ * GESTURES as cards: each gesture plays its move in a small phone, with what it opens beside it. Tapping a card opens
+ * it in place with its choices as chips; one card is open at a time.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GestureMap(gestures: List<GestureSpec>, names: Map<Action, String>, onUpdate: ((Settings) -> Settings) -> Unit) {
+fun GestureCards(gestures: List<GestureSpec>, names: Map<Action, String>, onUpdate: ((Settings) -> Settings) -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    var on by remember { mutableIntStateOf(0) }
-    val colors = gestures.indices.map { i -> animateColorAsState(if (i == on) accent else t.fg.copy(alpha = .4f), label = "gesture").value }
+    var open by remember { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-        Canvas(Modifier.fillMaxWidth().height(232.dp).testTag("gestureMap")) {
-            val w = 118.dp.toPx(); val h = 222.dp.toPx(); val o = Offset((size.width - w) / 2, (size.height - h) / 2)
-            drawRoundRect(t.fg.copy(alpha = .3f), o, Size(w, h), CornerRadius(22.dp.toPx()), style = Stroke(1.dp.toPx()))
-            fun at(x: Float, y: Float) = Offset(o.x + w * x, o.y + h * y)
-            val line = 2.dp.toPx()
-            fun arrow(c: Color, from: Offset, to: Offset) {
-                drawLine(c, from, to, line, StrokeCap.Round)
-                val dx = to.x - from.x; val dy = to.y - from.y; val len = kotlin.math.hypot(dx, dy); val ux = dx / len; val uy = dy / len; val s = 7.dp.toPx()
-                drawLine(c, to, Offset(to.x - ux * s - uy * s, to.y - uy * s + ux * s), line, StrokeCap.Round)
-                drawLine(c, to, Offset(to.x - ux * s + uy * s, to.y - uy * s - ux * s), line, StrokeCap.Round)
-            }
-            val marks: List<DrawScope.(Color) -> Unit> = listOf(
-                { c -> arrow(c, at(.5f, .93f), at(.5f, .73f)) },
-                { c -> arrow(c, at(.5f, .07f), at(.5f, .27f)) },
-                { c -> drawCircle(c, 5.dp.toPx(), at(.72f, .42f), style = Stroke(line)); drawCircle(c, 11.dp.toPx(), at(.72f, .42f), style = Stroke(1.dp.toPx())) },
-                { c -> drawCircle(c, 8.dp.toPx(), at(.3f, .66f)); drawCircle(c, 14.dp.toPx(), at(.3f, .66f), style = Stroke(1.dp.toPx())) },
-                { c -> arrow(c, at(.24f, .32f), at(.24f, .48f)); arrow(c, at(.4f, .32f), at(.4f, .48f)) },
-                { c -> arrow(c, at(.58f, .56f), at(.66f, .62f)); arrow(c, at(.84f, .78f), at(.76f, .72f)) },
-            )
-            marks.forEachIndexed { i, draw -> if (i < colors.size) draw(colors[i]) }
-        }
         gestures.forEachIndexed { i, g ->
-            val lit = i == on; val pill = RoundedCornerShape(10.dp)
-            HudButton({ on = i }, Modifier.fillMaxWidth().height(52.dp).testTag("gesture$i")) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = Gap.Xs), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                    HudText("0${i + 1}", Modifier.width(20.dp), size = 9.sp, color = if (lit) accent else t.dim)
-                    HudText(g.label, Modifier.weight(1f), size = 11.sp, color = if (lit) t.fg else t.soft, spacing = 0.18.em)
-                    // the action steps through its choices; tapping it also lights the gesture
-                    HudButton({ on = i; onUpdate { g.set(it, nextAction(g.current, g.options)) } }, Modifier.height(34.dp).clip(pill)
-                        .then(if (lit) Modifier.background(t.fg) else Modifier.border(1.dp, t.line(.3f), pill)).testTag("gestureAction$i"), label = "${g.label}: ${names.getValue(g.current)}, tap to change") {
-                        HudText("${names.getValue(g.current)} ›", Modifier.padding(horizontal = Gap.M), size = 9.sp, color = if (lit) t.bg else t.fg, spacing = 0.2.em)
+            val lit = i == open; val turn by animateFloatAsState(if (lit) 90f else 0f, label = "chevron")
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.fg.copy(alpha = .055f)).padding(Gap.M)) {
+                HudButton({ open = if (lit) -1 else i }, Modifier.fillMaxWidth().testTag("gesture$i"), label = "${g.label}: ${names.getValue(g.current)}") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
+                        MoveDemo(g.move, Modifier.size(46.dp, 76.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            HudText(g.label, size = 11.sp, spacing = 0.18.em)
+                            HudText(names.getValue(g.current), size = 9.sp, color = if (lit) accent else t.dim, spacing = 0.22.em)
+                        }
+                        LineIcon(Lucide.CHEVRON_RIGHT, Modifier.rotate(turn), size = 16.dp, color = t.dim)
+                    }
+                }
+                AnimatedVisibility(lit, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    FlowRow(Modifier.fillMaxWidth().padding(start = 58.dp, top = Gap.M), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        g.options.forEach { a ->
+                            val on = a == g.current; val chip = RoundedCornerShape(12.dp)
+                            HudButton({ onUpdate { g.set(it, a) } }, Modifier.height(36.dp).clip(chip).background(if (on) t.fg else t.fg.copy(alpha = .07f), chip).testTag("gesture${i}_$a")) {
+                                HudText(names.getValue(a), Modifier.padding(horizontal = 13.dp), size = 9.sp, color = if (on) t.bg else t.fg, spacing = 0.2.em)
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
+
+/** A little phone playing [move] on a loop: the finger as an accent dot with its trail, taps as rings. Still when MOTION is off. */
+@Composable
+fun MoveDemo(move: Move, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val p = if (LocalMotion.current) rememberInfiniteTransition(label = "move").animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart), label = "p").value else .5f
+    Canvas(modifier) {
+        drawRoundRect(t.fg.copy(alpha = .22f), Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), CornerRadius(12.dp.toPx()), style = Stroke(1.dp.toPx()))
+        val r = 6.dp.toPx(); val c = Offset(size.width / 2, size.height / 2); val dy = size.height * .28f
+        // the finger travels in the first half, waits, and fades before the loop starts again
+        val run = (p / .55f).coerceIn(0f, 1f).let { 1 - (1 - it) * (1 - it) * (1 - it) }
+        val alpha = when { p < .08f -> p / .08f; p < .5f -> 1f; p < .62f -> 1 - (p - .5f) / .12f; else -> 0f }
+        fun swipe(from: Offset, to: Offset) {
+            drawLine(accent.copy(alpha = .25f), from, to, 2.dp.toPx(), StrokeCap.Round)
+            drawCircle(accent.copy(alpha = alpha), r, lerp(from, to, run))
+        }
+        fun ring(at: Offset, start: Float) { val k = ((p - start) / .5f).coerceIn(0f, 1f); if (k in 0.01f..0.99f) drawCircle(accent.copy(alpha = .9f * (1 - k)), r * (1 + 2 * k), at, style = Stroke(2.dp.toPx())) }
+        when (move) {
+            Move.UP -> swipe(c + Offset(0f, dy), c - Offset(0f, dy))
+            Move.DOWN -> swipe(c - Offset(0f, dy), c + Offset(0f, dy))
+            Move.TWO_DOWN -> listOf(-1, 1).forEach { s -> val x = Offset(s * size.width * .14f, 0f); swipe(c + x - Offset(0f, dy), c + x + Offset(0f, dy)) }
+            Move.PINCH -> listOf(-1, 1).forEach { s -> swipe(c + Offset(s * size.width * .3f, s * size.height * .2f), c + Offset(s * size.width * .07f, s * size.height * .05f)) }
+            Move.DOUBLE_TAP -> { if (p < .06f || p in .18f..0.26f) drawCircle(accent, r, c); ring(c, 0f); ring(c, .2f) }
+            Move.HOLD -> {
+                val hold = (p / .7f).coerceIn(0f, 1f)
+                if (p < .8f) { drawCircle(accent, r, c); drawArc(accent, -90f, 360f * hold, false, c - Offset(r * 2.4f, r * 2.4f), Size(r * 4.8f, r * 4.8f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round)) }
+            }
+        }
+    }
+}
+
+private fun lerp(a: Offset, b: Offset, k: Float) = Offset(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k)
