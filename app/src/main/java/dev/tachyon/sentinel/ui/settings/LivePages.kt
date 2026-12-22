@@ -93,6 +93,7 @@ import dev.tachyon.sentinel.data.WordsStyle
 import dev.tachyon.sentinel.data.applyThemeCode
 import dev.tachyon.sentinel.data.backupStamp
 import dev.tachyon.sentinel.data.daysAgo
+import dev.tachyon.sentinel.data.faceScale
 import dev.tachyon.sentinel.data.fitScale
 import dev.tachyon.sentinel.data.themeCode
 import dev.tachyon.sentinel.data.toggleCity
