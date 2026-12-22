@@ -30,7 +30,10 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) {} // home never closes on Back; Compose handlers sit on top
         // icons load from the app list everywhere, so the DOCK page can draw the real dock
         setContent {
-            androidx.compose.runtime.CompositionLocalProvider(dev.tachyon.sentinel.ui.home.LocalAppIcon provides { k, st -> vm.repo.icon(k, st.iconPack, st.customIcons[k]) }) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                dev.tachyon.sentinel.ui.home.LocalAppIcon provides { k, st -> vm.repo.icon(k, st.iconPack, st.customIcons[k]) },
+                dev.tachyon.sentinel.ui.home.LocalMonoIcon provides vm.repo::monoIcon,
+            ) {
                 HudApp(vm, ::isHome, ::requestHome)
             }
         }

@@ -210,6 +210,9 @@ data class Settings(
     val pins: List<Pin> = emptyList(),
     /** The welcome tour has been seen or skipped. A fresh install starts without it (see [decodeSettings]). */
     val toured: Boolean = true,
+    /** When the SUPPORT SENTINEL card next shows (epoch ms; 0 until the first start schedules it), and whether it never should. */
+    val supportAt: Long = 0,
+    val supportNever: Boolean = false,
     val rotate: Boolean = false,
     val plugAnim: Boolean = true,
     // system
@@ -268,3 +271,9 @@ val Settings.needsWeather get() = weather != WxMode.OFF || slots.any { it in sky
 
 /** Starring a starred palette unstars it; a new star goes first. */
 fun starred(favs: List<String>, key: String) = if (key in favs) favs - key else listOf(key) + favs
+
+/** Three weeks: the wait before the first SUPPORT SENTINEL card and between cards. */
+const val SUPPORT_EVERY = 21L * 24 * 60 * 60 * 1000
+
+/** Whether the SUPPORT SENTINEL card is due at [now]. */
+fun supportDue(s: Settings, now: Long) = !s.supportNever && s.supportAt in 1..now

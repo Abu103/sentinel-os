@@ -419,7 +419,8 @@ private fun AppIcons(s: Settings, onUpdate: Update) {
     val packs = remember { IconPacks.installed(ctx) }
     if (packs.isEmpty()) SettingRow("NONE INSTALLED · PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE") { RowLabel("ICON PACK") }
     else OptionGroup("ICON PACK", (listOf("" to "APP ICONS") + packs).map { (pkg, name) -> Opt(name.uppercase(), s.iconPack == pkg) { onUpdate { it.copy(iconPack = pkg) } } }, 2)
-    OptionGroup("ICON COLOR", choices(s.iconStyle, IconStyle.MONO to "MONOCHROME", IconStyle.COLOR to "COLOR") { v -> onUpdate { it.copy(iconStyle = v) } }, 2)
+    OptionGroup("ICON COLOR", choices(s.iconStyle, IconStyle.MONO to "MONOCHROME", IconStyle.COLOR to "COLOR", IconStyle.THEMED to "THEMED") { v -> onUpdate { it.copy(iconStyle = v) } }, 3,
+        hint = "THEMED FOLLOWS YOUR PALETTE · APPS WITH A MONOCHROME ICON SHOW IT IN YOUR ACCENT".takeIf { s.iconStyle == IconStyle.THEMED })
 }
 
 /** ICONS: your apps' icons, the same on every home, INDEX and dock, then the line icons across the HUD with their corners and line. */

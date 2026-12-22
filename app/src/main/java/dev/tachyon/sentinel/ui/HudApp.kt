@@ -65,6 +65,9 @@ import dev.tachyon.sentinel.system.SilentRun
 import dev.tachyon.sentinel.system.UpdateCheck
 import dev.tachyon.sentinel.system.Updater
 import dev.tachyon.sentinel.system.CrashLog
+import dev.tachyon.sentinel.ui.sheets.SupportSheet
+import dev.tachyon.sentinel.data.SUPPORT_EVERY
+import dev.tachyon.sentinel.data.supportDue
 import dev.tachyon.sentinel.system.SignalsListener
 import dev.tachyon.sentinel.system.crashHeadline
 import dev.tachyon.sentinel.system.copyText
@@ -164,6 +167,14 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 delay(30 * 60_000L)
             }
         }
+    }
+    // SUPPORT SENTINEL: the first start schedules it three weeks out; when due it waits for a quiet home, and showing it schedules the next
+    var supportOpen by remember { mutableStateOf(false) }
+    val quietHome = ui.nav.view == View.HOME && !sheetOpen && !ui.nav.signals && !updateOpen && s.toured
+    LaunchedEffect(quietHome, s.supportAt, s.supportNever) {
+        val now = System.currentTimeMillis()
+        if (s.supportAt == 0L) vm.update { it.copy(supportAt = now + SUPPORT_EVERY) }
+        else if (quietHome && supportDue(s, now)) { delay(1500); supportOpen = true; vm.update { it.copy(supportAt = now + SUPPORT_EVERY) } }
     }
     val wantsCalendar = Readout.NEXT in s.slots || s.nextLine
     LaunchedEffect(wantsCalendar) {
@@ -268,6 +279,9 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             val sheetIn = fadeIn(motion(120))
             Appear(ui.track.takeIf { ui.nav.player }, sheetIn) { track ->
                 PlayerSheet(track, dev.tachyon.sentinel.data.isVideo(track.pkg, track.art?.width ?: 0, track.art?.height ?: 0), vm::media, vm::openPlayer, vm::close, s)
+            }
+            Appear(Unit.takeIf { supportOpen }, sheetIn) {
+                SupportSheet({ supportOpen = false }, { supportOpen = false; vm.update { it.copy(supportNever = true) } })
             }
             Appear(available?.takeIf { updateOpen }, sheetIn) { r ->
                 // with an APK on the release it downloads and installs right here; without one it opens the page

@@ -47,11 +47,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.iconFilter
+import dev.tachyon.sentinel.ui.theme.themedTile
+import dev.tachyon.sentinel.ui.theme.LocalNight
+import dev.tachyon.sentinel.data.IconStyle
+import androidx.compose.ui.graphics.ColorFilter
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
 
 /** Loads an app's icon for a look; the activity provides the real one, so settings can draw the dock too. */
 val LocalAppIcon = androidx.compose.runtime.staticCompositionLocalOf<(String, Settings) -> ImageBitmap?> { { _, _ -> null } }
+/** An app's own monochrome icon, for THEMED; null when it ships none. */
+val LocalMonoIcon = androidx.compose.runtime.staticCompositionLocalOf<(String) -> ImageBitmap?> { { null } }
 
 /** The dock as it will look on home, for the DOCK page; taps do nothing. */
 @Composable
@@ -136,5 +142,11 @@ fun AppIcon(key: String, s: Settings, icon: (String) -> ImageBitmap?, size: Dp, 
             got?.also { if (pin) runCatching { diskFile(ctx, k).apply { parentFile?.mkdirs() }.outputStream().use { o -> it.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) } } }
         }?.also { shown.put(k, it); if (pin) pinned[k] = it }
     }
-    bmp?.let { Image(it, null, modifier.size(size), colorFilter = iconFilter(s.iconStyle)) }
+    // THEMED: the app's own monochrome icon in the accent on a tinted tile; apps without one, or icons from a pack, are recolored
+    val monoOf = LocalMonoIcon.current
+    val themed = s.iconStyle == IconStyle.THEMED && s.iconPack.isEmpty() && s.customIcons[key] == null && !LocalNight.current
+    val mono by produceState<ImageBitmap?>(null, key, themed) { value = if (themed) withContext(Dispatchers.IO) { monoOf(key) } else null }
+    val m = mono
+    if (m != null) Image(m, null, modifier.size(size).clip(RoundedCornerShape(size * .3f)).background(themedTile()), colorFilter = ColorFilter.tint(LocalAccent.current))
+    else bmp?.let { Image(it, null, modifier.size(size), colorFilter = iconFilter(s.iconStyle)) }
 }

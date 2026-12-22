@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
 
 /** Icons: Sentinel's monochrome look, or each app's own colors. */
-enum class IconStyle { MONO, COLOR }
+enum class IconStyle { MONO, COLOR, THEMED }
 
 /** Where the line icons come from: Sentinel's own, or one of Keyline's four styles (Keyline Icons, MIT). */
 @OptIn(ExperimentalSerializationApi::class)

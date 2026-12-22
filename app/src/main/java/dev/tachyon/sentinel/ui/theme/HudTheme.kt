@@ -41,12 +41,26 @@ private val nightRed = ColorFilter.colorMatrix(ColorMatrix(FloatArray(20).also {
     m[18] = 1f
 }))
 
-/** How app icons are drawn: tinted red at night, gray for MONO, as they are for COLOR. */
+/** How app icons are drawn: tinted red at night, gray for MONO, recolored into the palette for THEMED, as they are for COLOR. */
 @Composable
 fun iconFilter(style: IconStyle): ColorFilter? = when {
     LocalNight.current -> nightRed
     style == IconStyle.MONO -> mono
+    style == IconStyle.THEMED -> themedTile().let { ColorFilter.colorMatrix(ColorMatrix(recolor(it, LocalAccent.current))) }
     else -> null
+}
+
+/** The tile behind a THEMED icon: the palette's background with a little of the accent. */
+@Composable
+fun themedTile(): Color = androidx.compose.ui.graphics.lerp(LocalTokens.current.bg, LocalAccent.current, .16f)
+
+/** A color matrix that repaints an icon in two colors by its brightness: dark parts in [dark], light parts in [light]. */
+fun recolor(dark: Color, light: Color): FloatArray {
+    val c0 = floatArrayOf(dark.red, dark.green, dark.blue); val c1 = floatArrayOf(light.red, light.green, light.blue)
+    return FloatArray(20).also { m ->
+        for (k in 0..2) { val d = c1[k] - c0[k]; m[k * 5] = .299f * d; m[k * 5 + 1] = .587f * d; m[k * 5 + 2] = .114f * d; m[k * 5 + 4] = c0[k] * 255f }
+        m[18] = 1f
+    }
 }
 
 /** Tap feedback switches: vibration tick and the system click sound. */
