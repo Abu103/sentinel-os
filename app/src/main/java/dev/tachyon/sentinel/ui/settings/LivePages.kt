@@ -79,6 +79,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.BuildConfig
+import dev.tachyon.sentinel.ui.home.LocalAppIcon
+import dev.tachyon.sentinel.ui.home.AppIcon
+import dev.tachyon.sentinel.data.visibleApps
+import dev.tachyon.sentinel.data.AlphaMode
+import dev.tachyon.sentinel.data.Sort
 import kotlin.math.roundToInt
 import dev.tachyon.sentinel.ui.home.WeatherPanel
 import dev.tachyon.sentinel.ui.home.WeatherLine
@@ -924,5 +929,112 @@ private fun SourceCard(src: WxSource, s: Settings, temps: Map<WxSource, Int>, mo
             }
             HudText(temps[src]?.let { "$it°" } ?: "—", size = 15.sp, display = true)
         }
+    }
+}
+
+// ---------- 13 INDEX
+
+@Composable
+fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
+    val t = LocalTokens.current
+    var query by remember { mutableStateOf("") }
+    var touching by remember { mutableStateOf(false) }
+    val list = remember(apps, s, query) { visibleApps(apps, s, query, true, emptyMap()).take(6) }
+    val load = LocalAppIcon.current; val accent = LocalAccent.current
+    // a little INDEX that follows every option; type to search it
+    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).testTag("miniIndex")) {
+        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 26.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            val bar = @Composable { TextBox(query, "SEARCH ${apps.size} APPS", "miniSearch") { query = it } }
+            if (!s.searchBottom) bar()
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(4.dp)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                var last: Any? = null
+                list.forEachIndexed { i, a ->
+                    if (s.sort == Sort.TYPE && a.category != last) { last = a.category; HudText(a.category.name, size = 7.sp, color = t.dim, spacing = 0.24.em) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
+                        if (s.indexIcons) AppIcon(a.key, s, { load(it, s) }, 26.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            HudText(a.label(s), size = 11.sp, spacing = 0.12.em)
+                            if (s.showPkg) HudText(a.pkg, size = 7.sp, color = t.dim, spacing = 0.02.em)
+                        }
+                        if (i == 0 && s.enterLaunch && query.isNotBlank()) HudText("ENTER ↵", size = 7.sp, color = accent, spacing = 0.16.em)
+                        if (s.sort == Sort.CUSTOM) HudText("≡", size = 12.sp, color = t.dim)
+                    }
+                }
+                if (list.isEmpty()) HudText("NO MATCH", size = 9.sp, color = t.dim, spacing = 0.2.em)
+            }
+            if (s.searchBottom) bar()
+        }
+        if (s.alphabet == AlphaMode.ALWAYS || s.alphabet == AlphaMode.TOUCH && touching)
+            Column(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).height(200.dp), Arrangement.SpaceBetween) {
+                "ACDMSW".forEach { HudText("$it", size = 7.sp, color = t.dim) }
+            }
+        if (s.alphabet == AlphaMode.TOUCH) Box(Modifier.align(Alignment.CenterEnd).size(26.dp, 200.dp).pointerInput(Unit) {
+            detectTapGestures(onPress = { touching = true; tryAwaitRelease(); delay(800); touching = false })
+        })
+    }
+    Caption(if (s.alphabet == AlphaMode.TOUCH) "TYPE TO SEARCH · TOUCH THE RIGHT EDGE FOR THE STRIP" else "TYPE TO SEARCH · IT FOLLOWS EVERY OPTION BELOW", Modifier.align(Alignment.CenterHorizontally))
+    Group("LIST") {
+        SettingRow("THEIR PACK AND COLOR ARE SET IN ICONS (05) · HOLD AN APP › ICON TO SWAP ONE") {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                SwitchTile("APP ICONS", s.indexIcons, Modifier.weight(1f), Lucide.GRID, height = 60.dp) { onUpdate { it.copy(indexIcons = !it.indexIcons) } }
+                SwitchTile("PACKAGES", s.showPkg, Modifier.weight(1f), Lucide.LIST, height = 60.dp) { onUpdate { it.copy(showPkg = !it.showPkg) } }
+            }
+        }
+        SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (19)"; else -> null }) {
+            RowLabel("SORT")
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                for ((sort, name) in listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM"))
+                    LiftTile(name, s.sort == sort, { onUpdate { it.copy(sort = sort) } }, Modifier.weight(1f), height = 54.dp, tag = "sort_${sort.name}") { SortArt(sort) }
+            }
+        }
+        SettingRow {
+            RowLabel("ALPHABET STRIP")
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for ((mode, name) in listOf(AlphaMode.OFF to "OFF", AlphaMode.TOUCH to "ON TOUCH", AlphaMode.ALWAYS to "ALWAYS"))
+                    LiftTile(name, s.alphabet == mode, { onUpdate { it.copy(alphabet = mode) } }, Modifier.weight(1f), height = 54.dp, tag = "alpha_${mode.name}") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { repeat(3) { Box(Modifier.size(28.dp, 4.dp).clip(CircleShape).background(t.line(.25f))) } }
+                            when (mode) {
+                                AlphaMode.OFF -> Spacer(Modifier.width(5.dp))
+                                AlphaMode.TOUCH -> LineIcon(Lucide.HAND, size = 10.dp, color = t.dim)
+                                AlphaMode.ALWAYS -> Column { "AMZ".forEach { HudText("$it", size = 6.sp) } }
+                            }
+                        }
+                    }
+            }
+        }
+    }
+    Group("SEARCH") {
+        SettingRow {
+            RowLabel("SEARCH BAR")
+            Row(Modifier.fillMaxWidth().testTag("searchPlace"), Arrangement.spacedBy(Gap.S)) {
+                for ((bottom, name) in listOf(false to "TOP", true to "BOTTOM · THUMB"))
+                    LiftTile(name, s.searchBottom == bottom, { onUpdate { it.copy(searchBottom = bottom) } }, Modifier.weight(1f), height = 80.dp) {
+                        Box(Modifier.size(40.dp, 62.dp).clip(RoundedCornerShape(9.dp)).border(1.5.dp, t.line(.35f), RoundedCornerShape(9.dp)).padding(6.dp)) {
+                            Box(Modifier.align(if (bottom) Alignment.BottomCenter else Alignment.TopCenter).fillMaxWidth().height(7.dp).clip(RoundedCornerShape(3.dp)).background(t.fg))
+                        }
+                    }
+            }
+        }
+        SettingRow(if (s.keepFilters) "THE LAST FILTERS STAY WHEN YOU COME BACK" else null) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                SwitchTile("OPEN KEYBOARD", s.autoFocus, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(autoFocus = !it.autoFocus) } }
+                SwitchTile("ENTER LAUNCHES 1ST", s.enterLaunch, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(enterLaunch = !it.enterLaunch) } }
+                SwitchTile("REMEMBER FILTERS", s.keepFilters, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(keepFilters = !it.keepFilters) } }
+            }
+        }
+    }
+}
+
+/** Each sort drawn small. */
+@Composable
+private fun SortArt(sort: Sort) {
+    val t = LocalTokens.current
+    when (sort) {
+        Sort.AZ -> HudText("A→Z", size = 12.sp, display = true)
+        Sort.ZA -> HudText("Z→A", size = 12.sp, display = true)
+        Sort.USAGE -> Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) { listOf(18, 12, 8).forEach { Box(Modifier.size(5.dp, it.dp).clip(RoundedCornerShape(2.dp)).background(t.fg)) } }
+        Sort.TYPE -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { repeat(2) { Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(2) { Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(t.fg.copy(alpha = .8f))) } } } }
+        Sort.CUSTOM -> HudText("≡", size = 16.sp)
     }
 }

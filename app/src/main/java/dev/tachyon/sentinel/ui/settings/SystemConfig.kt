@@ -247,20 +247,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("13", "INDEX", "THE APP LIST AND ITS SEARCH") {
-                    Group("LIST") {
-                        ToggleRow("APP ICONS", s.indexIcons, hint = "THEIR PACK AND COLOR ARE SET IN ICONS (05) · HOLD AN APP › ICON TO SWAP ONE, IN THE DOCK OR HERE: IT CHANGES IN BOTH") { v -> onUpdate { it.copy(indexIcons = v) } }
-                        OptionGroup("SORT", choices(s.sort, Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM") { v -> onUpdate { it.copy(sort = v) } }, 3)
-                        ToggleRow("PACKAGES", s.showPkg) { v -> onUpdate { it.copy(showPkg = v) } }
-                        OptionGroup("ALPHABET STRIP", choices(s.alphabet, AlphaMode.OFF to "OFF", AlphaMode.TOUCH to "ON TOUCH", AlphaMode.ALWAYS to "ALWAYS") { v -> onUpdate { it.copy(alphabet = v) } }, 3)
-                    }
-                    Group("SEARCH") {
-                        OptionGroup("SEARCH BAR", choices(s.searchBottom, false to "TOP", true to "BOTTOM · NEAR THE THUMB") { v -> onUpdate { it.copy(searchBottom = v) } }, 2, Modifier.testTag("searchPlace"))
-                        ToggleRow("OPEN KEYBOARD", s.autoFocus) { v -> onUpdate { it.copy(autoFocus = v) } }
-                        ToggleRow("ENTER LAUNCHES 1ST", s.enterLaunch) { v -> onUpdate { it.copy(enterLaunch = v) } }
-                        ToggleRow("REMEMBER FILTERS", s.keepFilters) { v -> onUpdate { it.copy(keepFilters = v) } }
-                    }
-                }
+                Section("13", "INDEX", "THE APP LIST AND ITS SEARCH") { IndexPage(s, apps, onUpdate) }
             }
             item {
                 Section("14", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
