@@ -62,7 +62,7 @@ fun liftOnBlack(c: Color): Color { var out = c; var i = 0; while (contrast(out, 
 /** This color moved towards [c], as little as it takes to stand [ratio] apart from where it started. */
 private fun Color.stepTo(c: Color, ratio: Double): Color {
     var f = 0f; var out = this
-    while (f < 1f && contrast(out, this) < ratio) { f += .02f; out = lerp(this, c, f) }
+    while (f < 1f && contrast(out, this) < ratio) { f += .005f; out = lerp(this, c, f) }
     return out
 }
 

@@ -186,7 +186,7 @@ class SwitchTest {
     @Test fun oledLooksTheSameOnEveryPalette() = Palettes.filter { it.dark != null }.forEach { p ->
         val t = p.dark!!.oled(Color(p.colors.first().second or 0xFF000000))
         assertTrue(contrast(t.panel, Color.Black) in 1.04..1.1, "${p.name} panel ${contrast(t.panel, Color.Black)}")
-        assertTrue(contrast(t.edge, Color.Black) in 1.5..1.65, "${p.name} edge ${contrast(t.edge, Color.Black)}")
+        assertTrue(contrast(t.edge, Color.Black) in 1.5..1.62, "${p.name} edge ${contrast(t.edge, Color.Black)}")
     }
 
     @Test fun darkAccentsAreLiftedOnBlack() {
