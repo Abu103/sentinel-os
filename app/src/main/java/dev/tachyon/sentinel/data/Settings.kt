@@ -98,6 +98,9 @@ data class Settings(
     val iconWeight: Float = 2f,
     val font: FontId = FontId.MICHROMA,
     val body: FontId = FontId.SHARE,
+    /** Fonts starred in TYPEFACE, and clock + label pairs saved there, newest first. */
+    val fontFavs: Set<FontId> = emptySet(),
+    val fontPairs: List<Pair<FontId, FontId>> = emptyList(),
     val backdrop: Backdrop = Backdrop.DOTS,
     val wallpaper: Wallpaper = Wallpaper.NONE,
     val wpDim: Float = 0.4f,
@@ -291,3 +294,11 @@ const val SUPPORT_EVERY = 21L * 24 * 60 * 60 * 1000
 
 /** Whether the SUPPORT SENTINEL card is due at [now]. */
 fun supportDue(s: Settings, now: Long) = !s.supportNever && s.supportAt in 1..now
+
+/** Stars a font, or takes the star off. */
+fun Settings.toggleFontFav(id: FontId) = copy(fontFavs = if (id in fontFavs) fontFavs - id else fontFavs + id)
+
+/** Saves the clock and label fonts in use as a pair, first in the list; a pair is kept once. */
+fun Settings.savePair() = copy(fontPairs = (listOf(font to body) + fontPairs).distinct())
+
+fun Settings.dropPair(pair: Pair<FontId, FontId>) = copy(fontPairs = fontPairs - pair)

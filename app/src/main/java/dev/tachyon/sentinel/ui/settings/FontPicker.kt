@@ -46,6 +46,10 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.FontKind
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.data.dropPair
+import dev.tachyon.sentinel.data.savePair
+import dev.tachyon.sentinel.data.toggleFontFav
 import dev.tachyon.sentinel.data.fontGroups
 import dev.tachyon.sentinel.data.fontLabel
 import dev.tachyon.sentinel.ui.Caption
@@ -75,6 +79,8 @@ fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: 
     val current = if (clock) s.font else s.body
     val inUse = groups.entries.firstOrNull { (_, fonts) -> fonts.any { it.id == current } }?.key
     var kind by rememberSaveable(clock) { mutableStateOf(inUse ?: groups.keys.first()) }
+    var favsOnly by rememberSaveable(clock) { mutableStateOf(false) }
+    val favs = groups.values.flatten().filter { it.id in s.fontFavs }
     val slot = if (clock) "display" else "text"
     val sample = if (clock) "16:46" else "PWR 63%"
     val size = if (clock) 26 else 16
@@ -101,31 +107,35 @@ fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: 
                     }
                 }
             }
+            Group("YOUR PAIRS") {
+                SettingRow(if (s.fontPairs.isEmpty()) "PICK A CLOCK AND A LABEL FONT, THEN SAVE THE PAIR TO COME BACK TO IT" else null) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
+                        if ((s.font to s.body) !in s.fontPairs) HudButton({ onUpdate { it.savePair() } }, Modifier.width(118.dp).clip(RoundedCornerShape(16.dp)).border(1.5.dp, t.line(.22f), RoundedCornerShape(16.dp)).testTag("savePair"), label = "Save this pair") {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Sample("16:46", display, 24, t.fg.copy(alpha = .55f)); Sample("PWR 63%", text, 11, t.fg.copy(alpha = .55f))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(Lucide.PLUS, size = 10.dp); HudText("SAVE THIS PAIR", size = 7.sp, spacing = 0.14.em) }
+                            }
+                        }
+                        s.fontPairs.forEachIndexed { i, pair -> PairCard(pair, s, customFont, "mypair_$i", onUpdate) { onUpdate { it.dropPair(pair) } } }
+                    }
+                }
+            }
             Group("PAIRS THAT WORK") {
                 SettingRow {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
-                        PAIRS.forEach { (a, b) ->
-                            val on = s.font == a && s.body == b; val shape = RoundedCornerShape(16.dp)
-                            HudButton({ onUpdate { it.copy(font = a, body = b) } }, Modifier.width(118.dp).clip(shape).background(t.line(if (on) .1f else .055f))
-                                .border(if (on) 2.dp else 0.dp, if (on) t.fg else Color.Transparent, shape).testTag("pair_${a.name}_${b.name}"), label = "${fontLabel(a)} with ${fontLabel(b)}") {
-                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Sample("16:46", fontFamily(a, customFont), 24, t.fg)
-                                    Sample("PWR 63%", fontFamily(b, customFont), 11, t.fg)
-                                    HudText("${fontLabel(a)} + ${fontLabel(b)}", size = 7.sp, color = t.dim, spacing = 0.14.em, maxLines = 2)
-                                }
-                            }
-                        }
+                        PAIRS.forEach { pair -> PairCard(pair, s, customFont, "pair_${pair.first.name}_${pair.second.name}", onUpdate) }
                     }
                 }
             }
             Group(if (clock) "FONTS FOR THE CLOCK" else "FONTS FOR LABELS") {
-                SettingRow("THE DOT MARKS THE GROUP OF THE FONT IN USE") {
+                SettingRow(if (favsOnly && favs.isEmpty()) "TAP ☆ ON ANY FONT TO KEEP IT HERE" else "TAP ☆ TO FAVORITE A FONT · THE DOT MARKS THE GROUP OF THE FONT IN USE") {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
-                        groups.forEach { (k, fonts) -> Chip("${k.title}  ${fonts.size}${if (k == inUse) "  •" else ""}", k == kind, "jump_${k.name}") { kind = k } }
+                        Chip("★ FAVORITES  ${favs.size}", favsOnly, "jump_FAVORITES") { favsOnly = true }
+                        groups.forEach { (k, fonts) -> Chip("${k.title}  ${fonts.size}${if (k == inUse) "  •" else ""}", !favsOnly && k == kind, "jump_${k.name}") { kind = k; favsOnly = false } }
                     }
-                    groups[kind].orEmpty().chunked(2).forEach { pair ->
+                    (if (favsOnly) favs else groups[kind].orEmpty()).chunked(2).forEach { pair ->
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                            pair.forEach { f -> FontCard(f.name, sample, size, fontFamily(f.id, customFont), f.new, f.id == current, Modifier.weight(1f), "font_${f.id.name}_$slot") { pick(f.id) } }
+                            pair.forEach { f -> FontCard(f.name, sample, size, fontFamily(f.id, customFont), f.new, f.id == current, Modifier.weight(1f), "font_${f.id.name}_$slot", f.id in s.fontFavs, { onUpdate { it.toggleFontFav(f.id) } }) { pick(f.id) } }
                             if (pair.size == 1) Box(Modifier.weight(1f))
                         }
                     }
@@ -156,9 +166,26 @@ private val PAIRS = listOf(
     FontId.NUNITO to FontId.QUICKSAND, FontId.DOTO to FontId.VT323, FontId.GEIST to FontId.GEISTMONO,
 )
 
+/** A clock + label pair as a card drawn in its fonts; tap to wear it, × (when given) to delete it. */
+@Composable
+private fun PairCard(pair: Pair<FontId, FontId>, s: Settings, customFont: File?, tag: String, onUpdate: Update, onDelete: (() -> Unit)? = null) {
+    val t = LocalTokens.current; val (a, b) = pair
+    val on = s.font == a && s.body == b; val shape = RoundedCornerShape(16.dp)
+    HudButton({ onUpdate { it.copy(font = a, body = b) } }, Modifier.width(118.dp).clip(shape).background(t.line(if (on) .1f else .055f))
+        .border(if (on) 2.dp else 0.dp, if (on) t.fg else Color.Transparent, shape).testTag(tag), label = "${fontLabel(a)} with ${fontLabel(b)}") {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Sample("16:46", fontFamily(a, customFont), 24, t.fg)
+            Sample("PWR 63%", fontFamily(b, customFont), 11, t.fg)
+            HudText("${fontLabel(a)} + ${fontLabel(b)}", size = 7.sp, color = t.dim, spacing = 0.14.em, maxLines = 2)
+        }
+        if (onDelete != null) HudButton(onDelete, Modifier.align(Alignment.TopEnd).size(32.dp).testTag("un$tag"), label = "Delete this pair") { LineIcon(Icons.CLOSE, size = 12.dp, color = t.dim) }
+    }
+}
+
 /** One font as a card: the sample drawn in it, its name and NEW; a ring on the one in use. */
 @Composable
-private fun FontCard(name: String, sample: String, size: Int, family: FontFamily, new: Boolean, on: Boolean, modifier: Modifier, tag: String, pick: () -> Unit) {
+private fun FontCard(name: String, sample: String, size: Int, family: FontFamily, new: Boolean, on: Boolean, modifier: Modifier, tag: String,
+    starred: Boolean = false, onStar: (() -> Unit)? = null, pick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(16.dp)
     HudButton(pick, modifier.height(76.dp).clip(shape).background(t.line(if (on) .1f else .055f)).border(if (on) 2.dp else 0.dp, if (on) t.fg else Color.Transparent, shape).testTag(tag), label = name) {
         Column(Modifier.fillMaxSize().padding(12.dp, 11.dp), Arrangement.SpaceBetween) {
@@ -167,6 +194,9 @@ private fun FontCard(name: String, sample: String, size: Int, family: FontFamily
                 HudText(name, size = 7.sp, color = if (on) t.fg else t.dim, spacing = 0.16.em)
                 if (new) Box(Modifier.clip(RoundedCornerShape(4.dp)).background(LocalAccent.current).padding(4.dp, 1.dp)) { HudText("NEW", size = 6.sp, color = Color.White, spacing = 0.12.em) }
             }
+        }
+        if (onStar != null) HudButton(onStar, Modifier.align(Alignment.TopEnd).size(36.dp).testTag("fav_$tag"), label = if (starred) "Unfavorite $name" else "Favorite $name") {
+            HudText(if (starred) "★" else "☆", size = 14.sp, color = if (starred) LocalAccent.current else t.line(.4f))
         }
     }
 }
