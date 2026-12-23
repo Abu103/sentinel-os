@@ -196,6 +196,9 @@ fun SystemConfig(
         )
         CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(open) { open = it }) {
         LazyColumn(Modifier.weight(1f), if (open == null) list else page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
+            if (open == null && search.isBlank()) item {
+                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; else -> open = title } }
+            }
             item { Display(s, onUpdate) }
             item { PaletteSection(s, onUpdate) { p, new -> editing = p to new } }
             item {
@@ -323,7 +326,12 @@ private fun IconsSection(s: Settings, apps: List<AppEntry>, onUpdate: Update) = 
             }
         }
     }
-    Group("HUD ICONS") { SettingRow("KEYLINE ICONS · MIT LICENSED · SENTINEL IS ITS OWN SET") { StyleCards(s, onUpdate) } }
+    Group("HUD ICONS") {
+        SettingRow("KEYLINE ICONS · MIT LICENSED · SENTINEL IS ITS OWN SET") { StyleCards(s, onUpdate) }
+        SettingRow("THE ICONS ON SYSTEM CONFIG'S TILES IN YOUR ACCENT · OFF, IN YOUR TEXT COLOR") {
+            SwitchTile("ACCENT ICONS", s.accentIcons, Modifier.fillMaxWidth(), Lucide.PALETTE, height = 64.dp) { onUpdate { it.copy(accentIcons = !it.accentIcons) } }
+        }
+    }
     Group("YOUR OWN") { SettingRow("YOUR OWN ICON SETS ARE ON THE WAY · THEY WILL SIT HERE, NEXT TO KEYLINE") { RowLabel("CUSTOM SETS") } }
 }
 

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.and
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
@@ -93,6 +94,14 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("NORD FROST 3"))
         rule.onNodeWithContentDescription("NORD FROST 3").performClick()
         rule.runOnIdle { assertEquals("NORD", current.palette); assertEquals(0xFF81A1C1, current.accent) }
+    }
+
+    @Test fun theListIsTilesThatShowWhatEachIsSetTo() {
+        host(Settings(hidden = listOf(apps[0].key))) { s, update -> SystemConfig(s, apps, update, {}) }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_HIDDEN UNITS"))
+        rule.onNode(hasTestTag("section_HIDDEN UNITS") and hasText("1 HIDDEN", substring = true), useUnmergedTree = false).assertExists()
+        rule.onNodeWithTag("section_HIDDEN UNITS").performClick()
+        rule.onNodeWithTag("miniHidden").assertExists()
     }
 
     @Test fun searchKeepsTheMatchingSections() {

@@ -95,6 +95,8 @@ data class Settings(
     /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
     val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,
+    /** The section icons in SYSTEM CONFIG in the accent; off, in the text color. */
+    val accentIcons: Boolean = true,
     val iconWeight: Float = 2f,
     val font: FontId = FontId.MICHROMA,
     val body: FontId = FontId.SHARE,

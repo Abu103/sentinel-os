@@ -267,7 +267,9 @@ fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = nu
     if (nav.open != null) return
     // the settings search keeps only the sections that match, each on its own
     val query = LocalSettingsSearch.current.trim()
-    if (query.isNotEmpty() && !searchMatches(query, "$title $desc ${sectionWords[title].orEmpty()}")) return
+    // the list itself is SectionTiles; sections draw themselves as rows only for the search
+    if (query.isEmpty()) return
+    if (!searchMatches(query, "$title $desc ${sectionWords[title].orEmpty()}")) return
     val place = sectionGroups.entries.firstNotNullOfOrNull { (group, titles) -> titles.indexOf(title).takeIf { it >= 0 }?.let { Triple(group, it == 0, it == titles.lastIndex) } }
     val (group, first, last) = if (query.isEmpty() && place != null) place else Triple("", true, true)
     SectionRow(num, title, desc, group.takeIf { first && it.isNotEmpty() }, first, last) { if (onOpen != null) onOpen() else nav.go(title) }
@@ -281,7 +283,7 @@ val sectionGroups = linkedMapOf(
     "SYSTEM" to listOf("SYSTEM", "IDENTITY", "BACKUP", "ACCESS"),
 )
 
-private val sectionIcons = mapOf(
+internal val sectionIcons = mapOf(
     "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE,
     "ATMOS" to Lucide.ATMOS, "HOME" to Lucide.HOME, "READOUTS" to Lucide.GAUGE, "DOCK" to Lucide.DOCK, "VISUALIZER" to Lucide.VISUALIZER,
     "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
