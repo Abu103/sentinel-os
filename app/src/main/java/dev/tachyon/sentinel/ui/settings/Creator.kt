@@ -36,6 +36,11 @@ import dev.tachyon.sentinel.BuildConfig
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.ui.LineIcon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalTokens
@@ -49,40 +54,59 @@ internal const val SOURCE = "https://github.com/Tachyon-os/sentinel-os"
 internal const val KOFI = "https://ko-fi.com/tachyonos"
 internal const val COFFEE = "https://buymeacoffee.com/Tachyonos"
 
-/** Who made Sentinel: always the last thing in settings, not a numbered section. */
+/** Who made Sentinel: always the last thing in settings, not a numbered section. One soft card: who, three links, then support. */
 @Composable
 fun CreatorCard() {
-    val t = LocalTokens.current; val links = LocalUriHandler.current; val dir = LocalContext.current.filesDir
+    val t = LocalTokens.current; val accent = LocalAccent.current; val links = LocalUriHandler.current; val dir = LocalContext.current.filesDir
     val photo by produceState<ImageBitmap?>(null) { value = githubPhoto(dir) }
-    Column(Modifier.fillMaxWidth().padding(top = Gap.Xl, bottom = Gap.Xl).border(1.dp, t.line(.14f)).padding(Gap.L).testTag("creator"), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
-        Caption("MADE BY")
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap.L), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(96.dp).brackets(t.fg).padding(6.dp).background(t.panel), Alignment.Center) {
-                photo?.let { Image(it, "Tachyon on GitHub", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-                    ?: HudText("T", size = 28.sp, color = t.dim, display = true)
+    Column(Modifier.fillMaxWidth().padding(top = Gap.L, bottom = Gap.Xl), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        GroupLabel("MADE BY")
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(t.panel).border(1.dp, t.line(.12f), RoundedCornerShape(22.dp)).padding(16.dp).testTag("creator"),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(t.line(.08f)), Alignment.Center) {
+                    photo?.let { Image(it, "Tachyon on GitHub", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                        ?: HudText("T", size = 26.sp, color = t.dim, display = true)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText("TACHYON", size = 18.sp, display = true, spacing = 0.05.em)
+                    HudText("@Tachyon-os", size = 10.sp, color = t.dim, spacing = 0.06.em)
+                    HudText("BUILDS AND KEEPS SENTINEL OS", Modifier.padding(top = 2.dp), size = 8.sp, color = t.soft, spacing = 0.16.em, maxLines = 2)
+                }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-                HudText("TACHYON", size = 18.sp, display = true, spacing = 0.06.em)
-                HudText("@Tachyon-os", size = 12.sp, color = t.dim, spacing = 0.08.em)
-                HudText("BUILDS AND KEEPS SENTINEL OS", size = 11.sp, color = t.soft, spacing = 0.06.em, maxLines = 2)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-            HudButton({ links.openUri(PROFILE) }, Modifier.weight(1f).height(44.dp).background(t.fg)) { HudText("GITHUB PROFILE ›", size = 10.sp, color = t.bg, spacing = 0.2.em) }
-            HudButton({ links.openUri(SOURCE) }, Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f))) { HudText("SOURCE CODE ›", size = 10.sp, spacing = 0.2.em) }
-        }
-        HudButton({ links.openUri(feedbackUrl(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.RELEASE)) }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.3f)).testTag("feedback"),
-            label = "Send feedback as a GitHub issue") { HudText("SEND FEEDBACK · OPENS A GITHUB ISSUE ›", size = 10.sp, spacing = 0.2.em) }
-        // the two places to chip in, each in its brand's own color and logo
-        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            Row { Caption("SUPPORT SENTINEL", Modifier.weight(1f)); Caption("FREE, ALWAYS") }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                Support(KOFI, "KO-FI", R.drawable.logo_kofi, Color(0xFFFF6433), Color.White, "Support Sentinel on Ko-fi", Modifier.weight(1f))
-                Support(COFFEE, "COFFEE", R.drawable.logo_bmc, Color(0xFFFFDD00), Color(0xFF0D0C22), "Buy Tachyon a coffee", Modifier.weight(1f))
+                LinkTile(Lucide.USER, "GITHUB", "Open Tachyon's GitHub profile", Modifier.weight(1f)) { links.openUri(PROFILE) }
+                LinkTile(Lucide.CODE, "SOURCE", "Open the source code", Modifier.weight(1f)) { links.openUri(SOURCE) }
+                LinkTile(Lucide.FEEDBACK, "FEEDBACK", "Send feedback as a GitHub issue", Modifier.weight(1f).testTag("feedback")) {
+                    links.openUri(feedbackUrl(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.RELEASE))
+                }
+            }
+            // the two places to chip in, each in its brand's own color and logo
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(accent.copy(alpha = .09f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    HudText("SUPPORT SENTINEL", Modifier.weight(1f), size = 13.sp, display = true, spacing = 0.05.em)
+                    HudText("FREE, ALWAYS", size = 8.sp, color = t.dim, spacing = 0.18.em)
+                }
+                HudText("NO ADS, NO TRACKING, NO PAID TIER · A COFFEE KEEPS IT GOING", size = 8.sp, color = t.dim, spacing = 0.12.em, maxLines = 2)
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.spacedBy(Gap.S)) {
+                    Support(KOFI, "KO-FI", R.drawable.logo_kofi, Color(0xFFFF6433), Color.White, "Support Sentinel on Ko-fi", Modifier.weight(1f).clip(RoundedCornerShape(14.dp)))
+                    Support(COFFEE, "COFFEE", R.drawable.logo_bmc, Color(0xFFFFDD00), Color(0xFF0D0C22), "Buy Tachyon a coffee", Modifier.weight(1f).clip(RoundedCornerShape(14.dp)))
+                }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.12f)))
-        HudText("SENTINEL OS v${BuildConfig.VERSION_NAME} · OPEN SOURCE ON GITHUB", size = 10.sp, color = t.mute, spacing = 0.15.em, maxLines = 2)
+        HudText("SENTINEL OS v${BuildConfig.VERSION_NAME} · OPEN SOURCE ON GITHUB", Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S), size = 8.sp, color = t.mute, spacing = 0.16.em, maxLines = 2)
+    }
+}
+
+/** One of the card's three links: an icon in the accent over its name. */
+@Composable
+private fun LinkTile(icon: String, text: String, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onClick, modifier.height(66.dp).clip(RoundedCornerShape(16.dp)).background(t.line(.06f)), label = label) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            LineIcon(icon, size = 18.dp, color = LocalAccent.current, stroke = 2f)
+            HudText(text, size = 7.sp, spacing = 0.16.em)
+        }
     }
 }
 
