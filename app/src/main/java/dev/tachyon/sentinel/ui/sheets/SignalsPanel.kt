@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.FavMark
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
@@ -338,7 +339,7 @@ private fun SignalCard(
                     if (!kid) Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                             HudText(name, Modifier.weight(1f, fill = false), size = 10.sp, display = true, spacing = 0.08.em)
-                            if (sig.person in s.vips) HudText("★", size = 10.sp, color = accent)
+                            if (sig.person in s.vips) FavMark(true, Modifier.testTag("vipMark"), 11.dp)
                             if (head) HudText("×${row.group} ${if (expanded) "▴" else "▾"}", size = 9.sp, color = accent, spacing = 0.1.em)
                         }
                         HudText(ago, size = 9.sp, color = t.dim, spacing = 0.14.em)
@@ -445,7 +446,7 @@ private fun TimelineRow(
                 Column(Modifier.weight(1f).padding(end = Gap.S), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                         HudText(name, Modifier.weight(1f, fill = false), size = 10.sp, display = true, spacing = 0.08.em)
-                        if (sig.person in s.vips) HudText("★", size = 10.sp, color = accent)
+                        if (sig.person in s.vips) FavMark(true, Modifier.testTag("vipMark"), 11.dp)
                         if (head) HudText("×${row.group} ${if (expanded) "▴" else "▾"}", size = 9.sp, color = accent, spacing = 0.1.em)
                         if (sig.missed) HudText("MISSED", size = 8.sp, color = accent, spacing = 0.2.em)
                     }

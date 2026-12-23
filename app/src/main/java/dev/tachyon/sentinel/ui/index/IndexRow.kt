@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.FavMark
 import dev.tachyon.sentinel.ui.Badge
 
 import androidx.compose.foundation.background
@@ -48,7 +49,7 @@ fun IndexRow(
     ) {
         HudButton({ onLaunch(a.key) }, Modifier.weight(1f).heightIn(min = 54.dp), label = name, onLongClick = { onHold(a.key) }) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                HudText(if (fav) "★" else (i + 1).toString().padStart(2, '0'), Modifier.width(30.dp), color = if (fav) LocalAccent.current else t.dim)
+                Box(Modifier.width(30.dp), Alignment.CenterStart) { if (fav) FavMark(true, Modifier.testTag("favMark"), 15.dp) else HudText((i + 1).toString().padStart(2, '0'), color = t.dim) }
                 // APP ICONS: the same icon the dock shows, as big as the row allows (rows are at least 54 dp)
                 if (icon != null) Box(Modifier.size(40.dp).testTag("rowIcon"), Alignment.Center) { AppIcon(a.key, s, icon, 40.dp) }
                 Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {

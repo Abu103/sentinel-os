@@ -56,6 +56,15 @@ fun forecastUrl(lat: Double, lon: Double, unit: WxUnit, source: WxSource = WxSou
 fun modelsUrl(lat: Double, lon: Double, unit: WxUnit) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m" +
     "&models=best_match," + WxSource.entries.mapNotNull { it.model }.joinToString(",") + (if (unit == WxUnit.F) "&temperature_unit=fahrenheit" else "")
 
+/** One source's own request, for when the shared one leaves it out: [model] is its Open-Meteo id, best_match for AUTO. */
+fun modelUrl(lat: Double, lon: Double, unit: WxUnit, model: String) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m&models=$model" +
+    (if (unit == WxUnit.F) "&temperature_unit=fahrenheit" else "")
+
+/** The temperature now in a one-model answer, rounded; null when it has none. */
+fun currentTemp(json: String): Int? = runCatching {
+    Json.parseToJsonElement(json).jsonObject["current"]?.jsonObject?.entries?.firstOrNull { it.key.startsWith("temperature_2m") }?.value?.jsonPrimitive?.doubleOrNull?.roundToInt()
+}.getOrNull()
+
 /** What each source says the temperature is now, rounded; sources without a model (or that gave nothing) are left out. */
 fun modelTemps(json: String): Map<WxSource, Int> = runCatching {
     val now = Json.parseToJsonElement(json).jsonObject["current"]?.jsonObject ?: return@runCatching emptyMap()

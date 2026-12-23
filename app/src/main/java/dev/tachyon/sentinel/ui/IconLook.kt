@@ -42,6 +42,7 @@ val keylineNames = mapOf(
     Lucide.BATTERY_CHARGING to "battery-charging",
     Lucide.BELL to "bell",
     Lucide.BELL_DOT to "bell-dot",
+    Lucide.STAR to "star",
     Lucide.CALENDAR to "calendar",
     Lucide.CLOCK to "clock",
     Lucide.CLOUD to "cloud",

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.FavMark
 import dev.tachyon.sentinel.ui.theme.FreshPalettes
 import dev.tachyon.sentinel.ui.launch.Boot
 import dev.tachyon.sentinel.ui.theme.favorites
@@ -467,10 +468,10 @@ private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPale
         Group("PALETTES · ${Palettes.size}") {
             var filter by rememberSaveable { mutableIntStateOf(0) }
             val shown = Palettes.filter { when (filter) { 1 -> it.name in s.favPalettes; 2 -> it.name !in BrandBoards; 3 -> it.name in BrandBoards; else -> true } }
-            SettingRow(if (filter == 1 && shown.isEmpty()) "TAP ☆ ON A PALETTE TO KEEP IT HERE, AND IN QUICK CONFIG" else "EACH CARD IS DRAWN IN ITS OWN COLORS, ON THE SIDE SHOWN ABOVE · ☆ KEEPS IT IN FAVORITES AND QUICK CONFIG") {
+            SettingRow(if (filter == 1 && shown.isEmpty()) "TAP THE STAR ON A PALETTE TO KEEP IT HERE, AND IN QUICK CONFIG" else "EACH CARD IS DRAWN IN ITS OWN COLORS, ON THE SIDE SHOWN ABOVE · THE STAR KEEPS IT IN FAVORITES AND QUICK CONFIG") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("ALL" to Palettes.size, "★ FAVORITES" to Palettes.count { it.name in s.favPalettes }, "CLASSICS" to Palettes.count { it.name !in BrandBoards }, "BRAND BOARDS" to Palettes.count { it.name in BrandBoards })
-                        .forEachIndexed { i, (name, n) -> Chip("$name  $n", filter == i, "palFilter_$i") { filter = i } }
+                    listOf("ALL" to Palettes.size, "FAVORITES" to Palettes.count { it.name in s.favPalettes }, "CLASSICS" to Palettes.count { it.name !in BrandBoards }, "BRAND BOARDS" to Palettes.count { it.name in BrandBoards })
+                        .forEachIndexed { i, (name, n) -> Chip("$name  $n", filter == i, "palFilter_$i", fav = i == 1) { filter = i } }
                 }
                 shown.chunked(3).forEach { row ->
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
@@ -536,17 +537,20 @@ private fun PaletteCard(p: Palette, s: Settings, light: Boolean, modifier: Modif
         }
         val on = p.name in s.favPalettes
         HudButton({ onUpdate { it.copy(favPalettes = starred(it.favPalettes, p.name)) } }, Modifier.align(Alignment.TopEnd).size(34.dp).testTag("star_${p.name}"), label = if (on) "Unstar ${p.name}" else "Star ${p.name}") {
-            HudText(if (on) "★" else "☆", size = 13.sp, color = if (on) LocalAccent.current else side.fg.copy(alpha = .4f))
+            FavMark(on, size = 14.dp, color = if (on) LocalAccent.current else side.fg.copy(alpha = .4f))
         }
     }
 }
 
 /** A filter pill. */
 @Composable
-private fun Chip(text: String, on: Boolean, tag: String, onClick: () -> Unit) {
+private fun Chip(text: String, on: Boolean, tag: String, fav: Boolean = false, onClick: () -> Unit) {
     val t = LocalTokens.current
     HudButton(onClick, Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(if (on) t.fg else t.line(.08f)).testTag(tag), label = text) {
-        HudText(text, Modifier.padding(horizontal = 12.dp), size = 9.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em)
+        Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            if (fav) FavMark(true, size = 11.dp, color = if (on) t.bg else LocalAccent.current)
+            HudText(text, size = 9.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em)
+        }
     }
 }
 

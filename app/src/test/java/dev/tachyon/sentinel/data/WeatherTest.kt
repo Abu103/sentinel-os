@@ -68,5 +68,9 @@ class WeatherTest {
         assertEquals(mapOf(WxSource.BEST to 24, WxSource.ECMWF to 24, WxSource.JMA to 21), modelTemps(json))
         assertEquals(emptyMap(), modelTemps("nope"))
         assertTrue(modelsUrl(1.0, 2.0, WxUnit.F).let { "best_match,ecmwf_ifs025" in it && "fahrenheit" in it })
+        // one model asked on its own answers without the suffix
+        assertEquals(19, currentTemp("""{"current":{"time":"2026-12-23T10:00","temperature_2m":18.6}}"""))
+        assertEquals(null, currentTemp("""{"error":true,"reason":"bad model"}"""))
+        assertTrue(modelUrl(1.0, 2.0, WxUnit.C, "ukmo_seamless").endsWith("models=ukmo_seamless"))
     }
 }

@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.data.UiIcons
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.Canvas
@@ -57,4 +60,12 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
             }
         }
     }
+}
+
+/** The favorite mark in the icon style in use: a star, filled when [on], hollow when not. */
+@Composable
+fun FavMark(on: Boolean, modifier: Modifier = Modifier, size: Dp = 14.dp, color: Color = if (on) LocalAccent.current else LocalTokens.current.line(.4f)) {
+    val look = LocalIconLook.current
+    if (on && look.style != UiIcons.SENTINEL) CompositionLocalProvider(LocalIconLook provides look.copy(style = UiIcons.FILL)) { LineIcon(Lucide.STAR, modifier, size, color, 2f) }
+    else LineIcon(Lucide.STAR, modifier, size, color, 2f, fill = on)
 }

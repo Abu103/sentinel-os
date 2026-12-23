@@ -34,7 +34,7 @@ class SignalsFlowTest {
         val s = Settings(panelStyle = dev.tachyon.sentinel.data.PanelStyle.TIMELINE, vips = setOf("ANA"))
         rule.setContent { HudTheme(s, 12, null) { SignalsPanel(listOf(sig("k1", "com.whatsapp", "WhatsApp")), emptyList(), s, { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }, now = now) } }
         rule.onNodeWithTag("bigCount").assertExists()
-        rule.onNodeWithText("★").assertExists()
+        rule.onNodeWithTag("vipMark", useUnmergedTree = true).assertExists()
         rule.onNodeWithTag("signal_k1").performTouchInput { swipeLeft() }
         rule.runOnIdle { assertEquals(listOf("k1"), gone) }
     }

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.FavMark
 import dev.tachyon.sentinel.data.swipeFav
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
@@ -155,7 +156,7 @@ fun IndexScreen(
     // ALL or FAVORITES, what is set, and the open choices; they slide away with the finger as the list scrolls
     val filters = @Composable {
         Column(Modifier.foldAway(watch), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            Switch2("ALL UNITS", "★ FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
+            Switch2("ALL UNITS", "FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
             listOfNotNull(s.catFilter?.title, sorts.first { it.first == s.sort }.second.takeIf { s.sort != Sort.AZ }).takeIf { it.isNotEmpty() }?.let { Caption(it.joinToString(" · ")) }
             // categories present on this phone, filled in automatically; tap again to clear
             AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
@@ -262,7 +263,10 @@ private fun Switch2(off: String, on: String, value: Boolean, onPick: (Boolean) -
             .background(t.fg, RoundedCornerShape(9.dp)))
         Row(Modifier.fillMaxSize()) {
             for ((text, pick) in listOf(off to false, on to true)) HudButton({ onPick(pick) }, Modifier.weight(1f).fillMaxHeight().testTag(if (pick) "showFavs" else "showAll"), label = text) {
-                HudText(text, size = 10.sp, color = if (value == pick) t.bg else t.fg, spacing = 0.2.em)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (pick) FavMark(true, size = 12.dp, color = if (value) t.bg else t.fg)
+                    HudText(text, size = 10.sp, color = if (value == pick) t.bg else t.fg, spacing = 0.2.em)
+                }
             }
         }
     }

@@ -13,6 +13,11 @@ import dev.tachyon.sentinel.data.Air
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.modelsUrl
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
+import dev.tachyon.sentinel.data.currentTemp
+import dev.tachyon.sentinel.data.modelUrl
 import dev.tachyon.sentinel.data.modelTemps
 import dev.tachyon.sentinel.data.airUrl
 import dev.tachyon.sentinel.data.parseAir
@@ -41,7 +46,7 @@ import kotlin.coroutines.resume
 /** Weather plus the name of the place it is for. */
 data class Atmos(val weather: Weather, val place: String, val source: String = "AUTO", val agree: Int? = null, val air: Air? = null)
 
-/** Open-Meteo, no account or key, and MET Norway when picked: the city you typed, else your rough location from the last 15 minutes. */
+/** Open-Meteo, no account or key, and MET Norway when picked: the city you typed, else your rough location (fresh if it can, the last one known if not). */
 object WeatherSource {
     suspend fun fetch(ctx: Context, s: Settings): Atmos? = withContext(Dispatchers.IO) {
         runCatching {
@@ -59,7 +64,14 @@ object WeatherSource {
     suspend fun compare(ctx: Context, s: Settings): Map<WxSource, Int> = withContext(Dispatchers.IO) {
         runCatching {
             val spot = if (s.wxCity.isNotBlank()) parsePlace(get(geocodeUrl(s.wxCity))) else here(ctx)?.let { Triple(it.latitude, it.longitude, "") }
-            spot?.let { (lat, lon) -> modelTemps(get(modelsUrl(lat, lon, s.wxUnit))) }
+            spot?.let { (lat, lon) ->
+                val all = runCatching { modelTemps(get(modelsUrl(lat, lon, s.wxUnit))) }.getOrDefault(emptyMap())
+                // one model the shared request can't serve empties it for all: ask each missing one on its own
+                val missing = WxSource.entries.filter { it !in all && (it.model != null || it == WxSource.BEST) }
+                all + coroutineScope {
+                    missing.map { src -> async { runCatching { currentTemp(get(modelUrl(lat, lon, s.wxUnit, src.model ?: "best_match"))) }.getOrNull()?.let { src to it } } }.awaitAll().filterNotNull()
+                }
+            }
         }.getOrNull().orEmpty()
     }
 
@@ -83,11 +95,12 @@ object WeatherSource {
         if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return null
         val lm = ctx.getSystemService(LocationManager::class.java)
         val providers = lm.getProviders(true)
-        providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
-            ?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000 }?.let { return it }
-        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in providers } ?: return null
+        val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        last?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000 }?.let { return it }
+        // no fresh fix and none coming: an older one still beats no weather at all
+        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in providers } ?: return last
         return withTimeoutOrNull(15_000) {
-            suspendCancellableCoroutine { cont -> lm.getCurrentLocation(provider, null, ctx.mainExecutor) { cont.resume(it) } }
-        }
+            suspendCancellableCoroutine<Location?> { cont -> lm.getCurrentLocation(provider, null, ctx.mainExecutor) { cont.resume(it) } }
+        } ?: last
     }
 }

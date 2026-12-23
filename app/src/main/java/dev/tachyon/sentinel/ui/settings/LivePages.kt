@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.FavMark
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -739,7 +740,7 @@ private fun SignalsSample(s: Settings, quiet: Boolean) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(t.line(.12f)), Alignment.Center) { HudText(app.take(1), size = 12.sp, display = true) }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { HudText(who, size = 10.sp, spacing = 0.16.em); if (who in s.vips) HudText("★", size = 10.sp, color = accent) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { HudText(who, size = 10.sp, spacing = 0.16.em); if (who in s.vips) FavMark(true, size = 11.dp) }
                         HudText(if (s.previews) what else "NEW · OPEN TO READ", size = 9.sp, color = t.dim, spacing = 0.06.em)
                     }
                     HudText("2M", size = 9.sp, color = t.mute)
@@ -809,7 +810,7 @@ private fun QuietApps(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
 private fun People(s: Settings, onUpdate: Update) {
     var name by remember { mutableStateOf("") }
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        s.vips.forEach { p -> Chip("★ $p", Icons.CLOSE, "Unstar $p") { onUpdate { it.copy(vips = it.vips - p) } } }
+        s.vips.forEach { p -> Chip(p, Icons.CLOSE, "Unstar $p") { onUpdate { it.copy(vips = it.vips - p) } } }
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { TextBox(name, "A NAME, LIKE ANA", "vipField") { name = it } }
@@ -891,7 +892,8 @@ fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants:
         }
     }
     Group("FORECAST") {
-        SettingRow("NO FREE SERVICE PUBLISHES ITS ACCURACY · THE PANEL SHOWS HOW MANY OF 4 MAJOR MODELS SEE THE SAME SKY") {
+        SettingRow(if (temps.isEmpty() && s.wxCity.isBlank() && !access.location) "NO FORECAST YET · TYPE A CITY BELOW, OR LET SENTINEL USE YOUR LOCATION (19 ACCESS)"
+            else "NO FREE SERVICE PUBLISHES ITS ACCURACY · THE PANEL SHOWS HOW MANY OF 4 MAJOR MODELS SEE THE SAME SKY") {
             RowLabel("SOURCE · WHAT EACH ONE SAYS FOR NOW")
             SourceCard(WxSource.BEST, s, temps, Modifier.fillMaxWidth(), onUpdate)
             WxSource.entries.drop(1).chunked(2).forEach { pair ->

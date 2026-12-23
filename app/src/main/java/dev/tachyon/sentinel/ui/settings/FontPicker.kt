@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.FavMark
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -128,9 +129,9 @@ fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: 
                 }
             }
             Group(if (clock) "FONTS FOR THE CLOCK" else "FONTS FOR LABELS") {
-                SettingRow(if (favsOnly && favs.isEmpty()) "TAP ☆ ON ANY FONT TO KEEP IT HERE" else "TAP ☆ TO FAVORITE A FONT · THE DOT MARKS THE GROUP OF THE FONT IN USE") {
+                SettingRow(if (favsOnly && favs.isEmpty()) "TAP THE STAR ON ANY FONT TO KEEP IT HERE" else "TAP THE STAR TO FAVORITE A FONT · THE DOT MARKS THE GROUP OF THE FONT IN USE") {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
-                        Chip("★ FAVORITES  ${favs.size}", favsOnly, "jump_FAVORITES") { favsOnly = true }
+                        Chip("FAVORITES  ${favs.size}", favsOnly, "jump_FAVORITES", fav = true) { favsOnly = true }
                         groups.forEach { (k, fonts) -> Chip("${k.title}  ${fonts.size}${if (k == inUse) "  •" else ""}", !favsOnly && k == kind, "jump_${k.name}") { kind = k; favsOnly = false } }
                     }
                     (if (favsOnly) favs else groups[kind].orEmpty()).chunked(2).forEach { pair ->
@@ -196,17 +197,18 @@ private fun FontCard(name: String, sample: String, size: Int, family: FontFamily
             }
         }
         if (onStar != null) HudButton(onStar, Modifier.align(Alignment.TopEnd).size(36.dp).testTag("fav_$tag"), label = if (starred) "Unfavorite $name" else "Favorite $name") {
-            HudText(if (starred) "★" else "☆", size = 14.sp, color = if (starred) LocalAccent.current else t.line(.4f))
+            FavMark(starred, size = 15.dp)
         }
     }
 }
 
 @Composable
-private fun Chip(text: String, on: Boolean, tag: String, onClick: () -> Unit) {
+private fun Chip(text: String, on: Boolean, tag: String, fav: Boolean = false, onClick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(50)
     // the pill stays slim; the button around it keeps the 44 dp touch area
     HudButton(onClick, Modifier.testTag(tag), label = text) {
-        Box(Modifier.clip(shape).background(if (on) t.line(.1f) else Color.Transparent).border(1.dp, if (on) t.fg else t.line(.2f), shape).padding(12.dp, 7.dp)) {
+        Row(Modifier.clip(shape).background(if (on) t.line(.1f) else Color.Transparent).border(1.dp, if (on) t.fg else t.line(.2f), shape).padding(12.dp, 7.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            if (fav) FavMark(true, size = 11.dp)
             HudText(text, size = 10.sp, spacing = 0.16.em)
         }
     }
