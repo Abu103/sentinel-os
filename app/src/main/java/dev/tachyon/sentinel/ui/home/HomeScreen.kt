@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.heightIn
@@ -223,7 +224,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 ui.atmos?.weather?.uv?.let { Readout.UV to "$it" }, ui.atmos?.air?.let { Readout.AIR to "${it.aqi}" },
                 power?.let { Readout.PWR to "${it.level}%" }, sun?.let { Readout.SUN to "${it.label} ${clockOf(it.at)}" },
                 Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) }),
-                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else 48.dp).spot("readouts"),
+                ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
                 power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { detail = it },
                     icons = s.readoutIcons, sky = ui.atmos?.weather?.cond, soft = s.soft)
@@ -238,7 +239,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             // a small handle above the dock; swiping up does the same
             // a pill behind it, so the handle reads over any wallpaper
             HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
-                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(if (s.soft) Modifier.background(t.line(.06f), CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape)).padding(horizontal = Gap.M, vertical = 5.dp),
+                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(if (s.soft) Modifier.background(t.line(.06f).compositeOver(t.bg), CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape)).padding(horizontal = Gap.M, vertical = 5.dp),
                     horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(Icons.UP, size = 10.dp, color = t.soft)
                     HudText("${unitCount(ui.apps, s)} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)

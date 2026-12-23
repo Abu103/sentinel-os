@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -28,9 +29,9 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 val Settings.soft get() = look == AppLook.SOFT
 
-/** A soft panel: the text color at 5 %, no outline. */
+/** A soft panel: the text color at 6 % laid on the background, so it stays solid over a wallpaper; no outline. */
 @Composable
-fun Modifier.softPanel(radius: Dp = 18.dp): Modifier = clip(RoundedCornerShape(radius)).background(LocalTokens.current.line(.05f))
+fun Modifier.softPanel(radius: Dp = 18.dp): Modifier = LocalTokens.current.let { t -> clip(RoundedCornerShape(radius)).background(t.line(.06f).compositeOver(t.bg)) }
 
 /** An icon on a small tile tinted in the accent; [hot] fills it with the accent for things that need you. */
 @Composable
