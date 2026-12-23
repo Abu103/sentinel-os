@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.FocusLook
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import dev.tachyon.sentinel.data.WeatherLook
@@ -339,6 +340,16 @@ private fun LookArt(look: AppLook) {
                 drawLine(t.fg, Offset(x0, y0), Offset(x0 + dx * a, y0), s1); drawLine(t.fg, Offset(x0, y0), Offset(x0, y0 + dy * a), s1)
             } }
     }
+}
+
+/** A tiny FOCUS LOOK: five tiles three to a row, or three long rows. */
+@Composable
+private fun FocusLookArt(look: FocusLook) {
+    val t = LocalTokens.current
+    if (look == FocusLook.TILES) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (n in listOf(3, 2)) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { repeat(n) { Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(t.line(.3f))) } }
+    }
+    else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { repeat(3) { Box(Modifier.size(52.dp, 7.dp).clip(RoundedCornerShape(3.dp)).background(t.line(.3f))) } }
 }
 
 /** A tiny weather page in each look: the temperature on a card with the sky at its corner, or a big centred sky. */
@@ -1145,6 +1156,19 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                             }
                         }
                     }
+            }
+        }
+        // FOCUS SEARCH: hold the strip for only that letter's apps, slide off onto one to open it
+        ToggleRow("FOCUS SEARCH", s.focusSearch, hint = when {
+            s.alphabet == AlphaMode.OFF -> "NEEDS THE ALPHABET STRIP · TURN IT ON ABOVE"
+            s.focusSearch -> "HOLD THE STRIP TO SEE ONLY THAT LETTER'S APPS · SLIDE OFF IT ONTO ONE TO OPEN IT"
+            else -> "OFF · THE STRIP SCROLLS THE LIST TO THE LETTER"
+        }) { v -> onUpdate { it.copy(focusSearch = v) } }
+        if (s.focusSearch) SettingRow {
+            RowLabel("FOCUS LOOK")
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for ((look, name) in listOf(FocusLook.TILES to "TILES", FocusLook.ROWS to "ROWS"))
+                    LiftTile(name, s.focusLook == look, { onUpdate { it.copy(focusLook = look) } }, Modifier.weight(1f), height = 64.dp, tag = "focusLook_${look.name}") { FocusLookArt(look) }
             }
         }
     }

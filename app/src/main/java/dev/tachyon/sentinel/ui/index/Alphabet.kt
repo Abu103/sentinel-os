@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.drawBehind
@@ -75,6 +78,12 @@ private fun androidx.compose.foundation.gestures.ScrollScope.easeToward(list: La
     return kotlin.math.abs(scrollBy(if (kotlin.math.abs(step) < 1f) distance else step)) > .1f
 }
 
+/**
+ * FOCUS SEARCH: the strip reports instead of scrolling. [onLetter] as the finger lands on a letter, [onPoint] with the finger's
+ * place on screen once it slides off the strip toward the apps (null when it comes back), [onLift] when it lets go (its place, or null on the strip).
+ */
+class FocusHooks(val onLetter: (Char) -> Unit, val onPoint: (Offset?) -> Unit, val onLift: (Offset?) -> Unit)
+
 /** How much of each list edge the strip takes. */
 val StripWidth = 28.dp
 
@@ -83,7 +92,7 @@ val StripWidth = 28.dp
  * toward it in a wave, like Niagara, and the letter under it shows large beside the wave. In TOUCH mode it stays invisible (but still touchable) until you touch it or scroll, then fades out.
  */
 @Composable
-fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: AlphaMode, settings: Int? = null) {
+fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: AlphaMode, settings: Int? = null, focus: FocusHooks? = null) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val view = LocalView.current; val haptics = LocalFeedback.current.haptics
     val scope = rememberCoroutineScope()
@@ -114,6 +123,7 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
         if (c == current) return
         current = c
         if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        if (focus != null) { if (c != GEAR) focus.onLetter(c); return }
         target(c)?.let { i ->
             if (!motion) { glide?.cancel(); glide = scope.launch { list.scrollToItem(i) }; return }
             goal = i
@@ -123,22 +133,31 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     }
 
     // both edges take the finger, so either thumb works; the letters always draw on the right
-    val drag = Modifier.pointerInput(letters) {
+    fun drag(at: Array<LayoutCoordinates?>) = Modifier.onGloballyPositioned { at[0] = it }.pointerInput(letters, focus != null) {
         awaitEachGesture {
             val down = awaitFirstDown(); down.consume()
             touching = true; pick(down.position.y, size.height)
+            // FOCUS SEARCH: a finger that slides off sideways is heading for the apps, so the letter holds and its place is passed on
+            var away = false; var last = down.position
+            fun onScreen(p: Offset) = at[0]?.takeIf { it.isAttached }?.localToRoot(p)
             while (true) {
                 val change = awaitPointerEvent().changes.firstOrNull() ?: break
                 if (!change.pressed) break
-                change.consume(); pick(change.position.y, size.height)
+                change.consume()
+                val p = change.position; val step = p - last; last = p
+                if (focus == null) { pick(p.y, size.height); continue }
+                away = kotlin.math.abs(p.x - down.position.x) > 24.dp.toPx()
+                if (away) focus.onPoint(onScreen(p)) else { focus.onPoint(null); if (kotlin.math.abs(step.y) >= kotlin.math.abs(step.x)) pick(p.y, size.height) }
             }
+            focus?.onLift(if (away) onScreen(last) else null)
             touching = false; current = null
         }
     }
-    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(Gap.Page).testTag("alphabetLeft").then(drag))
+    val left = remember { arrayOfNulls<LayoutCoordinates>(1) }; val right = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(Gap.Page).testTag("alphabetLeft").then(drag(left)))
     Column(
         Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(StripWidth).testTag("alphabet").onSizeChanged { stripHeight = it.height.toFloat() }
-            .graphicsLayer { alpha = shown }.then(drag),
+            .graphicsLayer { alpha = shown }.then(drag(right)),
         Arrangement.SpaceEvenly, Alignment.CenterHorizontally,
     ) {
         alphabet.forEachIndexed { i, c ->
@@ -155,7 +174,8 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
             else HudText(c.toString(), bow.then(ring), size = 10.sp, spacing = 0.em, color = color)
         }
     }
-    current?.let { c ->
+    // FOCUS SEARCH shows the letter big on its own panel, so the disc stays away
+    current?.takeIf { focus == null }?.let { c ->
         val half = with(LocalDensity.current) { 32.dp.toPx() }
         // a solid disc with an accent ring keeps the letter readable over whatever row it lands on; it pops in with the letter
         val pop = remember { Animatable(.7f) }; val spec: AnimationSpec<Float> = motion(180)

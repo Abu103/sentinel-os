@@ -55,6 +55,9 @@ enum class DockLabel { BOTH, ICON, NAME }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
+
+/** How FOCUS SEARCH lays out the apps under a letter: three to a row, or big rows. */
+enum class FocusLook { TILES, ROWS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
@@ -183,6 +186,9 @@ data class Settings(
     /** Folder the user picked for backups (a document-tree URI); stays with the phone, never restored from a backup. */
     val backupFolder: String = "",
     val alphabet: AlphaMode = AlphaMode.TOUCH,
+    /** FOCUS SEARCH: holding the strip shows only the apps under the letter, instead of scrolling the list to it. */
+    val focusSearch: Boolean = false,
+    val focusLook: FocusLook = FocusLook.TILES,
     /** App icons beside the names in the INDEX, drawn like the dock's. */
     val indexIcons: Boolean = false,
     val dockStyle: DockStyle = DockStyle.BRACKETS,

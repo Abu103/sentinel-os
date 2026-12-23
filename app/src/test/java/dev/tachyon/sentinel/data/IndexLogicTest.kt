@@ -210,4 +210,13 @@ class IndexLogicTest {
         assertEquals(3, unitCount(apps, Settings()))
         assertEquals(2, unitCount(apps, Settings(hidden = listOf(apps[2].key))))
     }
+
+    @Test fun focusSearchShowsOnlyTheLetter() {
+        val list = listOf(app("Camera"), app("Bank"), app("Clock"), app("Évora"), app("99 Taxi"))
+        val s = Settings(labels = mapOf(list[1].key to "Coins"))
+        assertEquals(listOf("Camera", "Bank", "Clock"), underLetter(list, s, 'C').map { it.name })
+        assertEquals(listOf("Évora"), underLetter(list, s, 'E').map { it.name })
+        assertEquals(listOf("99 Taxi"), underLetter(list, s, '#').map { it.name })
+        assertEquals(false, Settings().focusSearch); assertEquals(FocusLook.TILES, Settings().focusLook)
+    }
 }

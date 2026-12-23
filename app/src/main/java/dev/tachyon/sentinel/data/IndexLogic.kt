@@ -73,6 +73,9 @@ fun Settings.freshIndex() = if (keepFilters) this else copy(catFilter = null, fa
 fun letterOf(label: String): Char =
     java.text.Normalizer.normalize(label.trim().take(1), java.text.Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' } ?: '#'
 
+/** The units whose name starts with [letter], in list order, for FOCUS SEARCH. */
+fun underLetter(list: List<AppEntry>, s: Settings, letter: Char) = list.filter { letterOf(it.label(s)) == letter }
+
 /** Each letter's first position in the list, for the alphabet strip. */
 fun letterIndex(labels: List<String>): Map<Char, Int> = buildMap { labels.forEachIndexed { i, l -> putIfAbsent(letterOf(l), i) } }
 
