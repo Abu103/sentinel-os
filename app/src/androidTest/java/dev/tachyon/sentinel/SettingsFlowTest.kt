@@ -307,6 +307,7 @@ class SettingsFlowTest {
     @Test fun hiddenAppsHideFromTheLittleIndexAndComeBackFromTheirTile() {
         host(Settings(hidden = listOf(apps[0].key))) { s, update -> SystemConfig(s, apps, update, {}) }
         open("HIDDEN UNITS")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Hide CHROME"))
         rule.onNodeWithContentDescription("Hide CHROME").performClick()
         assertTrue(apps[1].key in current.hidden)
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("unhide_CAMERA"))
@@ -318,7 +319,7 @@ class SettingsFlowTest {
         var asked = false
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}, access = Access(calendar = true), grants = Grants(location = { asked = true })) }
         open("ACCESS")
-        rule.onNodeWithText("OF 10 ON").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("OF 10 ON"))
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("grant_LOCATION"))
         rule.onNodeWithTag("grant_LOCATION").performClick()
         assertTrue(asked)
