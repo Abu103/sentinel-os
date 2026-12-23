@@ -174,12 +174,24 @@ class SwitchTest {
         assertEquals(Color(0xFFFFFFFF), t.fg)
     }
 
-    // on pure black the panels would vanish, so they get a faint accent outline; without OLED they keep their own
+    // on pure black the panels would vanish, so they get a quiet outline leaning to the accent; without OLED they keep their own
     @Test fun oledOutlinesPanelsInTheAccent() {
         val plain = tokensFor(Settings(), light = false); val oled = plain.oled(Color(SENTINEL_RED))
-        assertEquals(Color(SENTINEL_RED).copy(alpha = .24f), oled.edge)
+        assertTrue(oled.edge.red > oled.edge.blue, "the edge leans to the red accent")
         assertEquals(oled.edge, oled.edgeOr(Color.White))
         assertEquals(Color.White, plain.edgeOr(Color.White))
+    }
+
+    // every palette on OLED lands where JET STREAM is: the same step for panels and edges, whatever its own surfaces
+    @Test fun oledLooksTheSameOnEveryPalette() = Palettes.filter { it.dark != null }.forEach { p ->
+        val t = p.dark!!.oled(Color(p.colors.first().second or 0xFF000000))
+        assertTrue(contrast(t.panel, Color.Black) in 1.04..1.1, "${p.name} panel ${contrast(t.panel, Color.Black)}")
+        assertTrue(contrast(t.edge, Color.Black) in 1.5..1.65, "${p.name} edge ${contrast(t.edge, Color.Black)}")
+    }
+
+    @Test fun darkAccentsAreLiftedOnBlack() {
+        assertTrue(contrast(liftOnBlack(Color(0xFF004A80)), Color.Black) >= 3.0)
+        assertEquals(Color(SENTINEL_RED), liftOnBlack(Color(SENTINEL_RED)))
     }
 
     @Test fun favoritesResolveInStarOrderAndWearWithTheirFirstAccent() {

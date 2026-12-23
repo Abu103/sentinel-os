@@ -50,10 +50,21 @@ fun effectiveAccent(s: Settings, light: Boolean): Color = paletteAccent(s, light
     if (light && s.accent == WHITE_ACCENT) Color(0xFF111111) else Color(s.accent or 0xFF000000)
 
 /**
- * OLED black: the background goes pure black and the panels halfway there, so no palette looks washed out. On pure black
- * the panels would vanish, so their outlines take a faint line of the [accent].
+ * OLED black: the background goes pure black, and every palette lands where JET STREAM always did: panels a hair off black
+ * in the palette's own tone, and outlines a quiet mix of the [accent] and the text, so a loud accent doesn't ring every card.
+ * Both are set by contrast, not by a fixed share, so a palette with a light or colorful panel ends up as calm as a dark one.
  */
-fun Tokens.oled(accent: Color) = copy(bg = Color.Black, panel = lerp(Color.Black, panel, .5f), edge = accent.copy(alpha = .24f))
+fun Tokens.oled(accent: Color) = copy(bg = Color.Black, panel = Color.Black.stepTo(panel, 1.07), edge = Color.Black.stepTo(lerp(accent, fg, .5f), 1.56))
+
+/** An accent that reads on pure black: lifted towards white until it does. */
+fun liftOnBlack(c: Color): Color { var out = c; var i = 0; while (contrast(out, Color.Black) < 3.0 && i++ < 20) out = lerp(out, Color.White, .1f); return out }
+
+/** This color moved towards [c], as little as it takes to stand [ratio] apart from where it started. */
+private fun Color.stepTo(c: Color, ratio: Double): Color {
+    var f = 0f; var out = this
+    while (f < 1f && contrast(out, this) < ratio) { f += .02f; out = lerp(this, c, f) }
+    return out
+}
 
 /** WCAG contrast ratio, 1.0–21.0. */
 fun contrast(a: Color, b: Color): Double {

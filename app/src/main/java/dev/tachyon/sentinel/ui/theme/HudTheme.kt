@@ -80,7 +80,9 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     val pack by produceState<IconPack?>(null, s.uiIcons != UiIcons.SENTINEL) {
         if (s.uiIcons != UiIcons.SENTINEL) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() }
     }
-    val accent = if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light)
+    val picked = if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light)
+    // a dark accent fine on a palette's navy or charcoal can vanish on OLED black
+    val accent = if (s.oled && !light && !night) liftOnBlack(picked) else picked
     CompositionLocalProvider(
         LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
         LocalTokens provides if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled(accent) else it },
