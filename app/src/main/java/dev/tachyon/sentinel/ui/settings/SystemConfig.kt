@@ -259,21 +259,7 @@ fun SystemConfig(
                 Section("13", "INDEX", "THE APP LIST AND ITS SEARCH") { IndexPage(s, apps, onUpdate) }
             }
             item {
-                Section("14", "HIDDEN UNITS", "HIDE APPS FROM THE HOLD MENU · ${s.hidden.size} HIDDEN · THEY LEAVE THE INDEX AND THE DOCK") {
-                    val byKey = apps.associateBy { it.key }
-                    val hidden = s.hidden.mapNotNull { byKey[it] }
-                    Group("HIDDEN APPS") {
-                        if (hidden.isEmpty()) SettingRow("HOLD AN APP › HIDE") { RowLabel("NOTHING HIDDEN") }
-                        else {
-                            OptionGroup("TAP TO UNHIDE", hidden.map { a -> Opt(a.label(s), false) { onUpdate { it.copy(hidden = it.hidden - a.key) } } }, 3)
-                            SettingRow { OptionGrid(listOf(Opt("UNHIDE ALL", false) { onUpdate { it.copy(hidden = emptyList()) } }), 1) }
-                        }
-                    }
-                    Group("FINDING THEM") {
-                        ToggleRow("FOUND BY SEARCH", s.hiddenSearch) { v -> onUpdate { it.copy(hiddenSearch = v) } }
-                        OptionGroup("LIST IN INDEX", choices(s.listHidden, true to "DIMMED", false to "NEVER") { v -> onUpdate { it.copy(listHidden = v) } }, 2)
-                    }
-                }
+                Section("14", "HIDDEN UNITS", "APPS KEPT OUT OF THE INDEX AND THE DOCK · ${s.hidden.size} HIDDEN") { HiddenPage(s, apps, onUpdate) }
             }
             item {
                 Section("15", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (19)") { SignalsPage(s, apps, onUpdate) }
@@ -285,7 +271,7 @@ fun SystemConfig(
                 Section("17", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
             }
             item { Section("18", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
-            item { AccessSection(access, grants) }
+            item { Section("19", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
             if (open == null) item { CreatorCard() }
         }
         }
@@ -682,29 +668,6 @@ data class Grants(
     val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {}, val microphone: () -> Unit = {},
     val usage: () -> Unit = {}, val alerts: () -> Unit = {}, val steps: () -> Unit = {},
 )
-
-@Composable
-private fun AccessSection(access: Access, g: Grants) = Section("19", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE UNLOCKS ONE FEATURE") {
-    @Composable fun row(name: String, why: String, granted: Boolean, grant: () -> Unit) = SettingRow(why) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-            RowLabel(name, Modifier.weight(1f))
-            OptionButton(Opt(if (granted) "ACTIVE" else "GRANT", !granted, onClick = grant), Modifier.width(96.dp))
-        }
-    }
-    Group("PERMISSIONS") {
-        row("HOME APP", "MAKES SENTINEL YOUR HOME SCREEN", g.isHome, g.home)
-        row("NOTIFICATION ACCESS", "SIGNALS PANEL, NOTIF COUNT AND RED DOTS", access.notifications, g.notifications)
-        row("SCREEN LOCK", "LOCK GESTURE · ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock)
-        row("CALENDAR", "NEXT EVENT IN THE NEXT READOUT", access.calendar, g.calendar)
-        row("LOCATION", "WEATHER FOR WHERE YOU ARE · ROUGH AREA ONLY · NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location)
-        row("MICROPHONE", "LIVE VISUALIZER ONLY · READS THE LEVELS OF THE MUSIC PLAYING, RECORDS NOTHING", access.microphone, g.microphone)
-        row("MOBILE NETWORK", "5G / LTE IN THE NET READOUT · WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone)
-        row("USAGE ACCESS", "DATA READOUT · HOW MUCH MOBILE DATA WAS USED, NOTHING ELSE", access.usage, g.usage)
-        row("ALERTS", "CHARGE ALERT AND RAIN SOON · SENTINEL'S OWN QUIET NOTIFICATIONS", access.alerts, g.alerts)
-        row("PHYSICAL ACTIVITY", "STEPS READOUT · ANDROID'S STEP COUNTER, KEPT ON THE PHONE", access.steps, g.steps)
-    }
-    Note("IF A SWITCH IS GREYED OUT: APP INFO › ⋮ › ALLOW RESTRICTED SETTINGS", color = LocalTokens.current.mute)
-}
 
 /** What the BACKUP section shows and does; the activity supplies the folder and file pickers. */
 data class BackupUi(

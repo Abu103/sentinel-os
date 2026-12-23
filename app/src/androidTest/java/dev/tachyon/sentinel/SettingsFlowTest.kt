@@ -40,6 +40,8 @@ import dev.tachyon.sentinel.data.UiIcons
 import dev.tachyon.sentinel.data.SettingsStore
 import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.ui.settings.SystemConfig
+import dev.tachyon.sentinel.ui.settings.Grants
+import dev.tachyon.sentinel.system.Access
 import dev.tachyon.sentinel.ui.sheets.QuickConfig
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import kotlinx.coroutines.flow.first
@@ -300,5 +302,26 @@ class SettingsFlowTest {
         rule.onNode(hasTestTag("palette_POIMANDRES") and hasText("NEW")).assertExists()
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("palette_NORD"))
         rule.onNode(hasTestTag("palette_NORD") and hasText("NEW")).assertDoesNotExist()
+    }
+
+    @Test fun hiddenAppsHideFromTheLittleIndexAndComeBackFromTheirTile() {
+        host(Settings(hidden = listOf(apps[0].key))) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("HIDDEN UNITS")
+        rule.onNodeWithContentDescription("Hide CHROME").performClick()
+        assertTrue(apps[1].key in current.hidden)
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("unhide_CAMERA"))
+        rule.onNodeWithTag("unhide_CAMERA").performClick()
+        assertFalse(apps[0].key in current.hidden)
+    }
+
+    @Test fun accessCountsWhatsOnAndGrantsWhatsOff() {
+        var asked = false
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}, access = Access(calendar = true), grants = Grants(location = { asked = true })) }
+        open("ACCESS")
+        rule.onNodeWithText("OF 10 ON").assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("grant_LOCATION"))
+        rule.onNodeWithTag("grant_LOCATION").performClick()
+        assertTrue(asked)
+        rule.onNodeWithTag("grant_CALENDAR").assertDoesNotExist()
     }
 }

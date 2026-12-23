@@ -1,6 +1,12 @@
 package dev.tachyon.sentinel.ui.settings
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.ExperimentalFoundationApi
+import android.net.Uri
+import android.content.Intent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -1036,5 +1042,169 @@ private fun SortArt(sort: Sort) {
         Sort.USAGE -> Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) { listOf(18, 12, 8).forEach { Box(Modifier.size(5.dp, it.dp).clip(RoundedCornerShape(2.dp)).background(t.fg)) } }
         Sort.TYPE -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { repeat(2) { Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(2) { Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(t.fg.copy(alpha = .8f))) } } } }
         Sort.CUSTOM -> HudText("≡", size = 16.sp)
+    }
+}
+
+// ---------- 14 HIDDEN UNITS
+
+/** HIDDEN UNITS: a little INDEX on top shows where hidden apps still turn up; hidden apps as tiles to bring back, or hide one from here. */
+@Composable
+fun ColumnScope.HiddenPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
+    val t = LocalTokens.current; val load = LocalAppIcon.current
+    var query by remember { mutableStateOf("") }
+    var adding by remember { mutableStateOf(false) }
+    var find by remember { mutableStateOf("") }
+    val flip = { key: String -> onUpdate { it.copy(hidden = if (key in it.hidden) it.hidden - key else it.hidden + key) } }
+    val list = remember(apps, s, query) { visibleApps(apps, s, query, true, emptyMap()).take(6) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(14.dp, 12.dp).testTag("miniHidden"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        TextBox(query, "SEARCH ${apps.size} APPS", "hiddenSearch") { query = it }
+        list.forEach { a ->
+            val hid = a.key in s.hidden
+            Row(Modifier.fillMaxWidth().alpha(if (hid) .4f else 1f), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                AppIcon(a.key, s, { load(it, s) }, 26.dp)
+                HudText(a.label(s), Modifier.weight(1f), size = 11.sp, spacing = 0.12.em)
+                if (hid) HudText("HIDDEN", size = 7.sp, color = t.dim, spacing = 0.2.em)
+                HudButton({ flip(a.key) }, Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(t.line(if (hid) .14f else .06f)), label = (if (hid) "Unhide " else "Hide ") + a.label(s)) {
+                    LineIcon(if (hid) Lucide.EYE_OFF else Lucide.EYE, size = 15.dp)
+                }
+            }
+        }
+        if (list.isEmpty()) HudText("NOTHING FOUND", Modifier.padding(vertical = Gap.M), size = 9.sp, color = t.dim, spacing = 0.2.em)
+    }
+    Caption(when {
+        query.isNotBlank() -> if (s.hiddenSearch) "HIDDEN APPS ANSWER A SEARCH" else "SEARCH SKIPS HIDDEN APPS"
+        s.listHidden -> "HIDDEN APPS SIT IN THE LIST, DIMMED"
+        else -> "HIDDEN APPS STAY OUT OF THE LIST"
+    } + " · TAP THE EYE TO HIDE", Modifier.align(Alignment.CenterHorizontally))
+    val hidden = remember(apps, s.hidden) { apps.associateBy { it.key }.let { by -> s.hidden.mapNotNull { by[it] } } }
+    Group("HIDDEN · ${hidden.size}") {
+        SettingRow(if (hidden.isEmpty()) "NOTHING HIDDEN · HOLD AN APP › HIDE, OR TAP + HERE" else "TAP ONE TO BRING IT BACK · OR HOLD AN APP › HIDE") {
+            (hidden.map { it as AppEntry? } + null).chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                    row.forEach { a ->
+                        val shape = RoundedCornerShape(16.dp)
+                        val mod = Modifier.weight(1f).height(84.dp).clip(shape)
+                        if (a == null) HudButton({ adding = !adding }, mod.dashedEdge(t.line(.3f), 16.dp).testTag("hideApp"), label = "Hide an app") {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) { LineIcon(Lucide.PLUS, size = 16.dp); HudText("HIDE AN APP", size = 7.sp, spacing = 0.14.em) }
+                        } else HudButton({ flip(a.key) }, mod.background(t.line(.06f)).testTag("unhide_${a.label(s)}"), label = "Unhide ${a.label(s)}") {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                                AppIcon(a.key, s, { load(it, s) }, 34.dp)
+                                HudText(a.label(s), size = 7.sp, spacing = 0.12.em, maxLines = 1)
+                            }
+                        }
+                    }
+                    repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+            if (adding) {
+                TextBox(find, "SEARCH APPS TO HIDE", "hidePick") { find = it }
+                if (find.isNotBlank()) apps.filter { it.key !in s.hidden && it.label(s).contains(find.trim(), ignoreCase = true) }.sortedBy { it.label(s) }.take(6).forEach { a ->
+                    HudButton({ flip(a.key); find = ""; adding = false }, Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.06f)), label = "Hide ${a.label(s)}") {
+                        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                            AppIcon(a.key, s, { load(it, s) }, 24.dp)
+                            HudText(a.label(s), Modifier.weight(1f), size = 10.sp, spacing = 0.12.em)
+                            LineIcon(Lucide.EYE_OFF, size = 14.dp)
+                        }
+                    }
+                }
+            }
+            if (hidden.size > 1) HudButton({ onUpdate { it.copy(hidden = emptyList()) } }, Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(t.line(.08f)).testTag("unhideAll"), label = "Unhide all") {
+                Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) { LineIcon(Lucide.EYE, size = 14.dp); HudText("UNHIDE ALL ${hidden.size}", size = 10.sp, spacing = 0.2.em) }
+            }
+        }
+    }
+    Group("FINDING THEM") {
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                SwitchTile("FOUND BY SEARCH", s.hiddenSearch, Modifier.weight(1f), Lucide.SEARCH, height = 64.dp) { onUpdate { it.copy(hiddenSearch = !it.hiddenSearch) } }
+                SwitchTile("DIMMED IN THE LIST", s.listHidden, Modifier.weight(1f), Lucide.LIST, height = 64.dp) { onUpdate { it.copy(listHidden = !it.listHidden) } }
+            }
+        }
+    }
+}
+
+// ---------- 19 ACCESS
+
+/** One permission: what it turns on, that thing drawn small, what it reads and what it never does. */
+private class Perm(val name: String, val icon: String, val unlocks: String, val shows: String, val reads: String, val never: String, val on: Boolean, val grant: () -> Unit)
+
+/** ACCESS: how many are on, then each one with the thing it turns on; tap a card for what it reads. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@Composable
+fun ColumnScope.AccessPage(access: Access, g: Grants) {
+    val t = LocalTokens.current; val ctx = LocalContext.current; val scope = rememberCoroutineScope()
+    val groups = listOf(
+        "THE BASICS" to listOf(
+            Perm("HOME APP", Lucide.HOME, "MAKES SENTINEL YOUR HOME SCREEN", "HOME · SENTINEL", "WHICH APP OPENS ON HOME", "NOTHING ELSE", g.isHome, g.home),
+            Perm("NOTIFICATION ACCESS", Lucide.BELL_DOT, "SIGNALS PANEL, COUNTS AND RED DOTS", "SIGNALS · 3 NEW", "WHO SENT WHAT, TO SHOW IT ON HOME", "NEVER SENDS IT ANYWHERE", access.notifications, g.notifications)),
+        "READOUTS" to listOf(
+            Perm("CALENDAR", Lucide.CALENDAR, "NEXT EVENT IN THE NEXT READOUT", "NEXT · 14:00 STAND-UP", "YOUR UPCOMING EVENTS", "NEVER CHANGES THEM", access.calendar, g.calendar),
+            Perm("LOCATION", Lucide.PLACE, "WEATHER FOR WHERE YOU ARE", "ATMOS · 24° HERE", "A ROUGH AREA ONLY", "NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location),
+            Perm("MOBILE NETWORK", Lucide.PHONE, "5G / LTE IN THE NET READOUT", "NET · 5G", "THE KIND OF SIGNAL", "WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone),
+            Perm("USAGE ACCESS", Lucide.DATA, "MOBILE DATA USED, IN THE DATA READOUT", "DATA · 1.2 GB", "HOW MUCH MOBILE DATA WAS USED", "NOTHING ELSE", access.usage, g.usage),
+            Perm("PHYSICAL ACTIVITY", Lucide.STEPS, "THE STEPS READOUT", "STEPS · 6,412", "ANDROID'S STEP COUNTER", "KEPT ON THE PHONE", access.steps, g.steps)),
+        "EXTRAS" to listOf(
+            Perm("SCREEN LOCK", Icons.LOCK, "THE LOCK GESTURE", "GESTURE › LOCK", "ONLY THE REQUEST TO LOCK", "AN ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock),
+            Perm("MICROPHONE", Lucide.VISUALIZER, "THE LIVE VISUALIZER", "VISUALIZER · LIVE", "THE LEVELS OF THE MUSIC PLAYING", "RECORDS NOTHING", access.microphone, g.microphone),
+            Perm("ALERTS", Lucide.BELL, "CHARGE ALERT AND RAIN SOON", "CHARGED TO 80%", "SENTINEL'S OWN QUIET NOTIFICATIONS", "NO ADS, NO NEWS", access.alerts, g.alerts)),
+    )
+    val all = groups.flatMap { it.second }
+    var open by remember { mutableStateOf<String?>(null) }
+    val seek = remember { all.associate { it.name to BringIntoViewRequester() } }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(16.dp).testTag("accessCount"), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.Bottom) {
+            HudText("${all.count { it.on }}", size = 50.sp, display = true)
+            HudText("OF ${all.size} ON", Modifier.padding(bottom = 8.dp), size = 10.sp, color = t.dim, spacing = 0.2.em)
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) { all.forEach { Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(3.dp)).background(if (it.on) t.fg else t.line(.12f))) } }
+        val off = all.filterNot { it.on }
+        if (off.isEmpty()) HudText("EVERYTHING IS ON", size = 9.sp, color = t.dim, spacing = 0.18.em)
+        else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            off.forEach { p -> Chip(p.name, p.icon, "Go to ${p.name}", tag = "need_${p.name}") { open = p.name; scope.launch { delay(60); seek[p.name]?.bringIntoView() } } }
+        }
+    }
+    Caption("SKIP ANY YOU DON'T WANT · TAP A CARD TO SEE WHAT IT READS", Modifier.align(Alignment.CenterHorizontally))
+    groups.forEach { (name, list) ->
+        Group(name) {
+            list.forEach { p ->
+                SettingRow(modifier = Modifier.bringIntoViewRequester(seek.getValue(p.name)).testTag("perm_${p.name}")) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                        HudButton({ open = if (open == p.name) null else p.name }, Modifier.weight(1f), label = p.name) {
+                            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                                Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(if (p.on) t.fg else t.line(.08f)), Alignment.Center) { LineIcon(p.icon, size = 17.dp, color = if (p.on) t.bg else t.fg) }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    HudText(p.name, size = 10.sp, spacing = 0.2.em, maxLines = 2)
+                                    HudText(p.unlocks, size = 8.sp, color = t.dim, spacing = 0.08.em, maxLines = 2)
+                                }
+                            }
+                        }
+                        if (p.on) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { LineIcon(Icons.CHECK, size = 12.dp, color = t.dim); HudText("ON", size = 8.sp, color = t.dim, spacing = 0.16.em) }
+                        else HudButton(p.grant, Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(t.fg).testTag("grant_${p.name}"), label = "Grant ${p.name}") {
+                            HudText("GRANT", Modifier.padding(horizontal = 14.dp), size = 9.sp, color = t.bg, spacing = 0.18.em)
+                        }
+                    }
+                    Row(Modifier.padding(start = 52.dp).height(26.dp).clip(RoundedCornerShape(9.dp)).background(t.line(.07f)).alpha(if (p.on) 1f else .45f).padding(horizontal = 10.dp),
+                        Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        if (p.on) Box(Modifier.size(5.dp).background(LocalAccent.current)) else LineIcon(Icons.LOCK, size = 10.dp)
+                        HudText(p.shows, size = 8.sp, spacing = 0.16.em)
+                    }
+                    if (open == p.name) Column(Modifier.padding(start = 52.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        HudText("READS · ${p.reads}", size = 9.sp, color = t.soft, spacing = 0.1.em, maxLines = 3)
+                        HudText("NEVER · ${p.never}", size = 9.sp, color = t.soft, spacing = 0.1.em, maxLines = 3)
+                        if (p.on) HudButton({ ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                            Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.08f)), label = "Manage ${p.name} in Android") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) { HudText("MANAGE IN ANDROID", size = 9.sp, spacing = 0.2.em); LineIcon(Lucide.CHEVRON_RIGHT, size = 12.dp) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().dashedEdge(t.line(.25f), 16.dp).padding(14.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+        LineIcon(Lucide.SHIELD, size = 16.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            HudText("GREYED OUT IN ANDROID?", size = 10.sp, spacing = 0.2.em)
+            HudText("APP INFO › ⋮ › ALLOW RESTRICTED SETTINGS, THEN TRY AGAIN", size = 8.sp, color = t.dim, spacing = 0.08.em, maxLines = 3)
+        }
     }
 }
