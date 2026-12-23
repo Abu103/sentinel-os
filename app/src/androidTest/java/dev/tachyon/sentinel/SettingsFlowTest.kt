@@ -37,6 +37,7 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Face
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.UiIcons
+import dev.tachyon.sentinel.data.IconStyle
 import dev.tachyon.sentinel.data.SettingsStore
 import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.ui.settings.SystemConfig
@@ -253,6 +254,17 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("icons_FILL"))
         rule.onNodeWithTag("icons_FILL").performClick()
         rule.runOnIdle { assertEquals(UiIcons.FILL, current.uiIcons) }
+    }
+
+    @Test fun cornersAndLineSitAtTheFootOfTheLittleHome() {
+        host(Settings(uiIcons = UiIcons.STROKE)) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("ICONS")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("line_BOLD"))
+        rule.onNodeWithTag("line_BOLD").performClick()
+        rule.onNodeWithTag("corner_SHARP").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("iconColor_COLOR"))
+        rule.onNodeWithTag("iconColor_COLOR").performClick()
+        rule.runOnIdle { assertEquals(2.5f, current.iconWeight); assertTrue(current.iconSharp); assertEquals(IconStyle.COLOR, current.iconStyle) }
     }
 
     @Test fun theWelcomeTourCanBeReplayed() {

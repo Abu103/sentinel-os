@@ -11,6 +11,7 @@ import androidx.compose.runtime.produceState
 import dev.tachyon.sentinel.ui.LocalIconLook
 import dev.tachyon.sentinel.ui.IconPack
 import dev.tachyon.sentinel.data.UiIcons
+import dev.tachyon.sentinel.data.dockKeys
 import androidx.compose.foundation.layout.fillMaxHeight
 import dev.tachyon.sentinel.ui.theme.paletteFor
 import dev.tachyon.sentinel.ui.theme.pairFor
@@ -98,6 +99,13 @@ import dev.tachyon.sentinel.ui.theme.pick
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.home.LocalAppIcon
+import dev.tachyon.sentinel.ui.home.AppIcon
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.Canvas
 import dev.tachyon.sentinel.ui.theme.Tokens
 import dev.tachyon.sentinel.ui.theme.LightTokens
 import dev.tachyon.sentinel.ui.theme.BrandBoards
@@ -197,7 +205,7 @@ fun SystemConfig(
                 // the typefaces and the wallpapers have pages of their own, so their rows open those straight away
                 Section("04", "TYPEFACE", "IN USE · ${fontLabel(s.font)} · ${fontLabel(s.body)}", onOpen = { fonts = true })
             }
-            item { IconsSection(s, onUpdate) }
+            item { IconsSection(s, apps, onUpdate) }
             item {
                 Section("06", "WALLPAPER", "IN USE · ${s.wallpaper.name}", onOpen = { walls = true })
             }
@@ -282,69 +290,131 @@ fun SystemConfig(
 private fun Display(s: Settings, onUpdate: Update) =
     Section("01", "DISPLAY", "THEME, NIGHT MODE AND MOTION") { DisplayPage(s, onUpdate) }
 
-/** The icon pack and color every app icon follows; an icon picked by hand still wins. */
+/** ICONS: a little home in your icons on top, with corners and line at its foot; then app icon color as tiles and the HUD's styles as cards. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AppIcons(s: Settings, onUpdate: Update) {
-    val ctx = LocalContext.current
-    val packs = remember { IconPacks.installed(ctx) }
-    if (packs.isEmpty()) SettingRow("NONE INSTALLED · PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE") { RowLabel("ICON PACK") }
-    else OptionGroup("ICON PACK", (listOf("" to "APP ICONS") + packs).map { (pkg, name) -> Opt(name.uppercase(), s.iconPack == pkg) { onUpdate { it.copy(iconPack = pkg) } } }, 2)
-    OptionGroup("ICON COLOR", choices(s.iconStyle, IconStyle.MONO to "MONOCHROME", IconStyle.COLOR to "COLOR", IconStyle.THEMED to "THEMED") { v -> onUpdate { it.copy(iconStyle = v) } }, 3,
-        hint = "THEMED FOLLOWS YOUR PALETTE · APPS WITH A MONOCHROME ICON SHOW IT IN YOUR ACCENT".takeIf { s.iconStyle == IconStyle.THEMED })
-}
-
-/** ICONS: your apps' icons, the same on every home, INDEX and dock, then the line icons across the HUD with their corners and line. */
-@Composable
-private fun IconsSection(s: Settings, onUpdate: Update) = Section("05", "ICONS", "YOUR APPS' ICONS AND THE HUD'S OWN · IN USE · ${s.uiIcons.label}") {
-    Group("APP ICONS") { AppIcons(s, onUpdate) }
-    IconSample()
-    Group("STYLE") { SettingRow("KEYLINE ICONS · MIT LICENSED · SENTINEL IS ITS OWN SET") { StyleTiles(s, onUpdate) } }
-    Group("SHAPE") {
-        OptionGroup("CORNERS", choices(s.iconSharp, false to "ROUNDED", true to "SHARP") { v -> onUpdate { it.copy(iconSharp = v) } }, 2,
-            hint = if (s.uiIcons == UiIcons.SENTINEL) "SENTINEL'S ICONS KEEP THEIR OWN CORNERS" else null)
-        OptionGroup("LINE", choices(s.iconWeight, 1.5f to "THIN", 2f to "REGULAR", 2.5f to "BOLD") { v -> onUpdate { it.copy(iconWeight = v) } }, 3)
+private fun IconsSection(s: Settings, apps: List<AppEntry>, onUpdate: Update) = Section("05", "ICONS", "YOUR APPS' ICONS AND THE HUD'S OWN · IN USE · ${s.uiIcons.label}") {
+    val ctx = LocalContext.current; val load = LocalAppIcon.current
+    val keys = remember(apps, s.dockKeys) { (s.dockKeys + apps.map { it.key }).distinct().filter { k -> apps.any { it.key == k } }.take(5) }
+    IconsHome(s, keys, onUpdate)
+    Caption(listOfNotNull(s.uiIcons.label, (if (s.iconSharp) "SHARP" else "ROUNDED").takeIf { s.uiIcons != UiIcons.SENTINEL },
+        "${lineName(s.iconWeight)} LINE", "APPS ${iconColorName(s.iconStyle)}").joinToString(" · "), Modifier.align(Alignment.CenterHorizontally))
+    Group("APP ICONS") {
+        SettingRow("THEMED FOLLOWS YOUR PALETTE · APPS WITH A MONOCHROME ICON SHOW IT IN YOUR ACCENT".takeIf { s.iconStyle == IconStyle.THEMED }) {
+            val t = LocalTokens.current
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                IconStyle.entries.forEach { style ->
+                    val on = s.iconStyle == style; val shape = RoundedCornerShape(16.dp)
+                    HudButton({ onUpdate { it.copy(iconStyle = style) } }, Modifier.weight(1f).height(78.dp).clip(shape).background(t.line(.06f)).border(if (on) 2.dp else 0.dp, if (on) t.fg else Color.Transparent, shape)
+                        .testTag("iconColor_${style.name}"), label = "${iconColorName(style)} app icons") {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { keys.take(3).forEach { AppIcon(it, s.copy(iconStyle = style), { k -> load(k, s.copy(iconStyle = style)) }, 24.dp) } }
+                            HudText(iconColorName(style), size = 7.sp, spacing = 0.16.em, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        val packs = remember { IconPacks.installed(ctx) }
+        SettingRow(if (packs.isEmpty()) "NONE INSTALLED · PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE" else "PACKS MADE FOR NOVA OR LAWNCHAIR WORK HERE · AN ICON YOU PICKED BY HAND STILL WINS") {
+            RowLabel("ICON PACK")
+            if (packs.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                (listOf("" to "APP ICONS") + packs).forEach { (pkg, name) -> Chip(name.uppercase(), s.iconPack == pkg, "pack_$pkg") { onUpdate { it.copy(iconPack = pkg) } } }
+            }
+        }
     }
+    Group("HUD ICONS") { SettingRow("KEYLINE ICONS · MIT LICENSED · SENTINEL IS ITS OWN SET") { StyleCards(s, onUpdate) } }
     Group("YOUR OWN") { SettingRow("YOUR OWN ICON SETS ARE ON THE WAY · THEY WILL SIT HERE, NEXT TO KEYLINE") { RowLabel("CUSTOM SETS") } }
 }
 
-/** The icons as they look right now: readout badges and a handful from around the HUD. */
-@OptIn(ExperimentalLayoutApi::class)
+private fun lineName(w: Float) = when { w < 1.8f -> "THIN"; w > 2.2f -> "BOLD"; else -> "REGULAR" }
+private fun iconColorName(style: IconStyle) = when (style) { IconStyle.MONO -> "MONOCHROME"; IconStyle.COLOR -> "COLOR"; IconStyle.THEMED -> "THEMED" }
+
+/** A little home in your icons: readout badges, a row from around the HUD and the dock, with corners and line at its foot. */
 @Composable
-private fun IconSample() {
-    val t = LocalTokens.current
-    Column(Modifier.fillMaxWidth().card(t.panel, t.line(.14f), true, true).padding(14.dp, Gap.M).testTag("iconSample"), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-            listOf(Lucide.BATTERY_CHARGING, Lucide.BELL_DOT, Lucide.ATMOS, Lucide.STEPS).forEach {
-                Box(Modifier.size(28.dp).background(t.fg, RoundedCornerShape(6.dp)), Alignment.Center) { LineIcon(it, size = 18.dp, color = t.bg, stroke = 2f) }
-            }
+private fun IconsHome(s: Settings, keys: List<String>, onUpdate: Update) {
+    val t = LocalTokens.current; val load = LocalAppIcon.current; val accent = LocalAccent.current
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(14.dp).testTag("iconSample"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            HudText(s.unitId, size = 8.sp, spacing = 0.2.em, maxLines = 1)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(6.dp).background(accent)); HudText("LIVE", size = 8.sp, spacing = 0.2.em) }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
-            sampleIcons.forEach { LineIcon(it, size = 22.dp, stroke = 2f) }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            for ((icon, label, value) in listOf(Triple(Lucide.BATTERY_CHARGING, "PWR", "82%"), Triple(Lucide.BELL_DOT, "SIG", "3 NEW"), Triple(Lucide.ATMOS, "ATMOS", "24°"), Triple(Lucide.STEPS, "STEPS", "6.4K")))
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(t.line(.07f)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(24.dp).background(t.fg, RoundedCornerShape(7.dp)), Alignment.Center) { LineIcon(icon, size = 15.dp, color = t.bg, stroke = 2f) }
+                    HudText(label, Modifier.padding(top = 4.dp), size = 7.sp, color = t.dim, spacing = 0.16.em, maxLines = 1)
+                    HudText(value, size = 10.sp, spacing = 0.06.em, maxLines = 1)
+                }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.SpaceBetween) { sampleIcons.forEach { LineIcon(it, size = 20.dp, stroke = 2f) } }
+        if (keys.isNotEmpty()) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(t.line(.07f)).padding(9.dp), Arrangement.SpaceBetween) {
+            keys.forEach { AppIcon(it, s, { k -> load(k, s) }, 38.dp) }
+        }
+        // corners and line, right where the icons above change
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            val own = s.uiIcons == UiIcons.SENTINEL
+            Segments(Modifier.alpha(if (own) .35f else 1f)) {
+                listOf(false to "ROUNDED", true to "SHARP").forEach { (sharp, name) ->
+                    Segment(s.iconSharp == sharp, Modifier.width(40.dp), "corner_$name", "${name.lowercase().replaceFirstChar { it.uppercase() }} corners", enabled = !own, onClick = { onUpdate { it.copy(iconSharp = sharp) } }) { c ->
+                        Canvas(Modifier.size(16.dp)) {
+                            val u = size.width / 18f
+                            val p = Path().apply { moveTo(3 * u, 16 * u); if (sharp) { lineTo(3 * u, 3 * u); lineTo(16 * u, 3 * u) } else { lineTo(3 * u, 9 * u); quadraticTo(3 * u, 3 * u, 9 * u, 3 * u); lineTo(16 * u, 3 * u) } }
+                            drawPath(p, c, style = Stroke(2.4f * u, cap = if (sharp) StrokeCap.Square else StrokeCap.Round))
+                        }
+                    }
+                }
+            }
+            Segments(Modifier.weight(1f)) {
+                listOf(1.5f to "THIN", 2f to "REG", 2.5f to "BOLD").forEach { (w, name) ->
+                    Segment(s.iconWeight == w, Modifier.weight(1f), "line_$name", "${lineName(w).lowercase().replaceFirstChar { it.uppercase() }} line", onClick = { onUpdate { it.copy(iconWeight = w) } }) { c ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.width(12.dp).height(w.dp).clip(RoundedCornerShape(1.dp)).background(c))
+                            HudText(name, size = 8.sp, color = c, spacing = 0.14.em, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
-private val sampleIcons = listOf(Lucide.DISPLAY, Lucide.PALETTE, Lucide.CLOCK, Lucide.HOME, Lucide.GAUGE, Lucide.DOCK, Lucide.SEARCH, Lucide.FILTER,
-    Lucide.CALENDAR, Lucide.COMPASS, Lucide.SUN, Lucide.MOON, Lucide.RAIN, Lucide.WIFI, Lucide.USER, Lucide.SHIELD)
-
-/** One tile per style, each drawing the same icon its own way; Keyline's art is read once for all of them. */
+/** A row of small buttons on one track. */
 @Composable
-private fun StyleTiles(s: Settings, onUpdate: Update) {
+private fun Segments(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) =
+    Row(modifier.clip(RoundedCornerShape(14.dp)).background(LocalTokens.current.line(.07f)).padding(4.dp), Arrangement.spacedBy(4.dp), content = content)
+
+@Composable
+private fun Segment(on: Boolean, modifier: Modifier, tag: String, label: String, enabled: Boolean = true, onClick: () -> Unit, content: @Composable (Color) -> Unit) {
+    val t = LocalTokens.current
+    HudButton({ if (enabled) onClick() }, modifier.height(34.dp).clip(RoundedCornerShape(10.dp)).background(if (on) t.fg else Color.Transparent).testTag(tag), label = label) { content(if (on) t.bg else t.fg) }
+}
+
+private val sampleIcons = listOf(Lucide.PALETTE, Lucide.HOME, Lucide.CALENDAR, Lucide.ATMOS, Lucide.COMPASS, Lucide.GAUGE, Lucide.BELL_DOT, Lucide.SEARCH)
+
+/** SENTINEL across the top, then Keyline's four styles, each card drawing real icons its own way; Keyline's art is read once for all. */
+@Composable
+private fun StyleCards(s: Settings, onUpdate: Update) {
     val t = LocalTokens.current; val look = LocalIconLook.current; val ctx = LocalContext.current
     val pack by produceState(look.pack ?: IconPack.loaded) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() } }
-    val shape = RoundedCornerShape(6.dp)
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-        UiIcons.entries.forEach { style ->
-            val on = s.uiIcons == style
-            HudButton({ onUpdate { it.copy(uiIcons = style) } }, Modifier.weight(1f).height(72.dp).clip(shape).background(if (on) t.fg else t.line(.04f)).border(1.dp, t.line(.16f), shape)
-                .testTag("icons_${style.name}"), label = "${style.label} icons") {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CompositionLocalProvider(LocalIconLook provides look.copy(style = style, pack = pack)) {
-                        LineIcon(Lucide.PALETTE, size = 22.dp, color = if (on) t.bg else t.fg, stroke = 2f)
-                    }
-                    HudText(style.label, size = 7.sp, color = if (on) t.bg else t.dim, spacing = 0.1.em, maxLines = 1)
+    @Composable fun Card(style: UiIcons, modifier: Modifier, icons: List<String>) {
+        val on = s.uiIcons == style; val shape = RoundedCornerShape(18.dp); val ink = if (on) t.bg else t.fg
+        HudButton({ onUpdate { it.copy(uiIcons = style) } }, modifier.clip(shape).background(if (on) t.fg else t.line(.06f)).testTag("icons_${style.name}"), label = "${style.label} icons") {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                CompositionLocalProvider(LocalIconLook provides look.copy(style = style, pack = pack, sharp = look.sharp && style != UiIcons.SENTINEL)) {
+                    Row(Modifier.fillMaxWidth(), if (icons.size > 4) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp)) { icons.forEach { LineIcon(it, size = 20.dp, color = ink, stroke = 2f) } }
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    HudText(style.label, size = 9.sp, color = ink, spacing = 0.18.em, maxLines = 1)
+                    HudText(if (style == UiIcons.SENTINEL) "ITS OWN SET" else "KEYLINE", size = 7.sp, color = ink.copy(alpha = .55f), spacing = 0.12.em, maxLines = 1)
                 }
             }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        Card(UiIcons.SENTINEL, Modifier.fillMaxWidth(), sampleIcons)
+        UiIcons.entries.filter { it != UiIcons.SENTINEL }.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) { row.forEach { Card(it, Modifier.weight(1f), sampleIcons.take(4)) } }
         }
     }
 }
