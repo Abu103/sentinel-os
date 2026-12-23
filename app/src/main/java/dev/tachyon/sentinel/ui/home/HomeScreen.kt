@@ -1,5 +1,12 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.heightIn
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.ui.softPanel
+import dev.tachyon.sentinel.ui.soft
 import dev.tachyon.sentinel.ui.launch.spot
 import dev.tachyon.sentinel.data.unitCount
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -219,7 +226,9 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
                 power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { detail = it },
-                    icons = s.readoutIcons, sky = ui.atmos?.weather?.cond)
+                    icons = s.readoutIcons, sky = ui.atmos?.weather?.cond, soft = s.soft)
+            // 1.3: the newest signal under the readouts, one tap to the panel
+            if (s.soft && ui.access.notifications) ui.signals.maxByOrNull { it.time }?.let { SignalsGlance(it, ui.signals.sumOf { n -> n.count }) { vm.act(dev.tachyon.sentinel.data.Action.SIGNALS) } }
             if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit, vm::openWeather) }
             Spacer(Modifier.weight(1f))
             if (s.showHint) HudText(hintText(s), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = t.mute, spacing = 0.1.em)
@@ -229,7 +238,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             // a small handle above the dock; swiping up does the same
             // a pill behind it, so the handle reads over any wallpaper
             HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
-                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape).padding(horizontal = Gap.M, vertical = 5.dp),
+                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(if (s.soft) Modifier.background(t.line(.06f), CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape)).padding(horizontal = Gap.M, vertical = 5.dp),
                     horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(Icons.UP, size = 10.dp, color = t.soft)
                     HudText("${unitCount(ui.apps, s)} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
@@ -265,6 +274,24 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 value = withContext(Dispatchers.IO) { detailFor(r, ctx, s, battery, ui, net, speeds.toList(), today, sun, deg) }
             }
             ReadoutDetails(if (r == Readout.COUNT) d.copy(title = s.countName.uppercase().ifBlank { "T-MINUS" }) else d) { detail = null }
+        }
+    }
+}
+
+/** The 1.3 home's signals card: the newest one and how many wait. */
+@Composable
+private fun SignalsGlance(newest: dev.tachyon.sentinel.data.Signal, count: Int, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onClick, Modifier.fillMaxWidth().padding(top = 6.dp).softPanel(20.dp).testTag("signalsGlance"), label = "Open signals") {
+        Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+            LitIcon(Lucide.BELL)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText("SIGNALS", size = 9.sp, spacing = 0.16.em)
+                HudText(listOf(newest.app.ifBlank { newest.pkg }.uppercase(), newest.title).filter { it.isNotBlank() }.joinToString(" · "), size = 8.sp, color = t.dim, spacing = 0.12.em)
+            }
+            Box(Modifier.heightIn(min = 20.dp).clip(RoundedCornerShape(7.dp)).background(LocalAccent.current).padding(horizontal = 6.dp), Alignment.Center) {
+                HudText("$count", size = 9.sp, color = t.bg, display = true, spacing = 0.em)
+            }
         }
     }
 }

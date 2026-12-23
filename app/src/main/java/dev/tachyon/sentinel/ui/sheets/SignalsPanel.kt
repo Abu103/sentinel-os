@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.SoftTitle
+import dev.tachyon.sentinel.ui.soft
 import dev.tachyon.sentinel.ui.FavMark
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -164,7 +166,7 @@ fun SignalsPanel(
         Column(
             Modifier.fillMaxWidth().onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
                 .graphicsLayer { translationY = -size.height * drop.value - pulled }
-                .clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).background(t.panel).drawWithContent {
+                .clip(RoundedCornerShape(bottomStart = if (s.soft) 28.dp else 22.dp, bottomEnd = if (s.soft) 28.dp else 22.dp)).background(t.panel).drawWithContent {
                     drawContent()
                     // the OLED edge fades out toward the top, where the screen's own rounded corners would cut it
                     if (t.edge.alpha > 0f) {
@@ -177,6 +179,11 @@ fun SignalsPanel(
                 .testTag("signals").statusBarsPadding().padding(top = Gap.L),
         ) {
             if (fresh) BigCount(signals, s.pins.size)
+            else if (s.soft) SoftTitle("SIGNALS", Modifier.padding(horizontal = Gap.Page)) {
+                Box(Modifier.heightIn(min = 22.dp).clip(RoundedCornerShape(8.dp)).background(accent).padding(horizontal = 7.dp), Alignment.Center) {
+                    HudText("${signals.size}", size = 10.sp, color = t.bg, display = true, spacing = 0.em)
+                }
+            }
             else Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("${signals.size.toString().padStart(2, '0')} ACTIVE" + if (s.pins.isEmpty()) "" else " · ${s.pins.size.toString().padStart(2, '0')} PINNED", color = accent)
@@ -216,9 +223,9 @@ fun SignalsPanel(
                     }
                 }
                 if (signals.size > s.pins.count { p -> signals.any { it.key == p.key } }) {
-                    val shape = RoundedCornerShape(8.dp)
-                    HudButton(onClear, Modifier.height(36.dp).clip(shape).border(1.dp, t.edgeOr(t.line(.18f)), shape).testTag("clearSignals")) {
-                        HudText(if (s.pins.isEmpty()) "CLEAR" else "CLEAR · KEEPS PINS", Modifier.padding(horizontal = Gap.M), size = 9.sp, color = t.soft, spacing = 0.2.em)
+                    val shape = RoundedCornerShape(if (s.soft) 12.dp else 8.dp)
+                    HudButton(onClear, Modifier.height(36.dp).clip(shape).then(if (s.soft) Modifier.background(t.fg) else Modifier.border(1.dp, t.edgeOr(t.line(.18f)), shape)).testTag("clearSignals")) {
+                        HudText(if (s.pins.isEmpty()) "CLEAR" else "CLEAR · KEEPS PINS", Modifier.padding(horizontal = Gap.M), size = 9.sp, color = if (s.soft) t.bg else t.soft, spacing = 0.2.em)
                     }
                 }
             }
@@ -235,9 +242,9 @@ private fun Chips(
     val t = LocalTokens.current
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = Gap.M), Arrangement.spacedBy(6.dp)) {
         @Composable fun chip(id: String?, text: String, count: Int, sig: Signal?) {
-            val on = only == id; val shape = RoundedCornerShape(8.dp)
-            HudButton({ onPick(if (on) null else id) }, Modifier.height(32.dp).clip(shape).background(if (on) t.fg else Color.Transparent)
-                .border(1.dp, if (on) t.fg else t.line(.14f), shape).testTag("chip_${id ?: "all"}"), label = "Only $text") {
+            val on = only == id; val shape = RoundedCornerShape(if (s.soft) 11.dp else 8.dp)
+            HudButton({ onPick(if (on) null else id) }, Modifier.height(32.dp).clip(shape).background(if (on) t.fg else if (s.soft) t.line(.05f) else Color.Transparent)
+                .then(if (s.soft) Modifier else Modifier.border(1.dp, if (on) t.fg else t.line(.14f), shape)).testTag("chip_${id ?: "all"}"), label = "Only $text") {
                 Row(Modifier.padding(start = if (sig == null) 10.dp else 4.dp, end = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     if (sig != null) AppTile(sig, appFor[sig.pkg to sig.userId], icon, s, 22.dp)
                     HudText(text, size = 9.sp, color = if (on) t.bg else t.soft, spacing = 0.16.em)
@@ -283,7 +290,7 @@ private fun SignalCard(
     val t = LocalTokens.current; val accent = LocalAccent.current; val scope = rememberCoroutineScope()
     val sig = row.sig; val head = row.group > 0; val kid = row.inGroup
     val fresh = s.panelStyle == PanelStyle.CARDS
-    val shape = RoundedCornerShape(if (fresh) 18.dp else 12.dp)
+    val shape = RoundedCornerShape(if (s.soft) 20.dp else if (fresh) 18.dp else 12.dp)
     val card = t.line(.05f).compositeOver(t.panel)
     val dx = remember { Animatable(0f) }
     var width by remember { mutableFloatStateOf(1f) }
@@ -312,7 +319,7 @@ private fun SignalCard(
         }
         HudButton(onTap, Modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
             .graphicsLayer { translationX = dx.value }.clip(shape).background(card)
-            .border(1.dp, if (pinned) accent.copy(alpha = .55f) else t.edgeOr(t.line(.08f)), shape)
+            .then(if (pinned) Modifier.border(1.dp, accent.copy(alpha = .55f), shape) else if (s.soft) Modifier else Modifier.border(1.dp, t.edgeOr(t.line(.08f)), shape))
             .then(if (head) Modifier.testTag("group_${sig.pkg}") else Modifier.testTag("signal_${sig.key}"))
             .semantics {
                 customActions = listOfNotNull(
@@ -349,7 +356,7 @@ private fun SignalCard(
                         size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
                     if (sig.gone) HudText("CLEARED BY THE APP · KEPT", size = 8.sp, color = accent, spacing = 0.22.em)
                     else {
-                        if (!head && sig.parcel >= 0) ParcelSteps(sig.parcel)
+                        if (!head && sig.parcel >= 0) ParcelSteps(sig.parcel, s.soft)
                         if (!head && (sig.code.isNotEmpty() || sig.missed || sig.replies != null || sig.markRead)) SignalActions(sig, s.previews, onCopy, onCall, onReply, onMarkRead)
                     }
                 }
@@ -455,7 +462,7 @@ private fun TimelineRow(
                         size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
                     if (sig.gone) HudText("CLEARED BY THE APP · KEPT", size = 8.sp, color = accent, spacing = 0.22.em)
                     else {
-                        if (!head && sig.parcel >= 0) ParcelSteps(sig.parcel)
+                        if (!head && sig.parcel >= 0) ParcelSteps(sig.parcel, s.soft)
                         if (!head && (sig.code.isNotEmpty() || sig.missed || sig.replies != null || sig.markRead)) SignalActions(sig, s.previews, onCopy, onCall, onReply, onMarkRead)
                     }
                 }
@@ -500,12 +507,13 @@ private fun SignalActions(sig: Signal, previews: Boolean, onCopy: () -> Unit, on
 
 /** A delivery's four steps as a bar, with where it is now; a delivered one fills it. */
 @Composable
-private fun ParcelSteps(step: Int) {
+private fun ParcelSteps(step: Int, soft: Boolean = false) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     Column(Modifier.padding(top = 2.dp, end = Gap.S), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HudText(PARCEL_STEPS[step], size = 9.sp, color = when (step) { 3 -> accent; 4 -> t.dim; else -> t.soft }, spacing = 0.2.em)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-            repeat(4) { i -> Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (i <= step) t.fg else t.line(.15f))) }
+            // 1.3: thicker steps in the accent
+            repeat(4) { i -> Box(Modifier.weight(1f).height(if (soft) 5.dp else 3.dp).clip(RoundedCornerShape(if (soft) 3.dp else 2.dp)).background(if (i > step) t.line(.15f) else if (soft) accent else t.fg)) }
         }
     }
 }

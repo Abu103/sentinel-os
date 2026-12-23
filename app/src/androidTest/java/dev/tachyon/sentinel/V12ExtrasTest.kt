@@ -89,4 +89,11 @@ class V12ExtrasTest {
         icons = false
         rule.onNodeWithTag("badge_PWR").assertDoesNotExist()
     }
+
+    @Test fun softReadoutsAreTilesWithTheirIconOnAnAccentTile() {
+        rule.setContent { HudTheme(Settings(), 12, null) { Readouts(listOf(Readout.PWR, Readout.WX), mapOf(Readout.PWR to "76%"), false, power = Power(76, false), icons = true, sky = "CLEAR", soft = true) } }
+        rule.onNodeWithTag("badge_PWR", useUnmergedTree = true).assertWidthIsEqualTo(26.dp)
+        rule.onNodeWithText("PWR", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("76%", useUnmergedTree = true).assertExists()
+    }
 }

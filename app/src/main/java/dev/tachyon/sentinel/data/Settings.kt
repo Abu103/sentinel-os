@@ -36,6 +36,8 @@ enum class Theme { DARK, LIGHT, AUTO }
 
 /** How the SIGNALS panel lays its signals out. */
 enum class PanelStyle { ORIGINAL, CARDS, TIMELINE }
+/** How home, the INDEX and SIGNALS are drawn: the soft tiles of 1.3, or the lines and brackets from before. */
+enum class AppLook { SOFT, CLASSIC }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
@@ -217,6 +219,7 @@ data class Settings(
     val silent: Boolean = false,
     val groupSignals: Boolean = true,
     val panelStyle: PanelStyle = PanelStyle.ORIGINAL,
+    val look: AppLook = AppLook.SOFT,
     /** QUIET HOURS: SILENT RUN on its own from [quietFrom] until [quietTo] (hours, may wrap past midnight). */
     val quietHours: Boolean = false,
     val quietFrom: Int = 22,

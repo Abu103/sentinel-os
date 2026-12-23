@@ -20,6 +20,7 @@ private val shortNames = listOf(
     "face", "faceSizes", "block", "words", "secs", "theme", "autoBy", "night", "nightFrom", "nightTo", "accent", "palette", "twoAccents",
     "accent2", "oled", "uiIcons", "iconSharp", "iconWeight", "font", "body", "backdrop", "wallpaper", "wpDim", "wpBlur", "wpAccent", "dockStyle",
     "iconStyle", "iconSize", "hatch", "vizStyle", "vizColor", "playerLook", "myPalettes", "name", "dark", "light", "bg", "panel", "text", "dim",
+    "look",
 )
 private val letters = ('a'..'z') + ('A'..'Z')
 private val colorNames = setOf("accent", "accent2", "bg", "panel", "text", "dim")
@@ -33,7 +34,7 @@ private fun Settings.lookOnly() = Settings(
     night = night, nightFrom = nightFrom, nightTo = nightTo, accent = accent, palette = palette, twoAccents = twoAccents, accent2 = accent2, oled = oled, uiIcons = uiIcons, iconSharp = iconSharp, iconWeight = iconWeight,
     font = font.takeIf { it != FontId.CUSTOM } ?: FontId.MICHROMA, body = body.takeIf { it != FontId.CUSTOM } ?: FontId.SHARE,
     backdrop = backdrop, wallpaper = wallpaper.takeIf { it != Wallpaper.CUSTOM } ?: Wallpaper.NONE, wpDim = wpDim, wpBlur = wpBlur, wpAccent = wpAccent,
-    dockStyle = dockStyle, iconStyle = iconStyle, iconSize = iconSize, hatch = hatch, vizStyle = vizStyle, vizColor = vizColor, playerLook = playerLook,
+    dockStyle = dockStyle, iconStyle = iconStyle, iconSize = iconSize, hatch = hatch, vizStyle = vizStyle, vizColor = vizColor, playerLook = playerLook, look = look,
     myPalettes = myPalettes.filter { it.key == palette },
 )
 
@@ -42,7 +43,7 @@ private fun Settings.withLook(l: Settings) = copy(
     face = l.face, faceSizes = l.faceSizes, block = l.block, words = l.words, secs = l.secs, theme = l.theme, autoBy = l.autoBy,
     night = l.night, nightFrom = l.nightFrom, nightTo = l.nightTo, accent = l.accent, palette = l.palette, twoAccents = l.twoAccents, accent2 = l.accent2, oled = l.oled, uiIcons = l.uiIcons, iconSharp = l.iconSharp, iconWeight = l.iconWeight, font = l.font, body = l.body,
     backdrop = l.backdrop, wallpaper = l.wallpaper, wpDim = l.wpDim, wpBlur = l.wpBlur, wpAccent = l.wpAccent,
-    dockStyle = l.dockStyle, iconStyle = l.iconStyle, iconSize = l.iconSize, hatch = l.hatch, vizStyle = l.vizStyle, vizColor = l.vizColor, playerLook = l.playerLook,
+    dockStyle = l.dockStyle, iconStyle = l.iconStyle, iconSize = l.iconSize, hatch = l.hatch, vizStyle = l.vizStyle, vizColor = l.vizColor, playerLook = l.playerLook, look = l.look,
     // a palette of someone else's comes along, in place of yours with the same name
     myPalettes = myPalettes.filter { m -> l.myPalettes.none { it.name == m.name } } + l.myPalettes,
 )

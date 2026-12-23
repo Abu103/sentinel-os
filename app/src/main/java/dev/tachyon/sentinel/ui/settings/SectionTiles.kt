@@ -212,7 +212,7 @@ private fun LiveValue(title: String, s: Settings, apps: List<AppEntry>, access: 
     val t = LocalTokens.current; val accent = LocalAccent.current; val ink = if (s.accentIcons) accent else t.fg
     @Composable fun Word(text: String) = HudText(text, size = 8.sp, color = t.dim, spacing = 0.14.em, maxLines = 1)
     when (title) {
-        "DISPLAY" -> Word(s.theme.name)
+        "DISPLAY" -> Word(if (s.look == dev.tachyon.sentinel.data.AppLook.SOFT) s.theme.name else "${s.theme.name} · CLASSIC")
         "PALETTE" -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(accent, t.fg, t.dim).forEach { Box(Modifier.size(10.dp).clip(CircleShape).background(it).border(1.dp, t.line(.2f), CircleShape)) }
         }

@@ -1,5 +1,11 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.ui.draw.clip
+import dev.tachyon.sentinel.ui.SoftSquare
+import dev.tachyon.sentinel.ui.SoftTitle
+import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.ui.softPanel
+import dev.tachyon.sentinel.ui.soft
 import dev.tachyon.sentinel.ui.FavMark
 import dev.tachyon.sentinel.data.swipeFav
 import kotlinx.coroutines.launch
@@ -140,7 +146,7 @@ fun IndexScreen(
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (s.enterLaunch) list.firstOrNull()?.let { launch(it.key) } ?: dismiss() else dismiss() }),
                 decorationBox = { field ->
-                    Row(Modifier.fillMaxSize().well(RoundedCornerShape(12.dp)).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxSize().well(RoundedCornerShape(if (s.soft) 16.dp else 12.dp), s.soft).padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                         LineIcon(Lucide.SEARCH, size = 16.dp, color = t.dim, stroke = 2f)
                         Box(Modifier.weight(1f), Alignment.CenterStart) {
                             if (query.isEmpty()) HudText("SEARCH", size = 13.sp, color = t.mute, spacing = 0.15.em)
@@ -149,14 +155,15 @@ fun IndexScreen(
                     }
                 },
             )
-            IconTab(Lucide.SORT, "Sort: ${sorts.first { it.first == s.sort }.second}", tab == "SORT" || s.sort != Sort.AZ, Modifier.testTag("sortTab")) { tab = if (tab == "SORT") null else "SORT" }
-            IconTab(Lucide.FILTER, "Type: ${s.catFilter?.title ?: "all"}", tab == "TYPE" || s.catFilter != null, Modifier.testTag("typeTab")) { tab = if (tab == "TYPE") null else "TYPE" }
+            IconTab(Lucide.SORT, "Sort: ${sorts.first { it.first == s.sort }.second}", tab == "SORT" || s.sort != Sort.AZ, Modifier.testTag("sortTab"), s.soft) { tab = if (tab == "SORT") null else "SORT" }
+            IconTab(Lucide.FILTER, "Type: ${s.catFilter?.title ?: "all"}", tab == "TYPE" || s.catFilter != null, Modifier.testTag("typeTab"), s.soft) { tab = if (tab == "TYPE") null else "TYPE" }
         }
     }
     // ALL or FAVORITES, what is set, and the open choices; they slide away with the finger as the list scrolls
     val filters = @Composable {
         Column(Modifier.foldAway(watch), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-            Switch2("ALL UNITS", "FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
+            if (s.soft) FavTiles(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
+            else Switch2("ALL UNITS", "FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
             listOfNotNull(s.catFilter?.title, sorts.first { it.first == s.sort }.second.takeIf { s.sort != Sort.AZ }).takeIf { it.isNotEmpty() }?.let { Caption(it.joinToString(" · ")) }
             // categories present on this phone, filled in automatically; tap again to clear
             AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
@@ -174,7 +181,11 @@ fun IndexScreen(
     }
 
     Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        if (s.soft) SoftTitle("INDEX") {
+            Caption("${list.size} OF ${apps.size}", Modifier.testTag("indexCount"))
+            SoftSquare(Icons.CLOSE, "Close the INDEX", onClose)
+        }
+        else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
                 HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("${list.size} OF ${apps.size}", Modifier.padding(bottom = 2.dp).testTag("indexCount"))
@@ -198,7 +209,16 @@ fun IndexScreen(
                 IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
             }
             // settings live at the very end of the list, after the last app
-            if (query.isBlank()) item(key = "settings") {
+            if (query.isBlank() && s.soft) item(key = "settings") {
+                HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).softPanel().testTag("indexSettings"), label = "System settings") {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                        LitIcon(Icons.GEAR)
+                        HudText("SYSTEM CONFIG", Modifier.weight(1f), size = 10.sp, spacing = 0.18.em)
+                        LineIcon(Lucide.CHEVRON_RIGHT, size = 14.dp, color = t.dim, stroke = 2f)
+                    }
+                }
+            }
+            else if (query.isBlank()) item(key = "settings") {
                 HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).height(56.dp).brackets(t.fg).testTag("indexSettings"), label = "System settings") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                         LineIcon(Icons.GEAR, size = 18.dp, stroke = 1.4f)
@@ -224,8 +244,10 @@ fun IndexScreen(
  * On pure black (OLED BLACK) the field takes the panel's near-black instead of a grey tint, like the rest of the app.
  */
 @Composable
-private fun Modifier.well(shape: androidx.compose.ui.graphics.Shape): Modifier {
+private fun Modifier.well(shape: androidx.compose.ui.graphics.Shape, soft: Boolean = false): Modifier {
     val t = LocalTokens.current
+    // 1.3: a soft panel with no edge
+    if (soft) return background(if (t.bg == Color.Black) t.panel else t.fg.copy(alpha = .06f), shape)
     return background(if (t.bg == Color.Black) t.panel else t.fg.copy(alpha = .09f), shape).border(1.dp, t.fg.copy(alpha = .22f), shape)
 }
 
@@ -246,10 +268,27 @@ private fun Modifier.favSwipe(fav: Boolean, onFav: (Boolean) -> Unit): Modifier 
 
 /** A square icon button beside the search; filled while its choices are open or set away from the default. */
 @Composable
-private fun IconTab(path: String, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val t = LocalTokens.current
-    HudButton(onClick, modifier.size(44.dp).then(if (on) Modifier.background(t.fg, RoundedCornerShape(12.dp)) else Modifier.well(RoundedCornerShape(12.dp))), label = label) {
+private fun IconTab(path: String, label: String, on: Boolean, modifier: Modifier, soft: Boolean = false, onClick: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(if (soft) 14.dp else 12.dp)
+    HudButton(onClick, modifier.size(44.dp).then(if (on) Modifier.background(t.fg, shape) else Modifier.well(shape, soft)), label = label) {
         LineIcon(path, size = 18.dp, color = if (on) t.bg else t.fg, stroke = 2f)
+    }
+}
+
+/** 1.3: ALL UNITS and FAVORITES as two soft tiles; the picked one fills in. */
+@Composable
+private fun FavTiles(fav: Boolean, onPick: (Boolean) -> Unit) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        for ((text, pick) in listOf("ALL UNITS" to false, "FAVORITES" to true)) {
+            val on = fav == pick
+            HudButton({ onPick(pick) }, Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(16.dp)).background(if (on) t.fg else t.line(.05f)).testTag(if (pick) "showFavs" else "showAll"), label = text) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    if (pick) FavMark(on, size = 14.dp, color = if (on) t.bg else t.fg) else LineIcon(Lucide.GRID, size = 14.dp, color = if (on) t.bg else t.fg, stroke = 2f)
+                    HudText(text, size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+                }
+            }
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.AppLook
 import dev.tachyon.sentinel.ui.FavMark
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.draw.alpha
@@ -254,6 +255,14 @@ private fun loop(on: Boolean, ms: Int): Float {
 @Composable
 fun ColumnScope.DisplayPage(s: Settings, onUpdate: Update) {
     val t = LocalTokens.current
+    Group("LOOK") {
+        SettingRow("HOW HOME, THE INDEX AND SIGNALS ARE DRAWN · SETTINGS STAY THE SAME") {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                for ((look, name) in listOf(AppLook.SOFT to "1.3 SOFT", AppLook.CLASSIC to "CLASSIC"))
+                    LiftTile(name, s.look == look, { onUpdate { it.copy(look = look) } }, Modifier.weight(1f), tag = "look_${look.name}") { LookArt(look) }
+            }
+        }
+    }
     Group("COLORS") {
         SettingRow {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
@@ -297,6 +306,34 @@ private fun HourChip(label: String, hour: Int, modifier: Modifier, onClick: () -
         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             HudText(label, size = 9.sp, color = t.dim, spacing = 0.2.em); HudText("%02d:00".format(hour), size = 11.sp, spacing = 0.12.em)
         }
+    }
+}
+
+/** A tiny home in each look: soft tiles with accent dots, or lines and corner brackets. */
+@Composable
+private fun LookArt(look: AppLook) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Canvas(Modifier.fillMaxSize().padding(14.dp)) {
+        val w = size.width; val u = w / 12; val gap = u * .6f; val tile = (w - 2 * gap) / 3
+        drawRoundRect(t.fg, Offset(w * .2f, 0f), Size(w * .6f, u * 2.2f), CornerRadius(u * .5f))
+        for (i in 0..2) {
+            val x = i * (tile + gap); val y = u * 4f; val h = u * 4.4f
+            if (look == AppLook.SOFT) {
+                drawRoundRect(t.line(.09f), Offset(x, y), Size(tile, h), CornerRadius(u * 1.2f))
+                drawRoundRect(accent.copy(alpha = .8f), Offset(x + u * .7f, y + u * .7f), Size(u * 1.3f, u * 1.3f), CornerRadius(u * .4f))
+                drawRoundRect(t.fg, Offset(x + u * .7f, y + h - u * 1.5f), Size(tile * .55f, u * .7f), CornerRadius(u * .3f))
+            } else {
+                drawLine(t.line(.4f), Offset(x, y), Offset(x + tile, y), 1.dp.toPx())
+                drawRoundRect(t.fg, Offset(x, y + u * 1.6f), Size(tile * .6f, u * .9f), CornerRadius(2f))
+                drawRoundRect(t.line(.5f), Offset(x, y + u * .6f), Size(tile * .4f, u * .5f), CornerRadius(1f))
+            }
+        }
+        val y = size.height - u * 2.4f
+        if (look == AppLook.SOFT) drawRoundRect(t.line(.09f), Offset(0f, y), Size(w, u * 2.4f), CornerRadius(u * 1.2f))
+        else { val a = u * 1.2f; val s1 = 1.dp.toPx()
+            for ((x0, dx) in listOf(0f to 1f, w to -1f)) for ((y0, dy) in listOf(y to 1f, size.height to -1f)) {
+                drawLine(t.fg, Offset(x0, y0), Offset(x0 + dx * a, y0), s1); drawLine(t.fg, Offset(x0, y0), Offset(x0, y0 + dy * a), s1)
+            } }
     }
 }
 

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.AppLook
 import dev.tachyon.sentinel.data.DateFmt
 import dev.tachyon.sentinel.data.Readout
 import androidx.compose.runtime.Composable
@@ -318,6 +319,14 @@ class SettingsFlowTest {
         host(Settings(favPalettes = listOf("NORD"))) { s, update -> QuickConfig(QuickTab.VIEW, s, apps, {}, update, {}, {}) }
         rule.onNodeWithTag("quickFav_NORD").performClick()
         rule.runOnIdle { assertEquals("NORD", current.palette) }
+    }
+
+    @Test fun displayLetsTheOldLookComeBack() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("DISPLAY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("look_CLASSIC"))
+        rule.onNodeWithTag("look_CLASSIC").performClick()
+        rule.runOnIdle { assertEquals(AppLook.CLASSIC, current.look) }
     }
 
     @Test fun quickSlotsShowEveryReadoutAndFillThePickedSlot() {

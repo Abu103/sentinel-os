@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.layout.heightIn
+import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.ui.readoutIcon
 import dev.tachyon.sentinel.ui.LineIcon
@@ -52,7 +55,9 @@ import dev.tachyon.sentinel.ui.theme.Gap
 @Composable
 fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier = Modifier, labels: Map<Readout, String> = emptyMap(), power: Power? = null,
     heading: State<Float?>? = null, sun: Float? = null, dataUsed: Float? = null, onOpen: ((Readout) -> Unit)? = null, icons: Boolean = false, sky: String? = null,
+    soft: Boolean = false,
 ) {
+    if (soft) return SoftReadouts(slots, values, notifAlert, modifier, labels, power, heading, sun, dataUsed, onOpen, icons, sky)
     val line = LocalTokens.current.line(.3f); val accent = LocalAccent.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) {
         for (r in slots) Box(
@@ -77,6 +82,31 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             if (r == Readout.HDG && heading != null) HeadingTape(heading)
         }
         if (icons) Badge(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), alert, Modifier.align(Alignment.TopEnd).offset(y = (-10).dp).testTag("badge_${r.name}"))
+        }
+    }
+}
+
+/** The 1.3 look: each readout a soft tile, its icon on an accent tile, the value big and its code under it. */
+@Composable
+private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
+    heading: State<Float?>?, sun: Float?, dataUsed: Float?, onOpen: ((Readout) -> Unit)?, icons: Boolean, sky: String?) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        for (r in slots) {
+            val alert = r == Readout.NOTIF && notifAlert || r == Readout.PWR && power?.charging == true
+            Column(Modifier.weight(1f).heightIn(min = 78.dp).softPanel()
+                .then(if (onOpen != null) Modifier.clickable(onClickLabel = "${r.name} details", role = Role.Button) { onOpen(r) } else Modifier)
+                .testTag("readout_${r.name}").padding(11.dp), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                if (icons) LitIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), 26.dp, alert, Modifier.testTag("badge_${r.name}"))
+                if (icons) Box(Modifier.heightIn(min = Gap.Xs))
+                if (r == Readout.HDG && heading != null) HeadingValue(heading)
+                else HudText(values[r] ?: "--", size = 15.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else t.fg)
+                HudText(if (r == Readout.PWR && power?.charging == true) "CHARGING" else labels[r] ?: r.name, size = 7.sp, color = if (alert) accent else t.dim, spacing = 0.18.em)
+                if (r == Readout.PWR && power?.charging == true) ChargeLine(power.level)
+                if (r == Readout.SUN) SunArc(sun)
+                if (r == Readout.DATA) dataUsed?.let { Meter(it) }
+                if (r == Readout.HDG && heading != null) HeadingTape(heading)
+            }
         }
     }
 }

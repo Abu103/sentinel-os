@@ -21,6 +21,11 @@ class ThemeCodeTest {
         assertEquals(PlayerLook.IMMERSE, applyThemeCode(Settings(), themeCode(Settings(playerLook = PlayerLook.IMMERSE)))?.playerLook)
     }
 
+    @Test fun aCodeCarriesTheAppLook() {
+        assertEquals(AppLook.SOFT, Settings().look)
+        assertEquals(AppLook.CLASSIC, applyThemeCode(Settings(), themeCode(Settings(look = AppLook.CLASSIC)))?.look)
+    }
+
     @Test fun ownImagesAndFontsStayHome() {
         val worn = applyThemeCode(Settings(), themeCode(Settings(wallpaper = Wallpaper.CUSTOM, font = FontId.CUSTOM)))
         assertEquals(Wallpaper.NONE, worn?.wallpaper); assertEquals(FontId.MICHROMA, worn?.font)
