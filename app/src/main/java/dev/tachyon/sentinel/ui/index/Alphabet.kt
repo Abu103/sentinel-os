@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.derivedStateOf
@@ -64,6 +65,16 @@ import kotlin.math.roundToInt
 private const val GEAR = '*'
 private val alphabet = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ*".toList()
 
+/** One frame of the glide: a quarter of the way to item [goal], measured with the rows on screen; false once there (or stuck at an end). */
+private fun androidx.compose.foundation.gestures.ScrollScope.easeToward(list: LazyListState, goal: Int): Boolean {
+    val rows = list.layoutInfo.visibleItemsInfo
+    val distance = rows.firstOrNull { it.index == goal }?.offset?.toFloat()
+        ?: if (rows.isEmpty()) return false else (goal - list.firstVisibleItemIndex) * rows.sumOf { it.size }.toFloat() / rows.size - list.firstVisibleItemScrollOffset
+    if (kotlin.math.abs(distance) < 1f) return false
+    val step = distance * .25f
+    return kotlin.math.abs(scrollBy(if (kotlin.math.abs(step) < 1f) distance else step)) > .1f
+}
+
 /** How much of each list edge the strip takes. */
 val StripWidth = 28.dp
 
@@ -80,8 +91,11 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     var current by remember { mutableStateOf<Char?>(null) }
     var fingerY by remember { mutableFloatStateOf(0f) }
     var lingering by remember { mutableStateOf(false) }
-    // the list glides to each letter instead of jumping; a newer letter takes over the glide
+    // the list glides to each letter instead of jumping: one glide eases a little closer to the newest letter every frame,
+    // so sliding along the strip moves the list smoothly however far apart the letters are
     var glide by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var goal by remember { mutableStateOf<Int?>(null) }
+    val motion = dev.tachyon.sentinel.ui.theme.LocalMotion.current
     val active = touching || list.isScrollInProgress
     LaunchedEffect(active) { if (active) lingering = true else { delay(900); lingering = false } }
     val shown by animateFloatAsState(if (mode == AlphaMode.ALWAYS || active || lingering) 1f else 0f, tween(250), label = "alphabet")
@@ -100,7 +114,11 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
         if (c == current) return
         current = c
         if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        target(c)?.let { i -> glide?.cancel(); glide = scope.launch { list.animateScrollToItem(i) } }
+        target(c)?.let { i ->
+            if (!motion) { glide?.cancel(); glide = scope.launch { list.scrollToItem(i) }; return }
+            goal = i
+            if (glide?.isActive != true) glide = scope.launch { list.scroll { while (true) { if (!easeToward(list, goal ?: break)) { if (!touching) { goal = null; break } }; withFrameNanos { } } } }
+        }
     }
 
     // both edges take the finger, so either thumb works; the letters always draw on the right
