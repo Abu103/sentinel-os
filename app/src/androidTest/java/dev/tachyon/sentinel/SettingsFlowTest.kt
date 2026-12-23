@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.DateFmt
+import dev.tachyon.sentinel.data.Readout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -316,6 +318,19 @@ class SettingsFlowTest {
         host(Settings(favPalettes = listOf("NORD"))) { s, update -> QuickConfig(QuickTab.VIEW, s, apps, {}, update, {}, {}) }
         rule.onNodeWithTag("quickFav_NORD").performClick()
         rule.runOnIdle { assertEquals("NORD", current.palette) }
+    }
+
+    @Test fun quickSlotsShowEveryReadoutAndFillThePickedSlot() {
+        host(Settings()) { s, update -> QuickConfig(QuickTab.SLOTS, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithTag("qSlot_1").performClick()
+        rule.onNodeWithTag("qRead_STEPS").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(Readout.STEPS, current.slots[1]) }
+    }
+
+    @Test fun quickDateIsTiles() {
+        host(Settings()) { s, update -> QuickConfig(QuickTab.CHRONO, s, apps, {}, update, {}, {}) }
+        rule.onNodeWithTag("qDate_ISO").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(DateFmt.ISO, current.date) }
     }
 
     @Test fun theStartUpCanBeReplayed() {
