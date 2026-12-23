@@ -82,40 +82,181 @@ import dev.tachyon.sentinel.ui.settings.RowLabel
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import dev.tachyon.sentinel.data.faceScale
+import kotlinx.coroutines.delay
+import java.time.LocalTime
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.offset
+import dev.tachyon.sentinel.ui.theme.motion
+import androidx.compose.animation.core.animateDpAsState
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.ui.Hatch
 
 typealias Update = ((Settings) -> Settings) -> Unit
 
-/** Quick config sheet: hold on home or tap the clock. */
+/** Quick config sheet: hold on home or tap the clock. Its four tabs are icon tiles, and each leads with something live. */
 @Composable
 fun QuickConfig(tab: QuickTab, s: Settings, apps: List<AppEntry>, onTab: (QuickTab) -> Unit, onUpdate: Update, onFull: () -> Unit, onClose: () -> Unit) {
     val t = LocalTokens.current
     Sheet(onClose) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-            OptionStrip(QuickTab.entries.map { Opt(it.name, it == tab) { onTab(it) } }, Modifier.weight(1f))
-            HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Done") { LineIcon(Icons.CHECK) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                HudText("QUICK CONFIG", size = 16.sp, display = true, spacing = 0.05.em)
+                Hatch(Modifier.width(60.dp))
+            }
+            HudButton(onClose, Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(t.fg), label = "Done") { LineIcon(Icons.CHECK, color = t.bg) }
         }
-        Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
-            Panel { when (tab) {
-                QuickTab.CHRONO -> {
-                    ChronoFace(s, onUpdate)
-                    ChronoFormat(s, onUpdate)
-                    ToggleRow("MOTION", s.motion) { v -> onUpdate { it.copy(motion = v) } }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            QuickTab.entries.forEach { q -> TabTile(q, q == tab, Modifier.weight(1f)) { onTab(q) } }
+        }
+        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
+            when (tab) {
+                QuickTab.CHRONO -> QuickChrono(s, onUpdate)
+                QuickTab.VIEW -> QuickView(s, onUpdate)
+                QuickTab.SLOTS -> QuickSlots(s, onUpdate)
+                QuickTab.DOCK -> Panel { DockEditor(s, apps, onUpdate) }
+            }
+            HudButton(onFull, Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(t.line(.05f)).testTag("fullConfig"), label = "Full system config") {
+                Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                    Lit(Lucide.SYSTEM, 30.dp)
+                    HudText("FULL SYSTEM CONFIG", Modifier.weight(1f), size = 10.sp, spacing = 0.18.em)
+                    LineIcon(Lucide.CHEVRON_RIGHT, size = 14.dp, color = t.dim, stroke = 2f)
                 }
-                QuickTab.VIEW -> {
-                    OptionGroup("THEME", choices(s.theme, Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO") { v -> onUpdate { it.copy(theme = v) } }, 3)
-                    FavoritePalettes(s, onUpdate)
-                    OptionGroup("MEDIA PLAYER", choices(s.media, MediaMode.OFF to "OFF", MediaMode.BAR to "DOCK BAR", MediaMode.TAB to "CLOCK TAB") { v -> onUpdate { it.copy(media = v) } }, 3)
-                    OptionGroup("WALLPAPER", choices(s.wallpaper, *Wallpaper.entries.filter { it != Wallpaper.CUSTOM }.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(wallpaper = v) } }, 4)
+            }
+        }
+    }
+}
+
+private val tabIcons = mapOf(QuickTab.CHRONO to Lucide.CLOCK, QuickTab.VIEW to Lucide.PALETTE, QuickTab.SLOTS to Lucide.GAUGE, QuickTab.DOCK to Lucide.DOCK)
+
+/** A tab as a tile: its icon in the accent over its name; the open one fills in and lifts a little. */
+@Composable
+private fun TabTile(tab: QuickTab, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val lift by animateDpAsState(if (on) (-2).dp else 0.dp, motion(220), label = "lift")
+    HudButton(onClick, modifier.offset(y = lift).height(58.dp).clip(RoundedCornerShape(16.dp)).background(if (on) t.fg else t.line(.05f)).testTag("qtab_${tab.name}"), label = tab.name) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            LineIcon(tabIcons.getValue(tab), size = 17.dp, color = if (on) t.bg else accent, stroke = 2f)
+            HudText(tab.name, size = 7.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+        }
+    }
+}
+
+/** An icon on a soft tile in the accent, like the settings tiles. */
+@Composable
+private fun Lit(icon: String, size: androidx.compose.ui.unit.Dp) {
+    val accent = LocalAccent.current
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(accent.copy(alpha = .16f)), Alignment.Center) { LineIcon(icon, size = size * .52f, color = accent, stroke = 2f) }
+}
+
+/** A small tile in a row of choices: filled when picked. */
+@Composable
+private fun Pick(label: String, on: Boolean, modifier: Modifier, tag: String? = null, height: androidx.compose.ui.unit.Dp = 62.dp, onClick: () -> Unit, top: @Composable (Color) -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onClick, modifier.height(height).clip(RoundedCornerShape(16.dp)).background(if (on) t.fg else t.line(.05f)).then(if (tag != null) Modifier.testTag(tag) else Modifier), label = label) {
+        Column(Modifier.fillMaxSize().padding(10.dp), Arrangement.SpaceBetween) {
+            top(if (on) t.bg else t.fg)
+            HudText(label, size = 7.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Label(text: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Row(Modifier.padding(top = Gap.S), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Box(Modifier.width(3.dp).height(11.dp).clip(RoundedCornerShape(2.dp)).background(accent))
+        HudText(text, size = 9.sp, color = t.dim, spacing = 0.28.em)
+        Box(Modifier.weight(1f).height(1.dp).background(t.line(.09f)))
+    }
+}
+
+/** CHRONO: the clock at its size, the worn face (switched by holding the clock on home), then the format as tiles. */
+@Composable
+private fun QuickChrono(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    val now by produceState(LocalTime.now()) { while (true) { value = LocalTime.now(); delay(1000) } }
+    val hour = if (s.h24) now.hour else (now.hour % 12).let { if (it == 0) 12 else it }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(t.line(.05f)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        HudText("%02d:%02d".format(hour, now.minute) + if (s.secs) ":%02d".format(now.second) else "", size = (40 * s.faceScale).sp, display = true, spacing = 0.02.em)
+        Row(Modifier.testTag("faceHint"), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            HudText(s.face.name, size = 9.sp, spacing = 0.18.em)
+            HudText("· HOLD THE CLOCK ON HOME TO SWITCH", size = 8.sp, color = t.dim, spacing = 0.14.em)
+        }
+    }
+    HudSlider("SIZE · ${s.face.name}", s.faceSizes[s.face] ?: 100, 70..130, 5, "%") { v -> onUpdate { it.copy(faceSizes = it.faceSizes + (it.face to v)) } }
+    Label("FORMAT")
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        Pick("24H", s.h24, Modifier.weight(1f), "q24", onClick = { onUpdate { it.copy(h24 = !it.h24) } }) { c -> HudText(if (s.h24) "24" else "12", size = 13.sp, color = c, display = true) }
+        Pick("SECONDS", s.secs, Modifier.weight(1f), "qSecs", onClick = { onUpdate { it.copy(secs = !it.secs) } }) { c -> HudText(":%02d".format(now.second), size = 13.sp, color = c, display = true) }
+        Pick("MOTION", s.motion, Modifier.weight(1f), "qMotion", onClick = { onUpdate { it.copy(motion = !it.motion) } }) { c -> HudText(if (s.motion) "ON" else "OFF", size = 13.sp, color = c, display = true) }
+    }
+    OptionGroup("DATE", choices(s.date, DateFmt.DMY to "D.M.Y", DateFmt.ISO to "ISO", DateFmt.OFF to "OFF") { v -> onUpdate { it.copy(date = v) } }, 3)
+    if (s.face == Face.BLOCK) OptionGroup("BLOCK LAYOUT", choices(s.block, BlockLayout.STACK to "STACKED", BlockLayout.ROW to "IN A ROW") { v -> onUpdate { it.copy(block = v) } }, 2)
+    if (s.face == Face.WORDS) OptionGroup("WORDS", choices(s.words, WordsStyle.PHRASE to "PHRASE", WordsStyle.POSTER to "POSTER", WordsStyle.EXACT to "EXACT") { v -> onUpdate { it.copy(words = v) } }, 3)
+    if (s.face == Face.ROLL) Panel {
+        ToggleRow("WORLD TIMES", s.showWorld) { v -> onUpdate { it.copy(showWorld = v) } }
+        if (s.showWorld) SettingRow { WorldTimes(s, onUpdate) }
+    }
+}
+
+/** VIEW: the theme as three little screens, your favorite palettes as cards in their own colors, the player as tiles. */
+@Composable
+private fun QuickView(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        listOf(Theme.DARK to "DARK", Theme.LIGHT to "LIGHT", Theme.AUTO to "AUTO").forEach { (theme, name) ->
+            Pick(name, s.theme == theme, Modifier.weight(1f), "qTheme_$name", 74.dp, { onUpdate { it.copy(theme = theme) } }) { c ->
+                val dark = Color(0xFF050505); val light = Color(0xFFECEBE6)
+                Row(Modifier.size(30.dp, 20.dp).clip(RoundedCornerShape(6.dp)).border(1.dp, c.copy(alpha = .25f), RoundedCornerShape(6.dp))) {
+                    when (theme) { Theme.DARK -> Box(Modifier.fillMaxSize().background(dark)); Theme.LIGHT -> Box(Modifier.fillMaxSize().background(light))
+                        else -> { Box(Modifier.weight(1f).fillMaxHeight().background(dark)); Box(Modifier.weight(1f).fillMaxHeight().background(light)) } }
                 }
-                QuickTab.SLOTS -> {
-                    Caption("READOUTS UNDER THE CLOCK")
-                    s.slots.forEachIndexed { i, r ->
-                        Cycler("SLOT 0${i + 1}", r.name, { d -> onUpdate { it.copy(slots = it.slots.toMutableList().apply { this[i] = Readout.entries[Math.floorMod(r.ordinal + d, Readout.entries.size)] }) } })
-                    }
+            }
+        }
+    }
+    Label("FAVORITE PALETTES")
+    FavoritePalettes(s, onUpdate)
+    Label("MEDIA PLAYER")
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        listOf(Triple(MediaMode.OFF, "OFF", Icons.CLOSE), Triple(MediaMode.BAR, "DOCK BAR", Lucide.DOCK), Triple(MediaMode.TAB, "CLOCK TAB", Lucide.CLOCK)).forEach { (mode, name, icon) ->
+            Pick(name, s.media == mode, Modifier.weight(1f), "qMedia_${mode.name}", onClick = { onUpdate { it.copy(media = mode) } }) { c -> LineIcon(icon, size = 15.dp, color = c, stroke = 2f) }
+        }
+    }
+    OptionGroup("WALLPAPER", choices(s.wallpaper, *Wallpaper.entries.filter { it != Wallpaper.CUSTOM }.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(wallpaper = v) } }, 4)
+}
+
+/** SLOTS: the three readouts as tiles; tap one, then pick what it shows. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickSlots(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current
+    var pick by remember { mutableStateOf<Int?>(null) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(t.line(.05f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            s.slots.forEachIndexed { i, r ->
+                Pick(r.name, pick == i, Modifier.weight(1f), "qSlot_$i", 76.dp, { pick = if (pick == i) null else i }) { c -> HudText("SLOT 0${i + 1}", size = 7.sp, color = c.copy(alpha = .6f), spacing = 0.16.em) }
+            }
+        }
+        Caption("READOUTS UNDER THE CLOCK", Modifier.align(Alignment.CenterHorizontally))
+        HudText(pick?.let { "PICK WHAT SLOT 0${it + 1} SHOWS" } ?: "TAP ONE TO CHANGE IT", Modifier.align(Alignment.CenterHorizontally), size = 8.sp, color = t.dim, spacing = 0.16.em)
+    }
+    pick?.let { i ->
+        Label("READOUTS")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Readout.entries.forEach { r ->
+                val on = s.slots[i] == r
+                HudButton({ onUpdate { it.copy(slots = it.slots.toMutableList().apply { this[i] = r }) }; pick = null },
+                    Modifier.height(38.dp).clip(RoundedCornerShape(12.dp)).background(if (on) t.fg else t.line(.05f)).testTag("qRead_${r.name}"), label = r.name) {
+                    HudText(r.name, Modifier.padding(horizontal = 12.dp), size = 9.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
                 }
-                QuickTab.DOCK -> DockEditor(s, apps, onUpdate)
-            } }
-            HudButton(onFull, Modifier.fillMaxWidth().border(1.dp, t.line(.3f), RoundedCornerShape(6.dp))) { HudText("FULL SYSTEM CONFIG →", size = 10.sp, color = t.soft, spacing = 0.25.em) }
+            }
         }
     }
 }
@@ -191,35 +332,26 @@ internal fun CitySearch(s: Settings, onUpdate: Update) {
     OptionGrid(options.map { c -> Opt(c.name, c in s.worldTimes) { onUpdate { it.toggleCity(c) } } }, 3)
 }
 
-@Composable
-private fun Cycler(label: String, value: String, step: (Int) -> Unit) {
-    val t = LocalTokens.current
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
-        Caption(label, Modifier.width(72.dp))
-        HudButton({ step(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f), RoundedCornerShape(5.dp)), label = "Previous") { LineIcon(Icons.LEFT, size = 14.dp) }
-        Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(value) }
-        HudButton({ step(1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f), RoundedCornerShape(5.dp)), label = "Next") { LineIcon(Icons.RIGHT, size = 14.dp) }
-    }
-}
 
-/** The starred palettes as tiles: one tap wears a palette with its first accent. */
+/** The starred palettes as cards in their own colors, four across: one tap wears a palette with its first accent. */
 @Composable
 private fun FavoritePalettes(s: Settings, onUpdate: Update) {
     val t = LocalTokens.current; val favs = favorites(s)
-    Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-        Caption("FAVORITE PALETTES")
-        if (favs.isEmpty()) Note("STAR PALETTES IN SETTINGS › PALETTE TO SWITCH BETWEEN THEM HERE")
-        else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.S)) {
-            favs.forEach { f ->
-                HudButton({ onUpdate(f.wear) }, Modifier.width(76.dp).testTag("quickFav_${f.key}"), label = "Wear ${f.name}") {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.then(if (f.worn) Modifier.border(2.dp, t.fg, RoundedCornerShape(8.dp)).padding(4.dp) else Modifier.padding(4.dp))) {
-                            Tile(f.bg, f.fg, if (f.worn) LocalAccent.current else f.accent, 44.dp)
+    if (favs.isEmpty()) Note("STAR PALETTES IN SETTINGS › PALETTE TO SWITCH BETWEEN THEM HERE")
+    else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        favs.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                row.forEach { f ->
+                    val shape = RoundedCornerShape(16.dp)
+                    HudButton({ onUpdate(f.wear) }, Modifier.weight(1f).height(72.dp).clip(shape).background(f.bg).border(if (f.worn) 2.dp else 1.dp, if (f.worn) t.fg else t.line(.12f), shape).testTag("quickFav_${f.key}"), label = "Wear ${f.name}") {
+                        Column(Modifier.fillMaxSize().padding(9.dp), Arrangement.SpaceBetween) {
+                            HudText("Aa", size = 15.sp, color = f.fg, display = true, spacing = 0.em)
+                            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(3.dp)) { Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(2.dp)).background(f.accent)); Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(2.dp)).background(f.fg.copy(alpha = .5f))) }
+                            HudText(f.name, size = 6.sp, color = f.fg, spacing = 0.12.em, maxLines = 1)
                         }
-                        HudText(f.name, size = 7.sp, color = if (f.worn) t.fg else t.dim, spacing = 0.12.em)
-                        if (f.custom) SourceTag("CUSTOM", loud = true) else SourceTag("SENTINEL")
                     }
                 }
+                repeat(4 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }

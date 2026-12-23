@@ -649,6 +649,8 @@ fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
             }
             if (open == i) SettingRow("SETTINGS · DOCK · RENAMES · HIDDEN APPS · PICKED ICONS · WALLPAPER · FONT") {
                 HoldButton("HOLD TO RESTORE", "RESTORING…", "restore_$i") { b.restore(uri) }
+                // deleting can't be undone, so it asks for the same long hold
+                HoldButton("HOLD TO DELETE THIS BACKUP", "DELETING…", "delete_$i") { open = null; b.delete(uri) }
             }
         }
     }

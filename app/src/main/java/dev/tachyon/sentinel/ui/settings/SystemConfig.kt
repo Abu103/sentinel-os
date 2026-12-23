@@ -755,6 +755,7 @@ data class Grants(
 data class BackupUi(
     val folder: String? = null, val files: List<Pair<String, Uri>> = emptyList(),
     val pickFolder: () -> Unit = {}, val export: () -> Unit = {}, val restore: (Uri) -> Unit = {}, val importFile: () -> Unit = {},
+    val delete: (Uri) -> Unit = {},
 )
 
 /** The visualizer's options, with a live preview on a demo beat at the top. */

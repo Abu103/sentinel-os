@@ -221,6 +221,22 @@ class SettingsFlowTest {
         rule.runOnIdle { assertEquals(Settings(), current) }
     }
 
+    @Test fun aBackupIsDeletedOnlyWithAHold() {
+        val file = android.net.Uri.parse("content://backups/Sentinel-02-20-12-2026.zip")
+        var deleted: android.net.Uri? = null
+        host(Settings()) { s, update ->
+            SystemConfig(s, apps, update, {}, backup = dev.tachyon.sentinel.ui.settings.BackupUi("SENTINEL", listOf("Sentinel-02-20-12-2026.zip" to file), delete = { deleted = it }))
+        }
+        open("BACKUP")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("backup_0"))
+        rule.onNodeWithTag("backup_0").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("delete_0"))
+        rule.onNodeWithTag("delete_0").performClick() // a quick tap does nothing
+        rule.runOnIdle { assertEquals(null, deleted) }
+        rule.onNodeWithTag("delete_0").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
+        rule.runOnIdle { assertEquals(file, deleted) }
+    }
+
     @Test fun sheetIgnoresTapsInside() {
         var closed = false
         host(Settings()) { s, update -> QuickConfig(QuickTab.SLOTS, s, apps, {}, update, {}, { closed = true }) }

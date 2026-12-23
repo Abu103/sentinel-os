@@ -256,7 +256,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     backup = BackupUi(
                         s.backupFolder.takeIf { it.isNotEmpty() }?.let { Uri.parse(it).lastPathSegment?.substringAfterLast(':')?.ifEmpty { "STORAGE" }?.uppercase() },
                         backups, { pickFolder.launch(null) }, vm::exportBackup, vm::restoreBackup,
-                        { pickBackup.launch(arrayOf("application/zip", "application/octet-stream")) },
+                        { pickBackup.launch(arrayOf("application/zip", "application/octet-stream")) }, vm::deleteBackup,
                     ),
                 )
             }

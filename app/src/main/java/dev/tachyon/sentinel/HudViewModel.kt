@@ -281,6 +281,13 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         }.orEmpty()
     }.getOrDefault(emptyList())
 
+    /** Deletes one backup from the folder, then lists the folder again. */
+    fun deleteBackup(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
+        val gone = runCatching { DocumentsContract.deleteDocument(getApplication<Application>().contentResolver, uri) }.getOrDefault(false)
+        toast(if (gone) "BACKUP DELETED" else "COULD NOT DELETE // PICK THE BACKUP FOLDER AGAIN")
+        listBackups()
+    }
+
     /** Writes Sentinel-NN-dd-MM-yyyy.zip into the backup folder: every setting, plus the wallpaper and font files. */
     fun exportBackup() = viewModelScope.launch(Dispatchers.IO) {
         val app = getApplication<Application>(); val s = store.settings.first()
