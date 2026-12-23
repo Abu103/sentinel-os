@@ -356,7 +356,7 @@ private val sectionWords = mapOf(
     "CHRONO" to "time hours minutes clock face watch radar sweep blips contacts block orbit dial tape words phrase poster exact binary segment terminal matrix roll slab world times cities zones 24h 12h seconds date format size bigger smaller scale",
     "ATMOS" to "rain sun climate weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon page swipe week cities places big sky cards",
     "HOME" to "home screen main screen meeting appointment schedule media player music dock bar style classic cover slim clock tab expand header hint readouts next event calendar agenda daily briefing morning summary",
-    "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview",
+    "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview player classic immerse console vinyl tape orbit tiles peaks led scope bloom cascade",
     "READOUTS" to "direction north percent battery level slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar heading compass hdg rain uv sunscreen air quality pollution aqi moon phase day passed temp temperature hot ram memory screen time usage",
     "DOCK" to "favorites favourites dock style brackets rail minimal tray slots icon size labels names",
     "GESTURES" to "shortcut shortcuts actions swipe up down double tap hold lock signals quick",

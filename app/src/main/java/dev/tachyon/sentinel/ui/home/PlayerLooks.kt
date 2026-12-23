@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.round
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -77,7 +78,7 @@ internal fun ColumnScope.ImmersePlayer(track: Track, onMedia: (MediaAction) -> U
             if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
         }
     }
-    if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(48.dp), preview = preview)
+    if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(if (s.vizStyle.round) 76.dp else 48.dp), preview = preview)
     Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
         Progress(track.progress(at), track.seeker(preview))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Caption(clockText(at)); if (track.duration > 0) Caption(clockText(track.duration)) }
@@ -113,7 +114,7 @@ internal fun ColumnScope.ConsolePlayer(track: Track, onMedia: (MediaAction) -> U
         HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 17.sp, spacing = 0.12.em)
         if (track.artist.isNotBlank()) Caption(track.artist.uppercase())
     }
-    if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(48.dp), preview = preview)
+    if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(if (s.vizStyle.round) 76.dp else 48.dp), preview = preview)
     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         val done = track.progress(at)
         Canvas(Modifier.fillMaxWidth().height(28.dp).testTag("seek").scrub(track.seeker(preview))) {

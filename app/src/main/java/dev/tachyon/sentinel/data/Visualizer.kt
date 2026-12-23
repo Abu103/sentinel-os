@@ -6,11 +6,17 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
 
-// MIRROR, WAVE and GLOW left in 1.3; a phone that used one loads BARS
-enum class VizStyle { BARS, RING, PULSE, DOTS, CAPSULES, CURVE, HOP, LEVEL }
+// WAVE and GLOW left in 1.3 (a phone that used one loads BARS); MIRROR came back, redrawn, with the five after it
+enum class VizStyle { BARS, RING, PULSE, DOTS, CAPSULES, CURVE, HOP, LEVEL, PEAKS, MIRROR, LED, SCOPE, BLOOM, CASCADE }
+
+/** Styles new in 1.3, tagged in the picker. */
+val NewVizStyles = setOf(VizStyle.PEAKS, VizStyle.MIRROR, VizStyle.LED, VizStyle.SCOPE, VizStyle.BLOOM, VizStyle.CASCADE)
 
 /** The calm styles: few soft shapes that ease up and settle slowly instead of snapping to the beat. */
-val VizStyle.calm get() = this >= VizStyle.CAPSULES
+val VizStyle.calm get() = this in setOf(VizStyle.CAPSULES, VizStyle.CURVE, VizStyle.HOP, VizStyle.LEVEL, VizStyle.BLOOM)
+
+/** The round styles, which need a taller strip in the player to read as shapes. */
+val VizStyle.round get() = this in setOf(VizStyle.RING, VizStyle.PULSE, VizStyle.BLOOM)
 
 /** Averages [levels] into [k] even groups, written into [out], lifted so slow easing still shows the moves. */
 fun groupLevels(levels: FloatArray, k: Int, out: FloatArray = FloatArray(k)): FloatArray {

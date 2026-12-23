@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel
 
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -38,7 +40,7 @@ import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.PlayerLook
 import dev.tachyon.sentinel.ui.home.PlayerBody
-import dev.tachyon.sentinel.ui.settings.PlayerLookGroup
+import dev.tachyon.sentinel.ui.settings.VisualizerPicker
 import org.junit.Test
 
 /** What 1.2 adds on screen: the boot sequence, the palette editor and folders. */
@@ -93,9 +95,14 @@ class V12FlowTest {
         // the demo track plays forever, so the clock only moves when the test moves it
         rule.mainClock.autoAdvance = false
         var s by mutableStateOf(Settings())
-        rule.setContent { HudTheme(s, 12, null) { PlayerLookGroup(s, { s = it(s) }) } }
+        rule.setContent { HudTheme(s, 12, null) { VisualizerPicker(s, { s = it(s) }, true, {}, {}) } }
         rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithTag("playerRail").performScrollToNode(hasTestTag("player_CONSOLE"))
         rule.onNodeWithTag("player_CONSOLE").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        // a tap only picks it; APPLY sets it, like WALLPAPER
+        assertEquals(PlayerLook.CLASSIC, s.playerLook)
+        rule.onNodeWithTag("vizApply").performClick()
         assertEquals(PlayerLook.CONSOLE, s.playerLook)
     }
 

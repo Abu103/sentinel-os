@@ -161,6 +161,8 @@ fun SystemConfig(
     var walls by rememberSaveable { mutableStateOf(false) }
     if (walls) return WallpaperPicker(s, onUpdate, onPickWallpaper, wallpaperFile, wallpaperName) { walls = false }
     var fonts by rememberSaveable { mutableStateOf(false) }
+    var viz by rememberSaveable { mutableStateOf(false) }
+    if (viz) return VisualizerPicker(s, onUpdate, access.microphone, grants.microphone) { viz = false }
     if (fonts) return FontPicker(s, onUpdate, onPickFont, customFont) { fonts = false }
     // the palette editor: a palette of yours to change, or a new one
     var editing by remember { mutableStateOf<Pair<MyPalette, Boolean>?>(null) }
@@ -200,7 +202,7 @@ fun SystemConfig(
         CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(open) { open = it }) {
         LazyColumn(Modifier.weight(1f), if (open == null) list else page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
             if (open == null && search.isBlank()) item {
-                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; else -> open = title } }
+                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; "VISUALIZER" -> viz = true; else -> open = title } }
             }
             item { Display(s, onUpdate) }
             item { PaletteSection(s, onUpdate) { p, new -> editing = p to new } }
@@ -248,12 +250,7 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("11", "VISUALIZER", "THE FULL PLAYER'S LOOK AND THE MUSIC'S LEVELS · ON THE BEAT OR THE LIVE SOUND") {
-                    Panel {
-                        PlayerLookGroup(s, onUpdate)
-                        VisualizerGroup(s, onUpdate, access.microphone, grants.microphone)
-                    }
-                }
+                Section("11", "VISUALIZER", "IN USE · ${s.playerLook.name} · ${if (s.viz) s.vizStyle.name else "NO LEVELS"}", onOpen = { viz = true })
             }
             item {
                 Section("12", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
@@ -763,25 +760,3 @@ data class BackupUi(
     val delete: (Uri) -> Unit = {},
 )
 
-/** The visualizer's options, with a live preview on a demo beat at the top. */
-@Composable
-private fun VisualizerGroup(s: Settings, onUpdate: Update, micGranted: Boolean, askMic: () -> Unit) {
-    val t = LocalTokens.current
-    Box(Modifier.fillMaxWidth().height(120.dp).brackets(t.line(.35f)).padding(horizontal = Gap.L, vertical = Gap.M)) {
-        if (s.viz) Viz(s, playing = true, modifier = Modifier.fillMaxSize().padding(bottom = Gap.L), preview = true)
-        HudText(if (s.viz) "PREVIEW · DEMO BEAT" else "OFF · THE PLAYER SHOWS ITS PLAIN BARS", Modifier.align(Alignment.BottomStart), size = 9.sp, color = t.dim, spacing = 0.2.em)
-    }
-    if (s.media == MediaMode.OFF) Note("THE MEDIA PLAYER IS OFF IN HOME (08) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")
-    ToggleRow("SHOW", s.viz) { v -> onUpdate { it.copy(viz = v) } }
-    if (!s.viz) return
-    OptionGroup("STYLE", choices(s.vizStyle, *VizStyle.entries.map { it to it.name }.toTypedArray()) { v -> onUpdate { it.copy(vizStyle = v) } }, 3)
-    OptionGroup("SOURCE", choices(s.vizSource, VizSource.BEAT to "BEAT", VizSource.LIVE to "LIVE AUDIO") { v ->
-        if (v == VizSource.LIVE && !micGranted) askMic()
-        onUpdate { it.copy(vizSource = v) }
-    }, 2)
-    if (s.vizSource == VizSource.LIVE) HudText(if (micGranted) "LIVE · REACTS TO THE SOUND ITSELF" else "LIVE NEEDS MICROPHONE ACCESS (19) · UNTIL THEN IT FOLLOWS THE BEAT",
-        size = 10.sp, color = t.dim, spacing = 0.08.em, maxLines = 2)
-    Pair2({ OptionGroup("BARS", choices(s.vizBands, 12 to "12", 24 to "24", 48 to "48") { v -> onUpdate { it.copy(vizBands = v) } }, 3, it) },
-        { OptionGroup("SENSITIVITY", choices(s.vizGain, VizGain.LOW to "LOW", VizGain.MID to "MID", VizGain.HIGH to "HIGH") { v -> onUpdate { it.copy(vizGain = v) } }, 3, it) })
-    OptionGroup("COLOR", choices(s.vizColor, VizColor.ACCENT to "ACCENT", VizColor.TEXT to "TEXT", VizColor.DUAL to "TEXT + ACCENT PEAKS") { v -> onUpdate { it.copy(vizColor = v) } }, 3)
-}

@@ -61,7 +61,7 @@ import dev.tachyon.sentinel.data.PlayerLook
 import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.VizStyle
 import dev.tachyon.sentinel.ui.home.PlayerSheet
-import dev.tachyon.sentinel.ui.settings.PlayerLookGroup
+import dev.tachyon.sentinel.ui.settings.VisualizerPicker
 import org.junit.Test
 import java.io.File
 import java.time.LocalDateTime
@@ -240,7 +240,7 @@ class FaceShots {
         var picker by mutableStateOf(false)
         rule.mainClock.autoAdvance = false // the track plays forever, so the test moves the clock itself
         rule.setContent { HudTheme(s, 12, null) {
-            if (picker) Box(Modifier.width(392.dp).background(LocalTokens.current.bg).padding(24.dp).testTag("looks")) { PlayerLookGroup(s) {} }
+            if (picker) Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("looks")) { VisualizerPicker(s, {}, true, {}, {}) }
             else Box(Modifier.size(392.dp, 860.dp).background(LocalTokens.current.bg).testTag("player")) { PlayerSheet(track, false, {}, {}, {}, s) }
         } }
         for (look in PlayerLook.entries) { s = s.copy(playerLook = look); rule.mainClock.advanceTimeBy(800); save(dir, "player_${look.name}", "player") }

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.round
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.ui.theme.WHITE_ACCENT
 
@@ -333,7 +334,7 @@ private fun ColumnScope.ClassicPlayer(track: Track, video: Boolean, onMedia: (Me
         HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 18.sp, display = true, spacing = 0.06.em)
         if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
     }
-    if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(72.dp), preview = preview)
+    if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(if (s.vizStyle.round) 80.dp else 72.dp), preview = preview)
     Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
         Progress(track.progress(at), track.seeker(preview))
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {

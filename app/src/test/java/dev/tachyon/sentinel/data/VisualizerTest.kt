@@ -27,8 +27,15 @@ class VisualizerTest {
         assertTrue(!isSilent(fftToBands(ByteArray(1024).also { it[40] = 60 }, 24)))
     }
 
-    @Test fun calmStylesAreTheNewFive() {
-        assertEquals(listOf(VizStyle.CAPSULES, VizStyle.CURVE, VizStyle.HOP, VizStyle.LEVEL), VizStyle.entries.filter { it.calm })
+    @Test fun calmStylesEaseAndRoundOnesGetRoom() {
+        assertEquals(listOf(VizStyle.CAPSULES, VizStyle.CURVE, VizStyle.HOP, VizStyle.LEVEL, VizStyle.BLOOM), VizStyle.entries.filter { it.calm })
+        assertEquals(listOf(VizStyle.RING, VizStyle.PULSE, VizStyle.BLOOM), VizStyle.entries.filter { it.round })
+        assertEquals(VizStyle.entries.drop(8).toSet(), NewVizStyles)
+    }
+
+    @Test fun mirrorIsBackAndTheRemovedOnesStillLoadBars() {
+        assertEquals(VizStyle.MIRROR, decodeSettings("""{"vizStyle":"MIRROR"}""").vizStyle)
+        assertEquals(VizStyle.BARS, decodeSettings("""{"vizStyle":"WAVE"}""").vizStyle)
     }
 
     @Test fun groupsAverageEvenlyAndLiftQuietSound() {
