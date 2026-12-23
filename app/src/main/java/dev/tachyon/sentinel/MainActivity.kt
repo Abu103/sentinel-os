@@ -37,9 +37,12 @@ class MainActivity : ComponentActivity() {
                 HudApp(vm, ::isHome, ::requestHome)
             }
         }
-        // upright unless ROTATE is on
+        // upright unless ROTATE is on, or STANDBY is on and the phone is charging, so it can turn sideways into the bedside clock
         lifecycleScope.launch {
-            vm.ui.map { it.settings.rotate }.distinctUntilChanged().collect {
+            // STANDBY only turns plain home sideways: the INDEX, settings or a sheet stay upright
+            kotlinx.coroutines.flow.combine(vm.ui.map { Triple(it.settings.rotate, it.settings.standby, it.nav == Nav()) }, dev.tachyon.sentinel.system.Battery.state.map { it?.charging == true }) { (rotate, standby, home), charging ->
+                rotate || (standby && charging && home)
+            }.distinctUntilChanged().collect {
                 requestedOrientation = if (it) ActivityInfo.SCREEN_ORIENTATION_FULL_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }
         }

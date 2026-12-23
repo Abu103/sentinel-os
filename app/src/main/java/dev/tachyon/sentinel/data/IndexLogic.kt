@@ -13,18 +13,18 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
         Sort.CUSTOM -> compareBy<AppEntry> { s.order.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }.then(byLabel)
     }
     return apps.filter { a ->
-        val shown = a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch)))
+        val shown = a.key !in s.privateApps && (a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch))))
         shown && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
             (q.isEmpty() || a.label(s).contains(q, ignoreCase = true) || a.name.contains(q, ignoreCase = true))
     }.sortedWith(order)
 }
 
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
-fun unitCount(apps: List<AppEntry>, s: Settings) = apps.count { it.key !in s.hidden }
+fun unitCount(apps: List<AppEntry>, s: Settings) = apps.count { it.key !in s.hidden && it.key !in s.privateApps }
 
 fun dockApps(apps: List<AppEntry>, s: Settings): List<AppEntry> {
     val byKey = apps.associateBy { it.key }
-    return s.dockKeys.filter { it !in s.hidden }.mapNotNull { byKey[it] }.take(MAX_DOCK)
+    return s.dockKeys.filter { it !in s.hidden && it !in s.privateApps }.mapNotNull { byKey[it] }.take(MAX_DOCK)
 }
 
 /** Drops references to apps that are no longer installed. */
@@ -33,6 +33,7 @@ fun Settings.pruned(existing: Set<String>): Settings = copy(
     dock = dock?.filter { it in existing },
     customIcons = customIcons.filterKeys { it in existing },
     hidden = hidden.filter { it in existing },
+    privateApps = privateApps.filter { it in existing },
     order = order.filter { it in existing },
     labels = labels.filterKeys { it in existing },
     categories = categories.filterKeys { it in existing },
@@ -74,3 +75,9 @@ fun letterOf(label: String): Char =
 
 /** Each letter's first position in the list, for the alphabet strip. */
 fun letterIndex(labels: List<String>): Map<Char, Int> = buildMap { labels.forEachIndexed { i, l -> putIfAbsent(letterOf(l), i) } }
+
+/** Moves a unit into PRIVATE or back out. */
+fun Settings.togglePrivate(key: String) = copy(privateApps = if (key in privateApps) privateApps - key else privateApps + key)
+
+/** The private units, in name order. */
+fun privateUnits(apps: List<AppEntry>, s: Settings) = apps.filter { it.key in s.privateApps }.sortedBy { it.label(s) }

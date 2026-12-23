@@ -75,13 +75,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class View { HOME, INDEX, SETTINGS }
+enum class View { HOME, INDEX, SETTINGS, SEARCH }
 enum class QuickTab { CHRONO, VIEW, SLOTS, DOCK }
 
 /** Where the user is: the screen plus whatever sheet sits on top of it. */
 data class Nav(
     val view: View = View.HOME, val quick: QuickTab? = null, val menuKey: String? = null,
     val toast: String? = null, val signals: Boolean = false, val card: AccessCard? = null, val player: Boolean = false, val iconFor: String? = null,
+    /** SEARCH opened with these words, or SYSTEM CONFIG opened at this section or with this search. */
+    val find: String = "", val section: String? = null,
 )
 
 data class UiState(
@@ -167,6 +169,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         nav.update { Nav(view = view) }
     }
     fun openQuick(tab: QuickTab) = nav.update { it.copy(quick = tab) }
+    fun openSearch(words: String = "") = nav.update { Nav(view = View.SEARCH, find = words) }
+    fun openSettings(section: String? = null, find: String = "") = nav.update { Nav(view = View.SETTINGS, section = section, find = find) }
     fun openMenu(key: String) = nav.update { it.copy(menuKey = key) }
     fun toast(text: String?) = nav.update { it.copy(toast = text) }
 
@@ -347,6 +351,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.SIGNALS -> nav.update { if (access.value.notifications || notice.unread.value) it.copy(signals = true) else it.copy(card = AccessCard.SIGNALS) }
         Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
         Action.SILENT -> update { it.copy(silent = !it.silent) }
+        Action.SEARCH -> open(View.SEARCH)
         Action.NONE -> Unit
     }
 }

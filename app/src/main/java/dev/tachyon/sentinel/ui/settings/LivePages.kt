@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.StandbyLook
 import dev.tachyon.sentinel.data.AppLook
 import dev.tachyon.sentinel.ui.FavMark
 import android.view.HapticFeedbackConstants
@@ -337,6 +338,22 @@ private fun LookArt(look: AppLook) {
     }
 }
 
+/** A tiny sideways screen in each STANDBY look. */
+@Composable
+private fun StandbyArt(look: StandbyLook) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Canvas(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
+        val w = size.width; val h = size.height; val r = CornerRadius(h * .08f)
+        drawRoundRect(Color.Black, size = size, cornerRadius = CornerRadius(h * .18f))
+        when (look) {
+            StandbyLook.CLOCK -> { drawRoundRect(t.fg, Offset(w * .22f, h * .3f), Size(w * .56f, h * .28f), r); drawRoundRect(accent, Offset(w * .32f, h * .7f), Size(w * .26f, h * .06f), r) }
+            StandbyLook.TILES -> { drawRoundRect(t.fg, Offset(w * .1f, h * .36f), Size(w * .4f, h * .24f), r); for (i in 0..2) drawRoundRect(t.line(.3f), Offset(w * .58f, h * (.14f + i * .26f)), Size(w * .32f, h * .2f), r) }
+            StandbyLook.DIAL -> { val c = Offset(w * .28f, h / 2); drawCircle(t.line(.4f), h * .36f, c, style = Stroke(1.5f)); drawLine(t.fg, c, Offset(c.x, c.y - h * .26f), 2.5f); drawLine(t.fg, c, Offset(c.x + h * .18f, c.y + h * .08f), 3f)
+                for (i in 0..1) for (j in 0..1) drawRoundRect(t.line(.3f), Offset(w * (.56f + i * .2f), h * (.16f + j * .36f)), Size(w * .16f, h * .3f), r) }
+        }
+    }
+}
+
 /** A tiny phone in a theme: dark, light, or split corner to corner for auto. */
 @Composable
 private fun ThemeArt(theme: Theme, oled: Boolean) = Canvas(Modifier.fillMaxSize()) {
@@ -487,6 +504,18 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
         }
         if (s.media != MediaMode.OFF) ToggleRow("TAP TO EXPAND", s.mediaExpand, hint = "OPENS THE FULL PLAYER") { v -> onUpdate { it.copy(mediaExpand = v) } }
         if (s.media == MediaMode.TAB) ToggleRow("SWITCH TO MEDIA ON PLAY", s.mediaAuto) { v -> onUpdate { it.copy(mediaAuto = v) } }
+    }
+    Group("STANDBY · WHILE CHARGING SIDEWAYS") {
+        SwitchTile("STANDBY", s.standby, Modifier.fillMaxWidth().testTag("standbyOn"), Lucide.BATTERY_CHARGING) { onUpdate { it.copy(standby = !it.standby) } }
+        if (s.standby) {
+            SettingRow("STARTS WHEN THE PHONE CHARGES LYING ON ITS SIDE · A TAP WAKES IT") {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                    for ((look, name) in listOf(StandbyLook.CLOCK to "CLOCK", StandbyLook.TILES to "+ TILES", StandbyLook.DIAL to "DIAL"))
+                        LiftTile(name, s.standbyLook == look, { onUpdate { it.copy(standbyLook = look) } }, Modifier.weight(1f), height = 58.dp, tag = "standby_${look.name}") { StandbyArt(look) }
+                }
+            }
+            SwitchTile("RED AT NIGHT", s.standbyRed, Modifier.fillMaxWidth(), Lucide.MOON) { onUpdate { it.copy(standbyRed = !it.standbyRed) } }
+        }
     }
 }
 
@@ -1187,7 +1216,8 @@ fun ColumnScope.AccessPage(access: Access, g: Grants) {
         "EXTRAS" to listOf(
             Perm("SCREEN LOCK", Icons.LOCK, "THE LOCK GESTURE", "GESTURE › LOCK", "ONLY THE REQUEST TO LOCK", "AN ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock),
             Perm("MICROPHONE", Lucide.VISUALIZER, "THE LIVE VISUALIZER", "VISUALIZER · LIVE", "THE LEVELS OF THE MUSIC PLAYING", "RECORDS NOTHING", access.microphone, g.microphone),
-            Perm("ALERTS", Lucide.BELL, "CHARGE ALERT AND RAIN SOON", "CHARGED TO 80%", "SENTINEL'S OWN QUIET NOTIFICATIONS", "NO ADS, NO NEWS", access.alerts, g.alerts)),
+            Perm("ALERTS", Lucide.BELL, "CHARGE ALERT AND RAIN SOON", "CHARGED TO 80%", "SENTINEL'S OWN QUIET NOTIFICATIONS", "NO ADS, NO NEWS", access.alerts, g.alerts),
+            Perm("CONTACTS", Lucide.USER, "PEOPLE IN SEARCH", "SEARCH › PEOPLE", "NAMES AND NUMBERS, ONLY WHILE YOU SEARCH", "NEVER CHANGES OR SENDS THEM", access.contacts, g.contacts)),
     )
     val all = groups.flatMap { it.second }
     var open by remember { mutableStateOf<String?>(null) }

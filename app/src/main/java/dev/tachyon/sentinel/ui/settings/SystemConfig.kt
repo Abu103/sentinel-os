@@ -148,13 +148,14 @@ import dev.tachyon.sentinel.ui.theme.DarkTokens
 import dev.tachyon.sentinel.ui.sheets.DockLook
 import dev.tachyon.sentinel.ui.sheets.DockApps
 
-private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.NONE to "NONE")
+private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.NONE to "NONE")
 
 /** The full SYSTEM CONFIG page: sections 01–18 in four groups, each opening on its own page. */
 @Composable
 fun SystemConfig(
     s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit,
     onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, wallpaperFile: File? = null, access: Access = Access(), grants: Grants = Grants(), backup: BackupUi = BackupUi(),
+    startAt: String? = null, startSearch: String = "",
 ) {
     val t = LocalTokens.current
     var walls by rememberSaveable { mutableStateOf(false) }
@@ -165,9 +166,10 @@ fun SystemConfig(
     var editing by remember { mutableStateOf<Pair<MyPalette, Boolean>?>(null) }
     editing?.let { (p, new) -> return PaletteEditor(p, new, onUpdate) { editing = null } }
     // the open section, or null for the list; back closes the section first
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    // SEARCH can open a section, or the list already searching
+    var open by rememberSaveable { mutableStateOf(startAt) }
     BackHandler(open != null) { open = null }
-    var search by rememberSaveable { mutableStateOf("") }
+    var search by rememberSaveable { mutableStateOf(startSearch) }
     val list = rememberLazyListState(); val page = remember(open) { LazyListState() }
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
         if (open == null) Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
@@ -258,10 +260,10 @@ fun SystemConfig(
                     Group("ON HOME") {
                         GestureCards(listOf(
                             GestureSpec("SWIPE UP", Move.UP, s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) },
-                            GestureSpec("SWIPE DOWN", Move.DOWN, s.swipeDown, listOf(Action.SIGNALS, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) },
-                            GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.NONE)) { st, a -> st.copy(doubleTap = a) },
-                            GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.NONE)) { st, a -> st.copy(hold = a) },
-                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(twoDown = a) },
+                            GestureSpec("SWIPE DOWN", Move.DOWN, s.swipeDown, listOf(Action.SIGNALS, Action.SEARCH, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) },
+                            GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.SEARCH, Action.NONE)) { st, a -> st.copy(doubleTap = a) },
+                            GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.SEARCH, Action.NONE)) { st, a -> st.copy(hold = a) },
+                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NONE)) { st, a -> st.copy(twoDown = a) },
                             GestureSpec("PINCH", Move.PINCH, s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
                         ), actions, onUpdate)
                     }
@@ -751,7 +753,7 @@ internal fun Field(label: String, value: String, tag: String, modifier: Modifier
 data class Grants(
     val isHome: Boolean = true, val home: () -> Unit = {}, val notifications: () -> Unit = {},
     val lock: () -> Unit = {}, val calendar: () -> Unit = {}, val phone: () -> Unit = {}, val location: () -> Unit = {}, val microphone: () -> Unit = {},
-    val usage: () -> Unit = {}, val alerts: () -> Unit = {}, val steps: () -> Unit = {},
+    val usage: () -> Unit = {}, val alerts: () -> Unit = {}, val steps: () -> Unit = {}, val contacts: () -> Unit = {},
 )
 
 /** What the BACKUP section shows and does; the activity supplies the folder and file pickers. */

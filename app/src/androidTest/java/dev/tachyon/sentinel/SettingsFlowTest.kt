@@ -379,7 +379,7 @@ class SettingsFlowTest {
         var asked = false
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}, access = Access(calendar = true), grants = Grants(location = { asked = true })) }
         open("ACCESS")
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("OF 10 ON"))
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("OF 11 ON"))
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("grant_LOCATION"))
         rule.onNodeWithTag("grant_LOCATION").performClick()
         rule.runOnIdle { assertTrue(asked) }

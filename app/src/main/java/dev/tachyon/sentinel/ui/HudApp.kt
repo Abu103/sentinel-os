@@ -198,6 +198,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val askAlerts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) dev.tachyon.sentinel.system.Steps.start(ctx); vm.refreshAccess() }
     val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
+    val askContacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val grants = Grants(
         isHome = isHome(), home = onSetHome,
         notifications = { openNotificationAccess(ctx) }, lock = { openAccessibility(ctx) },
@@ -208,6 +209,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         usage = { dev.tachyon.sentinel.system.openUsageAccess(ctx) },
         alerts = { if (android.os.Build.VERSION.SDK_INT >= 33) askAlerts.launch(Manifest.permission.POST_NOTIFICATIONS) },
         steps = { askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) },
+        contacts = { askContacts.launch(Manifest.permission.READ_CONTACTS) },
     )
 
     BackHandler(ui.nav != Nav()) { vm.close() }
@@ -245,11 +247,20 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             // the index and settings fade and rise in, and fade out, instead of popping
             Appear(ui.nav.view.takeIf { it == View.INDEX }) {
                 IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
-                    alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) })
+                    alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) },
+                    onSearchAll = vm::openSearch, unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) })
+            }
+            Appear(ui.nav.view.takeIf { it == View.SEARCH }) {
+                // every unit's own actions, read once as SEARCH opens
+                val cuts by produceState(emptyList<Pair<AppEntry, AppShortcut>>(), ui.apps) {
+                    value = withContext(Dispatchers.IO) { ui.apps.filter { it.key !in s.privateApps }.flatMap { a -> vm.repo.shortcuts(a.key).map { a to it } } }
+                }
+                dev.tachyon.sentinel.ui.search.GlobalSearch(ui.apps, s, ui.uses, ui.signals, cuts, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) },
+                    vm::launch, { key, id -> vm.startShortcut(key, id) }, { vm.openSettings(section = it) }, { vm.openSettings(find = it) }, vm::openSignal, vm::update, vm::close, ui.nav.find)
             }
             Appear(ui.nav.view.takeIf { it == View.SETTINGS }) {
                 SystemConfig(
-                    s, ui.apps, vm::update, vm::close,
+                    s, ui.apps, vm::update, vm::close, startAt = ui.nav.section, startSearch = ui.nav.find,
                     onPickFont = { pickFont.launch(arrayOf("font/ttf", "font/otf", "font/woff", "font/woff2", "application/x-font-ttf", "application/octet-stream")) },
                     onPickWallpaper = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, wallpaperFile = wallpaper, access = ui.access, grants = grants,
@@ -300,9 +311,21 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             Appear(ui.nav.quick, sheetIn) { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
             Appear(ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app ->
                 val cuts by produceState(emptyList<AppShortcut>(), app.key) { value = withContext(Dispatchers.IO) { vm.repo.shortcuts(app.key) } }
-                UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close, { vm.pickIcon(app.key) }, cuts) { vm.startShortcut(app.key, it) }
+                UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close, { vm.pickIcon(app.key) }, cuts, icon = { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }) { vm.startShortcut(app.key, it) }
             }
             Appear(ui.nav.iconFor?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app -> IconPicker(app, s, vm.repo, vm::update) { vm.pickIcon(null) } }
+            // STANDBY: charging and lying on its side, on plain home, it takes over as a bedside clock
+            val battery by dev.tachyon.sentinel.system.Battery.state.collectAsState()
+            val sideways = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            if (ui.nav == Nav() && dev.tachyon.sentinel.ui.home.standbyOn(s, battery?.charging == true, sideways)) {
+                val next by produceState<dev.tachyon.sentinel.data.NextEvent?>(null, hour) { value = withContext(Dispatchers.IO) { dev.tachyon.sentinel.system.nextEventInfo(ctx) } }
+                val b = battery
+                dev.tachyon.sentinel.ui.home.Standby(s, dev.tachyon.sentinel.ui.home.StandbyInfo(
+                    next = next?.let { e -> e.title.uppercase() to dev.tachyon.sentinel.data.nextEventText(e, System.currentTimeMillis()) { dev.tachyon.sentinel.system.clockOf(it) } },
+                    weather = ui.atmos?.weather?.let { w -> "${w.temp}° ${w.cond}" to "HIGH ${w.hi} · LOW ${w.lo}" },
+                    charge = b?.level, chargeLine = b?.let { if (it.level >= 100) "FULL" else it.minutes?.let { m -> "FULL IN ${if (m >= 60) "${m / 60} H ${m % 60} MIN" else "$m MIN"}" } ?: "CHARGING" },
+                ))
+            }
             ui.nav.toast?.let { text -> LaunchedEffect(text) { delay(2200); vm.toast(null) } }
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 120.dp)) {
                 Appear(ui.nav.toast) { text ->

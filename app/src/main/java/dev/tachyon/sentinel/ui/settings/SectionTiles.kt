@@ -156,7 +156,7 @@ import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import java.time.LocalTime
 
 /** The short line under each section's name on its tile. */
-private val tileLines = mapOf(
+internal val tileLines = mapOf(
     "DISPLAY" to "THEME, NIGHT MODE AND MOTION", "PALETTE" to "THE COLORS OF THE WHOLE HUD", "CHRONO" to "CLOCK FACE AND TIME FORMAT", "TYPEFACE" to "THE TWO FONTS OF THE HUD",
     "ICONS" to "YOUR APPS' ICONS AND THE HUD'S", "WALLPAPER" to "BEHIND THE HOME", "ATMOS" to "WEATHER ON THE HOME SCREEN", "HOME" to "WHAT THE HOME SCREEN SHOWS",
     "READOUTS" to "THE THREE SLOTS UNDER THE CLOCK", "DOCK" to "THE APPS AT THE BOTTOM", "VISUALIZER" to "THE PLAYER AND ITS BARS", "GESTURES" to "SWIPES, TAPS AND HOLDS",
@@ -238,6 +238,6 @@ private fun LiveValue(title: String, s: Settings, apps: List<AppEntry>, access: 
         "SYSTEM" -> Word(dev.tachyon.sentinel.BuildConfig.VERSION_NAME.substringAfterLast('-').replace("beta", "β"))
         "IDENTITY" -> Word(s.unitId)
         "BACKUP" -> Word(backups.mapNotNull { backupStamp(it)?.second }.maxOrNull()?.let { daysAgo(it, LocalDate.now()) } ?: "NONE YET")
-        "ACCESS" -> Word("${listOf(g.isHome, access.notifications, access.calendar, access.location, access.phone, access.usage, access.steps, access.lock, access.microphone, access.alerts).count { it }} / 10")
+        "ACCESS" -> Word("${listOf(g.isHome, access.notifications, access.calendar, access.location, access.phone, access.usage, access.steps, access.lock, access.microphone, access.alerts, access.contacts).count { it }} / 11")
     }
 }

@@ -137,7 +137,11 @@ fun SignalsPanel(
         if (pulled > height / 4 || speed < -1800f) onClose() else animate(pulled, 0f, animationSpec = tween(220)) { v, _ -> pulled = v }
     }
     val appFor = remember(apps) { apps.associateBy { it.pkg to it.userId } }
-    fun nameOf(sig: Signal) = appFor[sig.pkg to sig.userId]?.label(s) ?: sig.app.ifBlank { sig.pkg }.uppercase()
+    // a private unit's signals still come in, but nameless and with the text hidden
+    fun hush(sig: Signal) = appFor[sig.pkg to sig.userId]?.key in s.privateApps
+    val privatePkgs = remember(apps, s.privateApps) { apps.filter { it.key in s.privateApps }.map { it.pkg }.toSet() }
+    val iconOf: (AppEntry?, String) -> ImageBitmap? = { a, p -> if (p in privatePkgs) null else icon(a, p) }
+    fun nameOf(sig: Signal) = if (hush(sig)) "PRIVATE UNIT" else appFor[sig.pkg to sig.userId]?.label(s) ?: sig.app.ifBlank { sig.pkg }.uppercase()
     var open by remember { mutableStateOf(emptySet<String>()) }
     var only by remember { mutableStateOf<String?>(null) }
     val fresh = s.panelStyle != PanelStyle.ORIGINAL
@@ -191,7 +195,7 @@ fun SignalsPanel(
                 HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("${signals.size.toString().padStart(2, '0')} ACTIVE" + if (s.pins.isEmpty()) "" else " · ${s.pins.size.toString().padStart(2, '0')} PINNED", color = accent)
             }
-            if (chips.size > 1) { if (fresh) AppBubbles(chips, filter, { only = it }, ::nameOf, icon, appFor, s) else Chips(chips, filter, { only = it }, ::nameOf, icon, appFor, s) }
+            if (chips.size > 1) { if (fresh) AppBubbles(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) else Chips(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) }
             else Box(Modifier.height(Gap.M))
             LazyColumn(Modifier.heightIn(max = 470.dp).padding(horizontal = 14.dp)) {
                 items(items, key = { it.key }) { item ->
@@ -203,11 +207,12 @@ fun SignalsPanel(
                             // a folded group dismisses its own signals; pinned ones from that app stay
                             val all = if (head) rest.filter { "${it.pkg}/${it.userId}" == row.id } else listOf(sig)
                             val onTap: () -> Unit = { if (head) open = if (row.id in open) open - row.id else open + row.id else if (!sig.gone) onOpen(sig) }
-                            if (s.panelStyle == PanelStyle.TIMELINE) TimelineRow(row, nameOf(sig), item.pinned, agoText(now, sig.time), s, icon, appFor[sig.pkg to sig.userId],
+                            val quiet = hush(sig); val ss = if (quiet) s.copy(previews = false) else s; val owner = if (quiet) null else appFor[sig.pkg to sig.userId]
+                            if (s.panelStyle == PanelStyle.TIMELINE) TimelineRow(row, nameOf(sig), item.pinned, agoText(now, sig.time), ss, iconOf, owner,
                                 expanded = row.id in open, onTap = onTap, onPin = { onPins { togglePin(it, sig) } },
                                 onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem(),
                                 onCopy = { onCopyCode(sig) }, onCall = { onCallBack(sig) }, onReply = { onReply(sig, it) }, onMarkRead = { onMarkRead(sig) })
-                            else SignalCard(row, nameOf(sig), item.pinned, agoText(now, sig.time), s, icon, appFor[sig.pkg to sig.userId],
+                            else SignalCard(row, nameOf(sig), item.pinned, agoText(now, sig.time), ss, iconOf, owner,
                                 expanded = row.id in open, onTap = onTap,
                                 onPin = { onPins { togglePin(it, sig) } },
                                 onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem(),

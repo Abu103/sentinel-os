@@ -1,5 +1,20 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.data.togglePrivate
+import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.ui.readableAccent
+import dev.tachyon.sentinel.ui.softEdge
+import dev.tachyon.sentinel.ui.softBorder
+import dev.tachyon.sentinel.ui.softFill
+import dev.tachyon.sentinel.ui.softPanel
+import dev.tachyon.sentinel.ui.SoftSquare
+import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.ui.home.AppIcon
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.data.toggleDock
 import androidx.compose.foundation.background
@@ -56,101 +71,144 @@ import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
 
-/** Hold menu for one app: its shortcuts, label, favorite, hide, app info, uninstall. */
+/**
+ * Hold menu for one unit, in the 1.3 look: its icon and name, its own actions, label, type and folder, then the moves as tiles:
+ * favorite, dock, icon, hide, private, app info and uninstall.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UnitMenu(
     app: AppEntry, s: Settings, onUpdate: ((Settings) -> Settings) -> Unit, onInfo: () -> Unit, onUninstall: () -> Unit, onClose: () -> Unit, onIcon: () -> Unit = {},
-    shortcuts: List<AppShortcut> = emptyList(), onShortcut: (String) -> Unit = {},
+    shortcuts: List<AppShortcut> = emptyList(), icon: ((String) -> ImageBitmap?)? = null, onShortcut: (String) -> Unit = {},
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     var renaming by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(cleanLabel(app.label(s))) }
     var note by remember { mutableStateOf<String?>(null) }
-    val fav = app.key in s.favs; val docked = app.key in s.dockKeys; val hidden = app.key in s.hidden
+    val fav = app.key in s.favs; val docked = app.key in s.dockKeys; val hidden = app.key in s.hidden; val secret = app.key in s.privateApps
+    val field = RoundedCornerShape(16.dp)
 
-    Sheet(onClose, edge = accent) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                HudText("UNIT // ${app.label(s)}", size = 15.sp, display = true, spacing = 0.08.em)
-                HudText(app.pkg, size = 10.sp, color = t.mute, spacing = 0.em)
+    Sheet(onClose, edge = softEdge()) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+            if (icon != null) AppIcon(app.key, s, icon, 46.dp) else LitIcon(Icons.APP, 46.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText(app.label(s), size = 16.sp, display = true, spacing = 0.04.em)
+                HudText(app.pkg, size = 9.sp, color = t.mute, spacing = 0.em)
             }
-            HudButton(onClose, Modifier.brackets(t.fg).testTag("menuClose")) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
+            SoftSquare(Icons.CLOSE, "Close", onClose, Modifier.testTag("menuClose"))
         }
         // the app's own actions first: a chat, a camera mode, a new note
-        if (shortcuts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-            Caption("SHORTCUTS")
+        if (shortcuts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Label("SHORTCUTS")
             shortcuts.forEach { cut ->
-                HudButton({ onShortcut(cut.id) }, Modifier.fillMaxWidth().height(44.dp).border(1.dp, t.line(.3f)).testTag("shortcut")) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-                        HudText("›", color = accent); HudText(cut.label, Modifier.weight(1f), spacing = 0.1.em)
+                HudButton({ onShortcut(cut.id) }, Modifier.fillMaxWidth().softPanel(16.dp).testTag("shortcut"), label = cut.label) {
+                    Row(Modifier.fillMaxWidth().padding(10.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                        LitIcon(Lucide.ARROW_UP_RIGHT, 28.dp); HudText(cut.label, Modifier.weight(1f), size = 10.sp, spacing = 0.12.em)
                     }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(60.dp).border(1.dp, t.line(.2f)).padding(start = Gap.L), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(58.dp).softPanel(16.dp).padding(start = 14.dp, end = 6.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             if (!renaming) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) { Caption("LABEL"); HudText(app.label(s), size = 16.sp, display = true, spacing = 0.em) }
-                HudButton({ renaming = true }, Modifier.height(58.dp)) { HudText("RENAME", Modifier.padding(horizontal = Gap.L), spacing = 0.25.em) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { HudText("LABEL", size = 7.sp, color = t.dim, spacing = 0.2.em); HudText(app.label(s), size = 13.sp, display = true, spacing = 0.em) }
+                Pill("RENAME") { renaming = true }
             } else {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                    Caption("NEW LABEL · MAX 12")
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    HudText("NEW LABEL · MAX 12", size = 7.sp, color = t.dim, spacing = 0.2.em)
                     BasicTextField(draft, { draft = cleanLabel(it) }, Modifier.fillMaxWidth().testTag("labelField"), singleLine = true,
-                        textStyle = TextStyle(color = t.fg, fontSize = 16.sp, fontFamily = LocalDisplayFont.current), cursorBrush = SolidColor(t.fg),
+                        textStyle = TextStyle(color = t.fg, fontSize = 15.sp, fontFamily = LocalDisplayFont.current), cursorBrush = SolidColor(t.fg),
                         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters))
                 }
-                HudButton({ onUpdate { it.withLabel(app.key, draft) }; renaming = false }, Modifier.height(58.dp).background(t.fg)) {
-                    HudText("SAVE", Modifier.padding(horizontal = Gap.L), color = t.bg, spacing = 0.25.em)
-                }
+                Pill("SAVE", solid = true) { onUpdate { it.withLabel(app.key, draft) }; renaming = false }
             }
         }
         // type: automatic unless the user picks one; AUTO goes back to the automatic guess
         val type = app.type(s); val manual = app.key in s.categories
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
-            Caption("TYPE", Modifier.width(44.dp))
+        Row(Modifier.fillMaxWidth().height(50.dp).softPanel(16.dp).padding(horizontal = 6.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             fun pick(d: Int) = onUpdate { it.copy(categories = it.categories + (app.key to AppCategory.entries[Math.floorMod(type.ordinal + d, AppCategory.entries.size)])) }
-            HudButton({ pick(-1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Previous type") { LineIcon(Icons.LEFT, size = 14.dp) }
-            Box(Modifier.weight(1f).height(44.dp).border(1.dp, t.line(.3f)), Alignment.Center) { HudText(if (manual) type.title else "${type.title} · AUTO") }
-            HudButton({ pick(1) }, Modifier.size(44.dp).border(1.dp, t.line(.3f)), label = "Next type") { LineIcon(Icons.RIGHT, size = 14.dp) }
-            if (manual) HudButton({ onUpdate { it.copy(categories = it.categories - app.key) } }, Modifier.height(44.dp).border(1.dp, t.line(.3f))) {
-                HudText("AUTO", Modifier.padding(horizontal = Gap.M), size = 10.sp)
+            HudButton({ pick(-1) }, Modifier.size(38.dp), label = "Previous type") { LineIcon(Icons.LEFT, size = 14.dp, stroke = 2f) }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                HudText("TYPE", size = 7.sp, color = t.dim, spacing = 0.2.em); HudText(if (manual) type.title else "${type.title} · AUTO", size = 10.sp, spacing = 0.12.em)
             }
+            HudButton({ pick(1) }, Modifier.size(38.dp), label = "Next type") { LineIcon(Icons.RIGHT, size = 14.dp, stroke = 2f) }
+            if (manual) Pill("AUTO") { onUpdate { it.copy(categories = it.categories - app.key) } }
         }
         // folder: none, one of yours, or a new one by name
         val folder = s.folderOf(app.key)
         var naming by remember { mutableStateOf(false) }
         var folderName by remember { mutableStateOf("") }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
-            Caption("FOLDER", Modifier.width(44.dp))
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
-                OptionButton(Opt("NONE", folder == null) { onUpdate { it.putInFolder(app.key, null) } })
-                s.folders.keys.forEach { f -> OptionButton(Opt(f, folder == f) { onUpdate { it.putInFolder(app.key, f) } }) }
-                OptionButton(Opt("+ NEW", naming) { naming = !naming }, Modifier.testTag("newFolder"))
-            }
+        Label("FOLDER")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip("NONE", folder == null) { onUpdate { it.putInFolder(app.key, null) } }
+            s.folders.keys.forEach { f -> Chip(f, folder == f) { onUpdate { it.putInFolder(app.key, f) } } }
+            Chip("+ NEW", naming, Modifier.testTag("newFolder")) { naming = !naming }
         }
-        if (naming) Row(Modifier.fillMaxWidth().height(48.dp).border(1.dp, t.line(.2f)).padding(start = Gap.L), verticalAlignment = Alignment.CenterVertically) {
+        if (naming) Row(Modifier.fillMaxWidth().height(50.dp).softPanel(16.dp).padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(folderName, { folderName = it.uppercase().take(14) }, Modifier.weight(1f).testTag("folderName"), singleLine = true,
                 textStyle = TextStyle(color = t.fg, fontSize = 14.sp, fontFamily = LocalDisplayFont.current), cursorBrush = SolidColor(t.fg),
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters),
                 decorationBox = { f -> Box(contentAlignment = Alignment.CenterStart) { if (folderName.isEmpty()) HudText("FOLDER NAME", size = 12.sp, color = t.mute); f() } })
-            HudButton({ if (folderName.isNotBlank()) { onUpdate { it.putInFolder(app.key, folderName) }; naming = false; folderName = "" } },
-                Modifier.height(46.dp).background(t.fg).testTag("folderSave")) { HudText("ADD", Modifier.padding(horizontal = Gap.L), color = t.bg, spacing = 0.25.em) }
+            Pill("ADD", solid = true, modifier = Modifier.testTag("folderSave")) { if (folderName.isNotBlank()) { onUpdate { it.putInFolder(app.key, folderName) }; naming = false; folderName = "" } }
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-            @Composable fun action(text: String, color: androidx.compose.ui.graphics.Color = t.fg, edge: androidx.compose.ui.graphics.Color = t.line(.3f), go: () -> Unit) =
-                HudButton(go, Modifier.weight(1f).height(44.dp).border(1.dp, edge)) { HudText(text, size = 10.sp, color = color) }
-            action(if (fav) "− FAV" else "+ FAV") { onUpdate { it.toggleFav(app.key) } }
-            action(if (docked) "− DOCK" else "+ DOCK") {
+        // the moves, as tiles that fill in while they are on
+        Label("UNIT")
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            Move(if (fav) "FAVORITE" else "+ FAVORITE", Lucide.STAR, fav, Modifier.weight(1f)) { onUpdate { it.toggleFav(app.key) } }
+            Move(if (docked) "IN DOCK" else "+ DOCK", Lucide.DOCK, docked, Modifier.weight(1f)) {
                 if (!docked && s.toggleDock(app.key) == s) note = "DOCK FULL // $MAX_DOCK MAX · REMOVE ONE FIRST" else onUpdate { it.toggleDock(app.key) }
             }
-            action("ICON", go = onIcon)
+            Move("ICON", Lucide.IMAGE, false, Modifier.weight(1f), onClick = onIcon)
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-            @Composable fun action(text: String, color: androidx.compose.ui.graphics.Color = t.fg, edge: androidx.compose.ui.graphics.Color = t.line(.3f), go: () -> Unit) =
-                HudButton(go, Modifier.weight(1f).height(44.dp).border(1.dp, edge)) { HudText(text, size = 10.sp, color = color) }
-            action(if (hidden) "UNHIDE" else "HIDE") { onUpdate { it.copy(hidden = if (hidden) it.hidden - app.key else it.hidden + app.key) }; onClose() }
-            action("APP INFO", go = onInfo)
-            action("UNINSTALL", accent, accent, onUninstall)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            Move(if (hidden) "UNHIDE" else "HIDE", if (hidden) Lucide.EYE else Lucide.EYE_OFF, hidden, Modifier.weight(1f)) {
+                onUpdate { it.copy(hidden = if (hidden) it.hidden - app.key else it.hidden + app.key) }; onClose()
+            }
+            Move(if (secret) "PRIVATE" else "+ PRIVATE", Icons.LOCK, secret, Modifier.weight(1f).testTag("toPrivate")) { onUpdate { it.togglePrivate(app.key) }; onClose() }
+            Move("APP INFO", Lucide.INFO, false, Modifier.weight(1f), onClick = onInfo)
+        }
+        HudButton(onUninstall, Modifier.fillMaxWidth().height(48.dp).clip(field).background(accent.copy(alpha = .14f)), label = "Uninstall ${app.label(s)}") {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+                LineIcon(Lucide.TRASH, size = 14.dp, color = readableAccent(), stroke = 2f); HudText("UNINSTALL", size = 9.sp, color = readableAccent(), spacing = 0.2.em)
+            }
         }
         note?.let { Caption(it) }
+    }
+}
+
+@Composable
+private fun Label(text: String) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Box(Modifier.width(3.dp).height(11.dp).clip(RoundedCornerShape(2.dp)).background(LocalAccent.current))
+        HudText(text, size = 9.sp, color = t.dim, spacing = 0.28.em)
+        Box(Modifier.weight(1f).height(1.dp).background(t.line(.09f)))
+    }
+}
+
+@Composable
+private fun Pill(text: String, solid: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onClick, modifier.height(38.dp).clip(RoundedCornerShape(12.dp)).background(if (solid) t.fg else t.line(.08f)), label = text) {
+        HudText(text, Modifier.padding(horizontal = 14.dp), size = 9.sp, color = if (solid) t.bg else t.fg, spacing = 0.2.em)
+    }
+}
+
+@Composable
+private fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(11.dp)
+    HudButton(onClick, modifier.height(32.dp).clip(shape).background(if (on) t.fg else softFill()).then(if (on) Modifier else Modifier.softBorder(shape)), label = text) {
+        HudText(text, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+    }
+}
+
+/** A move on the unit: its icon over its name, filled while it is on. */
+@Composable
+private fun Move(text: String, path: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(16.dp)
+    HudButton(onClick, modifier.height(64.dp).clip(shape).background(if (on) t.fg else softFill()).then(if (on) Modifier else Modifier.softBorder(shape)), label = text) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            LineIcon(path, size = 16.dp, color = if (on) t.bg else LocalAccent.current, stroke = 2f)
+            HudText(text, size = 7.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em)
+        }
     }
 }

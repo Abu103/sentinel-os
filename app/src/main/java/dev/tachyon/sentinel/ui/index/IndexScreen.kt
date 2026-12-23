@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.data.privateUnits
 import dev.tachyon.sentinel.ui.softBorder
 import dev.tachyon.sentinel.ui.softFill
 import androidx.compose.ui.draw.clip
@@ -113,7 +114,10 @@ fun IndexScreen(
     apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
     onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
     alerts: Map<String, Int> = emptyMap(), onSettings: () -> Unit = {},
+    onSearchAll: (String) -> Unit = {}, unlock: (() -> Unit) -> Unit = { it() },
 ) {
+    // PRIVATE opens with the fingerprint and closes again whenever the INDEX does
+    var unlocked by remember { mutableStateOf(false) }
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
     val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
@@ -210,6 +214,26 @@ fun IndexScreen(
                 if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
                 IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
             }
+            // PRIVATE waits at the end, behind the fingerprint
+            val secret = privateUnits(apps, s)
+            if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null) item(key = "private") {
+                PrivateCard(secret, unlocked, { unlock { unlocked = true } }, { unlocked = false }) { inside ->
+                    inside.forEachIndexed { i, a -> IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, null, icon.takeIf { s.indexIcons }) }
+                }
+            }
+            // not here? SEARCH looks through everything else
+            if (query.isNotBlank()) item(key = "searchAll") {
+                HudButton({ dismiss(); onSearchAll(query) }, Modifier.fillMaxWidth().padding(top = Gap.M).softPanel().testTag("searchEverything"), label = "Search everything") {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                        LitIcon(Lucide.SEARCH)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            HudText("SEARCH EVERYTHING", size = 10.sp, spacing = 0.18.em)
+                            HudText("SETTINGS, PEOPLE, SIGNALS, MATH, THE WEB", size = 7.sp, color = t.dim, spacing = 0.14.em)
+                        }
+                        LineIcon(Lucide.CHEVRON_RIGHT, size = 14.dp, color = t.dim, stroke = 2f)
+                    }
+                }
+            }
             // settings live at the very end of the list, after the last app
             if (query.isBlank() && s.soft) item(key = "settings") {
                 HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).softPanel().testTag("indexSettings"), label = "System settings") {
@@ -274,6 +298,26 @@ private fun IconTab(path: String, label: String, on: Boolean, modifier: Modifier
     val t = LocalTokens.current; val shape = RoundedCornerShape(if (soft) 14.dp else 12.dp)
     HudButton(onClick, modifier.size(44.dp).then(if (on) Modifier.background(t.fg, shape) else Modifier.well(shape, soft)), label = label) {
         LineIcon(path, size = 18.dp, color = if (on) t.bg else t.fg, stroke = 2f)
+    }
+}
+
+/** PRIVATE at the end of the INDEX: a locked card that the fingerprint opens into its units, with LOCK to close it again. */
+@Composable
+private fun PrivateCard(units: List<AppEntry>, open: Boolean, onUnlock: () -> Unit, onLock: () -> Unit, rows: @Composable (List<AppEntry>) -> Unit) {
+    val t = LocalTokens.current
+    Column(Modifier.fillMaxWidth().padding(top = Gap.L).softPanel(22.dp).testTag("privateUnits"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        HudButton(if (open) onLock else onUnlock, Modifier.fillMaxWidth(), label = if (open) "Lock private units" else "Unlock private units") {
+            Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                LitIcon(if (open) Lucide.LOCK_OPEN else Icons.LOCK)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText("PRIVATE", size = 10.sp, spacing = 0.18.em)
+                    HudText(if (open) "LOCKS AGAIN WHEN YOU LEAVE THE INDEX" else "${units.size} UNITS · YOUR FINGERPRINT OPENS IT", size = 7.sp, color = t.dim, spacing = 0.14.em)
+                }
+                if (open) Box(Modifier.clip(RoundedCornerShape(11.dp)).background(t.fg).padding(horizontal = 11.dp, vertical = 7.dp)) { HudText("LOCK", size = 8.sp, color = t.bg, spacing = 0.16.em) }
+                else LineIcon(Lucide.FINGERPRINT, size = 18.dp, stroke = 1.6f)
+            }
+        }
+        if (open) Column(Modifier.padding(start = 6.dp, end = 6.dp, bottom = 6.dp)) { rows(units) }
     }
 }
 
