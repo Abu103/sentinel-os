@@ -15,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.hasScrollToNodeAction
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Settings

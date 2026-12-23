@@ -80,6 +80,8 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     var current by remember { mutableStateOf<Char?>(null) }
     var fingerY by remember { mutableFloatStateOf(0f) }
     var lingering by remember { mutableStateOf(false) }
+    // the list glides to each letter instead of jumping; a newer letter takes over the glide
+    var glide by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val active = touching || list.isScrollInProgress
     LaunchedEffect(active) { if (active) lingering = true else { delay(900); lingering = false } }
     val shown by animateFloatAsState(if (mode == AlphaMode.ALWAYS || active || lingering) 1f else 0f, tween(250), label = "alphabet")
@@ -98,7 +100,7 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
         if (c == current) return
         current = c
         if (haptics) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        target(c)?.let { scope.launch { list.scrollToItem(it) } }
+        target(c)?.let { i -> glide?.cancel(); glide = scope.launch { list.animateScrollToItem(i) } }
     }
 
     // both edges take the finger, so either thumb works; the letters always draw on the right
