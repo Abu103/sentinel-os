@@ -7,12 +7,15 @@ import kotlinx.serialization.json.JsonNames
 /** Icons: Sentinel's monochrome look, or each app's own colors. */
 enum class IconStyle { MONO, COLOR, THEMED }
 
-/** Where the line icons come from: Sentinel's own, or one of Keyline's four styles (Keyline Icons, MIT). */
+/** Where the line icons come from: Sentinel's own, one of Keyline's four styles (Keyline Icons, MIT) or Streamline Core's three (CC BY 4.0). */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 enum class UiIcons(val folder: String) {
-    @JsonNames("TODAY") SENTINEL(""), STROKE("stroke"), TWO_TONE("two-tone"), DUOTONE("duotone"), FILL("fill");
-    val label get() = name.replace('_', '-')
+    @JsonNames("TODAY") SENTINEL(""), STROKE("stroke"), TWO_TONE("two-tone"), DUOTONE("duotone"), FILL("fill"),
+    CORE_LINE("core-line"), CORE_REMIX("core-remix"), CORE_SOLID("core-solid");
+    /** Streamline Core's styles: no sharp corners of their own. */
+    val core get() = name.startsWith("CORE_")
+    val label get() = name.replace("CORE_", "CORE ").replace('_', '-')
 }
 
 /** A hand-picked icon, stored per app as "pack/drawable". */

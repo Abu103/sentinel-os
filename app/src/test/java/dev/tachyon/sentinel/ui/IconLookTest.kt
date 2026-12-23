@@ -12,7 +12,7 @@ class IconLookTest {
     private val pack = IconPack.parse(File("src/main/assets/icons/keyline.json").readText())
 
     @Test fun everyMappedIconHasAllEightKeylineVersions() {
-        for (name in keylineNames.values.toSet()) for (style in UiIcons.entries - UiIcons.SENTINEL) for (sharp in listOf(false, true))
+        for (name in keylineNames.values.toSet()) for (style in UiIcons.entries.filter { it != UiIcons.SENTINEL && !it.core }) for (sharp in listOf(false, true))
             assertTrue(pack.art(name, style, sharp)?.isNotEmpty() == true, "$name ${style.folder} sharp=$sharp")
     }
 
@@ -30,5 +30,14 @@ class IconLookTest {
         // solid fill cuts the hands out of the clock face instead of drawing over them
         assertTrue(IconLook(UiIcons.FILL, pack = pack).art(Lucide.CLOCK)!!.any { it.e && it.f == 1f })
         assertEquals(false, IconLook(UiIcons.FILL, pack = pack).art(Lucide.CLOCK)!!.first().s)
+    }
+
+    private val core = IconPack.parse(File("src/main/assets/icons/core.json").readText())
+
+    @Test fun coreHasItsThreeStylesWithItsOwnLineAndNoSharpOnes() {
+        for (name in core.names) for (style in UiIcons.entries.filter { it.core }) assertTrue(core.art(name, style, false)?.isNotEmpty() == true, "$name ${style.folder}")
+        val bell = IconLook(UiIcons.CORE_LINE, sharp = true, pack = core).art(Lucide.BELL)!!
+        assertTrue(bell.all { !it.s || it.w > 0f })
+        assertEquals("CORE LINE", UiIcons.CORE_LINE.label)
     }
 }

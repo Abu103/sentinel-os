@@ -50,13 +50,16 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
             ?: listOf(IconPart(path, if (fill) 1f else 0f, !fill) to PathParser().parsePathString(path).toPath())
     }
     // every line is drawn with round ends and corners, so no icon looks sharper than its neighbours; only Keyline's SHARP squares them
-    val line = if (art != null && look.sharp) Stroke(w, cap = StrokeCap.Square, join = StrokeJoin.Miter) else Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val square = art != null && look.sharp && !look.style.core
+    fun line(width: Float) = if (square) Stroke(width, cap = StrokeCap.Square, join = StrokeJoin.Miter) else Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val line = line(w)
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f
         scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
             for ((part, p) in parts) {
                 if (part.f > 0f) drawPath(p, color.copy(alpha = color.alpha * part.f))
-                if (part.s) drawPath(p, color, style = line)
+                // a set with its own line width (Core) keeps it, still scaled by THIN / REGULAR / BOLD
+                if (part.s) drawPath(p, color, style = if (part.w > 0f) line(part.w * look.weight / 2f) else line)
             }
         }
     }
@@ -66,6 +69,6 @@ fun LineIcon(path: String, modifier: Modifier = Modifier, size: Dp = 16.dp, colo
 @Composable
 fun FavMark(on: Boolean, modifier: Modifier = Modifier, size: Dp = 14.dp, color: Color = if (on) LocalAccent.current else LocalTokens.current.line(.4f)) {
     val look = LocalIconLook.current
-    if (on && look.style != UiIcons.SENTINEL) CompositionLocalProvider(LocalIconLook provides look.copy(style = UiIcons.FILL)) { LineIcon(Lucide.STAR, modifier, size, color, 2f) }
+    if (on && look.style != UiIcons.SENTINEL) CompositionLocalProvider(LocalIconLook provides look.copy(style = if (look.style.core) UiIcons.CORE_SOLID else UiIcons.FILL)) { LineIcon(Lucide.STAR, modifier, size, color, 2f) }
     else LineIcon(Lucide.STAR, modifier, size, color, 2f, fill = on)
 }
