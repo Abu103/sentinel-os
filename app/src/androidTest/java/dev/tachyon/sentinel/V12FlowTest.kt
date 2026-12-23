@@ -97,13 +97,12 @@ class V12FlowTest {
         var s by mutableStateOf(Settings())
         rule.setContent { HudTheme(s, 12, null) { VisualizerPicker(s, { s = it(s) }, true, {}, {}) } }
         rule.mainClock.advanceTimeBy(500)
-        rule.onNodeWithTag("playerRail").performScrollToNode(hasTestTag("player_CONSOLE"))
-        rule.onNodeWithTag("player_CONSOLE").performClick()
+        // the card next to the middle one; a tap only picks it, APPLY sets it, like WALLPAPER
+        rule.onNodeWithTag("player_IMMERSE").performClick()
         rule.mainClock.advanceTimeBy(500)
-        // a tap only picks it; APPLY sets it, like WALLPAPER
         assertEquals(PlayerLook.CLASSIC, s.playerLook)
         rule.onNodeWithTag("vizApply").performClick()
-        assertEquals(PlayerLook.CONSOLE, s.playerLook)
+        assertEquals(PlayerLook.IMMERSE, s.playerLook)
     }
 
     // each look shows the track and works its controls; video keeps CLASSIC
