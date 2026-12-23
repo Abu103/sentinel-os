@@ -175,6 +175,9 @@ private val pairs = mapOf(
     "CLOUD" to (0xFFBBC0C6 to 0xFF8A9198), "SHADES" to (0xFFE0E4EB to 0xFF667085), "JET STREAM" to (0xFFBBC9C7 to 0xFFDFEAE8), "SATOSHI" to (0xFF0EA5E9 to 0xFF0077CC), "NOT YELLOW" to (0xFFF3CE34 to 0xFFEEEEEE), "LOUD" to (0xFFE2241F to 0xFFF0ECE4), "GRAPHIC GARDEN" to (0xFFD0BB9F to 0xFFF3ECE3), "HOMETEAM" to (0xFFFF5800 to 0xFFFF8C00), "AMBER" to (0xFFF6A403 to 0xFFE7E7E7), "NEBULA" to (0xFF8B5CF6 to 0xFF3EE6C1), "INDIGO" to (0xFF3D6BFF to 0xFFFF8A5C),
 )
 
+/** The palettes taken from brand boards Ace picked, as against the classic editor themes. */
+val BrandBoards: Set<String> get() = herbs.map { it.name }.toSet()
+
 val Palettes = (plain + herbs).map { p ->
     val tinted = hues[p.name]?.let { (dark, light) -> p.copy(dark = p.dark?.tinted(dark), light = p.light?.tinted(light)) } ?: p
     tinted.copy(pair = pairs[p.name])

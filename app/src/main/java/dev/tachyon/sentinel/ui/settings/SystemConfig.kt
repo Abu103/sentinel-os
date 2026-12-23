@@ -98,6 +98,16 @@ import dev.tachyon.sentinel.ui.theme.pick
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.Tokens
+import dev.tachyon.sentinel.ui.theme.LightTokens
+import dev.tachyon.sentinel.ui.theme.BrandBoards
+import dev.tachyon.sentinel.ui.theme.secondAccent
+import dev.tachyon.sentinel.ui.theme.effectiveAccent
+import dev.tachyon.sentinel.ui.theme.tokensFor
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.luminance
 import dev.tachyon.sentinel.ui.theme.contrast
 import dev.tachyon.sentinel.ui.theme.fontFamily
 import dev.tachyon.sentinel.ui.theme.parseHex
@@ -354,36 +364,127 @@ private fun StyleTiles(s: Settings, onUpdate: Update) {
     }
 }
 
-/** PALETTE: the colors of the whole HUD, built-in or your own, and the accent. */
+/** PALETTE: your home in the palette on top (either side), its accents as swatches, and every palette as a card in its own colors. */
 @Composable
 private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPalette, Boolean) -> Unit) =
     Section("02", "PALETTE", "THE COLORS OF THE WHOLE HUD · BUILT-IN OR YOUR OWN") {
-        Group("IN USE") {
-            InUse(s)
-            ToggleRow(MATERIAL_YOU, s.palette == MATERIAL_YOU, hint = "THE HUD TAKES YOUR WALLPAPER'S COLORS, AND CHANGES WITH THEM") { on ->
-                onUpdate { it.copy(palette = if (on) MATERIAL_YOU else "") }
+        val t = LocalTokens.current
+        val onLight = t.bg.luminance() > .5f
+        var light by remember(onLight) { mutableStateOf(onLight) }
+        val p = paletteFor(s)
+        // your home in the palette, on the side picked under it
+        Box(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+            val side = tokensFor(s, light)
+            PaletteHome(side, effectiveAccent(s, light), secondAccent(s, light) ?: effectiveAccent(s, light))
+            HudButton({ light = !light }, Modifier.align(Alignment.BottomEnd).offset((-10).dp, 14.dp).clip(RoundedCornerShape(50)).background(t.fg).testTag("paletteSide"), label = "Show the other side") {
+                HudText(if (light) "☀ LIGHT SIDE" else "☾ DARK SIDE", Modifier.padding(12.dp, 7.dp), size = 8.sp, color = t.bg, spacing = 0.16.em)
             }
-            ToggleRow("TWO ACCENTS", s.twoAccents, hint = "THE SECOND COLORS MARKERS AND BARS THAT FILL UP · EACH PALETTE BRINGS ITS OWN PAIR") { v ->
-                onUpdate { it.copy(twoAccents = v) }
-            }
-            if (s.twoAccents) paletteFor(s)?.let { SecondPicker(it, s, onUpdate) }
         }
-        // starred ones first, built-in or yours, each kept in its own list too
-        Group("FAVORITES · ${favorites(s).size}") {
-            val favs = favorites(s)
-            if (favs.isEmpty()) SettingRow { Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
-                LineIcon(Lucide.STAR, size = 16.dp, color = LocalTokens.current.dim)
-                Note("STAR A PALETTE BELOW TO KEEP IT HERE, AND IN QUICK CONFIG")
-            } }
-            favs.forEach { f ->
-                Palettes.firstOrNull { it.name == f.key }?.let { PaletteRow(it, s, onUpdate, "fav_palette_") }
-                    ?: s.myPalettes.firstOrNull { it.key == f.key }?.let { MyRow(it, s, onUpdate, onEditPalette, "fav_my_") }
+        val accentName = p?.colors?.firstOrNull { it.second == s.accent }?.first ?: "CUSTOM"
+        val secondName = p?.let { pp -> pp.colors.firstOrNull { it.second == (s.accent2 ?: pairFor(pp, s.accent)) }?.first }
+        Caption(if (s.palette == MATERIAL_YOU) "THE HUD FOLLOWS YOUR WALLPAPER" else listOfNotNull(s.myPalettes.firstOrNull { it.key == s.palette }?.name ?: p?.name ?: s.palette, accentName, secondName?.takeIf { s.twoAccents }?.let { "+ $it" })
+            .joinToString(" · ") + " · TAP THE CHIP FOR THE OTHER SIDE", Modifier.align(Alignment.CenterHorizontally))
+        if (p != null && s.palette != MATERIAL_YOU) Group("ACCENT") {
+            SettingRow(if (p.dark == null) "SENTINEL CHANGES ONLY THE ACCENT · THE OTHERS REPAINT THE WHOLE HUD, IN DARK AND LIGHT" else null) {
+                Dots(p.colors.map { (name, c) -> Triple("${p.name} $name", c, s.accent == c) }) { c -> onUpdate { pick(it, p, c) } }
+                if (s.twoAccents) {
+                    RowLabel("SECOND · BARS AND MARKERS")
+                    val now = s.accent2 ?: pairFor(p, s.accent)
+                    Dots(p.colors.filter { it.second != s.accent }.map { (name, c) -> Triple("Second accent $name", c, c == now) }) { c -> onUpdate { it.copy(accent2 = c) } }
+                }
+            }
+        }
+        SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                SwitchTile(MATERIAL_YOU, s.palette == MATERIAL_YOU, Modifier.weight(1f), Lucide.IMAGE, height = 64.dp) { onUpdate { it.copy(palette = if (it.palette == MATERIAL_YOU) "" else MATERIAL_YOU) } }
+                SwitchTile("TWO ACCENTS", s.twoAccents, Modifier.weight(1f), Lucide.PALETTE, height = 64.dp) { onUpdate { it.copy(twoAccents = !it.twoAccents) } }
+            }
+        }
+        Group("PALETTES · ${Palettes.size}") {
+            var filter by rememberSaveable { mutableIntStateOf(0) }
+            val shown = Palettes.filter { when (filter) { 1 -> it.name in s.favPalettes; 2 -> it.name !in BrandBoards; 3 -> it.name in BrandBoards; else -> true } }
+            SettingRow(if (filter == 1 && shown.isEmpty()) "TAP ☆ ON A PALETTE TO KEEP IT HERE, AND IN QUICK CONFIG" else "EACH CARD IS DRAWN IN ITS OWN COLORS, ON THE SIDE SHOWN ABOVE · ☆ KEEPS IT IN FAVORITES AND QUICK CONFIG") {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+                    listOf("ALL" to Palettes.size, "★ FAVORITES" to Palettes.count { it.name in s.favPalettes }, "CLASSICS" to Palettes.count { it.name !in BrandBoards }, "BRAND BOARDS" to Palettes.count { it.name in BrandBoards })
+                        .forEachIndexed { i, (name, n) -> Chip("$name  $n", filter == i, "palFilter_$i") { filter = i } }
+                }
+                shown.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                        row.forEach { PaletteCard(it, s, light, Modifier.weight(1f), onUpdate) }
+                        repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
         Group("YOURS") { MyPaletteList(s, onUpdate, onEditPalette) }
-        Group("BUILT-IN · ${Palettes.size}") { Palettes.forEach { PaletteRow(it, s, onUpdate) } }
         Group("CUSTOM ACCENT") { CustomAccent(s, onUpdate) }
     }
+
+/** A small home in a palette's colors: header, clock, readouts with their bars in the second accent, and the dock. */
+@Composable
+private fun PaletteHome(side: Tokens, accent: Color, second: Color) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(side.bg).border(1.dp, side.fg.copy(alpha = .12f), RoundedCornerShape(22.dp)).padding(14.dp).testTag("paletteHome"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            HudText("TACHY-01", size = 8.sp, color = side.fg, spacing = 0.2.em)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(6.dp).background(accent)); HudText("LIVE", size = 8.sp, color = side.fg, spacing = 0.2.em) }
+        }
+        HudText("16:46", Modifier.align(Alignment.CenterHorizontally), size = 44.sp, color = side.fg, display = true)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            for ((label, fill) in listOf("PWR" to .63f, "NET" to .8f, "24°" to .4f)) Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(side.panel).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                HudText(label, size = 7.sp, color = side.fg.copy(alpha = .7f), spacing = 0.16.em)
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(side.fg.copy(alpha = .14f))) { Box(Modifier.fillMaxWidth(fill).fillMaxHeight().background(second)) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(side.panel).padding(8.dp), Arrangement.SpaceBetween) {
+            repeat(5) { i -> Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(if (i == 2) accent else side.fg.copy(alpha = .16f))) }
+        }
+    }
+}
+
+/** Round swatches; the one in use is ringed. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Dots(colors: List<Triple<String, Long, Boolean>>, pick: (Long) -> Unit) {
+    val t = LocalTokens.current
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        colors.forEach { (label, c, on) ->
+            HudButton({ pick(c) }, Modifier.size(42.dp).then(if (on) Modifier.border(2.dp, t.fg, CircleShape).padding(5.dp) else Modifier).clip(CircleShape).background(Color(c or 0xFF000000)), label = label) {}
+        }
+    }
+}
+
+/** A palette as a card in its own colors on [light]'s side, its accents as a strip; tap to wear it, ☆ to keep it. */
+@Composable
+private fun PaletteCard(p: Palette, s: Settings, light: Boolean, modifier: Modifier, onUpdate: Update) {
+    val t = LocalTokens.current
+    val side = (if (light) p.light else p.dark) ?: if (light) LightTokens else DarkTokens
+    val inUse = s.palette == (if (p.dark == null) "" else p.name)
+    val shape = RoundedCornerShape(16.dp)
+    HudButton({ if (!inUse) onUpdate { pick(it, p, p.colors.first().second) } }, modifier.clip(shape).background(side.bg).border(if (inUse) 2.dp else 1.dp, if (inUse) t.fg else t.line(.14f), shape).testTag("palette_${p.name}"), label = "Wear ${p.name}") {
+        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            HudText("Aa", size = 20.sp, color = side.fg, display = true, spacing = 0.em)
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(3.dp)) { p.colors.take(6).forEach { (_, c) -> Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(3.dp)).background(Color(c or 0xFF000000))) } }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                HudText(p.name + if (inUse) " · IN USE" else "", Modifier.weight(1f, fill = false), size = 7.sp, color = side.fg, spacing = 0.14.em)
+                if (p.name in FreshPalettes) HudText("NEW", Modifier.clip(RoundedCornerShape(4.dp)).background(LocalAccent.current).padding(3.dp, 1.dp), size = 6.sp, color = Color.White, spacing = 0.1.em)
+            }
+        }
+        val on = p.name in s.favPalettes
+        HudButton({ onUpdate { it.copy(favPalettes = starred(it.favPalettes, p.name)) } }, Modifier.align(Alignment.TopEnd).size(34.dp).testTag("star_${p.name}"), label = if (on) "Unstar ${p.name}" else "Star ${p.name}") {
+            HudText(if (on) "★" else "☆", size = 13.sp, color = if (on) LocalAccent.current else side.fg.copy(alpha = .4f))
+        }
+    }
+}
+
+/** A filter pill. */
+@Composable
+private fun Chip(text: String, on: Boolean, tag: String, onClick: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onClick, Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(if (on) t.fg else t.line(.08f)).testTag(tag), label = text) {
+        HudText(text, Modifier.padding(horizontal = 12.dp), size = 9.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em)
+    }
+}
 
 /** The palette worn now, drawn in the colors on screen, with the name of its accent. */
 @Composable
