@@ -144,6 +144,8 @@ class SignalsListener : NotificationListenerService() {
         val flags = notification.flags
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        // shops often keep the delivery's step in the expanded text, not the one line
+        val more = listOf(Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT, Notification.EXTRA_SUMMARY_TEXT).mapNotNull { extras.getCharSequence(it)?.toString() }.joinToString(" ")
         // players post a media notification; Samsung's system UI posts its own copy of it
         val media = extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || notification.category == Notification.CATEGORY_TRANSPORT ||
             (packageName == "com.android.systemui" && "media" in (title + text).lowercase())
@@ -158,7 +160,7 @@ class SignalsListener : NotificationListenerService() {
             code = loginCode(title, text),
             missed = isMissedCall(notification.category, title, text),
             markRead = markReadAction() != null,
-            parcel = parcelStep(packageName, title, text),
+            parcel = parcelStep(packageName, title, "$text $more"),
             replies = replyAction()?.let { a -> (a.remoteInputs.flatMap { it.choices.orEmpty().map(CharSequence::toString) } + smartReplies(key)).distinct().take(3) },
         )
     }

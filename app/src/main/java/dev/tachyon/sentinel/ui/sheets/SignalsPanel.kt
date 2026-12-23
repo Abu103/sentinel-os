@@ -152,7 +152,7 @@ fun SignalsPanel(
             if (update != null && filter == null) add(News)
             top.forEach { add(Entry(SignalRow(it), true)) }
             if (missed.isNotEmpty()) { add(Heading(if (fresh) "NOW" else "MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
-            if (parcels.isNotEmpty()) { add(Heading(if (fresh) "ON THE WAY · ${parcels.size}" else "PARCELS · ${parcels.size} ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
+            if (parcels.isNotEmpty()) { val coming = parcels.count { it.parcel < 4 }; add(Heading(if (coming == 0) "PARCELS" else if (fresh) "ON THE WAY · $coming" else "PARCELS · $coming ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
             if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); signalRows(recent, open, s.groupSignals).forEach { add(Entry(it, false)) } }
             if (older.isNotEmpty()) { add(Heading("EARLIER")); signalRows(older, open, s.groupSignals).forEach { add(Entry(it, false)) } }
         }
@@ -497,12 +497,12 @@ private fun SignalActions(sig: Signal, previews: Boolean, onCopy: () -> Unit, on
     }
 }
 
-/** A delivery's four steps as a bar, with where it is now. */
+/** A delivery's four steps as a bar, with where it is now; a delivered one fills it. */
 @Composable
 private fun ParcelSteps(step: Int) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     Column(Modifier.padding(top = 2.dp, end = Gap.S), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        HudText(PARCEL_STEPS[step], size = 9.sp, color = if (step == 3) accent else t.soft, spacing = 0.2.em)
+        HudText(PARCEL_STEPS[step], size = 9.sp, color = when (step) { 3 -> accent; 4 -> t.dim; else -> t.soft }, spacing = 0.2.em)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
             repeat(4) { i -> Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (i <= step) t.fg else t.line(.15f))) }
         }

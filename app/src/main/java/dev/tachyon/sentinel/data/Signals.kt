@@ -18,29 +18,35 @@ data class Signal(
     val replies: List<String>? = null,
     /** The app offers its own MARK READ. */
     val markRead: Boolean = false,
-    /** A delivery's step from a shop's notification, 0 ORDERED to 3 OUT FOR DELIVERY; -1 when it isn't one. */
+    /** A delivery's step from a shop's notification, 0 ORDERED to 4 DELIVERED; -1 when it isn't one. */
     val parcel: Int = -1,
 )
 
+// nearest to the door first; "entregue à transportadora" is a hand-over to the carrier, not a delivery
 private val parcelSteps = listOf(
-    "saiu para entrega|out for delivery|chega hoje|arriving today",
-    "em tr[âa]nsito|in transit|a caminho|on (its|the) way|em rota",
-    "enviad|shipped|despachad|postad",
-    "pedido (confirmado|aprovado|recebido)|order (confirmed|placed)|pagamento aprovado",
+    "(foi |pedido |pacote |encomenda )?entregue(?! (à|a|ao|para a) transportadora)|\\bdelivered\\b|was delivered|retirad[oa] com sucesso|picked up successfully",
+    "saiu para (a )?entrega|out for delivery|chega hoje|arriving today|entrega hoje|em rota de entrega|com o entregador|being delivered|" +
+        "(pronto|dispon[íi]vel|aguardando) (para )?retirada|ready (for|to) pick ?up",
+    "em tr[âa]nsito|in transit|a caminho|on (its|the) way|em rota|centro de (distribui|triagem|tratamento|log[íi]stic)|unidade de tratamento|" +
+        "sorting (center|centre|facility)|chegou (ao|no|em) |arrived (in|at)|alf[âa]ndega|customs|desembara[çc]|importa[çc][ãa]o|" +
+        "saiu do pa[íi]s|departed|left the|transferid|in transport|em transporte",
+    "enviad|shipped|despachad|postad|coletad|picked up by|handed (over )?to|entregue (à|a|ao|para a) transportadora|recebido pela transportadora|dispatched|sent out",
+    "pedido (confirmado|aprovado|recebido|feito|realizado|pago)|order (confirmed|placed|received|paid)|pagamento (aprovado|confirmado|recebido)|" +
+        "payment (confirmed|received|successful)|aguardando envio|pronto para envio|preparando (seu|o) pedido|being prepared|awaiting shipment",
 ).map { Regex(it, RegexOption.IGNORE_CASE) }
-private val parcelWords = Regex("pedido|order|pacote|package|encomenda|entrega|delivery|compra", RegexOption.IGNORE_CASE)
+private val parcelWords = Regex("pedido|order|pacote|package|encomenda|entrega|delivery|compra|rastre|tracking|shipment|parcel", RegexOption.IGNORE_CASE)
 private val shops = setOf("com.shopee.br", "com.mercadolibre", "com.amazon.mShop.android.shopping", "com.alibaba.aliexpresshd", "com.zzkko", "com.luizalabs.mlapp", "com.einnovation.temu", "br.com.correios.preatendimento")
 private val chats = Regex("whatsapp|telegram|messag|discord|instagram|orca|signal", RegexOption.IGNORE_CASE)
 
-/** Where a delivery is, from a shop's notification: 3 OUT FOR DELIVERY down to 0 ORDERED, or -1. Chats never count; others need a word like PEDIDO. */
+/** Where a delivery is, from a shop's notification: 4 DELIVERED down to 0 ORDERED, or -1. Chats never count; others need a word like PEDIDO. */
 fun parcelStep(pkg: String, title: String, text: String): Int {
     val all = "$title $text"
     if (chats.containsMatchIn(pkg) || (pkg !in shops && !parcelWords.containsMatchIn(all))) return -1
     val i = parcelSteps.indexOfFirst { it.containsMatchIn(all) }
-    return if (i < 0) -1 else 3 - i
+    return if (i < 0) -1 else 4 - i
 }
 
-val PARCEL_STEPS = listOf("ORDERED", "SHIPPED", "IN TRANSIT", "OUT FOR DELIVERY")
+val PARCEL_STEPS = listOf("ORDERED", "SHIPPED", "IN TRANSIT", "OUT FOR DELIVERY", "DELIVERED")
 
 private val codeWords = Regex("""\b(code|c[oó]digo|otp|pin|token|verif\w*|senha|password|passcode|2fa|login)\b""", RegexOption.IGNORE_CASE)
 // 4 to 8 digits, or 3 + 3 split by a space or dash, maybe after a letter prefix like G-; never part of an amount, a time, a date or a phone number

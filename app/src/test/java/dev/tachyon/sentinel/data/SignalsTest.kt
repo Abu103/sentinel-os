@@ -99,6 +99,17 @@ class SignalsTest {
         assertEquals(0, parcelStep("com.zzkko", "", "Pedido confirmado!"))
     }
 
+    @Test fun aliExpressStepsAreRead() {
+        val ali = "com.alibaba.aliexpresshd"
+        assertEquals(2, parcelStep(ali, "AliExpress", "Seu pacote chegou ao centro de triagem"))
+        assertEquals(2, parcelStep(ali, "Atualização do pedido", "Seu pacote foi liberado pela alfândega e está em desembaraço"))
+        assertEquals(1, parcelStep(ali, "AliExpress", "Seu pacote foi entregue à transportadora"))
+        assertEquals(3, parcelStep(ali, "AliExpress", "Seu pacote está disponível para retirada"))
+        assertEquals(4, parcelStep(ali, "AliExpress", "Seu pacote foi entregue"))
+        assertEquals(4, parcelStep("com.amazon.mShop.android.shopping", "", "Your package was delivered"))
+        assertEquals(-1, parcelStep(ali, "AliExpress", "Ofertas de Natal com até 70% off"))
+    }
+
     @Test fun chatsAndPlainTextAreNotParcels() {
         assertEquals(-1, parcelStep("com.whatsapp", "Ana", "Seu pedido saiu para entrega"))
         assertEquals(-1, parcelStep("com.other.app", "Ana", "I'm on the way"))
