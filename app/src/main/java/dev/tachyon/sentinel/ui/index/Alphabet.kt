@@ -118,7 +118,7 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
             if (!motion) { glide?.cancel(); glide = scope.launch { list.scrollToItem(i) }; return }
             goal = i
             // the glide ends once it arrives (so the screen can rest under a still finger); the next letter starts a new one
-            if (glide?.isActive != true) glide = scope.launch { list.scroll { while (easeToward(list, goal ?: break)) withFrameNanos { } } }
+            if (glide?.isActive != true) glide = scope.launch { list.scroll { while (true) { val g = goal ?: break; if (!easeToward(list, g)) break; withFrameNanos { } } } }
         }
     }
 
