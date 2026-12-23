@@ -317,8 +317,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             LaunchedEffect(replay) { if (replay > Boot.played) { Boot.played = replay; booting = true } }
             if (!booting && !s.toured && ui.nav == Nav()) WelcomeTour(s, ui.access, grants, vm::update) { vm.update { it.copy(toured = true) } }
             if (booting) {
-                LaunchedEffect(Unit) { if (s.sound && !s.silent) Sounds.play(Cue.ON) }
-                BootSequence(s.unitId, remember { ui.signals.size }) { booting = false; Boot.pending = false }
+                BootSequence(s.unitId, remember { ui.signals.size }, sound = s.sound && !s.silent) { booting = false; Boot.pending = false }
             } else SideEffect { Boot.pending = false }
         }
     }

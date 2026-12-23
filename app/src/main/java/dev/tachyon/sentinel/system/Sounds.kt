@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.system
 
+import kotlinx.coroutines.delay
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
@@ -21,6 +22,9 @@ object Sounds {
     private var pool: SoundPool? = null
     private var tick = 0
     private val cues = IntArray(Cue.entries.size)
+    private var boot = 0
+    /** Whether the start-up sound has loaded; the start-up waits a moment for it so the two begin together. */
+    @Volatile var bootReady = false; private set
 
     fun load(ctx: Context) {
         if (pool != null) return
@@ -29,6 +33,8 @@ object Sounds {
         ).build().also { p ->
             tick = p.load(ctx.applicationContext, R.raw.tick, 1)
             Cue.entries.forEach { cues[it.ordinal] = p.load(ctx.applicationContext, it.res, 1) }
+            p.setOnLoadCompleteListener { _, id, status -> if (id == boot && status == 0) bootReady = true }
+            boot = p.load(ctx.applicationContext, R.raw.boot, 1)
         }
     }
 
@@ -36,4 +42,14 @@ object Sounds {
     fun tap(long: Boolean) { pool?.play(tick, .3f, .3f, 1, 0, if (long) .8f else 1f) }
 
     fun play(cue: Cue) { pool?.play(cues[cue.ordinal], .3f, .3f, 1, 0, 1f) }
+
+    /** The start-up's own sound, timed to its 2.9 s: a low rise, a thock as the star lands, a knock per letter, a "ready", a settle into home. */
+    fun startUp(): Int = pool?.play(boot, .4f, .4f, 2, 0, 1f) ?: 0
+
+    /** Fades [stream] out over a quarter of a second, for a skipped start-up. */
+    suspend fun fadeOut(stream: Int) {
+        val p = pool ?: return
+        for (i in 9 downTo 0) { p.setVolume(stream, .04f * i, .04f * i); delay(25) }
+        p.stop(stream)
+    }
 }

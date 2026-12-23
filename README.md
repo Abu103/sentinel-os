@@ -82,6 +82,7 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 - Weather data by [Open-Meteo.com](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - MET NORWAY weather from the [Norwegian Meteorological Institute](https://api.met.no), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Typefaces under the SIL Open Font License: Michroma, Orbitron, Chakra Petch, Rajdhani, Audiowide, Oxanium, Google Sans, Archivo Black, Share Tech Mono, Inter, JetBrains Mono, Space Mono, IBM Plex Mono, VT323, Geist, Manrope, Plus Jakarta Sans, Figtree, Onest, Instrument Sans, Hanken Grotesk, DM Sans, Nunito, Quicksand, Comfortaa, Varela Round, M PLUS Rounded 1c, Fredoka, Dosis, Rubik, Zen Maru Gothic, Geist Mono, Martian Mono, DM Mono, Fira Code, Red Hat Mono, Azeret Mono, Kode Mono, Sometype Mono, Major Mono Display and Doto. Their licenses ship in `app/src/main/assets/licenses`.
+- The start-up sound, made from [Kenney's Interface Sounds](https://kenney.nl/assets/interface-sounds) (CC0), pitched down and softened
 - The ICONS styles from [Keyline Icons](https://keylineicons.com) (stroke, two-tone, duotone and fill, rounded and sharp), under the MIT license
 - The Ko-fi logo from [SuperTinyIcons](https://github.com/edent/SuperTinyIcons) and the Buy Me a Coffee logo from [svgl](https://github.com/pheralb/svgl), both under the MIT license (also in `app/src/main/assets/licenses`)
 

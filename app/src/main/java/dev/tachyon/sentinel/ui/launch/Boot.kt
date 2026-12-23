@@ -22,6 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import dev.tachyon.sentinel.system.Sounds
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,18 +59,18 @@ fun bootStatus(signals: Int) = "CORE · SENSORS · SIGNALS ${signals.toString().
 
 private const val END = 1820f
 /** The whole start-up runs this much slower than the timings below, which keep their proportions. */
-private const val PACE = 1.3f
+private const val PACE = 1.6f
 private val InOut = CubicBezierEasing(.65f, 0f, .35f, 1f)
 private val Out = CubicBezierEasing(.23f, 1f, .32f, 1f)
 private val Land = CubicBezierEasing(.34f, 1.4f, .64f, 1f)
 
 /**
  * The start-up: the HORIZON mark draws itself, the ring round, then the band of light round its own loop, then the star lands;
- * SENTINEL comes in letter by letter, then the status and the unit. It sits a little below the middle and lasts 2.4 s;
- * then it fades to home. A tap skips to the end.
+ * SENTINEL comes in letter by letter, then the status and the unit. It sits a little below the middle and lasts 2.9 s;
+ * then it fades to home, as its [sound] settles. A tap skips to the end and fades the sound out.
  */
 @Composable
-fun BootSequence(unit: String, signals: Int, onDone: () -> Unit) {
+fun BootSequence(unit: String, signals: Int, sound: Boolean = false, onDone: () -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val data = stringResource(R.string.horizon_path)
     // the mark is three shapes: the band, the ring's top and the ring's bottom, each drawn on its own
@@ -76,12 +80,18 @@ fun BootSequence(unit: String, signals: Int, onDone: () -> Unit) {
     val time = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     var skip by remember { mutableStateOf(false) }
+    var stream by remember { mutableIntStateOf(0) }
     LaunchedEffect(skip) {
-        if (skip) time.snapTo(END) else time.animateTo(END, tween((END * PACE).toInt(), easing = LinearEasing))
+        if (skip) { if (stream != 0) launch { Sounds.fadeOut(stream) }; time.snapTo(END) }
+        else {
+            // the sound is one file timed to the start-up: give it a moment to load on a cold start, then both begin together
+            if (sound) { withTimeoutOrNull(400) { while (!Sounds.bootReady) delay(20) }; stream = Sounds.startUp() }
+            time.animateTo(END, tween((END * PACE).toInt(), easing = LinearEasing))
+        }
         fade.animateTo(0f, tween(340, easing = Out))
         onDone()
     }
-    // how far one part has got, from its start for its length, through its curve; read only while drawing, so the 2.4 s never recompose
+    // how far one part has got, from its start for its length, through its curve; read only while drawing, so the 2.9 s never recompose
     fun part(start: Float, length: Float, curve: Easing = Out) = curve.transform(((time.value - start) / length).coerceIn(0f, 1f))
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(t.bg).testTag("boot").pointerInput(Unit) { detectTapGestures { skip = true } }) {
         Column(Modifier.align(BiasAlignment(0f, .2f)), horizontalAlignment = Alignment.CenterHorizontally) {
