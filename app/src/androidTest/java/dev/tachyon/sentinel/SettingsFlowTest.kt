@@ -309,10 +309,10 @@ class SettingsFlowTest {
         open("HIDDEN UNITS")
         rule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Hide CHROME"))
         rule.onNodeWithContentDescription("Hide CHROME").performClick()
-        assertTrue(apps[1].key in current.hidden)
+        rule.runOnIdle { assertTrue(apps[1].key in current.hidden) }
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("unhide_CAMERA"))
         rule.onNodeWithTag("unhide_CAMERA").performClick()
-        assertFalse(apps[0].key in current.hidden)
+        rule.runOnIdle { assertFalse(apps[0].key in current.hidden) }
     }
 
     @Test fun accessCountsWhatsOnAndGrantsWhatsOff() {
@@ -322,7 +322,7 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("OF 10 ON"))
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("grant_LOCATION"))
         rule.onNodeWithTag("grant_LOCATION").performClick()
-        assertTrue(asked)
+        rule.runOnIdle { assertTrue(asked) }
         rule.onNodeWithTag("grant_CALENDAR").assertDoesNotExist()
     }
 }
