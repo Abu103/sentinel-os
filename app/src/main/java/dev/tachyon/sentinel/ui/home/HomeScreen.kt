@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.home
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import dev.tachyon.sentinel.ui.softBorder
 import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.softFill
@@ -181,7 +184,12 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
     val notif = if (ui.access.notifications) ui.signals.sumOf { it.count }.toString().padStart(2, '0') else "--"
     val buzz = rememberFeedback()
-    fun act(g: Gesture) = actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } }
+    // the weather page, swiped in from the left edge: 0 is home, 1 is the page
+    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
+    fun settleWeather(open: Boolean) = swipeScope.launch { reveal.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) 320 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) }
+    androidx.activity.compose.BackHandler(reveal.targetValue > 0f) { settleWeather(false) }
+    fun act(g: Gesture) { if (reveal.value > 0f) return; actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } } }
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
     Box(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
@@ -191,7 +199,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     onVerticalDrag = { change, dy -> dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position) },
                     onDragEnd = { swipeOn(dragged.value / density, speed.calculateVelocity().y / density, s)?.let(::act) },
                 )
-            }) {
+            }.then(if (s.weatherPage) Modifier.pointerInput(Unit) {
+                // a swipe right pulls the weather page in with the finger; past a third it opens, short of that it springs back
+                detectHorizontalDragGestures(onDragEnd = { settleWeather(reveal.value > 1f / 3) }, onDragCancel = { settleWeather(false) }) { c, dx ->
+                    if (reveal.value == 0f && dx < 0) return@detectHorizontalDragGestures
+                    c.consume(); swipeScope.launch { reveal.snapTo((reveal.value + dx / size.width).coerceIn(0f, 1f)) }
+                }
+            } else Modifier)) {
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
             detectTapGestures(
                 onDoubleTap = { act(Gesture.DOUBLE_TAP) },
@@ -229,7 +243,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) }),
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
-                power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { detail = it },
+                power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { if (it == Readout.WX && s.weatherPage) settleWeather(true) else { detail = it } },
                     icons = s.readoutIcons, sky = ui.atmos?.weather?.cond, soft = s.soft)
             // 1.3: the newest signal under the readouts, one tap to the panel; not when NOTIF already counts them
             if (s.soft && ui.access.notifications && !(s.showSlots && Readout.NOTIF in s.slots)) ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } }.maxByOrNull { it.time }?.let { SignalsGlance(it, ui.signals.sumOf { n -> n.count }) { vm.act(dev.tachyon.sentinel.data.Action.SIGNALS) } }
@@ -258,6 +272,14 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Center) { top() }
                 Column(Modifier.weight(1f).fillMaxHeight()) { bottom() }
             } else Column(Modifier.fillMaxSize()) { top(); bottom() }
+        }
+        if (s.weatherPage && reveal.value > 0f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = (reveal.value - 1f) * size.width }.pointerInput(Unit) {
+            // swiping left on the page slides it back out the same way
+            detectHorizontalDragGestures(onDragEnd = { settleWeather(reveal.value > 2f / 3) }, onDragCancel = { settleWeather(true) }) { c, dx ->
+                c.consume(); swipeScope.launch { reveal.snapTo((reveal.value + dx / size.width).coerceIn(0f, 1f)) }
+            }
+        }) {
+            WeatherPage(ui.atmos, s, { settleWeather(false) }, { r -> settleWeather(false); detail = r }, vm::wxRefresh)
         }
         if (due) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
             briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString()

@@ -73,4 +73,16 @@ class WeatherTest {
         assertEquals(null, currentTemp("""{"error":true,"reason":"bad model"}"""))
         assertTrue(modelUrl(1.0, 2.0, WxUnit.C, "ukmo_seamless").endsWith("models=ukmo_seamless"))
     }
+
+    @Test fun theWeekComesWithItsSkies() {
+        val w = parseWeather("""{"current":{"temperature_2m":20,"weather_code":0,"wind_speed_10m":5,"apparent_temperature":21.6,"relative_humidity_2m":64,"wind_direction_10m":200},
+            "daily":{"temperature_2m_max":[27.1,25],"temperature_2m_min":[18.2,17],"precipitation_probability_max":[70,null],"weather_code":[61,3]}}""")!!
+        assertEquals(listOf(Day(18, 27, 70, "RAIN"), Day(17, 25, 0, "CLOUDY")), w.days)
+        assertEquals(22, w.feels); assertEquals(64, w.humidity); assertEquals(200, w.windFrom)
+        assertTrue(forecastUrl(1.0, 2.0, WxUnit.C, WxSource.BEST).contains("forecast_days=7"))
+    }
+
+    @Test fun windComesFromACompassPoint() {
+        assertEquals("N", compass(0)); assertEquals("N", compass(350)); assertEquals("SW", compass(225)); assertEquals("E", compass(95))
+    }
 }

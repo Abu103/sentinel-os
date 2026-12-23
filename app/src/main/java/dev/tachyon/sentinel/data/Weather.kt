@@ -38,7 +38,15 @@ data class Weather(
     val hourTemps: List<Int> = emptyList(), val hourRain: List<Int> = emptyList(),
     /** UV index now, the day's highest and hour by hour; null or empty when the model has none. */
     val uv: Int? = null, val uvMax: Int? = null, val hourUv: List<Int> = emptyList(),
+    /** The week ahead, today first, for the weather page; feels-like, humidity in % and where the wind comes from, in degrees. */
+    val days: List<Day> = emptyList(), val feels: Int? = null, val humidity: Int? = null, val windFrom: Int? = null,
 )
+
+/** One day of the week ahead: low, high, highest chance of rain in % and the sky in a word. */
+data class Day(val lo: Int, val hi: Int, val rain: Int, val cond: String)
+
+/** Where the wind comes from, as a compass word. */
+fun compass(deg: Int): String = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")[Math.floorMod(((deg + 22.5) / 45).toInt(), 8)]
 
 /** WMO weather code to a plain word. */
 fun condition(code: Int): String = when (code) {
@@ -47,9 +55,10 @@ fun condition(code: Int): String = when (code) {
 }
 
 fun forecastUrl(lat: Double, lon: Double, unit: WxUnit, source: WxSource = WxSource.BEST) = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-    "&current=temperature_2m,weather_code,wind_speed_10m,uv_index&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max" +
+    "&current=temperature_2m,weather_code,wind_speed_10m,uv_index,apparent_temperature,relative_humidity_2m,wind_direction_10m" +
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,weather_code" +
     "&minutely_15=precipitation_probability&forecast_minutely_15=12&hourly=temperature_2m,precipitation_probability,uv_index" +
-    "&timezone=auto&forecast_days=1" + (if (unit == WxUnit.F) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else "") +
+    "&timezone=auto&forecast_days=7" + (if (unit == WxUnit.F) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else "") +
     (source.model?.let { "&models=$it" } ?: "")
 
 /** The current temperature from every model at once (AUTO as best_match), for comparing sources side by side. */
@@ -115,6 +124,15 @@ private fun JsonObject.first(key: String) = this[key]?.jsonArray?.firstOrNull()?
 private fun hourly(root: JsonObject, key: String) =
     root["hourly"]?.jsonObject?.get(key)?.jsonArray?.take(24)?.mapNotNull { it.jsonPrimitive.doubleOrNull?.roundToInt() }.orEmpty()
 
+/** The days in a daily block; empty unless it has each day's sky too. */
+private fun days(day: JsonObject): List<Day> {
+    fun col(key: String) = day[key]?.jsonArray?.map { it.jsonPrimitive.doubleOrNull }.orEmpty()
+    val hi = col("temperature_2m_max"); val lo = col("temperature_2m_min"); val rain = col("precipitation_probability_max"); val code = col("weather_code")
+    if (code.isEmpty()) return emptyList()
+    return hi.indices.mapNotNull { i -> val h = hi[i] ?: return@mapNotNull null; val l = lo.getOrNull(i) ?: return@mapNotNull null
+        Day(l.roundToInt(), h.roundToInt(), rain.getOrNull(i)?.roundToInt() ?: 0, code.getOrNull(i)?.let { condition(it.toInt()) } ?: "--") }
+}
+
 fun parseWeather(json: String): Weather? = runCatching {
     val root = Json.parseToJsonElement(json).jsonObject
     val now = root["current"]?.jsonObject ?: return@runCatching null; val day = root["daily"]?.jsonObject ?: return@runCatching null
@@ -132,6 +150,8 @@ fun parseWeather(json: String): Weather? = runCatching {
         instant(firstText("sunrise")), instant(firstText("sunset")), slots,
         hourly(root, "temperature_2m"), hourly(root, "precipitation_probability"),
         now["uv_index"]?.jsonPrimitive?.doubleOrNull?.roundToInt(), day["uv_index_max"]?.jsonArray?.firstOrNull()?.jsonPrimitive?.doubleOrNull?.roundToInt(), hourly(root, "uv_index"),
+        days(day), now["apparent_temperature"]?.jsonPrimitive?.doubleOrNull?.roundToInt(), now["relative_humidity_2m"]?.jsonPrimitive?.doubleOrNull?.roundToInt(),
+        now["wind_direction_10m"]?.jsonPrimitive?.doubleOrNull?.roundToInt(),
     )
 }.getOrNull()
 

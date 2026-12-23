@@ -151,6 +151,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     /** Re-checks special access; called on resume, since the user grants it in system settings. */
     // several permission and binder checks: off the main thread, so coming back home never waits on them
     /** Back on home: weather older than 15 minutes is fetched again. */
+    /** A fresh forecast now, from the weather page. */
+    fun wxRefresh() { wxPoke.tryEmit(Unit) }
     fun wxResume() { if (System.currentTimeMillis() - wxAt > WX_EVERY) wxPoke.tryEmit(Unit) }
 
     /** Hears fixes other apps already asked for (no extra battery) and calls [moved] after about 2 km. */

@@ -40,6 +40,8 @@ enum class PanelStyle { ORIGINAL, CARDS, TIMELINE }
 enum class AppLook { SOFT, CLASSIC }
 /** STANDBY, the bedside clock while charging sideways: one big clock, the clock with tiles, or a dial with tiles. */
 enum class StandbyLook { CLOCK, TILES, DIAL }
+/** The weather page swiped in from home: the temperature on a card, or a big centred sky first. */
+enum class WeatherLook { CARDS, BIG_SKY }
 enum class AutoBy { SYSTEM, SCHEDULE }
 enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
@@ -231,6 +233,11 @@ data class Settings(
     val searchPeople: Boolean = false,
     val searchWeb: Boolean = true,
     val recentSearches: List<String> = emptyList(),
+    /** Swiping right on home opens the weather page. */
+    val weatherPage: Boolean = true,
+    val weatherLook: WeatherLook = WeatherLook.CARDS,
+    /** More places on the weather page after HERE, by name, at most four. */
+    val wxPlaces: List<String> = emptyList(),
     /** QUIET HOURS: SILENT RUN on its own from [quietFrom] until [quietTo] (hours, may wrap past midnight). */
     val quietHours: Boolean = false,
     val quietFrom: Int = 22,

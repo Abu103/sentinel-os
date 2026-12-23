@@ -55,8 +55,16 @@ object WeatherSource {
             val json = get(forecastUrl(lat, lon, s.wxUnit, s.wxSource))
             parseWeather(json)?.let { if (s.wxSource == WxSource.METNO) runCatching { applyMet(it, get(metUrl(lat, lon)), utcOffset(json), System.currentTimeMillis(), s.wxUnit == WxUnit.F) }.getOrDefault(it) else it }?.let { w ->
                 Atmos(w, place, s.wxSource.title, runCatching { agreement(get(panelUrl(lat, lon)), w.cond) }.getOrNull(),
-                    if (Readout.AIR in s.slots) runCatching { parseAir(get(airUrl(lat, lon))) }.getOrNull() else null)
+                    if (Readout.AIR in s.slots || s.weatherPage) runCatching { parseAir(get(airUrl(lat, lon))) }.getOrNull() else null)
             }
+        }.getOrNull()
+    }
+
+    /** The weather at a place by name, for the weather page's other cities; same source and unit as home. */
+    suspend fun place(name: String, s: Settings): Atmos? = withContext(Dispatchers.IO) {
+        runCatching {
+            val (lat, lon, place) = parsePlace(get(geocodeUrl(name))) ?: return@runCatching null
+            parseWeather(get(forecastUrl(lat, lon, s.wxUnit, s.wxSource)))?.let { w -> Atmos(w, place, s.wxSource.title, air = runCatching { parseAir(get(airUrl(lat, lon))) }.getOrNull()) }
         }.getOrNull()
     }
 

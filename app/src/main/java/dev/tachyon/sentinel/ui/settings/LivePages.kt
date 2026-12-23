@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import dev.tachyon.sentinel.data.WeatherLook
 import dev.tachyon.sentinel.data.StandbyLook
 import dev.tachyon.sentinel.data.AppLook
 import dev.tachyon.sentinel.ui.FavMark
@@ -336,6 +339,59 @@ private fun LookArt(look: AppLook) {
                 drawLine(t.fg, Offset(x0, y0), Offset(x0 + dx * a, y0), s1); drawLine(t.fg, Offset(x0, y0), Offset(x0, y0 + dy * a), s1)
             } }
     }
+}
+
+/** A tiny weather page in each look: the temperature on a card with the sky at its corner, or a big centred sky. */
+@Composable
+private fun WeatherLookArt(look: WeatherLook) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Canvas(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        val w = size.width; val h = size.height; val r = CornerRadius(h * .08f)
+        if (look == WeatherLook.CARDS) {
+            drawRoundRect(t.line(.12f), size = Size(w, h * .58f), cornerRadius = CornerRadius(h * .14f))
+            drawRoundRect(t.fg, Offset(w * .08f, h * .2f), Size(w * .34f, h * .24f), r)
+            drawCircle(accent, h * .1f, Offset(w * .84f, h * .17f))
+            for (i in 0..1) drawRoundRect(t.line(.12f), Offset(i * w * .52f, h * .68f), Size(w * .48f, h * .32f), CornerRadius(h * .1f))
+        } else {
+            drawCircle(accent, h * .13f, Offset(w / 2, h * .16f))
+            drawRoundRect(t.fg, Offset(w * .3f, h * .38f), Size(w * .4f, h * .26f), r)
+            drawRoundRect(t.line(.12f), Offset(0f, h * .74f), Size(w, h * .26f), CornerRadius(h * .1f))
+        }
+    }
+}
+
+/** The weather page's other places: chips with ×, and a field that checks a name before adding it. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun WeatherPlaces(s: Settings, onUpdate: Update) {
+    val t = LocalTokens.current; val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf<String?>(null) }
+    fun add() {
+        val name = query.trim().takeIf { it.isNotEmpty() } ?: return
+        if (s.wxPlaces.size >= 4) { note = "FULL // 4 MAX · TAKE ONE OFF FIRST"; return }
+        note = "LOOKING UP ${name.uppercase()}…"
+        scope.launch {
+            val found = WeatherSource.city(name)
+            note = if (found == null) "NOT FOUND // CHECK THE NAME OR THE CONNECTION" else null
+            if (found != null) { onUpdate { it.copy(wxPlaces = (it.wxPlaces + found.name).distinct().take(4)) }; query = "" }
+        }
+    }
+    if (s.wxPlaces.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        s.wxPlaces.forEach { p ->
+            HudButton({ onUpdate { it.copy(wxPlaces = it.wxPlaces - p) } }, Modifier.height(32.dp).clip(RoundedCornerShape(11.dp)).background(t.line(.08f)).testTag("wxPlace_$p"), label = "Take off $p") {
+                Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { HudText(p, size = 8.sp, spacing = 0.16.em); LineIcon(Icons.CLOSE, size = 10.dp, stroke = 2f) }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(t.line(.06f)), verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(query, { query = it }, Modifier.weight(1f).padding(horizontal = Gap.M).testTag("wxPlaceField"), singleLine = true,
+            textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.1.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
+            decorationBox = { field -> Box(contentAlignment = Alignment.CenterStart) { if (query.isEmpty()) HudText("CITY NAME", size = 13.sp, color = t.mute, spacing = 0.1.em); field() } })
+        HudButton(::add, Modifier.height(44.dp).background(t.fg)) { HudText("ADD", Modifier.padding(horizontal = Gap.L), color = t.bg, spacing = 0.25.em) }
+    }
+    note?.let { Caption(it) }
 }
 
 /** A tiny sideways screen in each STANDBY look. */
@@ -957,6 +1013,18 @@ fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants:
                         HudText(c?.let { if (unit == WxUnit.F) "${(it * 9f / 5 + 32).roundToInt()}°" else "$it°" } ?: if (unit == WxUnit.F) "°F" else "°C", size = 18.sp, display = true)
                     }
             }
+        }
+    }
+    Group("WEATHER PAGE · SWIPE RIGHT ON HOME") {
+        SwitchTile("WEATHER PAGE", s.weatherPage, Modifier.fillMaxWidth().testTag("weatherPageOn"), Lucide.ATMOS) { onUpdate { it.copy(weatherPage = !it.weatherPage) } }
+        if (s.weatherPage) {
+            SettingRow("THE WX READOUT OPENS IT TOO") {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                    for ((look, name) in listOf(WeatherLook.CARDS to "CARDS", WeatherLook.BIG_SKY to "BIG SKY"))
+                        LiftTile(name, s.weatherLook == look, { onUpdate { it.copy(weatherLook = look) } }, Modifier.weight(1f), height = 70.dp, tag = "wxLook_${look.name}") { WeatherLookArt(look) }
+                }
+            }
+            SettingRow("MORE PLACES AFTER HERE · UP TO 4") { WeatherPlaces(s, onUpdate) }
         }
     }
     Group("FORECAST") {
