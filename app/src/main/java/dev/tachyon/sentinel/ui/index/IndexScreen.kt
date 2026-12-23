@@ -134,11 +134,7 @@ fun IndexScreen(
     val launch = { key: String -> dismiss(); onLaunch(key) }
     val listState = rememberLazyListState()
     // FOCUS SEARCH: the letter on show (null for the whole list), whether the finger is still down, the app it's over, and where each app sits
-    var focusOn by remember { mutableStateOf<Char?>(null) }
-    var focusHeld by remember { mutableStateOf(false) }
-    var hot by remember { mutableStateOf<String?>(null) }
-    val spots = remember { mutableStateMapOf<String, Rect>() }
-    BackHandler(focusOn != null) { focusOn = null }
+    val focusState = remember { FocusState() }
     // with icons on, every icon loads once as the INDEX opens, not row by row while scrolling
     LaunchedEffect(s.indexIcons, apps, s.iconPack, s.customIcons) { if (s.indexIcons) warmIcons(list.map { it.key } + apps.map { it.key }, s, icon) }
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) dismiss() }
@@ -218,8 +214,7 @@ fun IndexScreen(
         // the list keeps the same edges in every view, whether or not the strip shows
         Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
         // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
-        val listAlpha by animateFloatAsState(when { focusOn == null -> 1f; focusHeld -> .05f; else -> 0f }, motion(200), label = "focus")
-        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = listAlpha }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
+        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
             }
@@ -271,16 +266,10 @@ fun IndexScreen(
                     Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
-        focusOn?.let { c -> FocusPanel(c, underLetter(list, s, c), s, focusHeld, hot, icon, spots, { focusOn = null; launch(it) }) { focusOn = null } }
-        val hooks = if (!s.focusSearch) null else FocusHooks(
-            onLetter = { c -> if (c != focusOn) spots.clear(); focusOn = c; focusHeld = true; hot = null },
-            onPoint = { p -> hot = p?.let { at -> spots.entries.firstOrNull { it.value.contains(at) }?.key } },
-            // let go on an app: open it; on the strip: the letter stays, unless it has nothing under it
-            onLift = { _ ->
-                val pick = hot; focusHeld = false; hot = null
-                if (pick != null) { focusOn = null; launch(pick) } else if (focusOn?.let { underLetter(list, s, it).isEmpty() } != false) focusOn = null
-            },
-        )
+        if (s.focusSearch) FocusLayer(focusState, list, s, icon, launch)
+        // made once, reading the newest list and launcher when used, so the strip never restarts its gesture
+        val latest by rememberUpdatedState(Triple(list, s, launch))
+        val hooks = remember(focusState) { focusState.hooks({ latest.first }, { latest.second }) { latest.third(it) } }.takeIf { s.focusSearch }
         if (strip) AlphabetBar(letters, listState, s.alphabet, (folders.size + loose.size).takeIf { query.isBlank() }, hooks)
         }
         // at the bottom the search sits last, under the thumb and right above the keyboard

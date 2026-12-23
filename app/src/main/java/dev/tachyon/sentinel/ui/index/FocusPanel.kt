@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.data.underLetter
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -51,6 +55,43 @@ import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.motion
+
+/**
+ * What FOCUS SEARCH is showing. It lives outside the INDEX's composition on purpose: the letter, the finger and the app under it
+ * change many times a second, and only [FocusLayer] and the list's layer may react, never the whole INDEX with its rows.
+ */
+class FocusState {
+    var letter by mutableStateOf<Char?>(null)
+    var held by mutableStateOf(false)
+    var hot by mutableStateOf<String?>(null)
+    /** Where each app on the panel sits on screen; a plain map, written during layout, read when the finger moves. */
+    val spots = HashMap<String, Rect>()
+    /** The list's opacity: 1 with no letter, faint under a held finger, gone once the letter stays. */
+    val fade = Animatable(1f)
+
+    /** The strip's side: a letter, the finger off the strip toward the apps, and letting go. */
+    fun hooks(apps: () -> List<AppEntry>, s: () -> Settings, open: (String) -> Unit) = FocusHooks(
+        onLetter = { c -> if (c != letter) spots.clear(); letter = c; held = true; hot = null },
+        onPoint = { p -> hot = p?.let { at -> spots.entries.firstOrNull { it.value.contains(at) }?.key } },
+        // let go on an app: open it; on the strip: the letter stays, unless it has nothing under it
+        onLift = { _ ->
+            val pick = hot; held = false; hot = null
+            if (pick != null) { letter = null; open(pick) } else if (letter?.let { underLetter(apps(), s(), it).isEmpty() } != false) letter = null
+        },
+    )
+}
+
+/** The panel for [state]'s letter, if any, with back closing it and the list's fade following it. */
+@Composable
+fun BoxScope.FocusLayer(state: FocusState, apps: List<AppEntry>, s: Settings, icon: (String) -> ImageBitmap?, open: (String) -> Unit) {
+    val c = state.letter
+    val spec = motion<Float>(200)
+    LaunchedEffect(c, state.held) { state.fade.animateTo(when { c == null -> 1f; state.held -> .05f; else -> 0f }, spec) }
+    BackHandler(c != null) { state.letter = null }
+    if (c == null) return
+    val under = remember(apps, s.labels, c) { underLetter(apps, s, c) }
+    FocusPanel(c, under, s, state.held, state.hot, icon, state.spots, { state.letter = null; open(it) }) { state.letter = null }
+}
 
 /**
  * FOCUS SEARCH: only the apps under [letter], big, over the list. [held] while the finger is still on the strip (slide off onto an app
