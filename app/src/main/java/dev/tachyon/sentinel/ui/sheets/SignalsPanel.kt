@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.softBorder
 import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.softFill
 import dev.tachyon.sentinel.ui.SoftTitle
@@ -246,7 +247,7 @@ private fun Chips(
         @Composable fun chip(id: String?, text: String, count: Int, sig: Signal?) {
             val on = only == id; val shape = RoundedCornerShape(if (s.soft) 11.dp else 8.dp)
             HudButton({ onPick(if (on) null else id) }, Modifier.height(32.dp).clip(shape).background(if (on) t.fg else if (s.soft) softFill() else Color.Transparent)
-                .then(if (s.soft) Modifier else Modifier.border(1.dp, if (on) t.fg else t.line(.14f), shape)).testTag("chip_${id ?: "all"}"), label = "Only $text") {
+                .then(if (s.soft) (if (on) Modifier else Modifier.softBorder(shape)) else Modifier.border(1.dp, if (on) t.fg else t.line(.14f), shape)).testTag("chip_${id ?: "all"}"), label = "Only $text") {
                 Row(Modifier.padding(start = if (sig == null) 10.dp else 4.dp, end = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     if (sig != null) AppTile(sig, appFor[sig.pkg to sig.userId], icon, s, 22.dp)
                     HudText(text, size = 9.sp, color = if (on) t.bg else t.soft, spacing = 0.16.em)
@@ -321,7 +322,7 @@ private fun SignalCard(
         }
         HudButton(onTap, Modifier.fillMaxWidth().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
             .graphicsLayer { translationX = dx.value }.clip(shape).background(card)
-            .then(if (pinned) Modifier.border(1.dp, accent.copy(alpha = .55f), shape) else if (s.soft) Modifier else Modifier.border(1.dp, t.edgeOr(t.line(.08f)), shape))
+            .then(if (pinned) Modifier.border(1.dp, accent.copy(alpha = .55f), shape) else if (s.soft) Modifier.softBorder(shape) else Modifier.border(1.dp, t.edgeOr(t.line(.08f)), shape))
             .then(if (head) Modifier.testTag("group_${sig.pkg}") else Modifier.testTag("signal_${sig.key}"))
             .semantics {
                 customActions = listOfNotNull(

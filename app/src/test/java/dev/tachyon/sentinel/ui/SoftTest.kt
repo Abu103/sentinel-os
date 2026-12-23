@@ -16,8 +16,10 @@ class SoftTest {
 
     @Test fun softTilesStandApartOnEveryPalette() = all.forEach { t ->
         val fill = softFillFor(t.bg, t.ink)
-        assertTrue(ratio(fill, t.bg) >= 1.16f, "fill too close to ${t.bg} (${ratio(fill, t.bg)})")
+        assertTrue(ratio(fill, t.bg) >= 1.1f, "fill too close to ${t.bg} (${ratio(fill, t.bg)})")
         // text stays readable on the tile
         assertTrue(ratio(t.fg, fill) >= 3f, "text unreadable on the fill of ${t.bg}")
+        // the hairline stands further out than the fill
+        assertTrue(ratio(softEdgeFor(t.bg, t.ink), t.bg) > ratio(fill, t.bg), "edge no stronger than the fill on ${t.bg}")
     }
 }

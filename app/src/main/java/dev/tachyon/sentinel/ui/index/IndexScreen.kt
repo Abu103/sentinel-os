@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.softBorder
 import dev.tachyon.sentinel.ui.softFill
 import androidx.compose.ui.draw.clip
 import dev.tachyon.sentinel.ui.SoftSquare
@@ -248,7 +249,7 @@ fun IndexScreen(
 private fun Modifier.well(shape: androidx.compose.ui.graphics.Shape, soft: Boolean = false): Modifier {
     val t = LocalTokens.current
     // 1.3: a soft panel with no edge
-    if (soft) return background(softFill(), shape)
+    if (soft) return background(softFill(), shape).softBorder(shape)
     return background(if (t.bg == Color.Black) t.panel else t.fg.copy(alpha = .09f), shape).border(1.dp, t.fg.copy(alpha = .22f), shape)
 }
 
@@ -283,7 +284,7 @@ private fun FavTiles(fav: Boolean, onPick: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
         for ((text, pick) in listOf("ALL UNITS" to false, "FAVORITES" to true)) {
             val on = fav == pick
-            HudButton({ onPick(pick) }, Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(16.dp)).background(if (on) t.fg else softFill()).testTag(if (pick) "showFavs" else "showAll"), label = text) {
+            HudButton({ onPick(pick) }, Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(16.dp)).background(if (on) t.fg else softFill()).then(if (on) Modifier else Modifier.softBorder(RoundedCornerShape(16.dp))).testTag(if (pick) "showFavs" else "showAll"), label = text) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     if (pick) FavMark(on, size = 14.dp, color = if (on) t.bg else t.fg) else LineIcon(Lucide.GRID, size = 14.dp, color = if (on) t.bg else t.fg, stroke = 2f)
                     HudText(text, size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)

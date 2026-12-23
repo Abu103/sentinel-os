@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.softBorder
 import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.softFill
 import androidx.compose.ui.graphics.compositeOver
@@ -241,7 +242,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             // a small handle above the dock; swiping up does the same
             // a pill behind it, so the handle reads over any wallpaper
             HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
-                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(if (s.soft) Modifier.background(softFill(), CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape)).padding(horizontal = Gap.M, vertical = 5.dp),
+                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(if (s.soft) Modifier.background(softFill(), CircleShape).softBorder(CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape)).padding(horizontal = Gap.M, vertical = 5.dp),
                     horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(Icons.UP, size = 10.dp, color = t.soft)
                     HudText("${unitCount(ui.apps, s)} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)

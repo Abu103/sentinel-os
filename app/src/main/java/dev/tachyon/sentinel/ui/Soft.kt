@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
@@ -50,7 +51,18 @@ private fun Color.towards(c: Color, target: Float, from: Float, to: Float): Colo
 fun softFill(): Color = LocalTokens.current.let { t -> remember(t.bg, t.ink) { softFillFor(t.bg, t.ink) } }
 
 // light text on a darker background needs a stronger step to be seen than dark text on a lighter one
-internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, if (ink.luminance() > bg.luminance()) 1.3f else 1.17f, .04f, .4f)
+internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, if (ink.luminance() > bg.luminance()) 1.2f else 1.11f, .03f, .4f)
+
+/** The hairline round a soft tile: a step past its fill, so the edge carries some of the contrast and the fill can stay light. */
+internal fun softEdgeFor(bg: Color, ink: Color) = bg.towards(ink, if (ink.luminance() > bg.luminance()) 1.55f else 1.3f, .06f, .6f)
+
+/** [softEdgeFor] for the current theme; OLED keeps its own accent edge. */
+@Composable
+fun softEdge(): Color = LocalTokens.current.let { t -> if (t.edge.alpha > 0f) t.edge else remember(t.bg, t.ink) { softEdgeFor(t.bg, t.ink) } }
+
+/** The soft tile's hairline in [shape]. */
+@Composable
+fun Modifier.softBorder(shape: Shape): Modifier = border(1.dp, softEdge(), shape)
 
 /** Whichever of the background and text colors reads best on [c]: for text and icons on the accent. */
 @Composable
@@ -60,18 +72,18 @@ fun onColor(c: Color): Color = LocalTokens.current.let { t -> if (ratio(t.bg, c)
 @Composable
 fun readableAccent(on: Color = softFill()): Color = LocalAccent.current.let { a -> if (ratio(a, on) >= 3f) a else LocalTokens.current.fg }
 
-/** A soft panel: [softFill], no outline; on OLED it keeps the OLED edge like every other surface. */
+/** A soft panel: [softFill] with its hairline. */
 @Composable
 fun Modifier.softPanel(radius: Dp = 18.dp): Modifier {
-    val t = LocalTokens.current; val shape = RoundedCornerShape(radius)
-    return clip(shape).background(softFill()).then(if (t.edge.alpha > 0f) Modifier.border(1.dp, t.edge, shape) else Modifier)
+    val shape = RoundedCornerShape(radius)
+    return clip(shape).background(softFill()).softBorder(shape)
 }
 
 /** An icon on a small tile tinted in the accent, tinted enough to show on any palette; [hot] fills it with the accent for things that need you. */
 @Composable
 fun LitIcon(path: String, size: Dp = 30.dp, hot: Boolean = false, modifier: Modifier = Modifier) {
     val accent = LocalAccent.current; val base = softFill()
-    val tint = remember(accent, base) { base.towards(accent, 1.45f, .16f, .6f) }
+    val tint = remember(accent, base) { base.towards(accent, 1.35f, .14f, .6f) }
     val back = if (hot) accent else tint
     val ink = if (hot) onColor(accent) else if (ratio(accent, tint) >= 2f) accent else LocalTokens.current.fg
     Box(modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(back), Alignment.Center) {
