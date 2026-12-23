@@ -105,7 +105,6 @@ import dev.tachyon.sentinel.ui.theme.secondAccent
 import dev.tachyon.sentinel.ui.theme.effectiveAccent
 import dev.tachyon.sentinel.ui.theme.tokensFor
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.luminance
 import dev.tachyon.sentinel.ui.theme.contrast
@@ -365,6 +364,7 @@ private fun StyleTiles(s: Settings, onUpdate: Update) {
 }
 
 /** PALETTE: your home in the palette on top (either side), its accents as swatches, and every palette as a card in its own colors. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPalette, Boolean) -> Unit) =
     Section("02", "PALETTE", "THE COLORS OF THE WHOLE HUD · BUILT-IN OR YOUR OWN") {
@@ -404,7 +404,7 @@ private fun PaletteSection(s: Settings, onUpdate: Update, onEditPalette: (MyPale
             var filter by rememberSaveable { mutableIntStateOf(0) }
             val shown = Palettes.filter { when (filter) { 1 -> it.name in s.favPalettes; 2 -> it.name !in BrandBoards; 3 -> it.name in BrandBoards; else -> true } }
             SettingRow(if (filter == 1 && shown.isEmpty()) "TAP ☆ ON A PALETTE TO KEEP IT HERE, AND IN QUICK CONFIG" else "EACH CARD IS DRAWN IN ITS OWN COLORS, ON THE SIDE SHOWN ABOVE · ☆ KEEPS IT IN FAVORITES AND QUICK CONFIG") {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("ALL" to Palettes.size, "★ FAVORITES" to Palettes.count { it.name in s.favPalettes }, "CLASSICS" to Palettes.count { it.name !in BrandBoards }, "BRAND BOARDS" to Palettes.count { it.name in BrandBoards })
                         .forEachIndexed { i, (name, n) -> Chip("$name  $n", filter == i, "palFilter_$i") { filter = i } }
                 }
