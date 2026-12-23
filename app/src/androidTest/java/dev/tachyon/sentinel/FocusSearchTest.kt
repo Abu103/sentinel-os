@@ -1,6 +1,7 @@
 package dev.tachyon.sentinel
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -21,9 +22,9 @@ class FocusSearchTest {
         .map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
     private val camera = apps[4].key
 
-    private fun open(onLaunch: (String) -> Unit = {}) {
+    private fun open(list: List<AppEntry> = apps, onLaunch: (String) -> Unit = {}) {
         val s = Settings(focusSearch = true, alphabet = AlphaMode.ALWAYS, autoFocus = false)
-        rule.setContent { HudTheme(s, 12, null) { IndexScreen(apps, s, emptyMap(), { null }, onLaunch, {}, {}, {}) } }
+        rule.setContent { HudTheme(s, 12, null) { IndexScreen(list, s, emptyMap(), { null }, onLaunch, {}, {}, {}) } }
     }
 
     // the strip holds # A–Z and the gear, evenly spaced; C is the fourth
@@ -31,7 +32,7 @@ class FocusSearchTest {
 
     @Test fun slidingOffTheStripOntoAnAppOpensIt() {
         var launched: String? = null
-        open { launched = it }
+        open(onLaunch = { launched = it })
         rule.onNodeWithTag("alphabet").performTouchInput { down(Offset(center.x, letterY(height, 3))) }
         rule.onNodeWithTag("focusPanel").assertExists()
         rule.onNodeWithTag("focus_$camera").assertExists()
@@ -45,7 +46,7 @@ class FocusSearchTest {
 
     @Test fun lettingGoOnTheStripKeepsTheLetterUntilAllUnits() {
         var launched: String? = null
-        open { launched = it }
+        open(onLaunch = { launched = it })
         rule.onNodeWithTag("alphabet").performTouchInput { down(Offset(center.x, letterY(height, 3))); up() }
         rule.onNodeWithTag("focusPanel").assertExists()
         rule.onNodeWithTag("focus_$camera").performClick()
@@ -54,5 +55,14 @@ class FocusSearchTest {
         rule.onNodeWithTag("focus_${apps[2].key}").assertExists()
         rule.onNodeWithTag("focusAll").performClick()
         rule.onNodeWithTag("focusPanel").assertDoesNotExist()
+    }
+
+    // a letter with many apps shows every one of them, not just what fits above the ALL UNITS button
+    @Test fun aBusyLetterShowsAllItsApps() {
+        val many = listOf("Seal", "Settings", "Shizuku", "Snapseed", "Shop", "Signal", "Sky", "Slack", "Sleep", "Smart", "Sound", "Steam")
+            .map { AppEntry("pkg.${it.lowercase()}/.Main#0", "pkg.${it.lowercase()}", it, 0) }
+        open(apps + many)
+        rule.onNodeWithTag("alphabet").performTouchInput { down(Offset(center.x, letterY(height, 19))); up() }
+        many.forEach { rule.onNodeWithTag("focus_${it.key}").assertIsDisplayed() }
     }
 }

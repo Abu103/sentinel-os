@@ -223,7 +223,7 @@ fun IndexScreen(
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
             }
-            itemsIndexed(loose, key = { _, a -> a.key }) { i, a ->
+            itemsIndexed(loose, key = { _, a -> a.key }, contentType = { _, _ -> "unit" }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
                 IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
             }
@@ -392,6 +392,8 @@ private class FilterFold : NestedScrollConnection {
     var full = 0f
     var hidden by mutableFloatStateOf(0f)
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // only the finger folds them: a fling goes straight to the list, so a fast flick never stalls while the filters fold
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
         val next = (hidden - available.y).coerceIn(0f, full)
         return Offset(0f, hidden - next).also { hidden = next }
     }

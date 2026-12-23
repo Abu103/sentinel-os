@@ -74,6 +74,10 @@ private fun androidx.compose.foundation.gestures.ScrollScope.easeToward(list: La
     val distance = rows.firstOrNull { it.index == goal }?.offset?.toFloat()
         ?: if (rows.isEmpty()) return false else (goal - list.firstVisibleItemIndex) * rows.sumOf { it.size }.toFloat() / rows.size - list.firstVisibleItemScrollOffset
     if (kotlin.math.abs(distance) < 1f) return false
+    // far letters: one jump to a screen short of the goal, then glide the last screen; gliding the whole way builds a new screen
+    // of rows every frame and stutters on a long list
+    val screen = list.layoutInfo.viewportSize.height.toFloat()
+    if (kotlin.math.abs(distance) > screen * 2) return kotlin.math.abs(scrollBy(distance - kotlin.math.sign(distance) * screen)) > .1f
     val step = distance * .25f
     return kotlin.math.abs(scrollBy(if (kotlin.math.abs(step) < 1f) distance else step)) > .1f
 }
@@ -171,7 +175,8 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
             // drawn behind, not laid out, so the strip keeps its spacing on short screens
             val ring = if (c == marked) Modifier.testTag("alphabetMark_$c").drawBehind { drawCircle(accent, 9.dp.toPx(), style = Stroke(1.5.dp.toPx())) } else Modifier
             if (c == GEAR) LineIcon(Icons.GEAR, bow.then(ring).testTag("alphabetGear"), size = 12.dp, color = color)
-            else HudText(c.toString(), bow.then(ring), size = 10.sp, spacing = 0.em, color = color)
+            // two lines allowed so the letter skips HudText's marquee: the strip redraws often while the list scrolls
+            else HudText(c.toString(), bow.then(ring), size = 10.sp, spacing = 0.em, color = color, maxLines = 2)
         }
     }
     // FOCUS SEARCH shows the letter big on its own panel, so the disc stays away

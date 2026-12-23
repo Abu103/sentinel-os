@@ -33,7 +33,7 @@ class AppsRepository(private val context: Context, private val settings: Setting
     @Volatile private var targets = emptyMap<String, Pair<ComponentName, UserHandle>>()
     private val io = Dispatchers.IO.limitedParallelism(1) // refreshes run one at a time, in order
     // sized by memory, not count: about 100 dock-size icons, so a long app list can't push the heap into long GC pauses
-    private val icons = object : LruCache<String, ImageBitmap>(12 shl 20) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
+    private val icons = object : LruCache<String, ImageBitmap>(32 shl 20) { override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 }
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
     val apps: StateFlow<List<AppEntry>> = _apps
 

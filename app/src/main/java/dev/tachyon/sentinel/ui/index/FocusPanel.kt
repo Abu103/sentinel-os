@@ -73,19 +73,19 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
                 HudText(if (held) "SLIDE OFF THE STRIP TO PICK" else "TAP ONE TO OPEN", size = 8.sp, color = t.dim, spacing = 0.2.em)
             }
         }
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).graphicsLayer { alpha = enter.value; translationY = (1 - enter.value) * 8.dp.toPx() },
-            verticalArrangement = Arrangement.spacedBy(if (s.focusLook == FocusLook.TILES) Gap.L else Gap.S)) {
+        // the apps take all the room left, scrolling if a letter has more than fits
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).graphicsLayer { alpha = enter.value; translationY = (1 - enter.value) * 8.dp.toPx() },
+            verticalArrangement = Arrangement.spacedBy(if (s.focusLook == FocusLook.TILES) Gap.S else 2.dp)) {
             if (apps.isEmpty()) HudText("NOTHING UNDER $letter · SLIDE ON FOR THE NEXT LETTER", size = 9.sp, color = t.dim, spacing = 0.2.em, maxLines = 2)
-            else if (s.focusLook == FocusLook.TILES) apps.chunked(3).forEach { row ->
+            else if (s.focusLook == FocusLook.TILES) apps.chunked(PerRow).forEach { row ->
                 Row(Modifier.fillMaxWidth()) {
                     row.forEach { a -> Spot(a, s, a.key == hot, icon, spots, onOpen, Modifier.weight(1f), tile = true) }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(PerRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             else apps.forEach { a -> Spot(a, s, a.key == hot, icon, spots, onOpen, Modifier.fillMaxWidth(), tile = false) }
         }
         if (!held) {
-            Spacer(Modifier.weight(1f))
             HudButton(onAll, Modifier.padding(vertical = Gap.M).height(40.dp).softPanel(13.dp).testTag("focusAll"), label = "All units") {
                 Row(Modifier.padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                     LineIcon(Lucide.GRID, size = 13.dp, stroke = 2f); HudText("ALL UNITS", size = 9.sp, spacing = 0.2.em)
@@ -95,23 +95,26 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
     }
 }
 
+/** Apps to a row in TILES: four, so a whole letter fits with big icons. */
+private const val PerRow = 4
+
 /** One app in the panel: its icon with no block behind it, its name under (tiles) or beside it (rows); the hot one grows inside a ring. */
 @Composable
 private fun Spot(a: AppEntry, s: Settings, hot: Boolean, icon: (String) -> ImageBitmap?, spots: MutableMap<String, Rect>, onOpen: (String) -> Unit, modifier: Modifier, tile: Boolean) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val grow by animateFloatAsState(if (hot) 1.12f else 1f, motion(160), label = "hot")
-    val size: Dp = if (tile) 46.dp else 42.dp
+    val size: Dp = if (tile) 58.dp else 50.dp
     val badge = @Composable {
         Box(Modifier.size(size).graphicsLayer { scaleX = grow; scaleY = grow }.drawBehind {
-            if (hot) { val gap = 4.dp.toPx(); drawRoundRect(t.fg, Offset(-gap, -gap), Size(this.size.width + 2 * gap, this.size.height + 2 * gap), CornerRadius(17.dp.toPx()), style = Stroke(2.dp.toPx())) }
+            if (hot) { val gap = 4.dp.toPx(); drawRoundRect(t.fg, Offset(-gap, -gap), Size(this.size.width + 2 * gap, this.size.height + 2 * gap), CornerRadius(this.size.width * .34f), style = Stroke(2.dp.toPx())) }
         }, Alignment.Center) { AppIcon(a.key, s, icon, size) }
     }
     val name = a.label(s)
     HudButton({ onOpen(a.key) }, modifier.onGloballyPositioned { spots[a.key] = it.boundsInRoot() }.testTag("focus_${a.key}"), label = name) {
-        if (tile) Column(Modifier.fillMaxWidth().padding(vertical = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterHorizontally) {
+        if (tile) Column(Modifier.fillMaxWidth().padding(vertical = Gap.Xs), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
             badge(); HudText(name.uppercase(), size = 8.sp, color = if (hot) accent else t.fg, spacing = 0.14.em)
         }
-        else Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+        else Row(Modifier.fillMaxWidth().padding(vertical = Gap.Xs), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             badge(); HudText(name.uppercase(), Modifier.weight(1f), size = 11.sp, color = if (hot) accent else t.fg, spacing = 0.16.em)
         }
     }
