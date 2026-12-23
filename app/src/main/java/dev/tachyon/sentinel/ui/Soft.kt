@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -29,16 +33,49 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 val Settings.soft get() = look == AppLook.SOFT
 
-/** A soft panel: the text color at 6 % laid on the background, so it stays solid over a wallpaper; no outline. */
-@Composable
-fun Modifier.softPanel(radius: Dp = 18.dp): Modifier = LocalTokens.current.let { t -> clip(RoundedCornerShape(radius)).background(t.line(.06f).compositeOver(t.bg)) }
+internal fun ratio(a: Color, b: Color): Float { val x = a.luminance() + .05f; val y = b.luminance() + .05f; return maxOf(x, y) / minOf(x, y) }
 
-/** An icon on a small tile tinted in the accent; [hot] fills it with the accent for things that need you. */
+/** [c] laid over this color, as little as it takes to stand [target] apart from it (WCAG contrast ratio), between [from] and [to] alpha. */
+private fun Color.towards(c: Color, target: Float, from: Float, to: Float): Color {
+    var a = from
+    while (a < to && ratio(c.copy(alpha = a).compositeOver(this), this) < target) a += .01f
+    return c.copy(alpha = a.coerceAtMost(to)).compositeOver(this)
+}
+
+/**
+ * The soft panels' fill: the text color laid solid on the background until it stands a fixed contrast apart,
+ * so tiles read the same on every palette, light or dark, and on OLED black, and stay solid over a wallpaper.
+ */
+@Composable
+fun softFill(): Color = LocalTokens.current.let { t -> remember(t.bg, t.ink) { softFillFor(t.bg, t.ink) } }
+
+// light text on a darker background needs a stronger step to be seen than dark text on a lighter one
+internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, if (ink.luminance() > bg.luminance()) 1.3f else 1.17f, .04f, .4f)
+
+/** Whichever of the background and text colors reads best on [c]: for text and icons on the accent. */
+@Composable
+fun onColor(c: Color): Color = LocalTokens.current.let { t -> if (ratio(t.bg, c) >= ratio(t.fg, c)) t.bg else t.fg }
+
+/** The accent when it reads on [on], or the text color when it would not (a pale accent on a light theme). */
+@Composable
+fun readableAccent(on: Color = softFill()): Color = LocalAccent.current.let { a -> if (ratio(a, on) >= 3f) a else LocalTokens.current.fg }
+
+/** A soft panel: [softFill], no outline; on OLED it keeps the OLED edge like every other surface. */
+@Composable
+fun Modifier.softPanel(radius: Dp = 18.dp): Modifier {
+    val t = LocalTokens.current; val shape = RoundedCornerShape(radius)
+    return clip(shape).background(softFill()).then(if (t.edge.alpha > 0f) Modifier.border(1.dp, t.edge, shape) else Modifier)
+}
+
+/** An icon on a small tile tinted in the accent, tinted enough to show on any palette; [hot] fills it with the accent for things that need you. */
 @Composable
 fun LitIcon(path: String, size: Dp = 30.dp, hot: Boolean = false, modifier: Modifier = Modifier) {
-    val accent = LocalAccent.current
-    Box(modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(if (hot) accent else accent.copy(alpha = .16f)), Alignment.Center) {
-        LineIcon(path, size = size * .5f, color = if (hot) LocalTokens.current.bg else accent, stroke = 2f)
+    val accent = LocalAccent.current; val base = softFill()
+    val tint = remember(accent, base) { base.towards(accent, 1.45f, .16f, .6f) }
+    val back = if (hot) accent else tint
+    val ink = if (hot) onColor(accent) else if (ratio(accent, tint) >= 2f) accent else LocalTokens.current.fg
+    Box(modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(back), Alignment.Center) {
+        LineIcon(path, size = size * .5f, color = ink, stroke = 2f)
     }
 }
 

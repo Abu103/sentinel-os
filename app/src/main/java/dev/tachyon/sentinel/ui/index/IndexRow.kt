@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.layout.padding
 import dev.tachyon.sentinel.ui.soft
 import dev.tachyon.sentinel.ui.FavMark
@@ -62,7 +63,7 @@ fun IndexRow(
                     }
                     if (s.showPkg) HudText(a.pkg, size = 10.sp, color = t.mute, spacing = 0.em)
                 }
-                if (fav && s.soft) FavMark(true, Modifier.padding(end = Gap.S).testTag("favMark"), 15.dp, LocalAccent.current)
+                if (fav && s.soft) FavMark(true, Modifier.padding(end = Gap.S).testTag("favMark"), 15.dp, readableAccent(t.bg))
             }
         }
         if (onMove != null) for ((dir, icon, word) in listOf(Triple(-1, Icons.UP, "up"), Triple(1, Icons.DOWN, "down")))

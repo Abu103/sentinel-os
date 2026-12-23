@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.onColor
+import dev.tachyon.sentinel.ui.softFill
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -239,7 +241,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             // a small handle above the dock; swiping up does the same
             // a pill behind it, so the handle reads over any wallpaper
             HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
-                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(if (s.soft) Modifier.background(t.line(.06f).compositeOver(t.bg), CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape)).padding(horizontal = Gap.M, vertical = 5.dp),
+                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(if (s.soft) Modifier.background(softFill(), CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape)).padding(horizontal = Gap.M, vertical = 5.dp),
                     horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(Icons.UP, size = 10.dp, color = t.soft)
                     HudText("${unitCount(ui.apps, s)} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
@@ -291,7 +293,7 @@ private fun SignalsGlance(newest: dev.tachyon.sentinel.data.Signal, count: Int, 
                 HudText(listOf(newest.app.ifBlank { newest.pkg }.uppercase(), newest.title).filter { it.isNotBlank() }.joinToString(" · "), size = 8.sp, color = t.dim, spacing = 0.12.em)
             }
             Box(Modifier.heightIn(min = 20.dp).clip(RoundedCornerShape(7.dp)).background(LocalAccent.current).padding(horizontal = 6.dp), Alignment.Center) {
-                HudText("$count", size = 9.sp, color = t.bg, display = true, spacing = 0.em)
+                HudText("$count", size = 9.sp, color = onColor(LocalAccent.current), display = true, spacing = 0.em)
             }
         }
     }

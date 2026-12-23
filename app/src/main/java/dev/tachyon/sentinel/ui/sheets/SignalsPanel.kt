@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.onColor
+import dev.tachyon.sentinel.ui.softFill
 import dev.tachyon.sentinel.ui.SoftTitle
 import dev.tachyon.sentinel.ui.soft
 import dev.tachyon.sentinel.ui.FavMark
@@ -181,7 +183,7 @@ fun SignalsPanel(
             if (fresh) BigCount(signals, s.pins.size)
             else if (s.soft) SoftTitle("SIGNALS", Modifier.padding(horizontal = Gap.Page)) {
                 Box(Modifier.heightIn(min = 22.dp).clip(RoundedCornerShape(8.dp)).background(accent).padding(horizontal = 7.dp), Alignment.Center) {
-                    HudText("${signals.size}", size = 10.sp, color = t.bg, display = true, spacing = 0.em)
+                    HudText("${signals.size}", size = 10.sp, color = onColor(accent), display = true, spacing = 0.em)
                 }
             }
             else Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
@@ -243,7 +245,7 @@ private fun Chips(
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = Gap.M), Arrangement.spacedBy(6.dp)) {
         @Composable fun chip(id: String?, text: String, count: Int, sig: Signal?) {
             val on = only == id; val shape = RoundedCornerShape(if (s.soft) 11.dp else 8.dp)
-            HudButton({ onPick(if (on) null else id) }, Modifier.height(32.dp).clip(shape).background(if (on) t.fg else if (s.soft) t.line(.05f) else Color.Transparent)
+            HudButton({ onPick(if (on) null else id) }, Modifier.height(32.dp).clip(shape).background(if (on) t.fg else if (s.soft) softFill() else Color.Transparent)
                 .then(if (s.soft) Modifier else Modifier.border(1.dp, if (on) t.fg else t.line(.14f), shape)).testTag("chip_${id ?: "all"}"), label = "Only $text") {
                 Row(Modifier.padding(start = if (sig == null) 10.dp else 4.dp, end = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     if (sig != null) AppTile(sig, appFor[sig.pkg to sig.userId], icon, s, 22.dp)
@@ -291,7 +293,7 @@ private fun SignalCard(
     val sig = row.sig; val head = row.group > 0; val kid = row.inGroup
     val fresh = s.panelStyle == PanelStyle.CARDS
     val shape = RoundedCornerShape(if (s.soft) 20.dp else if (fresh) 18.dp else 12.dp)
-    val card = t.line(.05f).compositeOver(t.panel)
+    val card = if (s.soft) softFill() else t.line(.05f).compositeOver(t.panel)
     val dx = remember { Animatable(0f) }
     var width by remember { mutableFloatStateOf(1f) }
     // the card moves and the reveal fades in the draw phase; only the side of the swipe recomposes, not every frame

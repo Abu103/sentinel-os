@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.layout.heightIn
 import dev.tachyon.sentinel.ui.LitIcon
 import dev.tachyon.sentinel.ui.softPanel
@@ -90,7 +91,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
 @Composable
 private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
     heading: State<Float?>?, sun: Float?, dataUsed: Float?, onOpen: ((Readout) -> Unit)?, icons: Boolean, sky: String?) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = readableAccent()
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
         for (r in slots) {
             val alert = r == Readout.NOTIF && notifAlert || r == Readout.PWR && power?.charging == true
