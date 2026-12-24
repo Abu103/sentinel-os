@@ -1213,7 +1213,8 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
         }
         ToggleRow("AUTO LAUNCH", s.autoLaunch, hint = when {
             s.autoLaunch -> "TYPING A UNIQUE APP NAME OPENS IT AFTER A SHORT PAUSE"
-            else -> "OFF · PRESS GO TO OPEN THE FIRST MATCH"
+            s.enterLaunch -> "OFF · PRESS GO TO OPEN THE FIRST MATCH"
+            else -> "OFF"
         }) { v -> onUpdate { it.copy(autoLaunch = v) } }
     }
 }
