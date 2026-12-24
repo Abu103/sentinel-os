@@ -119,7 +119,7 @@ fun IndexScreen(
     apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
     onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
     alerts: Map<String, Int> = emptyMap(), onSettings: () -> Unit = {},
-    onSearchAll: (String) -> Unit = {}, unlock: (() -> Unit) -> Unit = { it() },
+    unlock: (() -> Unit) -> Unit = { it() },
 ) {
     // PRIVATE opens with the fingerprint and closes again whenever the INDEX does
     var unlocked by remember { mutableStateOf(false) }
@@ -227,19 +227,6 @@ fun IndexScreen(
             if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null) item(key = "private") {
                 PrivateCard(secret, unlocked, { unlock { unlocked = true } }, { unlocked = false }) { inside ->
                     inside.forEachIndexed { i, a -> IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, null, icon.takeIf { s.indexIcons }) }
-                }
-            }
-            // not here? SEARCH looks through everything else
-            if (query.isNotBlank()) item(key = "searchAll") {
-                HudButton({ dismiss(); onSearchAll(query) }, Modifier.fillMaxWidth().padding(top = Gap.M).softPanel().testTag("searchEverything"), label = "Search everything") {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                        LitIcon(Lucide.SEARCH)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            HudText("SEARCH EVERYTHING", size = 10.sp, spacing = 0.18.em)
-                            HudText("SETTINGS, PEOPLE, SIGNALS, MATH, THE WEB", size = 7.sp, color = t.dim, spacing = 0.14.em)
-                        }
-                        LineIcon(Lucide.CHEVRON_RIGHT, size = 14.dp, color = t.dim, stroke = 2f)
-                    }
                 }
             }
             // settings live at the very end of the list, after the last app
