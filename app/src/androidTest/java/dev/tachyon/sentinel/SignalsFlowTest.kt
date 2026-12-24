@@ -80,12 +80,12 @@ class SignalsFlowTest {
         rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(list, emptyList(), Settings(), { _, _ -> null }, {}, {}, {}, now = now) } }
         rule.onNodeWithTag("countTiles").assertIsDisplayed()
         rule.onNodeWithTag("count_PARCELS").performClick()
-        rule.onNodeWithText("Order").assertExists()
-        rule.onNodeWithText("Mom").assertDoesNotExist()
-        rule.onNodeWithText("Ana").assertDoesNotExist()
+        rule.onNodeWithText("Order", substring = true).assertExists()
+        rule.onNodeWithText("Mom", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Ana", substring = true).assertDoesNotExist()
         rule.onNodeWithTag("count_PARCELS").performClick()
-        rule.onNodeWithText("Mom").assertExists()
-        rule.onNodeWithText("Ana").assertExists()
+        rule.onNodeWithText("Mom", substring = true).assertExists()
+        rule.onNodeWithText("Ana", substring = true).assertExists()
     }
 
     @Test fun countTilesAreOnlyForOriginalInTheSoftLook() {
