@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.draw.clipToBounds
 import dev.tachyon.sentinel.data.underLetter
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.setValue
@@ -128,7 +131,8 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
             else apps.forEach { a -> Spot(a, s, a.key == hot, icon, spots, onOpen, Modifier.fillMaxWidth(), tile = false) }
         }
         if (!held) {
-            HudButton(onAll, Modifier.padding(vertical = Gap.M).height(40.dp).softPanel(13.dp).testTag("focusAll"), label = "All units") {
+            // on the right, under the thumb that holds the phone
+            HudButton(onAll, Modifier.align(Alignment.End).padding(vertical = Gap.M).height(40.dp).softPanel(13.dp).testTag("focusAll"), label = "All units") {
                 Row(Modifier.padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                     LineIcon(Lucide.GRID, size = 13.dp, stroke = 2f); HudText("ALL UNITS", size = 9.sp, spacing = 0.2.em)
                 }
@@ -154,7 +158,9 @@ private fun Spot(a: AppEntry, s: Settings, hot: Boolean, icon: (String) -> Image
     val name = a.label(s)
     HudButton({ onOpen(a.key) }, modifier.onGloballyPositioned { spots[a.key] = it.boundsInRoot() }.testTag("focus_${a.key}"), label = name) {
         if (tile) Column(Modifier.fillMaxWidth().padding(vertical = Gap.Xs), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
-            badge(); HudText(name.uppercase(), size = 8.sp, color = if (hot) accent else t.fg, spacing = 0.14.em)
+            // the name stays inside its own column, scrolling there if it is long, instead of running over its neighbours
+            badge(); HudText(name.uppercase(), Modifier.fillMaxWidth().clipToBounds(), size = 8.sp, color = if (hot) accent else t.fg, spacing = 0.14.em,
+                style = TextStyle(textAlign = TextAlign.Center))
         }
         else Row(Modifier.fillMaxWidth().padding(vertical = Gap.Xs), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             badge(); HudText(name.uppercase(), Modifier.weight(1f), size = 11.sp, color = if (hot) accent else t.fg, spacing = 0.16.em)
