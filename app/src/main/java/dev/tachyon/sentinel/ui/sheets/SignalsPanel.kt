@@ -113,6 +113,8 @@ private sealed interface Item { val key: String }
 private data class Heading(val text: String) : Item { override val key get() = "label:$text" }
 private data object News : Item { override val key = "update" }
 private data class Entry(val row: SignalRow, val pinned: Boolean) : Item { override val key get() = row.key }
+/** STACKS: over a fanned-out stack, the app's name with FOLD and CLEAR. */
+private data class StackTop(val id: String, val count: Int, val sig: Signal) : Item { override val key get() = "stack:$id" }
 
 /**
  * SIGNALS: the notification panel that drops from the top. Pinned signals sit on top and outlive their notification;
@@ -144,18 +146,25 @@ fun SignalsPanel(
     fun nameOf(sig: Signal) = if (hush(sig)) "PRIVATE UNIT" else appFor[sig.pkg to sig.userId]?.label(s) ?: sig.app.ifBlank { sig.pkg }.uppercase()
     var open by remember { mutableStateOf(emptySet<String>()) }
     var only by remember { mutableStateOf<String?>(null) }
-    val fresh = s.panelStyle != PanelStyle.ORIGINAL
+    val fresh = s.panelStyle == PanelStyle.CARDS || s.panelStyle == PanelStyle.TIMELINE
+    val stacks = s.panelStyle == PanelStyle.STACKS
     val (pinned, rest) = remember(signals, s.pins, s.vips) { pinnedFirst(signals, s.pins).let { (p, r) -> p to peopleFirst(r, s.vips) } }
     val chips = remember(pinned, rest) { (pinned + rest).groupBy { "${it.pkg}/${it.userId}" }.map { (id, g) -> Triple(id, g.first(), g.size) } }
     // an app whose signals all went no longer filters
     val filter = only?.takeIf { id -> chips.any { it.first == id } }
-    val items = remember(pinned, rest, open, filter, s.groupSignals, update != null, now, fresh) {
+    val items = remember(pinned, rest, open, filter, s.groupSignals, update != null, now, fresh, stacks) {
         fun shown(l: List<Signal>) = l.filter { filter == null || "${it.pkg}/${it.userId}" == filter }
         // missed calls (and, in the new styles, login codes) wait on top, under the pins
         val (missed, other) = shown(rest).partition { it.missed || (fresh && it.code.isNotEmpty()) }
         // deliveries gather under PARCELS, nearest to the door first
         val (parcels, plain) = other.partition { it.parcel >= 0 }
         val (recent, older) = plain.partition { now - it.time < 3_600_000 }
+        // STACKS: every app is one stack, the newest on top; an open stack is its name, then every card
+        fun rows(l: List<Signal>): List<Item> = if (!stacks) signalRows(l, open, s.groupSignals).map { Entry(it, false) }
+            else l.groupBy { "${it.pkg}/${it.userId}" }.flatMap { (id, g) ->
+                when { g.size == 1 -> listOf(Entry(SignalRow(g[0]), false)); id in open -> listOf(StackTop(id, g.size, g[0])) + g.map { Entry(SignalRow(it), false) }
+                    else -> listOf(Entry(SignalRow(g[0], g.size), false)) }
+            }
         buildList {
             val top = shown(pinned)
             if (top.isNotEmpty() || (update != null && filter == null)) add(Heading("PINNED"))
@@ -163,8 +172,8 @@ fun SignalsPanel(
             top.forEach { add(Entry(SignalRow(it), true)) }
             if (missed.isNotEmpty()) { add(Heading(if (fresh) "NOW" else "MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
             if (parcels.isNotEmpty()) { val coming = parcels.count { it.parcel < 4 }; add(Heading(if (coming == 0) "PARCELS" else if (fresh) "ON THE WAY · $coming" else "PARCELS · $coming ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
-            if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); signalRows(recent, open, s.groupSignals).forEach { add(Entry(it, false)) } }
-            if (older.isNotEmpty()) { add(Heading("EARLIER")); signalRows(older, open, s.groupSignals).forEach { add(Entry(it, false)) } }
+            if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); addAll(rows(recent)) }
+            if (older.isNotEmpty()) { add(Heading("EARLIER")); addAll(rows(older)) }
         }
     }
     Box(Modifier.fillMaxSize()) {
@@ -202,6 +211,7 @@ fun SignalsPanel(
                     when (item) {
                         is Heading -> SectionLabel(item.text)
                         is News -> update?.let { PinnedUpdate(it) }
+                        is StackTop -> StackTopRow(nameOf(item.sig), item.count, { open = open - item.id }) { rest.filter { "${it.pkg}/${it.userId}" == item.id }.forEach(onDismiss) }
                         is Entry -> {
                             val row = item.row; val sig = row.sig; val head = row.group > 0
                             // a folded group dismisses its own signals; pinned ones from that app stay
@@ -213,7 +223,7 @@ fun SignalsPanel(
                                 onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem(),
                                 onCopy = { onCopyCode(sig) }, onCall = { onCallBack(sig) }, onReply = { onReply(sig, it) }, onMarkRead = { onMarkRead(sig) })
                             else SignalCard(row, nameOf(sig), item.pinned, agoText(now, sig.time), ss, iconOf, owner,
-                                expanded = row.id in open, onTap = onTap,
+                                expanded = row.id in open, onTap = onTap, stack = stacks,
                                 onPin = { onPins { togglePin(it, sig) } },
                                 onDismiss = { all.forEach(onDismiss) }, modifier = Modifier.animateItem(),
                                 onCopy = { onCopyCode(sig) }, onCall = { onCallBack(sig) }, onReply = { onReply(sig, it) }, onMarkRead = { onMarkRead(sig) })
@@ -238,6 +248,17 @@ fun SignalsPanel(
                 }
             }
         }
+    }
+}
+
+/** STACKS: an open stack's name and count, FOLD to close it again, CLEAR for every card in it. */
+@Composable
+private fun StackTopRow(name: String, count: Int, onFold: () -> Unit, onClear: () -> Unit) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = Gap.S, bottom = 4.dp).testTag("stackTop"), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+        HudText("$name · $count", Modifier.weight(1f), size = 9.sp, color = t.dim, spacing = 0.24.em)
+        HudButton(onFold, Modifier.height(32.dp).testTag("foldStack"), label = "Fold $name") { HudText("FOLD ▴", Modifier.padding(horizontal = Gap.S), size = 8.sp, spacing = 0.2.em) }
+        HudButton(onClear, Modifier.height(32.dp), label = "Clear all $count from $name") { HudText("CLEAR ×$count", Modifier.padding(horizontal = Gap.S), size = 8.sp, color = LocalAccent.current, spacing = 0.2.em) }
     }
 }
 
@@ -293,7 +314,7 @@ private fun AppTile(sig: Signal, app: AppEntry?, icon: (AppEntry?, String) -> Im
 private fun SignalCard(
     row: SignalRow, name: String, pinned: Boolean, ago: String, s: Settings, icon: (AppEntry?, String) -> ImageBitmap?, app: AppEntry?,
     expanded: Boolean, onTap: () -> Unit, onPin: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier,
-    onCopy: () -> Unit = {}, onCall: () -> Unit = {}, onReply: (String) -> Boolean = { false }, onMarkRead: () -> Unit = {},
+    onCopy: () -> Unit = {}, onCall: () -> Unit = {}, onReply: (String) -> Boolean = { false }, onMarkRead: () -> Unit = {}, stack: Boolean = false,
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val scope = rememberCoroutineScope()
     val sig = row.sig; val head = row.group > 0; val kid = row.inGroup
@@ -364,10 +385,12 @@ private fun SignalCard(
                         size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
                     if (sig.gone) HudText("CLEARED BY THE APP · KEPT", size = 8.sp, color = accent, spacing = 0.22.em)
                     else {
-                        if (!head && sig.parcel >= 0) ParcelSteps(sig.parcel, s.soft)
-                        if (!head && (sig.code.isNotEmpty() || sig.missed || sig.replies != null || sig.markRead)) SignalActions(sig, s.previews, onCopy, onCall, onReply, onMarkRead)
+                        // a stack's top card is a whole signal: its steps and buttons stay on it
+                        if ((!head || stack) && sig.parcel >= 0) ParcelSteps(sig.parcel, s.soft)
+                        if ((!head || stack) && (sig.code.isNotEmpty() || sig.missed || sig.replies != null || sig.markRead)) SignalActions(sig, s.previews, onCopy, onCall, onReply, onMarkRead)
                     }
                 }
+                if (head && stack) HudButton(onDismiss, Modifier.size(40.dp).testTag("clearStack_${sig.pkg}"), label = dismissLabel) { LineIcon(Icons.CLOSE, size = 12.dp, color = t.dim) }
                 if (!head) HudButton(onPin, Modifier.size(40.dp), label = if (pinned) "Unpin $name" else "Pin $name") {
                     LineIcon(Lucide.PIN, size = 14.dp, color = if (pinned) accent else t.dim, stroke = if (pinned) 2f else 1.5f)
                 }

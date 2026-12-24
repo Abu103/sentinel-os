@@ -47,6 +47,23 @@ class SignalsFlowTest {
         rule.onNodeWithText("482 913").assertExists()
     }
 
+    // STACKS: an app is one stack with its newest on top; a tap fans it open, FOLD closes it, × clears the whole stack
+    @Test fun stacksFanOpenFoldAndClear() {
+        val gone = mutableListOf<String>()
+        val s = Settings(panelStyle = dev.tachyon.sentinel.data.PanelStyle.STACKS)
+        val mail = listOf(sig("m1", "com.mail", "Mail", 1), sig("m2", "com.mail", "Mail", 5), sig("m3", "com.mail", "Mail", 9))
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(mail + sig("c1", "com.chat", "Chat", 3), emptyList(), s, { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }, now = now) } }
+        rule.onNodeWithTag("group_com.mail").assertExists()
+        rule.onNodeWithTag("signal_m2").assertDoesNotExist()
+        rule.onNodeWithTag("group_com.mail").performClick()
+        rule.onNodeWithTag("stackTop").assertExists()
+        rule.onNodeWithTag("signal_m2").assertExists()
+        rule.onNodeWithTag("foldStack").performClick()
+        rule.onNodeWithTag("signal_m2").assertDoesNotExist()
+        rule.onNodeWithTag("clearStack_com.mail").performClick()
+        rule.runOnIdle { assertEquals(listOf("m1", "m2", "m3"), gone) }
+    }
+
     @Test fun swipingLeftDismissesOneSignal() {
         val gone = mutableListOf<String>()
         rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(listOf(sig("k1", "com.whatsapp", "WhatsApp")), emptyList(), Settings(), { _, _ -> null }, {}, {}, {}, onDismiss = { gone += it.key }, now = now) } }

@@ -906,6 +906,11 @@ private fun PanelArt(style: PanelStyle) {
         when (style) {
             PanelStyle.ORIGINAL -> repeat(3) { i -> drawRoundRect(dim, Offset(0f, i * 18.dp.toPx()), Size(w, 14.dp.toPx()), CornerRadius(3.dp.toPx())); drawRect(c, Offset(4.dp.toPx(), i * 18.dp.toPx() + 4.dp.toPx()), Size(6.dp.toPx(), 6.dp.toPx())) }
             PanelStyle.CARDS -> repeat(3) { i -> drawRoundRect(dim, Offset(0f, i * 18.dp.toPx()), Size(w, 14.dp.toPx()), CornerRadius(7.dp.toPx())); drawCircle(c, 3.5.dp.toPx(), Offset(8.dp.toPx(), i * 18.dp.toPx() + 7.dp.toPx())) }
+            // a card on top with narrower edges peeking under it, then a second, thinner stack
+            PanelStyle.STACKS -> for ((top, n) in listOf(0f to 2, 30.dp.toPx() to 1)) {
+                for (k in n downTo 1) drawRoundRect(dim.copy(alpha = dim.alpha * (1f - k * .3f)), Offset(k * 5.dp.toPx(), top + 8.dp.toPx() + k * 4.dp.toPx()), Size(w - k * 10.dp.toPx(), 10.dp.toPx()), CornerRadius(5.dp.toPx()))
+                drawRoundRect(dim, Offset(0f, top), Size(w, 16.dp.toPx()), CornerRadius(6.dp.toPx())); drawCircle(c, 3.5.dp.toPx(), Offset(8.dp.toPx(), top + 8.dp.toPx()))
+            }
             PanelStyle.TIMELINE -> {
                 drawRect(dim, Offset(10.dp.toPx(), 0f), Size(1.5.dp.toPx(), size.height))
                 repeat(3) { i -> val y = i * 18.dp.toPx() + 7.dp.toPx(); drawCircle(c, 4.dp.toPx(), Offset(10.75.dp.toPx(), y)); drawRoundRect(dim, Offset(20.dp.toPx(), y - 2.dp.toPx()), Size(w - 20.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx())) }

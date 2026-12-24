@@ -35,7 +35,7 @@ enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
 
 /** How the SIGNALS panel lays its signals out. */
-enum class PanelStyle { ORIGINAL, CARDS, TIMELINE }
+enum class PanelStyle { ORIGINAL, CARDS, TIMELINE, STACKS }
 /** How home, the INDEX and SIGNALS are drawn: the soft tiles of 1.3, or the lines and brackets from before. */
 enum class AppLook { SOFT, CLASSIC }
 /** STANDBY, the bedside clock while charging sideways: one big clock, the clock with tiles, or a dial with tiles. */
