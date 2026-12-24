@@ -17,6 +17,7 @@ import dev.tachyon.sentinel.ui.soft
 import dev.tachyon.sentinel.ui.FavMark
 import dev.tachyon.sentinel.data.swipeFav
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.rememberUpdatedState
@@ -93,6 +94,8 @@ import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.type
 import dev.tachyon.sentinel.data.move
 import dev.tachyon.sentinel.data.visibleApps
+import dev.tachyon.sentinel.data.autoLaunchTarget
+import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
 import dev.tachyon.sentinel.data.AlphaMode
 import dev.tachyon.sentinel.data.letterIndex
 import dev.tachyon.sentinel.ui.Caption
@@ -125,19 +128,30 @@ fun IndexScreen(
     var unlocked by remember { mutableStateOf(false) }
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
+    // only typing arms auto launch, so a restored or prefilled query never opens an app on its own
+    var autoArmed by remember { mutableStateOf(false) }
     val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
     val counts = remember(apps, s.hidden, s.categories) { apps.filter { it.key !in s.hidden }.groupingBy { it.type(s) }.eachCount() }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (s.autoFocus) focus.requestFocus() }
     val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
     fun dismiss() { keyboard?.hide(); focusManager.clearFocus() }
-    val launch = { key: String -> dismiss(); onLaunch(key) }
+    val launch = { key: String -> autoArmed = false; dismiss(); onLaunch(key) }
     val listState = rememberLazyListState()
     // FOCUS SEARCH: the letter on show (null for the whole list), whether the finger is still down, the app it's over, and where each app sits
     val focusState = remember { FocusState() }
     // with icons on, every icon loads once as the INDEX opens, not row by row while scrolling
     LaunchedEffect(s.indexIcons, apps, s.iconPack, s.customIcons) { if (s.indexIcons) warmIcons(list.map { it.key } + apps.map { it.key }, s, icon) }
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) dismiss() }
+    // AUTO LAUNCH: after a pause, open the one app the typed query prefixes; never while FOCUS SEARCH is held
+    LaunchedEffect(autoArmed, s.autoLaunch, query, list) {
+        if (!autoArmed || !s.autoLaunch) return@LaunchedEffect
+        val target = autoLaunchTarget(list, s, query) ?: return@LaunchedEffect
+        delay(AUTO_LAUNCH_DELAY_MS)
+        if (focusState.held) return@LaunchedEffect
+        autoArmed = false
+        launch(target.key)
+    }
 
     // CUSTOM moves start from the order the user currently sees
     fun move(key: String, dir: Int) = onUpdate { cur ->
@@ -153,7 +167,7 @@ fun IndexScreen(
     val search = @Composable {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             BasicTextField(
-                query, { query = it }, Modifier.weight(1f).height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
+                query, { query = it; autoArmed = true }, Modifier.weight(1f).height(44.dp).focusRequester(focus).testTag("query"), singleLine = true,
                 textStyle = TextStyle(color = t.fg, fontSize = 13.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current),
                 cursorBrush = SolidColor(t.fg),
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Go),

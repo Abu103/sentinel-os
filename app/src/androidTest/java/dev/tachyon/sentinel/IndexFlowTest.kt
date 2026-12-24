@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.foundation.layout.Column
 import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Sort
 import dev.tachyon.sentinel.data.dockApps
@@ -55,6 +56,9 @@ class IndexFlowTest {
             menu?.let { key -> UnitMenu(apps.first { it.key == key }, s, onUpdate = { s = it(s) }, onInfo = {}, onUninstall = {}, onClose = { menu = null }) }
         }
     }
+
+    // The composable delays on real time, so the test waits past it before saying nothing opened.
+    private fun waitPastAutoLaunch() = Thread.sleep(AUTO_LAUNCH_DELAY_MS + 200)
 
     @Test fun searchThenEnterLaunchesFirstMatch() {
         host(Settings())
@@ -128,5 +132,28 @@ class IndexFlowTest {
         rule.onNodeWithTag("indexCount").assertTextEquals("1 OF ${apps.size}")
         rule.onNodeWithTag("indexList").performTouchInput { swipeRight() }
         rule.onNodeWithTag("indexCount").assertTextEquals("${apps.size} OF ${apps.size}")
+    }
+
+    @Test fun autoLaunchOpensAUniqueMatchAfterThePause() {
+        host(Settings(autoLaunch = true))
+        rule.onNodeWithTag("query").performTextInput("gm")
+        rule.waitUntil(2_000) { launched == "pkg.gmail/.Main#0" }
+        assertEquals("pkg.gmail/.Main#0", launched)
+    }
+
+    @Test fun autoLaunchNeverOpensAnAmbiguousQuery() {
+        host(Settings(autoLaunch = true))
+        rule.onNodeWithTag("query").performTextInput("cal")
+        waitPastAutoLaunch()
+        rule.waitForIdle()
+        assertEquals(null, launched)
+    }
+
+    @Test fun autoLaunchNeverOpensWhenTheSettingIsOff() {
+        host(Settings(autoLaunch = false))
+        rule.onNodeWithTag("query").performTextInput("gm")
+        waitPastAutoLaunch()
+        rule.waitForIdle()
+        assertEquals(null, launched)
     }
 }

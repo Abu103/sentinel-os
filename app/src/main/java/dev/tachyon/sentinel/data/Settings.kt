@@ -193,6 +193,8 @@ data class Settings(
     val showPkg: Boolean = true,
     val autoFocus: Boolean = false,
     val enterLaunch: Boolean = true,
+    /** Typing a name that uniquely prefixes one installed app opens it after a short pause. Off by default. */
+    val autoLaunch: Boolean = false,
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
     /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */

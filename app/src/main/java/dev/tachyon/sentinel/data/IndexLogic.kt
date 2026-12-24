@@ -1,6 +1,10 @@
 package dev.tachyon.sentinel.data
 
 const val MAX_DOCK = 5
+/** The fewest typed characters that can open an app on its own. */
+const val AUTO_LAUNCH_MIN = 2
+/** How long the INDEX waits after the last keystroke before opening a unique match. */
+const val AUTO_LAUNCH_DELAY_MS = 400L
 
 fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>): List<AppEntry> {
     val q = query.trim()
@@ -17,6 +21,18 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
         shown && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
             (q.isEmpty() || a.label(s).contains(q, ignoreCase = true) || a.name.contains(q, ignoreCase = true))
     }.sortedWith(order)
+}
+
+/**
+ * The app a typed query opens by itself: a prefix match on its label, never a private or hidden one, and only when the
+ * match is unique. A unique exact label match beats longer prefix matches, so "chrome" picks Chrome over Chrome Beta.
+ */
+fun autoLaunchTarget(apps: List<AppEntry>, s: Settings, query: String): AppEntry? {
+    val q = query.trim()
+    if (q.length < AUTO_LAUNCH_MIN) return null
+    val matches = apps.filter { it.key !in s.hidden && it.key !in s.privateApps && it.label(s).startsWith(q, ignoreCase = true) }
+    val exact = matches.filter { it.label(s).equals(q, ignoreCase = true) }
+    return exact.singleOrNull() ?: matches.singleOrNull()
 }
 
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
