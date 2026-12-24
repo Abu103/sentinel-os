@@ -1,6 +1,5 @@
 package dev.tachyon.sentinel.ui.settings
 
-import dev.tachyon.sentinel.data.Language
 import dev.tachyon.sentinel.data.HomeSearch
 import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.TapTo
@@ -612,10 +611,6 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
 @Composable
 fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
     val t = LocalTokens.current; val view = LocalView.current; val ctx = LocalContext.current; val scope = rememberCoroutineScope()
-    Group("LANGUAGE") {
-        OptionGroup("LANGUAGE", choices(s.language, Language.AUTO to "AUTO", Language.ENGLISH to "ENGLISH", Language.PORTUGUESE to "PORTUGUÊS") { v -> onUpdate { it.copy(language = v) } }, 3,
-            hint = "AUTO FOLLOWS THE PHONE · NAMES LIKE INDEX AND SIGNALS STAY IN ENGLISH")
-    }
     Group("FEEL") {
         SettingRow("TAP ONE TO FEEL OR HEAR IT") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {

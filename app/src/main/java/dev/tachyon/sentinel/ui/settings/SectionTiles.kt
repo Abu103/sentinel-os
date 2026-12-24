@@ -162,6 +162,7 @@ internal val tileLines = mapOf(
     "READOUTS" to "THE THREE SLOTS UNDER THE CLOCK", "DOCK" to "THE APPS AT THE BOTTOM", "VISUALIZER" to "THE PLAYER AND ITS BARS", "GESTURES" to "SWIPES, TAPS AND HOLDS",
     "INDEX" to "THE LIST OF EVERY APP", "HIDDEN UNITS" to "APPS KEPT OUT OF SIGHT", "SIGNALS" to "THE NOTIFICATION PANEL", "SYSTEM" to "SOUNDS, HAPTICS AND UPDATES",
     "IDENTITY" to "YOUR UNIT AND THE START-UP", "BACKUP" to "SAVE AND RESTORE EVERYTHING", "ACCESS" to "ONLY WHAT SENTINEL NEEDS",
+    "LANGUAGE" to "THE LANGUAGE SENTINEL SPEAKS",
 )
 
 /**
@@ -238,6 +239,7 @@ private fun LiveValue(title: String, s: Settings, apps: List<AppEntry>, access: 
         "SYSTEM" -> Word(dev.tachyon.sentinel.BuildConfig.VERSION_NAME.substringAfterLast('-').replace("beta", "β"))
         "IDENTITY" -> Word(s.unitId)
         "BACKUP" -> Word(backups.mapNotNull { backupStamp(it)?.second }.maxOrNull()?.let { daysAgo(it, LocalDate.now()) } ?: "NONE YET")
+        "LANGUAGE" -> Word(if (s.language == dev.tachyon.sentinel.data.Language.AUTO) "AUTO" else langs.first { it.pick == s.language }.code)
         "ACCESS" -> Word("${listOf(g.isHome, access.notifications, access.calendar, access.location, access.phone, access.usage, access.steps, access.lock, access.microphone, access.alerts, access.contacts).count { it }} / 11")
     }
 }

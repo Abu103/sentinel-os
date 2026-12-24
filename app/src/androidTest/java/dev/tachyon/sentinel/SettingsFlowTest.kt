@@ -314,14 +314,14 @@ class SettingsFlowTest {
         rule.runOnIdle { assertEquals(HomeSearch.JOINED, current.homeSearch) }
     }
 
-    @Test fun portugueseRepaintsTheHudAndEnglishBringsItBack() {
+    @Test fun theLanguageTabRepaintsTheHudAndEnglishBringsItBack() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
-        open("SYSTEM")
-        rule.onNodeWithText("PORTUGUÊS").performClick()
+        open("LANGUAGE")
+        rule.onNodeWithTag("lang_PORTUGUESE").performClick()
         rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.Language.PORTUGUESE, current.language) }
-        rule.onNodeWithText("VIBRAÇÃO").assertExists()
-        rule.onNodeWithText("ENGLISH").performClick()
-        rule.onNodeWithText("HAPTICS").assertExists()
+        rule.onNodeWithText("SEGUE O CELULAR", substring = true).assertExists()
+        rule.onNodeWithTag("lang_ENGLISH").performClick()
+        rule.onNodeWithText("FOLLOWS THE PHONE", substring = true).assertExists()
     }
 
     @Test fun theWelcomeTourCanBeReplayed() {
