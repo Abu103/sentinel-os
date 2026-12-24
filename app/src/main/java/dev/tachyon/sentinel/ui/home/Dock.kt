@@ -44,6 +44,9 @@ import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.brackets
+import dev.tachyon.sentinel.ui.soft
+import dev.tachyon.sentinel.ui.softEdge
+import dev.tachyon.sentinel.ui.softPanel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import dev.tachyon.sentinel.ui.theme.LocalAccent
@@ -75,10 +78,13 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
     val t = LocalTokens.current
     if (apps.isEmpty()) return
     val line = t.line(.3f)
+    // the 1.3 look: the same soft fill and hairline as the readouts; the strip's dividers in that hairline
+    val soft = s.soft; val edge = softEdge()
     // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all · TRAY: one rounded tray behind the apps
     val row = when (s.dockStyle) {
-        DockStyle.RAIL -> Modifier.border(1.dp, line)
-        DockStyle.TRAY -> RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.edgeOr(t.line(.08f)), it).padding(12.dp) }
+        DockStyle.RAIL -> if (soft) Modifier.softPanel(22.dp).padding(horizontal = 4.dp) else Modifier.border(1.dp, line)
+        DockStyle.TRAY -> if (soft) Modifier.softPanel(26.dp).padding(12.dp)
+            else RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.edgeOr(t.line(.08f)), it).padding(12.dp) }
         else -> Modifier
     }
     Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(when (s.dockStyle) { DockStyle.BRACKETS -> Gap.S; DockStyle.TRAY -> 6.dp; else -> 0.dp })) {
@@ -88,8 +94,11 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
         val label = if (s.dockLabel == DockLabel.ICON) 0 else 26
         val tall = (iconDp + label + if (s.dockStyle == DockStyle.BRACKETS) 30 else 22).coerceAtLeast(64).dp
         val cell = when (s.dockStyle) {
-            DockStyle.BRACKETS -> Modifier.height(tall).brackets(t.fg)
-            DockStyle.RAIL -> Modifier.height(tall).drawBehind { if (i > 0) drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
+            DockStyle.BRACKETS -> if (soft) Modifier.height(tall).softPanel(18.dp) else Modifier.height(tall).brackets(t.fg)
+            DockStyle.RAIL -> Modifier.height(tall).drawBehind {
+                val gap = if (soft) 12.dp.toPx() else 0f
+                if (i > 0) drawLine(if (soft) edge else line, Offset(0f, gap), Offset(0f, size.height - gap), 1.dp.toPx())
+            }
             DockStyle.MINIMAL -> Modifier.height(tall)
             // like iOS: only the tray behind the apps, nothing round each one; it wraps its icons
             DockStyle.TRAY -> Modifier

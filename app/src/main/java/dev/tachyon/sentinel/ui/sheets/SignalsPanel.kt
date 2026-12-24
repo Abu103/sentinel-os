@@ -2,6 +2,8 @@ package dev.tachyon.sentinel.ui.sheets
 
 import dev.tachyon.sentinel.ui.softBorder
 import dev.tachyon.sentinel.ui.onColor
+import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.softFill
 import dev.tachyon.sentinel.ui.SoftTitle
 import dev.tachyon.sentinel.ui.soft
@@ -58,6 +60,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -66,6 +69,8 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Pin
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
+import dev.tachyon.sentinel.data.SignalKind
+import dev.tachyon.sentinel.data.isOf
 import dev.tachyon.sentinel.data.PARCEL_STEPS
 import dev.tachyon.sentinel.data.SignalRow
 import dev.tachyon.sentinel.data.agoText
@@ -148,12 +153,17 @@ fun SignalsPanel(
     var only by remember { mutableStateOf<String?>(null) }
     val fresh = s.panelStyle == PanelStyle.CARDS || s.panelStyle == PanelStyle.TIMELINE
     val stacks = s.panelStyle == PanelStyle.STACKS
+    // ORIGINAL in the 1.3 look gets count tiles under its title; tap one to show only that kind
+    val tiles = s.soft && !fresh && !stacks
+    var picked by remember { mutableStateOf(SignalKind.ALL) }
+    val kind = if (tiles) picked else SignalKind.ALL
     val (pinned, rest) = remember(signals, s.pins, s.vips) { pinnedFirst(signals, s.pins).let { (p, r) -> p to peopleFirst(r, s.vips) } }
     val chips = remember(pinned, rest) { (pinned + rest).groupBy { "${it.pkg}/${it.userId}" }.map { (id, g) -> Triple(id, g.first(), g.size) } }
     // an app whose signals all went no longer filters
     val filter = only?.takeIf { id -> chips.any { it.first == id } }
-    val items = remember(pinned, rest, open, filter, s.groupSignals, update != null, now, fresh, stacks) {
-        fun shown(l: List<Signal>) = l.filter { filter == null || "${it.pkg}/${it.userId}" == filter }
+    val items = remember(pinned, rest, open, filter, kind, s.groupSignals, update != null, now, fresh, stacks) {
+        fun shown(l: List<Signal>) = l.filter { (filter == null || "${it.pkg}/${it.userId}" == filter) && it.isOf(kind) }
+        val all = filter == null && kind == SignalKind.ALL
         // missed calls (and, in the new styles, login codes) wait on top, under the pins
         val (missed, other) = shown(rest).partition { it.missed || (fresh && it.code.isNotEmpty()) }
         // deliveries gather under PARCELS, nearest to the door first
@@ -167,8 +177,8 @@ fun SignalsPanel(
             }
         buildList {
             val top = shown(pinned)
-            if (top.isNotEmpty() || (update != null && filter == null)) add(Heading("PINNED"))
-            if (update != null && filter == null) add(News)
+            if (top.isNotEmpty() || (update != null && all)) add(Heading("PINNED"))
+            if (update != null && all) add(News)
             top.forEach { add(Entry(SignalRow(it), true)) }
             if (missed.isNotEmpty()) { add(Heading(if (fresh) "NOW" else "MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
             if (parcels.isNotEmpty()) { val coming = parcels.count { it.parcel < 4 }; add(Heading(if (coming == 0) "PARCELS" else if (fresh) "ON THE WAY · $coming" else "PARCELS · $coming ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
@@ -200,6 +210,7 @@ fun SignalsPanel(
                     HudText("${signals.size}", size = 10.sp, color = onColor(accent), display = true, spacing = 0.em)
                 }
             }
+            if (tiles) CountTiles(pinned + rest, picked) { k -> picked = if (k == picked) SignalKind.ALL else k }
             else Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("${signals.size.toString().padStart(2, '0')} ACTIVE" + if (s.pins.isEmpty()) "" else " · ${s.pins.size.toString().padStart(2, '0')} PINNED", color = accent)
@@ -415,6 +426,27 @@ private fun BigCount(signals: List<Signal>, pins: Int) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             notes.forEach { HudText(it, Modifier.clip(RoundedCornerShape(10.dp)).background(accent.copy(alpha = .16f)).padding(10.dp, 5.dp), size = 8.sp, color = accent, spacing = 0.14.em) }
+        }
+    }
+}
+
+/** ORIGINAL's count tiles in the 1.3 look: ALL, MISSED, CODES, PARCELS, each a soft tile with its number. A missed call lights its tile; empty kinds dim. */
+@Composable
+private fun CountTiles(signals: List<Signal>, picked: SignalKind, onPick: (SignalKind) -> Unit) {
+    val t = LocalTokens.current
+    val icons = mapOf(SignalKind.ALL to Lucide.INBOX, SignalKind.MISSED to Lucide.PHONE_MISSED, SignalKind.CODES to Lucide.KEY, SignalKind.PARCELS to Lucide.PACKAGE)
+    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = Gap.M).testTag("countTiles"), Arrangement.spacedBy(6.dp)) {
+        SignalKind.entries.forEach { k ->
+            val n = signals.count { it.isOf(k) }; val on = k == picked
+            val shape = RoundedCornerShape(16.dp)
+            HudButton({ onPick(k) }, Modifier.weight(1f).graphicsLayer { alpha = if (n == 0 && !on) .45f else 1f }.softPanel(16.dp)
+                .then(if (on) Modifier.border(1.5.dp, t.fg, shape) else Modifier).semantics { selected = on }.testTag("count_${k.name}"), label = "Show ${k.name.lowercase()}") {
+                Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LitIcon(icons.getValue(k), 24.dp, hot = k == SignalKind.MISSED && n > 0)
+                    HudText(n.toString().padStart(2, '0'), size = 18.sp, display = true, spacing = 0.em)
+                    HudText(k.name, size = 7.sp, color = t.dim, spacing = 0.14.em)
+                }
+            }
         }
     }
 }

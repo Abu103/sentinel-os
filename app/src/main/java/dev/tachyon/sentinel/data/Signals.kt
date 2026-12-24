@@ -130,3 +130,13 @@ fun peopleFirst(list: List<Signal>, vips: Set<String>): List<Signal> = if (vips.
 
 /** Signals from apps that aren't kept quiet. */
 fun List<Signal>.heard(s: Settings): List<Signal> = if (s.quietApps.isEmpty()) this else filterNot { it.pkg in s.quietApps }
+
+/** What the SIGNALS count tiles filter by; ALL keeps everything. */
+enum class SignalKind { ALL, MISSED, CODES, PARCELS }
+
+fun Signal.isOf(kind: SignalKind) = when (kind) {
+    SignalKind.ALL -> true
+    SignalKind.MISSED -> missed
+    SignalKind.CODES -> code.isNotEmpty()
+    SignalKind.PARCELS -> parcel >= 0
+}

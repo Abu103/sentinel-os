@@ -73,6 +73,10 @@ import dev.tachyon.sentinel.data.Track
 import dev.tachyon.sentinel.data.clockText
 import dev.tachyon.sentinel.data.elapsed
 import dev.tachyon.sentinel.ui.Caption
+import dev.tachyon.sentinel.ui.litTint
+import dev.tachyon.sentinel.ui.soft
+import dev.tachyon.sentinel.ui.softPanel
+import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.tachyon.sentinel.ui.Hatch
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -130,11 +134,12 @@ internal fun MediaAction.icon(playing: Boolean) = when (this) {
 }
 
 @Composable
-internal fun Control(action: MediaAction, playing: Boolean, size: Dp, onMedia: (MediaAction) -> Unit, filled: Boolean = false, border: Boolean = true, round: Boolean = false) {
+internal fun Control(action: MediaAction, playing: Boolean, size: Dp, onMedia: (MediaAction) -> Unit, filled: Boolean = false, border: Boolean = true, round: Boolean = false, soft: Boolean = false) {
     val t = LocalTokens.current
     val (path, label) = action.icon(playing)
-    val shape = if (round) CircleShape else RectangleShape
-    val look = when { filled -> Modifier.background(t.fg, shape); border -> Modifier.border(1.dp, t.line(.3f), shape); else -> Modifier }
+    // soft: the 1.3 square button, a faint tile with rounded corners
+    val shape = if (round) CircleShape else if (soft) RoundedCornerShape(13.dp) else RectangleShape
+    val look = when { filled -> Modifier.background(t.fg, shape); soft -> Modifier.background(t.line(.07f), shape); border -> Modifier.border(1.dp, t.line(.3f), shape); else -> Modifier }
     HudButton({ onMedia(action) }, Modifier.size(size).clip(shape).then(look), label = label) {
         LineIcon(path, size = size * .36f, color = if (filled) t.bg else t.fg, fill = action == MediaAction.TOGGLE)
     }
@@ -167,6 +172,21 @@ fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit,
     }
     val t = LocalTokens.current
     val at = rememberElapsed(track)
+    // the 1.3 look: a soft panel, the levels on an accent-tinted tile, a rounded progress line, play as a solid circle
+    if (s?.soft == true) return Row(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = Gap.S).softPanel(22.dp).padding(8.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+        HudButton(onExpand, Modifier.weight(1f), label = "Expand player") {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(litTint()).padding(bottom = 13.dp), Alignment.BottomCenter) { Levels(track.playing, s, 30.dp, 22.dp, 4.dp) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                    HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 12.sp, display = true, spacing = 0.06.em)
+                    HudText(listOf(track.artist.uppercase(), clockText(at)).filter { it.isNotBlank() }.joinToString(" · "), size = 10.sp, color = t.dim)
+                    Box(Modifier.padding(top = Gap.Xs)) { Progress(track.progress(at), round = true) }
+                }
+            }
+        }
+        Control(MediaAction.TOGGLE, track.playing, 44.dp, onMedia, filled = true, round = true)
+        Control(MediaAction.NEXT, track.playing, 40.dp, onMedia, soft = true)
+    }
     Row(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = Gap.S).height(64.dp).brackets(t.line(.35f)).padding(start = Gap.S, end = Gap.Xs), Arrangement.spacedBy(Gap.Xs), Alignment.CenterVertically) {
         HudButton(onExpand, Modifier.weight(1f).height(56.dp), label = "Expand player") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
@@ -189,11 +209,13 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
     val t = LocalTokens.current
     val at = rememberElapsed(track)
     val art = remember(track.art) { track.art?.asImageBitmap() }
-    Column(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = Gap.S).brackets(t.line(.35f)).padding(Gap.M), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+    val soft = s?.soft == true
+    val frame = if (soft) Modifier.softPanel(24.dp).padding(12.dp) else Modifier.brackets(t.line(.35f)).padding(Gap.M)
+    Column(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = Gap.S).then(frame), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             HudButton(onExpand, Modifier.weight(1f), label = "Expand player") {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                    Box(Modifier.size(64.dp).border(1.dp, t.edgeOr(t.line(.25f))), Alignment.Center) {
+                    Box(Modifier.size(64.dp).then(if (soft) Modifier.clip(RoundedCornerShape(14.dp)).background(litTint()) else Modifier.border(1.dp, t.edgeOr(t.line(.25f)))), Alignment.Center) {
                         if (art != null) Image(art, "Album art", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Levels(track.playing, s, 44.dp, 30.dp, 4.dp)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
@@ -206,10 +228,10 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Caption(clockText(at))
-            Box(Modifier.weight(1f)) { Progress(track.progress(at)) }
-            Control(MediaAction.PREV, track.playing, 40.dp, onMedia)
-            Control(MediaAction.TOGGLE, track.playing, 44.dp, onMedia, filled = true)
-            Control(MediaAction.NEXT, track.playing, 40.dp, onMedia)
+            Box(Modifier.weight(1f)) { Progress(track.progress(at), round = soft) }
+            Control(MediaAction.PREV, track.playing, 40.dp, onMedia, soft = soft)
+            Control(MediaAction.TOGGLE, track.playing, 44.dp, onMedia, filled = true, round = soft)
+            Control(MediaAction.NEXT, track.playing, 40.dp, onMedia, soft = soft)
         }
     }
 }
@@ -219,9 +241,13 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
 private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit, onDismiss: () -> Unit, s: Settings?) {
     val t = LocalTokens.current; val fill2 = LocalAccent2.current ?: LocalAccent.current
     val progress = track.progress(rememberElapsed(track))
-    Row(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = Gap.S).height(44.dp).drawBehind {
-        drawLine(t.line(.15f), Offset(0f, size.height), Offset(size.width, size.height), 2.dp.toPx())
-        drawLine(fill2, Offset(0f, size.height), Offset(size.width * progress.coerceIn(0f, 1f), size.height), 2.dp.toPx())
+    // the 1.3 look: a soft pill, its progress a rounded line along the inside of its bottom edge
+    val soft = s?.soft == true
+    Row(Modifier.fillMaxWidth().swipeAway(onDismiss).padding(top = Gap.S).then(if (soft) Modifier.softPanel(22.dp).height(50.dp).padding(start = 14.dp, end = 6.dp) else Modifier.height(44.dp)).drawBehind {
+        val y = if (soft) size.height - 3.dp.toPx() else size.height
+        val cap = if (soft) StrokeCap.Round else StrokeCap.Butt
+        drawLine(t.line(if (soft) .12f else .15f), Offset(0f, y), Offset(size.width, y), 2.dp.toPx(), cap)
+        drawLine(fill2, Offset(0f, y), Offset(size.width * progress.coerceIn(0f, 1f), y), 2.dp.toPx(), cap)
     }, Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
         HudButton(onExpand, Modifier.weight(1f).height(44.dp), label = "Expand player") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
@@ -229,7 +255,7 @@ private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -
                 HudText(listOf(track.title.uppercase(), track.artist.uppercase()).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "UNKNOWN TRACK" }, Modifier.weight(1f), size = 11.sp, spacing = 0.08.em)
             }
         }
-        Control(MediaAction.TOGGLE, track.playing, 40.dp, onMedia, border = false)
+        Control(MediaAction.TOGGLE, track.playing, if (soft) 38.dp else 40.dp, onMedia, border = false, filled = soft, round = soft)
     }
 }
 

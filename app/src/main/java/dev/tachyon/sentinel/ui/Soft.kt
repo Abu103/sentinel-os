@@ -72,6 +72,10 @@ fun onColor(c: Color): Color = LocalTokens.current.let { t -> if (ratio(t.bg, c)
 @Composable
 fun readableAccent(on: Color = softFill()): Color = LocalAccent.current.let { a -> if (ratio(a, on) >= 3f) a else LocalTokens.current.fg }
 
+/** The accent-tinted tile behind a [LitIcon], for anything else that sits on one (the player bar's levels). */
+@Composable
+fun litTint(): Color { val accent = LocalAccent.current; val base = softFill(); return remember(accent, base) { base.towards(accent, 1.35f, .14f, .6f) } }
+
 /** A soft panel: [softFill] with its hairline. */
 @Composable
 fun Modifier.softPanel(radius: Dp = 18.dp): Modifier {
@@ -82,8 +86,8 @@ fun Modifier.softPanel(radius: Dp = 18.dp): Modifier {
 /** An icon on a small tile tinted in the accent, tinted enough to show on any palette; [hot] fills it with the accent for things that need you. */
 @Composable
 fun LitIcon(path: String, size: Dp = 30.dp, hot: Boolean = false, modifier: Modifier = Modifier) {
-    val accent = LocalAccent.current; val base = softFill()
-    val tint = remember(accent, base) { base.towards(accent, 1.35f, .14f, .6f) }
+    val accent = LocalAccent.current
+    val tint = litTint()
     val back = if (hot) accent else tint
     val ink = if (hot) onColor(accent) else if (ratio(accent, tint) >= 2f) accent else LocalTokens.current.fg
     Box(modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(back), Alignment.Center) {

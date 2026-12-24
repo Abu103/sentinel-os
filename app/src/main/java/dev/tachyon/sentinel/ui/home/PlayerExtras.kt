@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -71,15 +72,16 @@ fun Modifier.scrub(onPick: ((Float) -> Unit)?, live: Boolean = false, onDrag: (F
 
 /** A thin bar; with [onSeek] it grows a finger-sized touch area and can be dragged to a new point. */
 @Composable
-internal fun Progress(value: Float, onSeek: ((Float) -> Unit)? = null, tag: String = "seek", live: Boolean = false) {
+internal fun Progress(value: Float, onSeek: ((Float) -> Unit)? = null, tag: String = "seek", live: Boolean = false, round: Boolean = false) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     var drag by remember { mutableStateOf<Float?>(null) }
     val shown = (drag ?: value).coerceIn(0f, 1f)
     val touch = if (onSeek == null) Modifier else Modifier.height(28.dp).testTag(tag)
         .semantics { progressBarRangeInfo = ProgressBarRangeInfo(shown, 0f..1f) }.scrub(onSeek, live) { drag = it }
     Box(Modifier.fillMaxWidth().then(touch), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth().height(if (drag != null) 4.dp else 2.dp).background(t.line(.15f))) {
-            Box(Modifier.fillMaxWidth(shown).fillMaxHeight().background(accent))
+        val shape = if (round) androidx.compose.foundation.shape.RoundedCornerShape(2.dp) else androidx.compose.ui.graphics.RectangleShape
+        Box(Modifier.fillMaxWidth().height(if (drag != null || round) 4.dp else 2.dp).clip(shape).background(t.line(if (round) .12f else .15f))) {
+            Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(shape).background(accent))
         }
     }
 }

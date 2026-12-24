@@ -2,6 +2,8 @@ package dev.tachyon.sentinel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import dev.tachyon.sentinel.data.PanelStyle
+import dev.tachyon.sentinel.data.AppLook
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -72,6 +74,30 @@ class SignalsFlowTest {
     }
 
     // CLEAR sits at the bottom right, beside the handle, and only shows when something unpinned is left
+    @Test fun countTilesShowOneKindAtATime() {
+        val list = listOf(sig("k1", "com.chat", "Chat"), sig("k2", "com.phone", "Phone").copy(missed = true, title = "Mom"),
+            sig("k3", "com.shop", "Shop").copy(parcel = 1, title = "Order"), sig("k4", "com.shop", "Shop").copy(parcel = 2, title = "Keyboard"))
+        rule.setContent { HudTheme(Settings(), 12, null) { SignalsPanel(list, emptyList(), Settings(), { _, _ -> null }, {}, {}, {}, now = now) } }
+        rule.onNodeWithTag("countTiles").assertIsDisplayed()
+        rule.onNodeWithTag("count_PARCELS").performClick()
+        rule.onNodeWithText("Order").assertExists()
+        rule.onNodeWithText("Mom").assertDoesNotExist()
+        rule.onNodeWithText("Ana").assertDoesNotExist()
+        rule.onNodeWithTag("count_PARCELS").performClick()
+        rule.onNodeWithText("Mom").assertExists()
+        rule.onNodeWithText("Ana").assertExists()
+    }
+
+    @Test fun countTilesAreOnlyForOriginalInTheSoftLook() {
+        var s by mutableStateOf(Settings(look = AppLook.CLASSIC))
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(listOf(sig("k1", "com.chat", "Chat")), emptyList(), s, { _, _ -> null }, {}, {}, {}, now = now) } }
+        rule.onNodeWithTag("countTiles").assertDoesNotExist()
+        s = Settings(panelStyle = PanelStyle.CARDS)
+        rule.onNodeWithTag("countTiles").assertDoesNotExist()
+        s = Settings()
+        rule.onNodeWithTag("countTiles").assertExists()
+    }
+
     @Test fun clearSitsAtTheBottomAndLeavesPins() {
         var cleared = 0
         var s by mutableStateOf(Settings())

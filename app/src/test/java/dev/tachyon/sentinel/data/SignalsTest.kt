@@ -22,6 +22,12 @@ class SignalsTest {
         assertEquals("com.bank", appName("com.bank", null))
     }
 
+    @Test fun countTilesSortSignalsByKind() {
+        val list = listOf(sig("a", "p").copy(missed = true), sig("b", "p").copy(code = "4821"), sig("c", "p").copy(parcel = 2), sig("d", "p").copy(parcel = 0), sig("e", "p"))
+        assertEquals(listOf(5, 1, 1, 2), SignalKind.entries.map { k -> list.count { it.isOf(k) } })
+        assertEquals(listOf("c", "d"), list.filter { it.isOf(SignalKind.PARCELS) }.map { it.key })
+    }
+
     @Test fun alertedAppsMatchPackageAndUser() {
         val personal = AppEntry("p/.M#0", "p", "P", 0); val work = AppEntry("p/.M#10", "p", "P", 10); val other = AppEntry("q/.M#0", "q", "Q", 0)
         assertEquals(mapOf(work.key to 1), alerted(listOf(personal, work, other), listOf(sig("a", "p", user = 10))))
