@@ -1196,6 +1196,10 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 SwitchTile("REMEMBER FILTERS", s.keepFilters, Modifier.weight(1f), height = 60.dp) { onUpdate { it.copy(keepFilters = !it.keepFilters) } }
             }
         }
+        ToggleRow("AUTO LAUNCH", s.autoLaunch, hint = when {
+            s.autoLaunch -> "TYPING A UNIQUE APP NAME OPENS IT AFTER A SHORT PAUSE"
+            else -> "OFF · PRESS GO TO OPEN THE FIRST MATCH"
+        }) { v -> onUpdate { it.copy(autoLaunch = v) } }
     }
 }
 
