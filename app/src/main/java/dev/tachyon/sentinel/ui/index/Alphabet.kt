@@ -140,23 +140,38 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
     fun drag(at: Array<LayoutCoordinates?>) = Modifier.onGloballyPositioned { at[0] = it }.pointerInput(letters, focus != null) {
         awaitEachGesture {
             val down = awaitFirstDown(); down.consume()
-            touching = true; pick(down.position.y, size.height)
-            // FOCUS SEARCH: only a finger well off the strip is heading for the apps; then the letter holds and its place is passed on.
+            // FOCUS SEARCH waits to see what the finger does: the strips sit on the screen's edges, where Android's back swipe starts.
+            // A finger that holds still, slides along the letters or taps is for the strip; one that swipes in sideways first is
+            // Back, and the strip leaves it alone
+            var armed = focus == null
+            if (armed) { touching = true; pick(down.position.y, size.height) }
+            // then only a finger well off the strip is heading for the apps; the letter holds and its place is passed on.
             // A wobble sideways while sliding never holds the letter, and coming back near the strip lets it follow again
             var away = false; var last = down.position
             fun onScreen(p: Offset) = at[0]?.takeIf { it.isAttached }?.localToRoot(p)
-            val leave = 56.dp.toPx(); val back = 32.dp.toPx()
+            fun arm(y: Float) { armed = true; touching = true; pick(y, size.height) }
+            val leave = 56.dp.toPx(); val back = 32.dp.toPx(); val wait = 150L
             while (true) {
-                val change = awaitPointerEvent().changes.firstOrNull() ?: break
-                if (!change.pressed) break
+                val event = if (armed) awaitPointerEvent() else withTimeoutOrNull(wait) { awaitPointerEvent() }
+                if (event == null) { arm(last.y); continue } // held still: it's for the letters
+                val change = event.changes.firstOrNull() ?: break
+                if (!change.pressed) {
+                    // a quick tap shows its letter and keeps it
+                    if (!armed && kotlin.math.abs(change.position.x - down.position.x) < 12.dp.toPx()) arm(down.position.y)
+                    break
+                }
                 change.consume()
                 val p = change.position; last = p
                 if (focus == null) { pick(p.y, size.height); continue }
+                if (!armed) {
+                    val d = p - down.position
+                    if (kotlin.math.abs(d.y) > 8.dp.toPx() && kotlin.math.abs(d.y) > kotlin.math.abs(d.x)) arm(p.y) else continue
+                }
                 val out = when { p.x < 0 -> -p.x; p.x > size.width -> p.x - size.width; else -> 0f }
                 away = out > if (away) back else leave
                 if (away) focus.onPoint(onScreen(p)) else { focus.onPoint(null); pick(p.y, size.height) }
             }
-            focus?.onLift(if (away) onScreen(last) else null)
+            if (armed) focus?.onLift(if (away) onScreen(last) else null)
             touching = false; current = null
         }
     }

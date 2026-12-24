@@ -34,7 +34,8 @@ class FocusSearchTest {
     @Test fun slidingOffTheStripOntoAnAppOpensIt() {
         var launched: String? = null
         open(onLaunch = { launched = it })
-        rule.onNodeWithTag("alphabet").performTouchInput { down(Offset(center.x, letterY(height, 3))) }
+        // a slide along the letters (not a swipe in from the edge, which is Android's Back) shows them
+        rule.onNodeWithTag("alphabet").performTouchInput { down(Offset(center.x, letterY(height, 2))); moveTo(Offset(center.x, letterY(height, 3))) }
         rule.onNodeWithTag("focusPanel").assertExists()
         rule.onNodeWithTag("focus_$camera").assertExists()
         rule.onNodeWithTag("focus_${apps[2].key}").assertDoesNotExist()
@@ -63,10 +64,18 @@ class FocusSearchTest {
         open()
         rule.onNodeWithTag("alphabet").performTouchInput {
             down(Offset(center.x, letterY(height, 3)))
-            moveTo(Offset(-30.dp.toPx(), letterY(height, 4)))
+            moveTo(Offset(center.x, letterY(height, 4)))
+            moveTo(Offset(-30.dp.toPx(), letterY(height, 6)))
         }
-        rule.onNodeWithTag("focus_${apps[7].key}").assertExists() // DRIVE, under D
+        rule.onNodeWithTag("focus_${apps[8].key}").assertExists() // FILES, under F
         rule.onNodeWithTag("alphabet").performTouchInput { up() }
+    }
+
+    // Android's back swipe starts on the screen's edge, where the strip is: a swipe in sideways is left to it
+    @Test fun aSwipeInFromTheEdgeIsLeftForBack() {
+        open()
+        rule.onNodeWithTag("alphabet").performTouchInput { down(Offset(center.x, letterY(height, 3))); moveBy(Offset(-40.dp.toPx(), 0f)); up() }
+        rule.onNodeWithTag("focusPanel").assertDoesNotExist()
     }
 
     // a letter with many apps shows every one of them, not just what fits above the ALL UNITS button
