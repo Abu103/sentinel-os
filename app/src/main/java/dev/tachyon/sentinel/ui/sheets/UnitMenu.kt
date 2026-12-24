@@ -92,7 +92,7 @@ fun UnitMenu(
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             if (icon != null) AppIcon(app.key, s, icon, 46.dp) else LitIcon(Icons.APP, 46.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                HudText(app.label(s), size = 16.sp, display = true, spacing = 0.04.em)
+                HudText(app.label(s), size = 16.sp, display = true, spacing = 0.04.em, raw = true)
                 HudText(app.pkg, size = 9.sp, color = t.mute, spacing = 0.em)
             }
             SoftSquare(Icons.CLOSE, "Close", onClose, Modifier.testTag("menuClose"))
@@ -110,7 +110,7 @@ fun UnitMenu(
         }
         Row(Modifier.fillMaxWidth().height(58.dp).softPanel(16.dp).padding(start = 14.dp, end = 6.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
             if (!renaming) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { HudText("LABEL", size = 7.sp, color = t.dim, spacing = 0.2.em); HudText(app.label(s), size = 13.sp, display = true, spacing = 0.em) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { HudText("LABEL", size = 7.sp, color = t.dim, spacing = 0.2.em); HudText(app.label(s), size = 13.sp, display = true, spacing = 0.em, raw = true) }
                 Pill("RENAME") { renaming = true }
             } else {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

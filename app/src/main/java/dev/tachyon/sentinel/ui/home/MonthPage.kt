@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.Lingo
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -102,7 +103,7 @@ fun MonthPage(today: LocalDate, month: YearMonth, events: List<CalEvent>?, onMon
             when (view) {
                 MonthView.DAY -> DayView(month, today, picked, days) { picked = it }
                 MonthView.MONTH -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Gap.M), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) { weekNames.forEach { HudText(it.take(1), Modifier.weight(1f), size = 9.sp, color = t.mute, spacing = 0.2.em) } }
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) { weekNames.forEach { HudText(Lingo.tr(it).take(1), Modifier.weight(1f), size = 9.sp, color = t.mute, spacing = 0.2.em) } }
                     monthDates(month).chunked(7).forEach { week ->
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
                             week.forEach { d -> DayTile(d, YearMonth.from(d) == month, today, d == picked, days[d].orEmpty(), Modifier.weight(1f)) { picked = d; view = MonthView.DAY } }
@@ -194,7 +195,7 @@ private fun PlanCard(p: CalEvent, past: Boolean) {
     Box(Modifier.fillMaxWidth().alpha(if (past) .45f else 1f).background(card, RoundedCornerShape(18.dp)).padding(16.dp).testTag("plan_${p.title}")) {
         Column(Modifier.padding(end = 36.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             HudText(planTime(p, ::clock), size = 9.5.sp, color = t.dim, spacing = 0.08.em)
-            HudText(p.title, size = 14.sp, spacing = 0.01.em, maxLines = 2)
+            HudText(p.title, size = 14.sp, spacing = 0.01.em, maxLines = 2, raw = true)
             if (p.place.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 LineIcon(Lucide.PLACE, size = 12.dp, color = t.dim); HudText(p.place, size = 10.sp, color = t.dim, spacing = 0.02.em, maxLines = 1)
             }

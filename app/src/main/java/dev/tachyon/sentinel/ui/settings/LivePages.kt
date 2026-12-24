@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.Language
 import dev.tachyon.sentinel.data.HomeSearch
 import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.TapTo
@@ -611,6 +612,10 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
 @Composable
 fun ColumnScope.SystemPage(s: Settings, onUpdate: Update) {
     val t = LocalTokens.current; val view = LocalView.current; val ctx = LocalContext.current; val scope = rememberCoroutineScope()
+    Group("LANGUAGE") {
+        OptionGroup("LANGUAGE", choices(s.language, Language.AUTO to "AUTO", Language.ENGLISH to "ENGLISH", Language.PORTUGUESE to "PORTUGUÊS") { v -> onUpdate { it.copy(language = v) } }, 3,
+            hint = "AUTO FOLLOWS THE PHONE · NAMES LIKE INDEX AND SIGNALS STAY IN ENGLISH")
+    }
     Group("FEEL") {
         SettingRow("TAP ONE TO FEEL OR HEAR IT") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
@@ -960,7 +965,7 @@ private fun QuietApps(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     if (query.isBlank()) return
     apps.filter { it.pkg !in s.quietApps && it.label(s).contains(query.trim(), ignoreCase = true) }.distinctBy { it.pkg }.sortedBy { it.label(s) }.take(6).forEach { a ->
         HudButton({ onUpdate { it.copy(quietApps = it.quietApps + a.pkg) }; query = ""; adding = false }, Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.06f)), label = "Quiet ${a.label(s)}") {
-            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { HudText(a.label(s), size = 10.sp, spacing = 0.12.em); LineIcon(Lucide.PLUS, size = 14.dp) }
+            Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { HudText(a.label(s), size = 10.sp, spacing = 0.12.em, raw = true); LineIcon(Lucide.PLUS, size = 14.dp) }
         }
     }
 }
@@ -1133,7 +1138,7 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
                         if (s.indexIcons) AppIcon(a.key, s, { load(it, s) }, 26.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            HudText(a.label(s), size = 11.sp, spacing = 0.12.em)
+                            HudText(a.label(s), size = 11.sp, spacing = 0.12.em, raw = true)
                             if (s.showPkg) HudText(a.pkg, size = 7.sp, color = t.dim, spacing = 0.02.em)
                         }
                         if (i == 0 && s.enterLaunch && query.isNotBlank()) HudText("ENTER ↵", size = 7.sp, color = accent, spacing = 0.16.em)
@@ -1254,7 +1259,7 @@ fun ColumnScope.HiddenPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) 
             val hid = a.key in s.hidden
             Row(Modifier.fillMaxWidth().alpha(if (hid) .4f else 1f), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 AppIcon(a.key, s, { load(it, s) }, 26.dp)
-                HudText(a.label(s), Modifier.weight(1f), size = 11.sp, spacing = 0.12.em)
+                HudText(a.label(s), Modifier.weight(1f), size = 11.sp, spacing = 0.12.em, raw = true)
                 if (hid) HudText("HIDDEN", size = 7.sp, color = t.dim, spacing = 0.2.em)
                 HudButton({ flip(a.key) }, Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(t.line(if (hid) .14f else .06f)), label = (if (hid) "Unhide " else "Hide ") + a.label(s)) {
                     LineIcon(if (hid) Lucide.EYE_OFF else Lucide.EYE, size = 15.dp)
@@ -1281,7 +1286,7 @@ fun ColumnScope.HiddenPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) 
                         } else HudButton({ flip(a.key) }, mod.background(t.line(.06f)).testTag("unhide_${a.label(s)}"), label = "Unhide ${a.label(s)}") {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                                 AppIcon(a.key, s, { load(it, s) }, 34.dp)
-                                HudText(a.label(s), size = 7.sp, spacing = 0.12.em, maxLines = 1)
+                                HudText(a.label(s), size = 7.sp, spacing = 0.12.em, maxLines = 1, raw = true)
                             }
                         }
                     }
@@ -1294,7 +1299,7 @@ fun ColumnScope.HiddenPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) 
                     HudButton({ flip(a.key); find = ""; adding = false }, Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(12.dp)).background(t.line(.06f)), label = "Hide ${a.label(s)}") {
                         Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                             AppIcon(a.key, s, { load(it, s) }, 24.dp)
-                            HudText(a.label(s), Modifier.weight(1f), size = 10.sp, spacing = 0.12.em)
+                            HudText(a.label(s), Modifier.weight(1f), size = 10.sp, spacing = 0.12.em, raw = true)
                             LineIcon(Lucide.EYE_OFF, size = 14.dp)
                         }
                     }

@@ -206,7 +206,7 @@ fun GlobalSearch(
                     Row(Modifier.fillMaxWidth().softPanel(22.dp).padding(14.dp).testTag("topHit"), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                         AppIcon(a.key, s, icon, 50.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            HudText(a.label(s), size = 15.sp, display = true, spacing = 0.04.em)
+                            HudText(a.label(s), size = 15.sp, display = true, spacing = 0.04.em, raw = true)
                             HudText("TOP HIT · ENTER OPENS IT", size = 7.sp, color = t.dim, spacing = 0.16.em)
                         }
                         HudButton({ launch(a.key) }, Modifier.height(36.dp).clip(RoundedCornerShape(12.dp)).background(t.fg).testTag("openTop"), label = "Open ${a.label(s)}") {
@@ -312,7 +312,7 @@ private fun UnitTile(a: AppEntry, s: Settings, icon: (String) -> ImageBitmap?, o
     HudButton(onClick, Modifier.width(56.dp).testTag("searchUnit_${a.key}"), label = a.label(s)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AppIcon(a.key, s, icon, 46.dp)
-            HudText(a.label(s), size = 6.5.sp, color = t.dim, spacing = 0.1.em)
+            HudText(a.label(s), size = 6.5.sp, color = t.dim, spacing = 0.1.em, raw = true)
         }
     }
 }

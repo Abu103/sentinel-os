@@ -314,6 +314,16 @@ class SettingsFlowTest {
         rule.runOnIdle { assertEquals(HomeSearch.JOINED, current.homeSearch) }
     }
 
+    @Test fun portugueseRepaintsTheHudAndEnglishBringsItBack() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("SYSTEM")
+        rule.onNodeWithText("PORTUGUÊS").performClick()
+        rule.runOnIdle { assertEquals(dev.tachyon.sentinel.data.Language.PORTUGUESE, current.language) }
+        rule.onNodeWithText("VIBRAÇÃO").assertExists()
+        rule.onNodeWithText("ENGLISH").performClick()
+        rule.onNodeWithText("HAPTICS").assertExists()
+    }
+
     @Test fun theWelcomeTourCanBeReplayed() {
         var closed = false
         host(Settings()) { s, update -> SystemConfig(s, apps, update, { closed = true }) }

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.Lingo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,8 +50,6 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.NightTokens
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
-import java.time.format.TextStyle
-import java.util.Locale
 
 /** STANDBY shows while the phone charges lying on its side, with the option on. */
 fun standbyOn(s: Settings, charging: Boolean, sideways: Boolean) = s.standby && charging && sideways
@@ -81,7 +80,7 @@ fun Standby(s: Settings, info: StandbyInfo) {
             Row(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 32.dp, vertical = 20.dp).alpha(if (dim) .45f else 1f),
                 Arrangement.spacedBy(22.dp), Alignment.CenterVertically) {
                 val time = "%02d:%02d".format(if (s.h24) now.hour else (now.hour % 12).let { if (it == 0) 12 else it }, now.minute)
-                val date = "${now.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH).uppercase()} · ${now.dayOfMonth} ${now.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).uppercase()}"
+                val date = "${Lingo.day(now.dayOfWeek, full = true)} · ${now.dayOfMonth} ${Lingo.month(now.month)}"
                 when (s.standbyLook) {
                     StandbyLook.CLOCK -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         HudText(time, size = 150.sp, display = true, spacing = 0.em)
@@ -103,7 +102,7 @@ fun Standby(s: Settings, info: StandbyInfo) {
                         Dial(now, Modifier.fillMaxHeight().aspectRatio(1f))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                                SmallTile("TODAY", "${now.dayOfMonth}", now.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).uppercase())
+                                SmallTile("TODAY", "${now.dayOfMonth}", Lingo.month(now.month))
                                 SmallTile("WEATHER", info.weather?.first ?: "--", info.weather?.second)
                             }
                             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {

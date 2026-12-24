@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.Lingo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -73,8 +74,6 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The sky in a word as its icon. */
@@ -223,7 +222,7 @@ private fun Week(days: List<Day>, now: Int) {
     Column(Modifier.fillMaxWidth().softPanel(22.dp).padding(12.dp, 6.dp).testTag("week")) {
         days.take(7).forEachIndexed { i, d ->
             Row(Modifier.fillMaxWidth().height(34.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                HudText(if (i == 0) "TODAY" else today.plusDays(i.toLong()).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).uppercase(), Modifier.width(38.dp), size = 8.sp, spacing = 0.16.em)
+                HudText(if (i == 0) "TODAY" else Lingo.day(today.plusDays(i.toLong()).dayOfWeek), Modifier.width(38.dp), size = 8.sp, spacing = 0.16.em)
                 LineIcon(skyIcon(d.cond), size = 14.dp, color = accent, stroke = 2f)
                 HudText(if (d.rain > 0) "${d.rain}%" else "", Modifier.width(30.dp), size = 7.sp, color = if (d.rain >= 50) accent else t.dim, spacing = 0.1.em)
                 HudText("${d.lo}°", Modifier.width(26.dp), size = 9.sp, color = t.dim, display = true, spacing = 0.em)

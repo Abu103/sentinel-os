@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.theme.LocalPt
+import dev.tachyon.sentinel.data.tr
 import dev.tachyon.sentinel.data.sentence
 import dev.tachyon.sentinel.ui.theme.FreshPalettes
 import androidx.compose.foundation.shape.CircleShape
@@ -230,7 +232,7 @@ fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
 /** A sentence under a setting: small and dim, wrapping onto more lines instead of running off the edge. */
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier, color: Color = LocalTokens.current.dim) =
-    HudText(sentence(text), modifier, size = 11.sp, color = color, spacing = 0.02.em, maxLines = 4)
+    HudText(sentence(if (LocalPt.current) tr(text) else text), modifier, size = 11.sp, color = color, spacing = 0.02.em, maxLines = 4)
 
 /** The switch knob's color on [track]: [light] or [dark], whichever contrasts more. */
 fun switchRing(track: Color, light: Color, dark: Color): Color = if (contrast(light, track) >= contrast(dark, track)) light else dark
@@ -364,7 +366,7 @@ private val sectionWords = mapOf(
     "INDEX" to "app list all apps find folders folder group app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip focus search letter auto launch open automatically unique match",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "dont disturb focus silence stealth unread messages alerts notifications badges dots preview text silent run do not disturb dnd mute quiet",
-    "SYSTEM" to "vibrate click beep noise noises audio intro splash upgrade newer download update updates check github new version beta haptics vibration sound sounds ui tap animation status bar navigation nav bar boot sequence start startup",
+    "SYSTEM" to "language idioma portugues portuguese english ingles translation vibrate click beep noise noises audio intro splash upgrade newer download update updates check github new version beta haptics vibration sound sounds ui tap animation status bar navigation nav bar boot sequence start startup",
     "WALLPAPER" to "picture react pulse beat bass music lock screen android home screen accent pattern image photo background backdrop dots lines grid dim blur",
     "TYPEFACE" to "writing lettering font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron mono round rounded sans geist manrope jakarta figtree onest instrument hanken nunito quicksand comfortaa varela fredoka dosis rubik zen maru martian fira code red hat azeret kode sometype major doto pixel dots",
     "ICONS" to "icon pack packs app icons color colour monochrome nova lawnchair icons icon symbols glyphs keyline stroke outline two-tone duotone fill filled solid sharp rounded corners line weight thin bold custom set themed shape round squircle square",

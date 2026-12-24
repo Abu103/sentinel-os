@@ -180,6 +180,8 @@ data class Settings(
     val layoutLock: Boolean = false,
     val homeSearch: HomeSearch = HomeSearch.BESIDE,
     val iconShape: IconShape = IconShape.SQUIRCLE,
+    /** AUTO speaks Portuguese on a phone set to Portuguese; the names of Sentinel's own parts stay English either way. */
+    val language: Language = Language.AUTO,
     val swipeUp: Action = Action.INDEX,
     /** A swipe right pulls this page in from the left edge; a swipe left, [swipeLeft] from the right. */
     val swipeRight: Action = Action.WEATHER,

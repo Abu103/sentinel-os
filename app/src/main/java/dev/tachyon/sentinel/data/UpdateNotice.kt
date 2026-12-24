@@ -7,7 +7,6 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** What the update notice lists for this version; the release page has the rest. */
 val WhatsNew = listOf(
@@ -22,7 +21,7 @@ fun changelogUrl(version: String) = "https://github.com/Tachyon-os/sentinel-os/r
 
 /** "UPDATED TODAY 11:28", or with the date when it was another day. */
 fun updatedText(at: LocalDateTime, now: LocalDateTime): String =
-    "UPDATED " + at.format(DateTimeFormatter.ofPattern(if (at.toLocalDate() == now.toLocalDate()) "'TODAY' HH:mm" else "d MMM HH:mm", Locale.ENGLISH)).uppercase(Locale.ROOT)
+    Lingo.tr("UPDATED") + " " + (if (at.toLocalDate() == now.toLocalDate()) Lingo.tr("TODAY") else "${at.dayOfMonth} ${Lingo.month(at.month)}") + at.format(DateTimeFormatter.ofPattern(" HH:mm"))
 
 /**
  * After an update the new version shows once as a toast, then stays pinned at the top of SIGNALS until marked read.

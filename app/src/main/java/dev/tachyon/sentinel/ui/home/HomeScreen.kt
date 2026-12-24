@@ -357,7 +357,7 @@ private fun SignalsGlance(newest: dev.tachyon.sentinel.data.Signal, count: Int, 
             LitIcon(Lucide.BELL)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 HudText("SIGNALS", size = 9.sp, spacing = 0.16.em)
-                HudText(listOf(newest.app.ifBlank { newest.pkg }.uppercase(), newest.title).filter { it.isNotBlank() }.joinToString(" · "), size = 8.sp, color = t.dim, spacing = 0.12.em)
+                HudText(listOf(newest.app.ifBlank { newest.pkg }.uppercase(), newest.title).filter { it.isNotBlank() }.joinToString(" · "), size = 8.sp, color = t.dim, spacing = 0.12.em, raw = true)
             }
             Box(Modifier.heightIn(min = 20.dp).clip(RoundedCornerShape(7.dp)).background(LocalAccent.current).padding(horizontal = 6.dp), Alignment.Center) {
                 HudText("$count", size = 9.sp, color = onColor(LocalAccent.current), display = true, spacing = 0.em)

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.system
 
+import dev.tachyon.sentinel.data.Lingo
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,10 +23,10 @@ object Alerts {
     fun post(ctx: Context, id: Int, title: String, text: String) {
         if (!allowed(ctx)) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Sentinel alerts", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Charge alert and rain soon" })
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, if (Lingo.pt) "Alertas do Sentinel" else "Sentinel alerts", NotificationManager.IMPORTANCE_DEFAULT).apply { description = if (Lingo.pt) "Alerta de carga e chuva em breve" else "Charge alert and rain soon" })
         val open = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         runCatching {
-            nm.notify(id, android.app.Notification.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_alert).setContentTitle(title).setContentText(text)
+            nm.notify(id, android.app.Notification.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_alert).setContentTitle(Lingo.tr(title)).setContentText(text)
                 .setContentIntent(open).setAutoCancel(true).build())
         }
     }

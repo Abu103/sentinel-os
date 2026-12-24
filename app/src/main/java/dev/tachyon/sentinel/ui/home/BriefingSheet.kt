@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -176,7 +177,7 @@ private fun NextTile(plans: List<DayPlan>?, now: Long, hour: Float, tile: Color,
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HudText(plan?.let { clockOf(it.at) } ?: "FREE", size = 36.sp, display = true, spacing = (-0.01).em)
-                HudText(plan?.title?.trim()?.uppercase() ?: if (plans == null) "CALENDAR ACCESS IS OFF" else "NOTHING ELSE PLANNED", size = 10.5.sp, spacing = 0.2.em)
+                HudText(plan?.title?.trim()?.uppercase() ?: tr(if (plans == null) "CALENDAR ACCESS IS OFF" else "NOTHING ELSE PLANNED"), size = 10.5.sp, spacing = 0.2.em, raw = true)
             }
             plan?.let {
                 Box(Modifier.padding(bottom = 4.dp).background(accent, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp)) {

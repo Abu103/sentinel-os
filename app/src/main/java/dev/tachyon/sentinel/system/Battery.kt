@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.system
 
+import dev.tachyon.sentinel.data.Lingo
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -55,7 +56,7 @@ object Battery {
         if (!charging || level < alertAt - 1) alerted = false
         if (charging && alertAt > 0 && level >= alertAt && !alerted) {
             alerted = true
-            Alerts.post(ctx, Alerts.CHARGE, "CHARGED TO $level%", "You can unplug now to keep the battery healthy.")
+            Alerts.post(ctx, Alerts.CHARGE, "CHARGED TO $level%", if (Lingo.pt) "Pode desconectar agora para manter a bateria saudável." else "You can unplug now to keep the battery healthy.")
         }
     }
 

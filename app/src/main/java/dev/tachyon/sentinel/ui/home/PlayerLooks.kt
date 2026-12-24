@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.tr
 import dev.tachyon.sentinel.data.round
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.Canvas
@@ -74,8 +75,8 @@ internal fun ColumnScope.ImmersePlayer(track: Track, onMedia: (MediaAction) -> U
             HudButton(onClose, Modifier.size(44.dp), label = "Collapse player") { LineIcon(Icons.DOWN, size = 16.dp) }
         }
         Column(Modifier.align(Alignment.BottomStart).padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-            HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 26.sp, display = true, spacing = 0.02.em, maxLines = 2)
-            if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
+            HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 26.sp, display = true, spacing = 0.02.em, maxLines = 2, raw = true)
+            if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em, raw = true)
         }
     }
     if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(if (s.vizStyle.round) 76.dp else 48.dp), preview = preview)
@@ -108,10 +109,10 @@ internal fun ColumnScope.ConsolePlayer(track: Track, onMedia: (MediaAction) -> U
     Box(Modifier.align(Alignment.CenterHorizontally).brackets(t.fg, 14.dp).padding(14.dp).size(232.dp).background(t.fg.copy(alpha = .04f))) {
         if (art != null) Image(art, "Album art", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else HudText(track.title.split(" ").filter { it.isNotBlank() }.take(3).joinToString("") { it.take(1) }.uppercase().ifBlank { "--" },
-            Modifier.align(Alignment.Center), size = 48.sp, display = true, color = t.line(.35f), spacing = 0.em)
+            Modifier.align(Alignment.Center), size = 48.sp, display = true, color = t.line(.35f), spacing = 0.em, raw = true)
     }
     Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-        HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 17.sp, spacing = 0.12.em)
+        HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 17.sp, spacing = 0.12.em, raw = true)
         if (track.artist.isNotBlank()) Caption(track.artist.uppercase())
     }
     if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(if (s.vizStyle.round) 76.dp else 48.dp), preview = preview)

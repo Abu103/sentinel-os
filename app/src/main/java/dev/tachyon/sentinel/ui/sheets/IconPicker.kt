@@ -64,7 +64,7 @@ fun IconPicker(app: AppEntry, s: Settings, repo: AppsRepository, onUpdate: ((Set
     val shown = remember(names, query) { names.filter { it.replace('_', ' ').contains(query.trim(), ignoreCase = true) } }
     Sheet(onClose, edge = LocalAccent.current) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            HudText("ICON // ${app.label(s)}", size = 15.sp, display = true, spacing = 0.08.em)
+            HudText("ICON // ${app.label(s)}", size = 15.sp, display = true, spacing = 0.08.em, raw = true)
             HudButton(onClose, Modifier.height(44.dp).brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
         }
         if (packs.isEmpty()) {

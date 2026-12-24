@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.tr
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -158,8 +159,8 @@ internal fun ColumnScope.TapePlayer(track: Track, onMedia: (MediaAction) -> Unit
             Row(Modifier.padding(10.dp), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                 if (art != null) Image(art, "Album art", Modifier.size(30.dp).clip(RoundedCornerShape(4.dp)), contentScale = ContentScale.Crop)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 13.sp, display = true, color = Ink, spacing = 0.02.em, maxLines = 1)
-                    if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), size = 8.sp, color = Ink.copy(alpha = .7f), spacing = 0.2.em, maxLines = 1)
+                    HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 13.sp, display = true, color = Ink, spacing = 0.02.em, maxLines = 1, raw = true)
+                    if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), size = 8.sp, color = Ink.copy(alpha = .7f), spacing = 0.2.em, maxLines = 1, raw = true)
                 }
             }
             Box(Modifier.padding(top = 48.dp).fillMaxWidth().height(6.dp).background(accent))
@@ -231,8 +232,8 @@ internal fun ColumnScope.OrbitPlayer(track: Track, onMedia: (MediaAction) -> Uni
     val grow by animateFloatAsState(if (track.playing) 1.03f else 1f, tween(500), label = "grow")
     LookHeader(track, onClose)
     Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-        HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 16.sp, display = true, spacing = 0.02.em, maxLines = 2)
-        if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em, maxLines = 1)
+        HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 16.sp, display = true, spacing = 0.02.em, maxLines = 2, raw = true)
+        if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em, maxLines = 1, raw = true)
     }
     Box(Modifier.align(Alignment.CenterHorizontally).size(272.dp).testTag("seek").turnToSeek(track.seeker(preview)) { drag = it }) {
         val ticks: DrawScope.(FloatArray, Color, Color) -> Unit = { l, base, peak -> drawTicks(l, shown, base, peak, t.line(.25f)) }
@@ -294,8 +295,8 @@ internal fun ColumnScope.TilesPlayer(track: Track, onMedia: (MediaAction) -> Uni
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.45f to Color.Transparent, 1f to Color.Black.copy(alpha = .75f))))
         if (s?.viz == true) Viz(s, track.playing, Modifier.padding(16.dp).size(76.dp, 30.dp), preview, bands = 8)
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-            HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 21.sp, display = true, color = Paper, spacing = 0.02.em, maxLines = 2)
-            if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = Paper.copy(alpha = .7f), spacing = 0.15.em, maxLines = 1)
+            HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 21.sp, display = true, color = Paper, spacing = 0.02.em, maxLines = 2, raw = true)
+            if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = Paper.copy(alpha = .7f), spacing = 0.15.em, maxLines = 1, raw = true)
         }
     }
     Row(Modifier.fillMaxWidth().height(128.dp), Arrangement.spacedBy(10.dp)) {
@@ -367,8 +368,8 @@ private fun LookHeader(track: Track, onClose: () -> Unit) {
 
 @Composable
 private fun Title(track: Track) = Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-    HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 20.sp, display = true, spacing = 0.02.em, maxLines = 2)
-    if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = LocalTokens.current.dim, spacing = 0.15.em, maxLines = 1)
+    HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 20.sp, display = true, spacing = 0.02.em, maxLines = 2, raw = true)
+    if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = LocalTokens.current.dim, spacing = 0.15.em, maxLines = 1, raw = true)
 }
 
 @Composable

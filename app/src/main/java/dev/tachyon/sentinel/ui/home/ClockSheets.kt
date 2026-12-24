@@ -149,7 +149,7 @@ internal fun DayTile(d: LocalDate, inMonth: Boolean, today: LocalDate, picked: B
             plans.take(2).forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     Box(Modifier.size(2.dp, 7.dp).background(Color(p.color)))
-                    HudText(p.title, size = 6.sp, spacing = 0.em, maxLines = 1)
+                    HudText(p.title, size = 6.sp, spacing = 0.em, maxLines = 1, raw = true)
                 }
             }
             if (plans.size > 2) HudText("+${plans.size - 2}", size = 6.sp, color = t.mute, spacing = 0.em)
@@ -162,7 +162,7 @@ internal fun DayTile(d: LocalDate, inMonth: Boolean, today: LocalDate, picked: B
 private fun PlanRow(p: CalEvent) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
     Caption(if (p.allDay) "ALL DAY" else clock(p.begin), Modifier.width(52.dp))
     Box(Modifier.size(3.dp, 16.dp).background(Color(p.color), RoundedCornerShape(2.dp)))
-    HudText(p.title, Modifier.weight(1f), size = 12.sp, spacing = 0.02.em, maxLines = 1)
+    HudText(p.title, Modifier.weight(1f), size = 12.sp, spacing = 0.02.em, maxLines = 1, raw = true)
 }
 
 /** The picked day's plans under the grid, and a way to add one. */

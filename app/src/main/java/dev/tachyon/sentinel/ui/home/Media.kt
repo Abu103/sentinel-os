@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.tr
 import dev.tachyon.sentinel.data.round
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.ui.theme.WHITE_ACCENT
@@ -178,8 +179,8 @@ fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit,
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(litTint()).padding(bottom = 13.dp), Alignment.BottomCenter) { Levels(track.playing, s, 30.dp, 22.dp, 4.dp) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                    HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 12.sp, display = true, spacing = 0.06.em)
-                    HudText(listOf(track.artist.uppercase(), clockText(at)).filter { it.isNotBlank() }.joinToString(" · "), size = 10.sp, color = t.dim)
+                    HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 12.sp, display = true, spacing = 0.06.em, raw = true)
+                    HudText(listOf(track.artist.uppercase(), clockText(at)).filter { it.isNotBlank() }.joinToString(" · "), size = 10.sp, color = t.dim, raw = true)
                     Box(Modifier.padding(top = Gap.Xs)) { Progress(track.progress(at), round = true) }
                 }
             }
@@ -192,8 +193,8 @@ fun MediaBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit,
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).border(1.dp, t.edgeOr(t.line(.25f))).padding(bottom = Gap.M), Alignment.BottomCenter) { Levels(track.playing, s, 32.dp, 22.dp, 4.dp) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                    HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 12.sp, display = true, spacing = 0.06.em)
-                    HudText(listOf(track.artist.uppercase(), clockText(at)).filter { it.isNotBlank() }.joinToString(" · "), size = 10.sp, color = t.dim)
+                    HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 12.sp, display = true, spacing = 0.06.em, raw = true)
+                    HudText(listOf(track.artist.uppercase(), clockText(at)).filter { it.isNotBlank() }.joinToString(" · "), size = 10.sp, color = t.dim, raw = true)
                     Progress(track.progress(at))
                 }
             }
@@ -220,8 +221,8 @@ private fun CoverBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () 
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                         Caption(if (track.playing) "NOW PLAYING · ${track.app.uppercase()}" else "PAUSED · ${track.app.uppercase()}")
-                        HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 13.sp, display = true, spacing = 0.06.em)
-                        if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), size = 10.sp, color = t.dim)
+                        HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 13.sp, display = true, spacing = 0.06.em, raw = true)
+                        if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), size = 10.sp, color = t.dim, raw = true)
                     }
                 }
             }
@@ -252,7 +253,7 @@ private fun SlimBar(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -
         HudButton(onExpand, Modifier.weight(1f).height(44.dp), label = "Expand player") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Levels(track.playing, s, 28.dp, 14.dp, 3.dp)
-                HudText(listOf(track.title.uppercase(), track.artist.uppercase()).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "UNKNOWN TRACK" }, Modifier.weight(1f), size = 11.sp, spacing = 0.08.em)
+                HudText(listOf(track.title.uppercase(), track.artist.uppercase()).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { tr("UNKNOWN TRACK") }, Modifier.weight(1f), size = 11.sp, spacing = 0.08.em, raw = true)
             }
         }
         Control(MediaAction.TOGGLE, track.playing, if (soft) 38.dp else 40.dp, onMedia, border = false, filled = soft, round = soft)
@@ -293,8 +294,8 @@ fun MediaFace(track: Track, onMedia: (MediaAction) -> Unit, onExpand: () -> Unit
                 Column(Modifier.padding(horizontal = Gap.S, vertical = Gap.Xs), Arrangement.spacedBy(Gap.S), Alignment.CenterHorizontally) {
                     Levels(track.playing, s, 120.dp, 28.dp, 3.dp)
                     Caption(if (track.playing) "NOW PLAYING" else "PAUSED")
-                    HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 17.sp, display = true, spacing = 0.06.em)
-                    if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
+                    HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 17.sp, display = true, spacing = 0.06.em, raw = true)
+                    if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em, raw = true)
                 }
             }
             HudText(track.times(at), spacing = 0.15.em)
@@ -352,13 +353,13 @@ private fun ColumnScope.ClassicPlayer(track: Track, video: Boolean, onMedia: (Me
     } else Box(Modifier.align(Alignment.CenterHorizontally).size(260.dp).background(t.fg.copy(alpha = .04f)).brackets(t.line(.35f))) {
         if (art != null) Image(art, "Album art", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Column(Modifier.align(Alignment.BottomStart).padding(Gap.L), Arrangement.spacedBy(2.dp)) {
-            HudText(track.title.split(" ").filter { it.isNotBlank() }.take(3).joinToString("") { it.take(1) }.uppercase().ifBlank { "--" }, size = 48.sp, display = true, spacing = 0.em)
+            HudText(track.title.split(" ").filter { it.isNotBlank() }.take(3).joinToString("") { it.take(1) }.uppercase().ifBlank { "--" }, size = 48.sp, display = true, spacing = 0.em, raw = true)
             Caption("${track.artist.uppercase()} // ALBUM ART", color = t.soft)
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-        HudText(track.title.ifBlank { "UNKNOWN TRACK" }.uppercase(), size = 18.sp, display = true, spacing = 0.06.em)
-        if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em)
+        HudText(track.title.ifBlank { tr("UNKNOWN TRACK") }.uppercase(), size = 18.sp, display = true, spacing = 0.06.em, raw = true)
+        if (track.artist.isNotBlank()) HudText(track.artist.uppercase(), color = t.dim, spacing = 0.15.em, raw = true)
     }
     if (s?.viz == true) Viz(s, track.playing, Modifier.fillMaxWidth().height(if (s.vizStyle.round) 80.dp else 72.dp), preview = preview)
     Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {

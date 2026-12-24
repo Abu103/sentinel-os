@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.Lingo
 import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.system.Sounds
 import dev.tachyon.sentinel.data.isRaining
@@ -145,7 +146,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         val (mins, chance) = rainSoon(a.weather.rainSlots, now, isRaining(a.weather.cond)) ?: return
         if (now - rainWarned < 3 * 3_600_000L) return
         rainWarned = now
-        Alerts.post(getApplication(), Alerts.RAIN, if (mins < 15) "RAIN ANY MINUTE NOW" else "RAIN IN $mins MIN", "$chance% chance · ${a.place}")
+        Alerts.post(getApplication(), Alerts.RAIN, if (mins < 15) "RAIN ANY MINUTE NOW" else "RAIN IN $mins MIN", (if (Lingo.pt) "$chance% de chance · " else "$chance% chance · ") + a.place)
     }
 
     /** Re-checks special access; called on resume, since the user grants it in system settings. */

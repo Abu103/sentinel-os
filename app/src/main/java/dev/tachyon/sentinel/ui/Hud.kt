@@ -54,6 +54,8 @@ import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.LocalPt
+import dev.tachyon.sentinel.data.tr
 import dev.tachyon.sentinel.ui.theme.motion
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloatAsState
@@ -67,12 +69,14 @@ import androidx.compose.animation.animateColorAsState
 @Composable
 fun HudText(
     text: String, modifier: Modifier = Modifier, size: TextUnit = 11.sp, color: Color = LocalTokens.current.fg,
-    spacing: TextUnit = 0.12.em, display: Boolean = false, style: TextStyle = TextStyle.Default, maxLines: Int = 1,
+    spacing: TextUnit = 0.12.em, display: Boolean = false, style: TextStyle = TextStyle.Default, maxLines: Int = 1, raw: Boolean = false,
 ) {
+    // [raw] text is the user's own (an app, a song, a person) and never gets translated
+    val shown = if (raw || !LocalPt.current) text else tr(text)
     // long text scrolls twice and then rests: a marquee that never stops keeps the whole screen drawing every frame
     val roll = maxLines == 1 && LocalMotion.current
     Text(
-        text, if (roll) modifier.basicMarquee(iterations = 2, initialDelayMillis = 1000, repeatDelayMillis = 1000, spacing = MarqueeSpacing(32.dp), velocity = 25.dp) else modifier,
+        shown, if (roll) modifier.basicMarquee(iterations = 2, initialDelayMillis = 1000, repeatDelayMillis = 1000, spacing = MarqueeSpacing(32.dp), velocity = 25.dp) else modifier,
         color = color, fontSize = size, letterSpacing = spacing, maxLines = maxLines, overflow = if (roll) TextOverflow.Clip else TextOverflow.Ellipsis,
         fontFamily = if (display) LocalDisplayFont.current else LocalTextFont.current, style = style, softWrap = maxLines > 1,
     )

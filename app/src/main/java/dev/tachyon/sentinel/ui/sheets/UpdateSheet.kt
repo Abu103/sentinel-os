@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.data.Lingo
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -48,7 +49,6 @@ import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private const val EXTERNAL = "M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
@@ -126,7 +126,7 @@ private fun Fact(k: String, v: String) = Row(horizontalArrangement = Arrangement
 /** "TODAY", "YESTERDAY" or "19 DEC" for a release date like 2026-12-19. */
 private fun released(date: String) = runCatching {
     val d = LocalDate.parse(date); val today = LocalDate.now()
-    when (d) { today -> "TODAY"; today.minusDays(1) -> "YESTERDAY"; else -> d.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)).uppercase(Locale.ROOT) }
+    when (d) { today -> "TODAY"; today.minusDays(1) -> "YESTERDAY"; else -> "${d.dayOfMonth} ${Lingo.month(d.month)}" }
 }.getOrDefault(date)
 
 /** One area of the notes: a numbered card that opens to its changes. */

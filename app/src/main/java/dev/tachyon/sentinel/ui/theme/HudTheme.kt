@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.theme
 
+import androidx.compose.ui.platform.LocalConfiguration
+import dev.tachyon.sentinel.data.Lingo
+import dev.tachyon.sentinel.data.isPt
 import android.graphics.Typeface
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
@@ -34,6 +37,8 @@ val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace 
 val LocalMotion = staticCompositionLocalOf { true }
 val LocalLight = staticCompositionLocalOf { false }
 val LocalNight = staticCompositionLocalOf { false }
+/** True when the HUD speaks Portuguese; reading it redraws text when the language changes. */
+val LocalPt = staticCompositionLocalOf { false }
 
 private val mono = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 // night: each icon's brightness, drawn in the night red (D9473F), so color icons stop glaring
@@ -83,7 +88,9 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     val picked = if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light)
     // a dark accent fine on a palette's navy or charcoal can vanish on OLED black
     val accent = if (s.oled && !light && !night) liftOnBlack(picked) else picked
+    val pt = s.language.isPt(LocalConfiguration.current.locales[0]).also { Lingo.pt = it }
     CompositionLocalProvider(
+        LocalPt provides pt,
         LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
         LocalTokens provides if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled(accent) else it },
         LocalAccent provides accent,
