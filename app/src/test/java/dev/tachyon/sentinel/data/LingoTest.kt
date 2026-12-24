@@ -24,8 +24,8 @@ class LingoTest {
     @Test fun linesPartsAndNumbersTranslate() {
         assertEquals("BOM DIA", pt("GOOD MORNING"))
         assertEquals("CHUVA EM 12 MIN", pt("RAIN IN 12 MIN"))
-        assertEquals("LAYOUT TRAVADO // DESTRAVE EM SETTINGS › HOME", pt("LAYOUT LOCKED // UNLOCK IN SETTINGS › HOME"))
-        assertEquals("SEM CLIMA AINDA · DIGITE UMA CIDADE EM ATMOS OU PERMITA A LOCALIZAÇÃO", pt("NO WEATHER YET · TYPE A CITY IN ATMOS OR ALLOW LOCATION"))
+        assertEquals("LAYOUT TRAVADO // DESTRAVE EM CONFIGURAÇÕES › INÍCIO", pt("LAYOUT LOCKED // UNLOCK IN SETTINGS › HOME"))
+        assertEquals("SEM CLIMA AINDA · DIGITE UMA CIDADE EM CLIMA OU PERMITA A LOCALIZAÇÃO", pt("NO WEATHER YET · TYPE A CITY IN ATMOS OR ALLOW LOCATION"))
         assertEquals("APLICAR LIMELIGHT", pt("APPLY LIMELIGHT"))
         assertEquals("APLICAR ÓRBITA", pt("APPLY ORBIT"))
     }
