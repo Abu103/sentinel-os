@@ -556,7 +556,7 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
             hint = "A SIDE SWIPE CAN OPEN THE MONTH TOO · IN GESTURES")
         OptionGroup("DATE", choices(s.dateTap, TapTo.SENTINEL to "MONTH", TapTo.APP to "CALENDAR APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(dateTap = v) } }, 3,
             hint = "THE LINE UNDER THE TIME · ROUND FACES ARE ALL CLOCK")
-        OptionGroup("WEATHER", choices(s.wxTap, TapTo.SENTINEL to "WEATHER PAGE", TapTo.APP to "WEATHER APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(wxTap = v) } }, 3,
+        OptionGroup("WEATHER", choices(s.wxTap, TapTo.SENTINEL to "WEATHER PAGE", TapTo.PREVIEW to "PREVIEW", TapTo.APP to "WEATHER APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(wxTap = v) } }, 2,
             hint = "THE WX READOUT · THE WEATHER LINE AND PANEL ALWAYS OPEN THE APP".takeIf { s.wxTap != TapTo.APP })
     }
     Group("MEDIA PLAYER · WHILE MUSIC PLAYS") {

@@ -52,8 +52,8 @@ enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, ST
 @Serializable
 enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN }
 enum class DockLabel { BOTH, ICON, NAME }
-/** What a tap on home's clock, its date or the weather tile opens: Sentinel's own page (the month, the weather page), the phone's app, or nothing. */
-enum class TapTo { SENTINEL, APP, NONE }
+/** What a tap on home's clock, its date or the weather tile opens: Sentinel's own page (the month, the weather page), the phone's app, or nothing; PREVIEW (the weather tile only) is the small card the other readouts open. */
+enum class TapTo { SENTINEL, APP, NONE, PREVIEW }
 /** The tile behind THEMED icons. */
 enum class IconShape { ROUND, SQUIRCLE, SQUARE }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }

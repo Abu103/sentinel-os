@@ -8,6 +8,7 @@ class HomeTapsTest {
         assertEquals(Action.WEATHER, Settings().swipeRight); assertEquals(Action.MONTH, Settings().swipeLeft)
         assertEquals(true, Settings(swipeRight = Action.NONE).weatherPageUsed)
         assertEquals(false, Settings(swipeRight = Action.NONE, wxTap = TapTo.APP).weatherPageUsed)
+        assertEquals(false, Settings(swipeRight = Action.NONE, wxTap = TapTo.PREVIEW).weatherPageUsed)
     }
 
     @Test fun theOldWeatherPageSwitchBecomesTheSwipeRight() {
