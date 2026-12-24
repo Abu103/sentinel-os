@@ -141,17 +141,20 @@ fun BoxScope.AlphabetBar(letters: Map<Char, Int>, list: LazyListState, mode: Alp
         awaitEachGesture {
             val down = awaitFirstDown(); down.consume()
             touching = true; pick(down.position.y, size.height)
-            // FOCUS SEARCH: a finger that slides off sideways is heading for the apps, so the letter holds and its place is passed on
+            // FOCUS SEARCH: only a finger well off the strip is heading for the apps; then the letter holds and its place is passed on.
+            // A wobble sideways while sliding never holds the letter, and coming back near the strip lets it follow again
             var away = false; var last = down.position
             fun onScreen(p: Offset) = at[0]?.takeIf { it.isAttached }?.localToRoot(p)
+            val leave = 56.dp.toPx(); val back = 32.dp.toPx()
             while (true) {
                 val change = awaitPointerEvent().changes.firstOrNull() ?: break
                 if (!change.pressed) break
                 change.consume()
-                val p = change.position; val step = p - last; last = p
+                val p = change.position; last = p
                 if (focus == null) { pick(p.y, size.height); continue }
-                away = kotlin.math.abs(p.x - down.position.x) > 24.dp.toPx()
-                if (away) focus.onPoint(onScreen(p)) else { focus.onPoint(null); if (kotlin.math.abs(step.y) >= kotlin.math.abs(step.x)) pick(p.y, size.height) }
+                val out = when { p.x < 0 -> -p.x; p.x > size.width -> p.x - size.width; else -> 0f }
+                away = out > if (away) back else leave
+                if (away) focus.onPoint(onScreen(p)) else { focus.onPoint(null); pick(p.y, size.height) }
             }
             focus?.onLift(if (away) onScreen(last) else null)
             touching = false; current = null

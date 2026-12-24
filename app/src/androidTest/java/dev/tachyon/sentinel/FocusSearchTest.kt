@@ -2,6 +2,7 @@ package dev.tachyon.sentinel
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -55,6 +56,17 @@ class FocusSearchTest {
         rule.onNodeWithTag("focus_${apps[2].key}").assertExists()
         rule.onNodeWithTag("focusAll").performClick()
         rule.onNodeWithTag("focusPanel").assertDoesNotExist()
+    }
+
+    // a thumb that wobbles sideways while sliding the letters keeps changing letter; only a finger well off the strip holds it
+    @Test fun aSidewaysWobbleNeverHoldsTheLetter() {
+        open()
+        rule.onNodeWithTag("alphabet").performTouchInput {
+            down(Offset(center.x, letterY(height, 3)))
+            moveTo(Offset(-30.dp.toPx(), letterY(height, 4)))
+        }
+        rule.onNodeWithTag("focus_${apps[7].key}").assertExists() // DRIVE, under D
+        rule.onNodeWithTag("alphabet").performTouchInput { up() }
     }
 
     // a letter with many apps shows every one of them, not just what fits above the ALL UNITS button

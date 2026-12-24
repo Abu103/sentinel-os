@@ -105,8 +105,9 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
     // each letter slides in a little, so a change reads as a change
     val enter = remember(letter) { Animatable(0f) }; val spec = motion<Float>(220)
     LaunchedEffect(letter) { enter.animateTo(1f, spec) }
-    // taps on the panel's empty space stay on the panel, never reaching the list under it
-    Column(Modifier.matchParentSize().padding(start = Gap.Page, end = StripWidth + Gap.S).pointerInput(Unit) { detectTapGestures { } }.testTag("focusPanel")) {
+    // taps on the panel's empty space stay on the panel, never reaching the list under it;
+    // a wide gap before the strip, so a thumb sliding down the letters doesn't land on an app
+    Column(Modifier.matchParentSize().padding(start = Gap.Page, end = StripWidth + 56.dp).pointerInput(Unit) { detectTapGestures { } }.testTag("focusPanel")) {
         Row(Modifier.padding(bottom = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.Bottom) {
             HudText("$letter", size = 84.sp, display = true, spacing = (-0.02).em)
             Column(Modifier.padding(bottom = Gap.S), verticalArrangement = Arrangement.spacedBy(4.dp)) {
