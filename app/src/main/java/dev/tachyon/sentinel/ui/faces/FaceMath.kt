@@ -13,9 +13,43 @@ fun wordTime(hour: Int, minute: Int): String {
     }
 }
 
-/** The five-minute phrase as two lines: "FIVE TO" over "TWELVE", or "NINE" over "O'CLOCK". */
-fun wordLines(hour: Int, minute: Int): List<String> = wordTime(hour, minute).replace("TWENTY FIVE", "TWENTY-FIVE").let { w ->
+/** The five-minute phrase as two lines: "FIVE TO" over "TWELVE", or "NINE" over "O'CLOCK"; in Portuguese "VINTE PARA AS" over "DEZ". */
+fun wordLines(hour: Int, minute: Int, pt: Boolean = false): List<String> = if (pt) ptLines(hour, minute) else wordTime(hour, minute).replace("TWENTY FIVE", "TWENTY-FIVE").let { w ->
     if (w.endsWith("O'CLOCK")) listOf(w.removeSuffix(" O'CLOCK"), "O'CLOCK") else listOf(w.substringBeforeLast(" "), w.substringAfterLast(" "))
+}
+
+/** The bottom line that means the hour on the dot, drawn small under a big hour. */
+val onTheHour = setOf("O'CLOCK", "EM PONTO")
+
+// Brazilian Portuguese: hours are feminine (UMA, DUAS), 12 is MEIO-DIA or MEIA-NOITE; past the half it counts down to the next hour
+private val ptOnes = listOf("ZERO", "UM", "DOIS", "TRÊS", "QUATRO", "CINCO", "SEIS", "SETE", "OITO", "NOVE", "DEZ", "ONZE", "DOZE",
+    "TREZE", "CATORZE", "QUINZE", "DEZESSEIS", "DEZESSETE", "DEZOITO", "DEZENOVE")
+private val ptTens = listOf("", "", "VINTE", "TRINTA", "QUARENTA", "CINQUENTA")
+private val ptSteps = listOf("", "CINCO", "DEZ", "QUINZE", "VINTE", "VINTE E CINCO", "MEIA")
+
+/** 0–59 in Portuguese words; [feminine] for hours: 21 → "VINTE E UMA", minutes → "VINTE E UM". */
+fun ptNumber(n: Int, feminine: Boolean = false): String {
+    val one = { d: Int -> if (feminine && d == 1) "UMA" else if (feminine && d == 2) "DUAS" else ptOnes[d] }
+    return if (n < 20) one(n) else ptTens[n / 10] + if (n % 10 == 0) "" else " E " + one(n % 10)
+}
+
+private fun ptHour(hour24: Int) = when (hour24 % 24) { 0 -> "MEIA-NOITE"; 12 -> "MEIO-DIA"; else -> ptNumber((hour24 % 12).takeIf { it != 0 } ?: 12, feminine = true) }
+private fun ptTo(hour24: Int) = ptHour(hour24).let { h -> when (h) { "UMA", "MEIA-NOITE" -> "PARA A"; "MEIO-DIA" -> "PARA O"; else -> "PARA AS" } }
+
+private fun ptLines(hour: Int, minute: Int): List<String> {
+    val five = minute / 5 * 5
+    return when {
+        five == 0 -> listOf(ptHour(hour), "EM PONTO")
+        five <= 30 -> listOf(ptHour(hour) + " E", ptSteps[five / 5])
+        else -> listOf("${ptSteps[(60 - five) / 5]} ${ptTo(hour + 1)}", ptHour(hour + 1))
+    }
+}
+
+/** POSTER's first line: "IT'S", or in Portuguese "É" for one o'clock, noon and midnight and "SÃO" for the rest. */
+fun itsWord(hour: Int, minute: Int, pt: Boolean = false): String {
+    if (!pt) return "IT'S"
+    val said = if (minute / 5 * 5 <= 30) ptHour(hour) else null
+    return if (said in setOf("UMA", "MEIO-DIA", "MEIA-NOITE")) "É" else "SÃO"
 }
 
 private val ones = listOf("ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE",
@@ -26,7 +60,9 @@ private val tens = listOf("", "", "TWENTY", "THIRTY", "FORTY", "FIFTY")
 fun numberWord(n: Int): String = if (n < 20) ones[n] else tens[n / 10] + if (n % 10 == 0) "" else "-" + ones[n % 10]
 
 /** The exact time in words, hour then minutes: 11:56 → ELEVEN / FIFTY-SIX, 9:05 → NINE / OH FIVE, 9:00 → NINE / O'CLOCK. */
-fun exactWords(hour24: Int, minute: Int, h24: Boolean): Pair<String, String> =
+fun exactWords(hour24: Int, minute: Int, h24: Boolean, pt: Boolean = false): Pair<String, String> = if (pt)
+    ptNumber(if (h24) hour24 else (hour24 % 12).takeIf { it != 0 } ?: 12, feminine = true) to if (minute == 0) "EM PONTO" else "E " + ptNumber(minute)
+else
     numberWord(if (h24) hour24 else (hour24 % 12).takeIf { it != 0 } ?: 12) to when {
         minute == 0 -> "O'CLOCK"
         minute < 10 -> "OH ${ones[minute]}"

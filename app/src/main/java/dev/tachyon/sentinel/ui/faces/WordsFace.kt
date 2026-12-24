@@ -28,6 +28,7 @@ import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.LocalPt
 import dev.tachyon.sentinel.ui.theme.Gap
 
 /**
@@ -36,25 +37,25 @@ import dev.tachyon.sentinel.ui.theme.Gap
  */
 @Composable
 fun WordsFace(c: ClockState, s: Settings) {
-    val t = LocalTokens.current
+    val t = LocalTokens.current; val pt = LocalPt.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
         when (s.words) {
             WordsStyle.PHRASE -> {
-                val (top, bottom) = wordLines(c.hour24, c.minute)
-                val oclock = bottom == "O'CLOCK"
+                val (top, bottom) = wordLines(c.hour24, c.minute, pt)
+                val oclock = bottom in onTheHour
                 Caption("CHRONO // WORDS")
                 if (!oclock) HudText(top, Modifier.padding(top = Gap.L), size = 20.sp, color = t.dim, spacing = 0.18.em)
                 FitText(if (oclock) top else bottom, 96f, Modifier.padding(top = if (oclock) Gap.L else 0.dp))
                 if (oclock) HudText(bottom, size = 20.sp, color = t.dim, spacing = 0.18.em)
             }
             WordsStyle.POSTER -> {
-                val (top, bottom) = wordLines(c.hour24, c.minute)
-                FitText("IT'S", 110f, color = t.dim)
+                val (top, bottom) = wordLines(c.hour24, c.minute, pt)
+                FitText(itsWord(c.hour24, c.minute, pt), 110f, color = t.dim)
                 FitText(top, 110f)
                 FitText(bottom, 110f)
             }
             WordsStyle.EXACT -> {
-                val (hour, minutes) = exactWords(c.hour24, c.minute, s.h24)
+                val (hour, minutes) = exactWords(c.hour24, c.minute, s.h24, pt)
                 Caption("CHRONO // ${c.ampm.ifEmpty { "24H" }}")
                 FitText(hour, 96f, Modifier.padding(top = Gap.M))
                 FitText(minutes, 80f, outline = true)

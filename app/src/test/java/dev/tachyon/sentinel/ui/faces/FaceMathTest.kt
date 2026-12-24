@@ -35,6 +35,21 @@ class FaceMathTest {
         assertEquals(listOf("NINE", "O'CLOCK"), wordLines(21, 2))
     }
 
+    @Test fun portugueseSaysTheTimeTheBrazilianWay() {
+        assertEquals(listOf("NOVE E", "VINTE E CINCO"), wordLines(9, 27, pt = true))
+        assertEquals(listOf("NOVE E", "MEIA"), wordLines(21, 32, pt = true))
+        assertEquals(listOf("VINTE PARA AS", "DEZ"), wordLines(9, 40, pt = true))
+        assertEquals(listOf("CINCO PARA A", "UMA"), wordLines(12, 55, pt = true))
+        assertEquals(listOf("QUINZE PARA O", "MEIO-DIA"), wordLines(11, 45, pt = true))
+        assertEquals(listOf("DEZ PARA A", "MEIA-NOITE"), wordLines(23, 50, pt = true))
+        assertEquals(listOf("DUAS", "EM PONTO"), wordLines(14, 3, pt = true))
+        assertEquals("É", itsWord(13, 10, pt = true))
+        assertEquals("SÃO", itsWord(12, 50, pt = true))
+        assertEquals("SÃO", itsWord(9, 5, pt = true))
+        assertEquals("VINTE E UMA" to "E CINQUENTA E SEIS", exactWords(21, 56, h24 = true, pt = true))
+        assertEquals("UMA" to "EM PONTO", exactWords(13, 0, h24 = false, pt = true))
+    }
+
     @Test fun exactWordsSpellHourAndMinutes() {
         assertEquals("ELEVEN" to "FIFTY-SIX", exactWords(11, 56, h24 = true))
         assertEquals("NINE" to "OH FIVE", exactWords(21, 5, h24 = false))
