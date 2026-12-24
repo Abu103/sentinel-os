@@ -63,7 +63,8 @@ enum class AlphaMode { OFF, TOUCH, ALWAYS }
 /** How FOCUS SEARCH lays out the apps under a letter: three to a row, or big rows. */
 enum class FocusLook { TILES, ROWS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
-enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH }
+/** What a home gesture does. WEATHER and MONTH are side pages, only for the swipes left and right, which pull them in with the finger. */
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }
@@ -177,6 +178,9 @@ data class Settings(
     val layoutLock: Boolean = false,
     val iconShape: IconShape = IconShape.SQUIRCLE,
     val swipeUp: Action = Action.INDEX,
+    /** A swipe right pulls this page in from the left edge; a swipe left, [swipeLeft] from the right. */
+    val swipeRight: Action = Action.WEATHER,
+    val swipeLeft: Action = Action.MONTH,
     val swipeDown: Action = Action.SIGNALS,
     val doubleTap: Action = Action.NONE,
     val hold: Action = Action.QUICK,
@@ -250,7 +254,6 @@ data class Settings(
     val searchWeb: Boolean = true,
     val recentSearches: List<String> = emptyList(),
     /** Swiping right on home opens the weather page. */
-    val weatherPage: Boolean = true,
     val weatherLook: WeatherLook = WeatherLook.CARDS,
     /** More places on the weather page after HERE, by name, at most four. */
     val wxPlaces: List<String> = emptyList(),
@@ -296,6 +299,8 @@ fun decodeSettings(text: String?): Settings =
     // double-tap no longer locks (1.3), so a double-tap that did opens SIGNALS
     else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
         doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
+        // the weather page's own switch (1.3 betas) became the swipe right in GESTURES
+        swipeRight = if ("\"weatherPage\":false" in text) Action.NONE else it.swipeRight,
         slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
 
 /** A font kept where it may not go (Major Mono as labels from before 1.1, say) falls back to that slot's default. */

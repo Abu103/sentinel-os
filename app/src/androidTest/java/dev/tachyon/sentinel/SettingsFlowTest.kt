@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.AppLook
 import dev.tachyon.sentinel.data.DateFmt
 import dev.tachyon.sentinel.data.Readout
@@ -292,6 +293,16 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("iconColor_COLOR"))
         rule.onNodeWithTag("iconColor_COLOR").performClick()
         rule.runOnIdle { assertEquals(2.5f, current.iconWeight); assertTrue(current.iconSharp); assertEquals(IconStyle.COLOR, current.iconStyle) }
+    }
+
+    @Test fun sideSwipesLiveInGesturesAndNeverShowTheSamePage() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("GESTURES")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("gesture2"))
+        rule.onNodeWithTag("gesture2").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("gesture2_MONTH"))
+        rule.onNodeWithTag("gesture2_MONTH").performClick()
+        rule.runOnIdle { assertEquals(Action.MONTH, current.swipeRight); assertEquals(Action.NONE, current.swipeLeft) }
     }
 
     @Test fun theWelcomeTourCanBeReplayed() {

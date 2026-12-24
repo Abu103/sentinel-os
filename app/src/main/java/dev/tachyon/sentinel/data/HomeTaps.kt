@@ -1,7 +1,7 @@
 package dev.tachyon.sentinel.data
 
-/** With the clock opening something other than the month, a swipe left on home brings the month in. */
-val Settings.monthOnSwipe get() = clockTap != TapTo.SENTINEL
+/** Whether anything opens the weather page: a side swipe, or a tap on the WX readout. */
+val Settings.weatherPageUsed get() = Action.WEATHER in listOf(swipeLeft, swipeRight) || wxTap == TapTo.SENTINEL
 
 /** A tap low on a face, under its time, is on the date; round faces are all clock. */
 fun tapsDate(y: Float, height: Float, round: Boolean) = !round && y > height * 2 / 3

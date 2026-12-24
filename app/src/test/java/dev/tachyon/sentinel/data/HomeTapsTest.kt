@@ -4,10 +4,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class HomeTapsTest {
-    @Test fun theMonthMovesToASwipeOnlyWhenTheClockOpensSomethingElse() {
-        assertEquals(false, Settings().monthOnSwipe)
-        assertEquals(true, Settings(clockTap = TapTo.APP).monthOnSwipe)
-        assertEquals(true, Settings(clockTap = TapTo.NONE).monthOnSwipe)
+    @Test fun sideSwipesOpenTheWeatherPageAndTheMonth() {
+        assertEquals(Action.WEATHER, Settings().swipeRight); assertEquals(Action.MONTH, Settings().swipeLeft)
+        assertEquals(true, Settings(swipeRight = Action.NONE).weatherPageUsed)
+        assertEquals(false, Settings(swipeRight = Action.NONE, wxTap = TapTo.APP).weatherPageUsed)
+    }
+
+    @Test fun theOldWeatherPageSwitchBecomesTheSwipeRight() {
+        assertEquals(Action.NONE, decodeSettings("""{"weatherPage":false}""").swipeRight)
+        assertEquals(Action.WEATHER, decodeSettings("""{"weatherPage":true}""").swipeRight)
+        assertEquals(Action.WEATHER, decodeSettings("{}").swipeRight)
     }
 
     @Test fun theLowerThirdOfASquareFaceIsTheDate() {

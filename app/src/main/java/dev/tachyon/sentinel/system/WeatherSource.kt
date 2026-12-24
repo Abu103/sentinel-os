@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.system
 
+import dev.tachyon.sentinel.data.weatherPageUsed
 import dev.tachyon.sentinel.data.City
 import dev.tachyon.sentinel.data.parseCity
 
@@ -55,7 +56,7 @@ object WeatherSource {
             val json = get(forecastUrl(lat, lon, s.wxUnit, s.wxSource))
             parseWeather(json)?.let { if (s.wxSource == WxSource.METNO) runCatching { applyMet(it, get(metUrl(lat, lon)), utcOffset(json), System.currentTimeMillis(), s.wxUnit == WxUnit.F) }.getOrDefault(it) else it }?.let { w ->
                 Atmos(w, place, s.wxSource.title, runCatching { agreement(get(panelUrl(lat, lon)), w.cond) }.getOrNull(),
-                    if (Readout.AIR in s.slots || s.weatherPage) runCatching { parseAir(get(airUrl(lat, lon))) }.getOrNull() else null)
+                    if (Readout.AIR in s.slots || s.weatherPageUsed) runCatching { parseAir(get(airUrl(lat, lon))) }.getOrNull() else null)
             }
         }.getOrNull()
     }

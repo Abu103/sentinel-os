@@ -354,7 +354,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
         Action.SILENT -> update { it.copy(silent = !it.silent) }
         Action.SEARCH -> open(View.SEARCH)
-        Action.NONE -> Unit
+        // side pages slide in on home itself
+        Action.NONE, Action.WEATHER, Action.MONTH -> Unit
     }
 }
 

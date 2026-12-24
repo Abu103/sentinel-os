@@ -1,6 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
-import dev.tachyon.sentinel.data.monthOnSwipe
+import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.TapTo
 import dev.tachyon.sentinel.data.FocusLook
 import androidx.compose.ui.text.input.ImeAction
@@ -553,7 +553,7 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
     }
     Group("TAP TARGETS") {
         OptionGroup("CLOCK", choices(s.clockTap, TapTo.SENTINEL to "MONTH", TapTo.APP to "CLOCK APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(clockTap = v) } }, 3,
-            hint = if (s.monthOnSwipe) "THE MONTH MOVES TO A SWIPE LEFT ON HOME" else "TAP THE CLOCK FOR THE MONTH")
+            hint = "A SIDE SWIPE CAN OPEN THE MONTH TOO · IN GESTURES")
         OptionGroup("DATE", choices(s.dateTap, TapTo.SENTINEL to "MONTH", TapTo.APP to "CALENDAR APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(dateTap = v) } }, 3,
             hint = "THE LINE UNDER THE TIME · ROUND FACES ARE ALL CLOCK")
         OptionGroup("WEATHER", choices(s.wxTap, TapTo.SENTINEL to "WEATHER PAGE", TapTo.APP to "WEATHER APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(wxTap = v) } }, 3,
@@ -1047,10 +1047,9 @@ fun ColumnScope.AtmosPage(s: Settings, onUpdate: Update, access: Access, grants:
             }
         }
     }
-    Group("WEATHER PAGE · SWIPE RIGHT ON HOME") {
-        SwitchTile("WEATHER PAGE", s.weatherPage, Modifier.fillMaxWidth().testTag("weatherPageOn"), Lucide.ATMOS) { onUpdate { it.copy(weatherPage = !it.weatherPage) } }
-        if (s.weatherPage) {
-            SettingRow("THE WX READOUT OPENS IT TOO") {
+    Group("WEATHER PAGE") {
+        run {
+            SettingRow(if (Action.WEATHER in listOf(s.swipeLeft, s.swipeRight)) "A SIDE SWIPE ON HOME OPENS IT, THE WX READOUT TOO · GESTURES PICKS THE SWIPE" else "NO SWIPE OPENS IT · PICK ONE IN GESTURES") {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
                     for ((look, name) in listOf(WeatherLook.CARDS to "CARDS", WeatherLook.BIG_SKY to "BIG SKY"))
                         LiftTile(name, s.weatherLook == look, { onUpdate { it.copy(weatherLook = look) } }, Modifier.weight(1f), height = 70.dp, tag = "wxLook_${look.name}") { WeatherLookArt(look) }

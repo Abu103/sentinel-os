@@ -57,7 +57,7 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 class GestureSpec(val label: String, val move: Move, val current: Action, val options: List<Action>, val set: (Settings, Action) -> Settings)
 
 /** How a gesture is drawn in its little demo. */
-enum class Move { UP, DOWN, DOUBLE_TAP, HOLD, TWO_DOWN, PINCH }
+enum class Move { UP, DOWN, LEFT, RIGHT, DOUBLE_TAP, HOLD, TWO_DOWN, PINCH }
 
 /** The action after [current] in [options], round again after the last. */
 fun nextAction(current: Action, options: List<Action>): Action = options[(options.indexOf(current) + 1) % options.size]
@@ -119,6 +119,8 @@ fun MoveDemo(move: Move, modifier: Modifier = Modifier) {
         when (move) {
             Move.UP -> swipe(c + Offset(0f, dy), c - Offset(0f, dy))
             Move.DOWN -> swipe(c - Offset(0f, dy), c + Offset(0f, dy))
+            Move.LEFT -> swipe(c + Offset(size.width * .3f, 0f), c - Offset(size.width * .3f, 0f))
+            Move.RIGHT -> swipe(c - Offset(size.width * .3f, 0f), c + Offset(size.width * .3f, 0f))
             Move.TWO_DOWN -> listOf(-1, 1).forEach { s -> val x = Offset(s * size.width * .14f, 0f); swipe(c + x - Offset(0f, dy), c + x + Offset(0f, dy)) }
             Move.PINCH -> listOf(-1, 1).forEach { s -> swipe(c + Offset(s * size.width * .3f, s * size.height * .2f), c + Offset(s * size.width * .07f, s * size.height * .05f)) }
             Move.DOUBLE_TAP -> { if (p < .06f || p in .18f..0.26f) drawCircle(accent, r, c); ring(c, 0f); ring(c, .2f) }

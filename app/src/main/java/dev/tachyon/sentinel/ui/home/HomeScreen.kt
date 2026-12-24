@@ -1,7 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
 import dev.tachyon.sentinel.data.swapDock
-import dev.tachyon.sentinel.data.monthOnSwipe
 import dev.tachyon.sentinel.data.TapTo
 import android.provider.AlarmClock
 import kotlinx.coroutines.launch
@@ -188,20 +187,25 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
     val notif = if (ui.access.notifications) ui.signals.sumOf { it.count }.toString().padStart(2, '0') else "--"
     val buzz = rememberFeedback()
-    // the weather page, swiped in from the left edge: 0 is home, 1 is the page
-    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    // SIDE PAGES: a swipe right pulls one in from the left edge, a swipe left one from the right; GESTURES picks which page each shows. 0 is home, 1 the page
+    val fromLeft = remember { androidx.compose.animation.core.Animatable(0f) }
+    val fromRight = remember { androidx.compose.animation.core.Animatable(0f) }
+    // the WX readout borrows the left side for the weather page when no swipe has it
+    var leftPage by remember { mutableStateOf<Action?>(null) }
     val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
-    fun settleWeather(open: Boolean) = swipeScope.launch { reveal.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) 320 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) }
-    androidx.activity.compose.BackHandler(reveal.targetValue > 0f) { settleWeather(false) }
-    // the month, swiped in from the right edge when the clock opens something else: 0 is home, 1 is the page
-    val monthIn = remember { androidx.compose.animation.core.Animatable(0f) }
-    fun settleMonth(open: Boolean) = swipeScope.launch { monthIn.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) 320 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) }
+    fun settle(side: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, open: Boolean) = swipeScope.launch {
+        side.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) 320 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f)))
+        if (!open && side === fromLeft) leftPage = null
+    }
+    androidx.activity.compose.BackHandler(fromLeft.targetValue > 0f) { settle(fromLeft, false) }
+    androidx.activity.compose.BackHandler(fromRight.targetValue > 0f) { settle(fromRight, false) }
     // TAP TARGETS: the clock, its date and the weather tile open Sentinel's own page, the phone's app, or nothing
     fun openApp(intent: Intent) { runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { vm.toast("NO APP FOR THAT") } }
     fun tapClock() { when (s.clockTap) { TapTo.SENTINEL -> peek = true; TapTo.APP -> openApp(Intent(AlarmClock.ACTION_SHOW_ALARMS)); TapTo.NONE -> Unit } }
     fun tapDate() { when (s.dateTap) { TapTo.SENTINEL -> peek = true; TapTo.APP -> openApp(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); TapTo.NONE -> Unit } }
-    fun tapWeather() { when (s.wxTap) { TapTo.SENTINEL -> if (s.weatherPage) settleWeather(true) else detail = Readout.WX; TapTo.APP -> vm.openWeather(); TapTo.NONE -> Unit } }
-    fun act(g: Gesture) { if (reveal.value > 0f || monthIn.value > 0f) return; actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } } }
+    fun weatherPage() { if (s.swipeLeft == Action.WEATHER) settle(fromRight, true) else { if (s.swipeRight != Action.WEATHER) leftPage = Action.WEATHER; settle(fromLeft, true) } }
+    fun tapWeather() { when (s.wxTap) { TapTo.SENTINEL -> weatherPage(); TapTo.APP -> vm.openWeather(); TapTo.NONE -> Unit } }
+    fun act(g: Gesture) { if (fromLeft.value > 0f || fromRight.value > 0f) return; actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } } }
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
     Box(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
@@ -211,11 +215,11 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     onVerticalDrag = { change, dy -> dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position) },
                     onDragEnd = { swipeOn(dragged.value / density, speed.calculateVelocity().y / density, s)?.let(::act) },
                 )
-            }.then(if (s.weatherPage || s.monthOnSwipe) Modifier.pointerInput(s.weatherPage, s.monthOnSwipe) {
-                // a swipe right pulls the weather page in with the finger, a swipe left the month; past a third it opens, short of that it springs back
-                detectHorizontalDragGestures(onDragEnd = { settleWeather(reveal.value > 1f / 3); settleMonth(monthIn.value > 1f / 3) }, onDragCancel = { settleWeather(false); settleMonth(false) }) { c, dx ->
-                    if (reveal.value > 0f || (dx > 0 && monthIn.value == 0f && s.weatherPage)) { c.consume(); swipeScope.launch { reveal.snapTo((reveal.value + dx / size.width).coerceIn(0f, 1f)) } }
-                    else if (monthIn.value > 0f || (dx < 0 && s.monthOnSwipe)) { c.consume(); swipeScope.launch { monthIn.snapTo((monthIn.value - dx / size.width).coerceIn(0f, 1f)) } }
+            }.then(if (s.swipeRight != Action.NONE || s.swipeLeft != Action.NONE) Modifier.pointerInput(s.swipeRight, s.swipeLeft) {
+                // the side page follows the finger; past a third it opens, short of that it springs back
+                detectHorizontalDragGestures(onDragEnd = { settle(fromLeft, fromLeft.value > 1f / 3); settle(fromRight, fromRight.value > 1f / 3) }, onDragCancel = { settle(fromLeft, false); settle(fromRight, false) }) { c, dx ->
+                    if (fromLeft.value > 0f || (dx > 0 && fromRight.value == 0f && s.swipeRight != Action.NONE)) { c.consume(); swipeScope.launch { fromLeft.snapTo((fromLeft.value + dx / size.width).coerceIn(0f, 1f)) } }
+                    else if (fromRight.value > 0f || (dx < 0 && s.swipeLeft != Action.NONE)) { c.consume(); swipeScope.launch { fromRight.snapTo((fromRight.value - dx / size.width).coerceIn(0f, 1f)) } }
                 }
             } else Modifier)) {
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
@@ -286,24 +290,22 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 Column(Modifier.weight(1f).fillMaxHeight()) { bottom() }
             } else Column(Modifier.fillMaxSize()) { top(); bottom() }
         }
-        if (s.weatherPage && reveal.value > 0f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = (reveal.value - 1f) * size.width }.pointerInput(Unit) {
-            // swiping left on the page slides it back out the same way
-            detectHorizontalDragGestures(onDragEnd = { settleWeather(reveal.value > 2f / 3) }, onDragCancel = { settleWeather(true) }) { c, dx ->
-                c.consume(); swipeScope.launch { reveal.snapTo((reveal.value + dx / size.width).coerceIn(0f, 1f)) }
+        // a side page swiped back the way it came slides out with the finger
+        @Composable fun SidePage(page: Action, side: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, left: Boolean) =
+            Box(Modifier.fillMaxSize().graphicsLayer { translationX = (if (left) side.value - 1f else 1f - side.value) * size.width }.pointerInput(Unit) {
+                detectHorizontalDragGestures(onDragEnd = { settle(side, side.value > 2f / 3) }, onDragCancel = { settle(side, true) }) { c, dx ->
+                    c.consume(); swipeScope.launch { side.snapTo((side.value + (if (left) dx else -dx) / size.width).coerceIn(0f, 1f)) }
+                }
+            }) {
+                if (page == Action.WEATHER) WeatherPage(ui.atmos, s, { settle(side, false) }, { r -> settle(side, false); detail = r }, vm::wxRefresh)
+                else if (page == Action.MONTH) {
+                    var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
+                    val plans by produceState<List<dev.tachyon.sentinel.data.CalEvent>?>(emptyList(), month) { value = withContext(Dispatchers.IO) { monthEvents(ctx, month) } }
+                    MonthPage(today, month, plans, { month = month.plusMonths(it.toLong()) }, { addEvent(ctx, it) }) { settle(side, false) }
+                }
             }
-        }) {
-            WeatherPage(ui.atmos, s, { settleWeather(false) }, { r -> settleWeather(false); detail = r }, vm::wxRefresh)
-        }
-        if (s.monthOnSwipe && monthIn.value > 0f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - monthIn.value) * size.width }.pointerInput(Unit) {
-            // swiping right on the page slides it back out the same way
-            detectHorizontalDragGestures(onDragEnd = { settleMonth(monthIn.value > 2f / 3) }, onDragCancel = { settleMonth(true) }) { c, dx ->
-                c.consume(); swipeScope.launch { monthIn.snapTo((monthIn.value - dx / size.width).coerceIn(0f, 1f)) }
-            }
-        }) {
-            var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
-            val plans by produceState<List<dev.tachyon.sentinel.data.CalEvent>?>(emptyList(), month) { value = withContext(Dispatchers.IO) { monthEvents(ctx, month) } }
-            MonthPage(today, month, plans, { month = month.plusMonths(it.toLong()) }, { addEvent(ctx, it) }) { settleMonth(false) }
-        }
+        if (fromLeft.value > 0f) SidePage(leftPage ?: s.swipeRight, fromLeft, left = true)
+        if (fromRight.value > 0f) SidePage(s.swipeLeft, fromRight, left = false)
         if (due) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
             briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString()
         }

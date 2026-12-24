@@ -56,13 +56,10 @@ class WeatherPageTest {
         rule.runOnIdle { assertEquals(Readout.UV, opened) }
     }
 
-    @Test fun atmosTurnsThePageOffAndPicksItsLook() {
+    @Test fun atmosPicksThePagesLook() {
         var s by mutableStateOf(Settings())
         rule.setContent { HudTheme(s, 12, null) { Column(Modifier.verticalScroll(rememberScrollState())) { AtmosPage(s, { f -> s = f(s) }, Access(), Grants()) } } }
         rule.onNodeWithTag("wxLook_BIG_SKY").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(WeatherLook.BIG_SKY, s.weatherLook) }
-        rule.onNodeWithTag("weatherPageOn").performScrollTo().performClick()
-        rule.runOnIdle { assertEquals(false, s.weatherPage) }
-        rule.onNodeWithTag("wxLook_BIG_SKY").assertDoesNotExist()
     }
 }
