@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.softBorder
+import dev.tachyon.sentinel.ui.softFill
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.clipToBounds
@@ -110,7 +115,7 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
     LaunchedEffect(letter) { enter.animateTo(1f, spec) }
     // taps on the panel's empty space stay on the panel, never reaching the list under it;
     // a wide gap before the strip, so a thumb sliding down the letters doesn't land on an app
-    Column(Modifier.matchParentSize().padding(start = Gap.Page, end = StripWidth + 56.dp).pointerInput(Unit) { detectTapGestures { } }.testTag("focusPanel")) {
+    Column(Modifier.matchParentSize().padding(start = Gap.Page, end = StripWidth + 56.dp, bottom = if (held) 0.dp else 74.dp).pointerInput(Unit) { detectTapGestures { } }.testTag("focusPanel")) {
         Row(Modifier.padding(bottom = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.Bottom) {
             HudText("$letter", size = 84.sp, display = true, spacing = (-0.02).em)
             Column(Modifier.padding(bottom = Gap.S), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -130,12 +135,14 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
             }
             else apps.forEach { a -> Spot(a, s, a.key == hot, icon, spots, onOpen, Modifier.fillMaxWidth(), tile = false) }
         }
-        if (!held) {
-            // on the right, under the thumb that holds the phone
-            HudButton(onAll, Modifier.align(Alignment.End).padding(vertical = Gap.M).height(40.dp).softPanel(13.dp).testTag("focusAll"), label = "All units") {
-                Row(Modifier.padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-                    LineIcon(Lucide.GRID, size = 13.dp, stroke = 2f); HudText("ALL UNITS", size = 9.sp, spacing = 0.2.em)
-                }
+    }
+    // under FAVORITES: the same right half, the same tile, where the thumb already is
+    if (!held) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = Gap.Page, vertical = Gap.M), Arrangement.spacedBy(6.dp)) {
+        Spacer(Modifier.weight(1f))
+        val shape = RoundedCornerShape(16.dp)
+        HudButton(onAll, Modifier.weight(1f).height(50.dp).clip(shape).background(softFill()).softBorder(shape).testTag("focusAll"), label = "All units") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                LineIcon(Lucide.GRID, size = 15.dp, stroke = 2f); HudText("ALL UNITS", size = 10.sp, spacing = 0.18.em)
             }
         }
     }
