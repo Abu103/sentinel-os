@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.swapDock
+import dev.tachyon.sentinel.data.monthOnSwipe
+import dev.tachyon.sentinel.data.TapTo
+import android.provider.AlarmClock
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -189,7 +193,15 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
     fun settleWeather(open: Boolean) = swipeScope.launch { reveal.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) 320 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) }
     androidx.activity.compose.BackHandler(reveal.targetValue > 0f) { settleWeather(false) }
-    fun act(g: Gesture) { if (reveal.value > 0f) return; actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } } }
+    // the month, swiped in from the right edge when the clock opens something else: 0 is home, 1 is the page
+    val monthIn = remember { androidx.compose.animation.core.Animatable(0f) }
+    fun settleMonth(open: Boolean) = swipeScope.launch { monthIn.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) 320 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) }
+    // TAP TARGETS: the clock, its date and the weather tile open Sentinel's own page, the phone's app, or nothing
+    fun openApp(intent: Intent) { runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { vm.toast("NO APP FOR THAT") } }
+    fun tapClock() { when (s.clockTap) { TapTo.SENTINEL -> peek = true; TapTo.APP -> openApp(Intent(AlarmClock.ACTION_SHOW_ALARMS)); TapTo.NONE -> Unit } }
+    fun tapDate() { when (s.dateTap) { TapTo.SENTINEL -> peek = true; TapTo.APP -> openApp(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); TapTo.NONE -> Unit } }
+    fun tapWeather() { when (s.wxTap) { TapTo.SENTINEL -> if (s.weatherPage) settleWeather(true) else detail = Readout.WX; TapTo.APP -> vm.openWeather(); TapTo.NONE -> Unit } }
+    fun act(g: Gesture) { if (reveal.value > 0f || monthIn.value > 0f) return; actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } } }
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
     Box(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
@@ -199,11 +211,11 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     onVerticalDrag = { change, dy -> dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position) },
                     onDragEnd = { swipeOn(dragged.value / density, speed.calculateVelocity().y / density, s)?.let(::act) },
                 )
-            }.then(if (s.weatherPage) Modifier.pointerInput(Unit) {
-                // a swipe right pulls the weather page in with the finger; past a third it opens, short of that it springs back
-                detectHorizontalDragGestures(onDragEnd = { settleWeather(reveal.value > 1f / 3) }, onDragCancel = { settleWeather(false) }) { c, dx ->
-                    if (reveal.value == 0f && dx < 0) return@detectHorizontalDragGestures
-                    c.consume(); swipeScope.launch { reveal.snapTo((reveal.value + dx / size.width).coerceIn(0f, 1f)) }
+            }.then(if (s.weatherPage || s.monthOnSwipe) Modifier.pointerInput(s.weatherPage, s.monthOnSwipe) {
+                // a swipe right pulls the weather page in with the finger, a swipe left the month; past a third it opens, short of that it springs back
+                detectHorizontalDragGestures(onDragEnd = { settleWeather(reveal.value > 1f / 3); settleMonth(monthIn.value > 1f / 3) }, onDragCancel = { settleWeather(false); settleMonth(false) }) { c, dx ->
+                    if (reveal.value > 0f || (dx > 0 && monthIn.value == 0f && s.weatherPage)) { c.consume(); swipeScope.launch { reveal.snapTo((reveal.value + dx / size.width).coerceIn(0f, 1f)) } }
+                    else if (monthIn.value > 0f || (dx < 0 && s.monthOnSwipe)) { c.consume(); swipeScope.launch { monthIn.snapTo((monthIn.value - dx / size.width).coerceIn(0f, 1f)) } }
                 }
             } else Modifier)) {
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
@@ -227,7 +239,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)
             else CompositionLocalProvider(LocalBlips provides remember(ui.signals) { ui.signals.map { it.pkg }.distinct() }) {
-                LiveClock(clock, s, { peek = true }, { faces = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl).spot("clock"))
+                LiveClock(clock, s, ::tapClock, { if (s.layoutLock) vm.toast("LAYOUT LOCKED") else faces = true }, ::tapDate, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl).spot("clock"))
             }
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
         }
@@ -243,7 +255,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) }),
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
-                power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { if (it == Readout.WX && s.weatherPage) settleWeather(true) else { detail = it } },
+                power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { if (it == Readout.WX) tapWeather() else { detail = it } },
                     icons = s.readoutIcons, sky = ui.atmos?.weather?.cond, soft = s.soft)
             // 1.3: the newest signal under the readouts, one tap to the panel; not when NOTIF already counts them
             if (s.soft && ui.access.notifications && !(s.showSlots && Readout.NOTIF in s.slots)) ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } }.maxByOrNull { it.time }?.let { SignalsGlance(it, ui.signals.sumOf { n -> n.count }) { vm.act(dev.tachyon.sentinel.data.Action.SIGNALS) } }
@@ -264,7 +276,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             }
             if (s.showDock) {
                 Spacer(Modifier.height(Gap.S))
-                Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu)
+                Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu,
+                    onSwap = if (s.layoutLock) null else { a, b -> vm.update { it.swapDock(a, b) } })
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
@@ -280,6 +293,16 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             }
         }) {
             WeatherPage(ui.atmos, s, { settleWeather(false) }, { r -> settleWeather(false); detail = r }, vm::wxRefresh)
+        }
+        if (s.monthOnSwipe && monthIn.value > 0f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - monthIn.value) * size.width }.pointerInput(Unit) {
+            // swiping right on the page slides it back out the same way
+            detectHorizontalDragGestures(onDragEnd = { settleMonth(monthIn.value > 2f / 3) }, onDragCancel = { settleMonth(true) }) { c, dx ->
+                c.consume(); swipeScope.launch { monthIn.snapTo((monthIn.value - dx / size.width).coerceIn(0f, 1f)) }
+            }
+        }) {
+            var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
+            val plans by produceState<List<dev.tachyon.sentinel.data.CalEvent>?>(emptyList(), month) { value = withContext(Dispatchers.IO) { monthEvents(ctx, month) } }
+            MonthPage(today, month, plans, { month = month.plusMonths(it.toLong()) }, { addEvent(ctx, it) }) { settleMonth(false) }
         }
         if (due) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
             briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString()
@@ -334,8 +357,8 @@ private fun NextLine(e: NextEvent, modifier: Modifier) {
 
 /** Reads the clock state itself, so only the face redraws when the time changes. */
 @Composable
-private fun LiveClock(clock: State<ClockState>, s: dev.tachyon.sentinel.data.Settings, onClick: () -> Unit, onHold: () -> Unit, modifier: Modifier) =
-    ClockFace(clock.value, s, onClick, modifier, onHold)
+private fun LiveClock(clock: State<ClockState>, s: dev.tachyon.sentinel.data.Settings, onClick: () -> Unit, onHold: () -> Unit, onDate: () -> Unit, modifier: Modifier) =
+    ClockFace(clock.value, s, onClick, modifier, onHold, onDate)
 
 /** Pinches and two-finger swipes down; once one is seen, the rest of that touch is used up so no one-finger swipe follows. */
 private fun Modifier.twoFingers(down: Action, pinch: Action, act: (Gesture) -> Unit) =

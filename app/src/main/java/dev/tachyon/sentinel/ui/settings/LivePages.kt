@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.monthOnSwipe
+import dev.tachyon.sentinel.data.TapTo
 import dev.tachyon.sentinel.data.FocusLook
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -544,6 +546,18 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
                 }
             }
         }
+    }
+    Group("LAYOUT") {
+        ToggleRow("LAYOUT LOCK", s.layoutLock, hint = if (s.layoutLock) "HOME STAYS PUT · NO DOCK SWAPS OR DOCK CHANGES, NO FACE CHANGES FROM HOME"
+            else "OFF · HOLD A DOCK APP AND DRAG IT ONTO ANOTHER TO SWAP THEM") { v -> onUpdate { it.copy(layoutLock = v) } }
+    }
+    Group("TAP TARGETS") {
+        OptionGroup("CLOCK", choices(s.clockTap, TapTo.SENTINEL to "MONTH", TapTo.APP to "CLOCK APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(clockTap = v) } }, 3,
+            hint = if (s.monthOnSwipe) "THE MONTH MOVES TO A SWIPE LEFT ON HOME" else "TAP THE CLOCK FOR THE MONTH")
+        OptionGroup("DATE", choices(s.dateTap, TapTo.SENTINEL to "MONTH", TapTo.APP to "CALENDAR APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(dateTap = v) } }, 3,
+            hint = "THE LINE UNDER THE TIME · ROUND FACES ARE ALL CLOCK")
+        OptionGroup("WEATHER", choices(s.wxTap, TapTo.SENTINEL to "WEATHER PAGE", TapTo.APP to "WEATHER APP", TapTo.NONE to "NOTHING") { v -> onUpdate { it.copy(wxTap = v) } }, 3,
+            hint = "THE WX READOUT · THE WEATHER LINE AND PANEL ALWAYS OPEN THE APP".takeIf { s.wxTap != TapTo.APP })
     }
     Group("MEDIA PLAYER · WHILE MUSIC PLAYS") {
         SettingRow {

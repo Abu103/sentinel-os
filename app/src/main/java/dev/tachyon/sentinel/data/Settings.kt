@@ -52,6 +52,10 @@ enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, ST
 @Serializable
 enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN }
 enum class DockLabel { BOTH, ICON, NAME }
+/** What a tap on home's clock, its date or the weather tile opens: Sentinel's own page (the month, the weather page), the phone's app, or nothing. */
+enum class TapTo { SENTINEL, APP, NONE }
+/** The tile behind THEMED icons. */
+enum class IconShape { ROUND, SQUIRCLE, SQUARE }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
@@ -166,6 +170,12 @@ data class Settings(
     /** Folders in the INDEX, by name, each with its apps in order. */
     val folders: Map<String, List<String>> = emptyMap(),
     // gestures
+    val clockTap: TapTo = TapTo.SENTINEL,
+    val dateTap: TapTo = TapTo.APP,
+    val wxTap: TapTo = TapTo.SENTINEL,
+    /** Nothing on home moves by accident: no dock swaps or dock changes, no face changes from home. */
+    val layoutLock: Boolean = false,
+    val iconShape: IconShape = IconShape.SQUIRCLE,
     val swipeUp: Action = Action.INDEX,
     val swipeDown: Action = Action.SIGNALS,
     val doubleTap: Action = Action.NONE,

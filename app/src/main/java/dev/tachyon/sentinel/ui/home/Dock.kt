@@ -1,5 +1,19 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.IconShape
+import androidx.compose.foundation.shape.CircleShape
+import kotlin.math.abs
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
@@ -74,9 +88,13 @@ fun DockPreview(apps: List<AppEntry>, s: Settings, modifier: Modifier = Modifier
 }
 
 @Composable
-fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit) {
+fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit,
+         onSwap: ((String, String) -> Unit)? = null) {
     val t = LocalTokens.current
     if (apps.isEmpty()) return
+    // DRAG TO SWAP: a hold lifts the app; dragged onto another and let go, the two trade places; let go where it was, the hold menu opens
+    val drag = remember { DockDrag() }
+    val centers = remember { HashMap<String, Float>() }
     val line = t.line(.3f)
     // the 1.3 look: the same soft fill and hairline as the readouts; the strip's dividers in that hairline
     val soft = s.soft; val edge = softEdge()
@@ -87,7 +105,28 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
             else RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.edgeOr(t.line(.08f)), it).padding(12.dp) }
         else -> Modifier
     }
-    Row(Modifier.fillMaxWidth().then(row), Arrangement.spacedBy(when (s.dockStyle) { DockStyle.BRACKETS -> Gap.S; DockStyle.TRAY -> 6.dp; else -> 0.dp })) {
+    Row(Modifier.fillMaxWidth().then(row).then(if (onSwap == null) Modifier else Modifier.pointerInput(apps) {
+        // watches the finger before the apps do, so a lifted app follows it and the tap under it never fires
+        awaitEachGesture {
+            var from: Float? = null
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial); val c = e.changes.first()
+                val key = drag.key
+                if (key != null) {
+                    val x = c.position.x; if (from == null) from = x
+                    drag.dx = x - from!!
+                    if (abs(drag.dx) > viewConfiguration.touchSlop) drag.moved = true
+                    val mid = (centers[key] ?: 0f) + drag.dx
+                    drag.over = centers.entries.filter { it.key != key }.minByOrNull { abs(it.value - mid) }?.takeIf { abs(it.value - mid) < size.width / apps.size / 2f }?.key
+                    c.consume()
+                }
+                if (!c.pressed) {
+                    if (key != null) { val over = drag.over; if (!drag.moved) onHold(key) else if (over != null) onSwap(key, over) }
+                    drag.reset(); break
+                }
+            }
+        }
+    }), Arrangement.spacedBy(when (s.dockStyle) { DockStyle.BRACKETS -> Gap.S; DockStyle.TRAY -> 6.dp; else -> 0.dp })) {
         apps.forEachIndexed { i, app ->
         // the cell grows with the icon so bigger icons never touch the frame
         val iconDp = if (s.dockLabel == DockLabel.NAME) 0 else s.iconSize.dp
@@ -103,7 +142,11 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
             // like iOS: only the tray behind the apps, nothing round each one; it wraps its icons
             DockStyle.TRAY -> Modifier
         }
-        HudButton({ onOpen(app.key) }, Modifier.weight(1f).then(cell), label = app.label(s), onLongClick = { onHold(app.key) }) {
+        val lifted = drag.key == app.key
+        HudButton({ onOpen(app.key) }, Modifier.weight(1f).zIndex(if (lifted) 1f else 0f).onGloballyPositioned { c -> centers[app.key] = c.positionInParent().x + c.size.width / 2f }
+            .graphicsLayer { translationX = if (lifted) drag.dx else 0f; scaleX = if (lifted) 1.12f else 1f; scaleY = scaleX }
+            .then(if (drag.over == app.key) Modifier.border(2.dp, t.fg, RoundedCornerShape(16.dp)) else Modifier).then(cell).testTag("dock_${app.key}"),
+            label = app.label(s), onLongClick = { if (onSwap == null) onHold(app.key) else drag.key = app.key }) {
             // with no icon, the badge sits in the corner of the cell
             if (s.dockLabel == DockLabel.NAME) alerts[app.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).padding(Gap.Xs)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
@@ -159,6 +202,16 @@ fun AppIcon(key: String, s: Settings, icon: (String) -> ImageBitmap?, size: Dp, 
     val themed = s.iconStyle == IconStyle.THEMED && s.iconPack.isEmpty() && s.customIcons[key] == null && !LocalNight.current
     val mono by produceState<ImageBitmap?>(null, key, themed) { value = if (themed) withContext(Dispatchers.IO) { monoOf(key) } else null }
     val m = mono
-    if (m != null) Image(m, null, modifier.size(size).clip(RoundedCornerShape(size * .3f)).background(themedTile()), colorFilter = ColorFilter.tint(LocalAccent.current))
-    else bmp?.let { Image(it, null, modifier.size(size), colorFilter = iconFilter(s.iconStyle)) }
+    val tile = when (s.iconShape) { IconShape.ROUND -> CircleShape; IconShape.SQUIRCLE -> RoundedCornerShape(size * .3f); IconShape.SQUARE -> RoundedCornerShape(size * .18f) }
+    if (m != null) Image(m, null, modifier.size(size).clip(tile).background(themedTile()), colorFilter = ColorFilter.tint(LocalAccent.current))
+    else bmp?.let { Image(it, null, modifier.size(size).then(if (themed) Modifier.clip(tile) else Modifier), colorFilter = iconFilter(s.iconStyle)) }
+}
+
+/** The dock app being dragged, how far, and the app under it; read while drawing, so a drag only redraws the dock. */
+private class DockDrag {
+    var key by mutableStateOf<String?>(null)
+    var dx by mutableFloatStateOf(0f)
+    var over by mutableStateOf<String?>(null)
+    var moved = false
+    fun reset() { key = null; dx = 0f; over = null; moved = false }
 }

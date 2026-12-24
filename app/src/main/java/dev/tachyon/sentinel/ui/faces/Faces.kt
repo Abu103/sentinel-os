@@ -1,5 +1,14 @@
 package dev.tachyon.sentinel.ui.faces
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import dev.tachyon.sentinel.data.tapsDate
 import dev.tachyon.sentinel.data.fitScale
 import dev.tachyon.sentinel.data.faceScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -29,11 +38,23 @@ import dev.tachyon.sentinel.ui.theme.LocalScale
 /** The 300 dp clock area. Tapping it opens the quick config. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Modifier = Modifier, onHold: (() -> Unit)? = null) {
+fun ClockFace(state: ClockState, s: Settings, onClick: () -> Unit, modifier: Modifier = Modifier, onHold: (() -> Unit)? = null, onDate: (() -> Unit)? = null) {
     // home has Gap.Page (24 dp) of padding each side
     val k = fitScale(s.faceScale, (LocalConfiguration.current.screenWidthDp / LocalScale.current).toInt() - 48)
+    val tap = onClick
+    val taps = if (onDate == null) Modifier.combinedClickable(remember { MutableInteractionSource() }, null, onClickLabel = "Month and clock settings", role = Role.Button,
+        onLongClickLabel = "Switch the clock face".takeIf { onHold != null }, onLongClick = onHold, onClick = onClick)
+    // with its own date target, a tap under the time goes to the date
+    else Modifier.pointerInput(onClick, onHold, onDate, s.face.round) {
+        detectTapGestures(onLongPress = onHold?.let { h -> { h() } }) { p -> if (tapsDate(p.y, size.height.toFloat(), s.face.round)) onDate() else onClick() }
+    }.semantics {
+        role = Role.Button
+        onClick("Clock") { tap(); true }
+        onHold?.let { h -> onLongClick("Switch the clock face") { h(); true } }
+        customActions = listOf(CustomAccessibilityAction("Date") { onDate(); true })
+    }
     Box(
-        modifier.width(300.dp * k).then(if (s.face.round) Modifier.height(300.dp * k) else Modifier.height(IntrinsicSize.Min)).combinedClickable(remember { MutableInteractionSource() }, null, onClickLabel = "Month and clock settings", role = Role.Button, onLongClickLabel = "Switch the clock face".takeIf { onHold != null }, onLongClick = onHold, onClick = onClick),
+        modifier.width(300.dp * k).then(if (s.face.round) Modifier.height(300.dp * k) else Modifier.height(IntrinsicSize.Min)).then(taps),
     ) {
         // the face is a 300 dp drawing scaled as a whole by its size setting; the phone's font-size setting must not grow its digits past the box
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * k, 1f)) { FaceContent(state, s) }

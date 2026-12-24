@@ -287,6 +287,12 @@ private fun QuickView(s: Settings, onUpdate: Update) {
             Pick(name, s.media == mode, Modifier.weight(1f), "qMedia_${mode.name}", onClick = { onUpdate { it.copy(media = mode) } }) { c -> LineIcon(icon, size = 15.dp, color = c, stroke = 2f) }
         }
     }
+    Label("HOME")
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        Pick(if (s.layoutLock) "LAYOUT LOCKED" else "LAYOUT LOCK", s.layoutLock, Modifier.weight(1f), "qLayoutLock", onClick = { onUpdate { it.copy(layoutLock = !it.layoutLock) } }) { c ->
+            LineIcon(if (s.layoutLock) Icons.LOCK else Lucide.LOCK_OPEN, size = 15.dp, color = c, stroke = 2f)
+        }
+    }
     Label("WALLPAPER")
     Chips(Wallpaper.entries.filter { it != Wallpaper.CUSTOM }, s.wallpaper, "qWall") { v -> onUpdate { it.copy(wallpaper = v) } }
 }

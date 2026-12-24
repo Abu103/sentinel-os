@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.IconShape
 import dev.tachyon.sentinel.ui.FavMark
 import dev.tachyon.sentinel.ui.theme.FreshPalettes
 import dev.tachyon.sentinel.ui.launch.Boot
@@ -314,6 +315,16 @@ private fun IconsSection(s: Settings, apps: List<AppEntry>, onUpdate: Update) = 
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { keys.take(3).forEach { AppIcon(it, s.copy(iconStyle = style), { k -> load(k, s.copy(iconStyle = style)) }, 24.dp) } }
                             HudText(iconColorName(style), size = 7.sp, spacing = 0.16.em, maxLines = 1)
                         }
+                    }
+                }
+            }
+        }
+        if (s.iconStyle == IconStyle.THEMED) SettingRow("THE TILE BEHIND EVERY THEMED ICON · IN THE DOCK, THE INDEX AND SEARCH") {
+            RowLabel("THEMED SHAPE")
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
+                IconShape.entries.forEach { shape ->
+                    LiftTile(shape.name, s.iconShape == shape, { onUpdate { it.copy(iconShape = shape) } }, Modifier.weight(1f), height = 86.dp, tag = "iconShape_${shape.name}") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { keys.take(2).forEach { AppIcon(it, s.copy(iconShape = shape), { k -> load(k, s) }, 26.dp) } }
                     }
                 }
             }

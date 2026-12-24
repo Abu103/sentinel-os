@@ -155,7 +155,8 @@ fun UnitMenu(
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
             Move(if (fav) "FAVORITE" else "+ FAVORITE", Lucide.STAR, fav, Modifier.weight(1f)) { onUpdate { it.toggleFav(app.key) } }
             Move(if (docked) "IN DOCK" else "+ DOCK", Lucide.DOCK, docked, Modifier.weight(1f)) {
-                if (!docked && s.toggleDock(app.key) == s) note = "DOCK FULL // $MAX_DOCK MAX · REMOVE ONE FIRST" else onUpdate { it.toggleDock(app.key) }
+                if (s.layoutLock) note = "LAYOUT LOCKED // UNLOCK IN SETTINGS › HOME"
+                else if (!docked && s.toggleDock(app.key) == s) note = "DOCK FULL // $MAX_DOCK MAX · REMOVE ONE FIRST" else onUpdate { it.toggleDock(app.key) }
             }
             Move("ICON", Lucide.IMAGE, false, Modifier.weight(1f), onClick = onIcon)
         }
