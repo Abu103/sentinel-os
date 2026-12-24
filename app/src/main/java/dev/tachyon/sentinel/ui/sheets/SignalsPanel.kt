@@ -186,17 +186,19 @@ fun SignalsPanel(
             if (older.isNotEmpty()) { add(Heading("EARLIER")); addAll(rows(older)) }
         }
     }
+    val corner = if (s.soft) 28.dp else 22.dp
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - (pulled / height).coerceIn(0f, 1f) }.background(Color.Black.copy(alpha = .6f))
             .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close signals", onClick = onClose))
         Column(
             Modifier.fillMaxWidth().onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
                 .graphicsLayer { translationY = -size.height * drop.value - pulled }
-                .clip(RoundedCornerShape(bottomStart = if (s.soft) 28.dp else 22.dp, bottomEnd = if (s.soft) 28.dp else 22.dp)).background(t.panel).drawWithContent {
+                .clip(RoundedCornerShape(bottomStart = corner, bottomEnd = corner)).background(t.panel).drawWithContent {
                     drawContent()
-                    // the OLED edge fades out toward the top, where the screen's own rounded corners would cut it
+                    // the OLED edge fades out toward the top, where the screen's own rounded corners would cut it;
+                    // it follows the panel's own corner, half a line in, so the clip never shaves it
                     if (t.edge.alpha > 0f) {
-                        val r = CornerRadius(22.dp.toPx()); val w = 1.dp.toPx()
+                        val w = 1.dp.toPx(); val r = CornerRadius(corner.toPx() - w / 2)
                         drawPath(Path().apply { addRoundRect(RoundRect(w / 2, -w, size.width - w / 2, size.height - w / 2, CornerRadius.Zero, CornerRadius.Zero, r, r)) },
                             Brush.verticalGradient(0f to Color.Transparent, .55f to t.edge), style = Stroke(w))
                     }
