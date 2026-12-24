@@ -221,6 +221,13 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         mediaVersion.update { it + 1 }
     }
 
+    /** Your own image goes; if it was the wallpaper, home goes back to none. */
+    fun deleteWallpaper() = viewModelScope.launch(Dispatchers.IO) {
+        media.deleteWallpaper()
+        store.update { if (it.wallpaper == Wallpaper.CUSTOM) it.copy(wallpaper = Wallpaper.NONE) else it }
+        mediaVersion.update { it + 1 }
+    }
+
     fun saveFont(uri: Uri) = viewModelScope.launch(Dispatchers.IO) {
         val saved = runCatching {
             getApplication<Application>().contentResolver.openInputStream(uri)?.let { media.saveFont(it, displayName(uri) ?: "font.ttf") }

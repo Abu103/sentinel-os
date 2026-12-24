@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.settings
 
+import androidx.compose.ui.graphics.Color
+import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.data.PhotoPattern
 import android.app.WallpaperManager
 import androidx.activity.compose.BackHandler
@@ -82,7 +84,7 @@ private val CardH = 346.dp
  * picker. The middle one grows, a tap picks one, APPLY sets it. DIM, BLUR and BACKDROP change every preview live.
  */
 @Composable
-fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: File?, imageName: String?, onClose: () -> Unit) {
+fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: File?, imageName: String?, onDelete: () -> Unit = {}, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val t = LocalTokens.current; val accent = LocalAccent.current
     // the upload card first, then every pattern, then your own image once there is one
@@ -96,6 +98,10 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current; val density = LocalDensity.current
     var lockNote by remember { mutableStateOf<String?>(null) }
+    // your own image goes on a second tap, so one stray tap never loses it; moving along the rail forgets the first
+    var sure by remember { mutableStateOf(false) }
+    LaunchedEffect(middle) { sure = false }
+    LaunchedEffect(imageName) { if (imageName == null && pick == Wallpaper.CUSTOM) pick = s.wallpaper.takeIf { it != Wallpaper.CUSTOM } ?: Wallpaper.NONE }
     val look = androidLook(s)
     fun applyToLock() {
         val w = pick; val m = ctx.resources.displayMetrics
@@ -146,9 +152,16 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
                                     MiniHome(s)
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                                 HudText(w?.name ?: "UPLOAD", size = 11.sp, spacing = 0.25.em)
                                 if (w in fresh) HudText("NEW", size = 11.sp, color = accent, spacing = 0.2.em)
+                                if (w == Wallpaper.CUSTOM) HudButton({ if (sure) { sure = false; onDelete() } else sure = true },
+                                    Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(if (sure) accent else t.line(.08f)).testTag("wallDelete"), label = "Delete your image") {
+                                    Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                                        LineIcon(Lucide.TRASH, size = 13.dp, color = if (sure) Color.White else t.dim)
+                                        if (sure) HudText("TAP AGAIN", size = 8.sp, color = Color.White, spacing = 0.2.em)
+                                    }
+                                }
                             }
                         }
                     }

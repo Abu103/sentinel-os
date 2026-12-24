@@ -14,6 +14,8 @@ class MediaFiles(root: File, private val validFont: (File) -> Boolean) {
 
     fun saveWallpaper(input: InputStream, name: String): File = store("wallpaper", input, name)
 
+    fun deleteWallpaper() { dir.listFiles { f -> f.name.startsWith("wallpaper.") || f.name == "name.wallpaper.txt" }?.forEach { it.delete() } }
+
     /** Returns null (and keeps the previous font) when the file isn't a usable font. */
     fun saveFont(input: InputStream, name: String): File? {
         val tmp = File(dir, "incoming.tmp").also { f -> input.use { f.outputStream().use(it::copyTo) } }

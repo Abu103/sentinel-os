@@ -155,12 +155,12 @@ private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS"
 @Composable
 fun SystemConfig(
     s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit,
-    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, wallpaperFile: File? = null, access: Access = Access(), grants: Grants = Grants(), backup: BackupUi = BackupUi(),
+    onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, onDeleteWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, wallpaperFile: File? = null, access: Access = Access(), grants: Grants = Grants(), backup: BackupUi = BackupUi(),
     startAt: String? = null, startSearch: String = "",
 ) {
     val t = LocalTokens.current
     var walls by rememberSaveable { mutableStateOf(false) }
-    if (walls) return WallpaperPicker(s, onUpdate, onPickWallpaper, wallpaperFile, wallpaperName) { walls = false }
+    if (walls) return WallpaperPicker(s, onUpdate, onPickWallpaper, wallpaperFile, wallpaperName, onDeleteWallpaper) { walls = false }
     var fonts by rememberSaveable { mutableStateOf(false) }
     var viz by rememberSaveable { mutableStateOf(false) }
     if (viz) return VisualizerPicker(s, onUpdate, access.microphone, grants.microphone) { viz = false }

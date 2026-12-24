@@ -10,7 +10,7 @@ class ThemeCodeTest {
 
     @Test fun aCodeCarriesTheLookAndNothingElse() {
         val code = themeCode(look.copy(unitId = "ACE-07", favs = listOf("a/b#0"), wxCity = "Recife"))
-        assertTrue(code.startsWith("SN2-") && code.length < 90, code)
+        assertTrue(code.startsWith("SN3-") && code.length < 40, code)
         val mine = Settings(unitId = "TACHY-01", favs = listOf("x/y#0"))
         val worn = applyThemeCode(mine, " $code\n")
         assertEquals(mine.copy(face = Face.RADAR, accent = 0xFF3AD6E0, palette = "NORD", font = FontId.ORBITRON, wallpaper = Wallpaper.LANES, wpAccent = true, night = Night.SCHEDULE), worn)
@@ -33,6 +33,23 @@ class ThemeCodeTest {
 
     @Test fun oldCodesStillWork() {
         assertEquals(applyThemeCode(Settings(), themeCode(look)), applyThemeCode(Settings(), themeCodeV1(look)))
+        assertEquals(applyThemeCode(Settings(), themeCode(look)), applyThemeCode(Settings(), themeCodeV2(look)))
+    }
+
+    // a real SN2 code from Ace's phone: 214 characters then, a fraction of that now, and the same look either way
+    @Test fun aBusyLookFitsInAShortCode() {
+        val old = "SN2-NZFLC8IwEIT_y5wXaa1e9lZsCoFWoVbQo4IFXyj4VvzvTpKGXL7NTjaTyRdraJgp2EC_vQdNk0R6E5pm5NY0tZ3SWWhFO6HyPoPOWwvox_ZoKmtKX_wEW-jNJYqOl_sUBDvoMBPsoWPBgftd6hY7p6g-R7iwHfMWXN2Q_s2CG6vwcsHdcVmSHu6EnU-IT2gyoKUXdCR4x5kfKtomX1FB_1i6QHJC-DrB0XE1WxTk0mltZebkglzbpvEi440xpN8f"
+        val worn = applyThemeCode(Settings(), old)!!
+        val code = themeCode(worn)
+        assertTrue(code.length < 70, code)
+        // only the face in use brings its size along
+        assertEquals(worn.copy(faceSizes = mapOf(Face.ROLL to 130)), applyThemeCode(Settings(), code))
+    }
+
+    // SN3 stores a choice as its place in its list, so these lists may only grow at the end
+    @Test fun choicesKeepTheirPlaces() {
+        val faces = "ORBIT DIAL BLOCK TAPE WORDS BINARY SEGMENT TERMINAL MATRIX ROLL SLAB RADAR ECLIPSE RELIEF COORD".split(" ")
+        assertEquals(faces, Face.entries.take(faces.size).map { it.name })
     }
 
     @Test fun aPaletteOfYourOwnTravelsInAShortCode() {
