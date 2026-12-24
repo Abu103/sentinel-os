@@ -210,11 +210,11 @@ fun SignalsPanel(
                     HudText("${signals.size}", size = 10.sp, color = onColor(accent), display = true, spacing = 0.em)
                 }
             }
-            if (tiles) CountTiles(pinned + rest, picked) { k -> picked = if (k == picked) SignalKind.ALL else k }
             else Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("${signals.size.toString().padStart(2, '0')} ACTIVE" + if (s.pins.isEmpty()) "" else " · ${s.pins.size.toString().padStart(2, '0')} PINNED", color = accent)
             }
+            if (tiles) CountTiles(pinned + rest, picked) { k -> picked = if (k == picked) SignalKind.ALL else k }
             if (chips.size > 1) { if (fresh) AppBubbles(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) else Chips(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) }
             else Box(Modifier.height(Gap.M))
             LazyColumn(Modifier.heightIn(max = 470.dp).padding(horizontal = 14.dp)) {

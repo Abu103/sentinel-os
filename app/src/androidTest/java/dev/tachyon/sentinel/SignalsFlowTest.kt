@@ -88,6 +88,17 @@ class SignalsFlowTest {
         rule.onNodeWithText("Ana", substring = true).assertExists()
     }
 
+    @Test fun everyPanelStyleHasOneTitle() {
+        var s by mutableStateOf(Settings(panelStyle = PanelStyle.CARDS))
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(emptyList(), emptyList(), s, { _, _ -> null }, {}, {}, {}, now = now) } }
+        rule.onNodeWithTag("bigCount").assertExists()
+        rule.onNodeWithText("00 ACTIVE").assertDoesNotExist()
+        s = Settings(panelStyle = PanelStyle.STACKS)
+        rule.onNodeWithText("00 ACTIVE").assertDoesNotExist()
+        s = Settings(look = AppLook.CLASSIC)
+        rule.onNodeWithText("00 ACTIVE").assertExists()
+    }
+
     @Test fun countTilesAreOnlyForOriginalInTheSoftLook() {
         var s by mutableStateOf(Settings(look = AppLook.CLASSIC))
         rule.setContent { HudTheme(s, 12, null) { SignalsPanel(listOf(sig("k1", "com.chat", "Chat")), emptyList(), s, { _, _ -> null }, {}, {}, {}, now = now) } }
