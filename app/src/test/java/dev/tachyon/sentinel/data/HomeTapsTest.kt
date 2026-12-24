@@ -35,5 +35,6 @@ class HomeTapsTest {
         val s = Settings()
         assertEquals(TapTo.SENTINEL, s.clockTap); assertEquals(TapTo.SENTINEL, s.wxTap); assertEquals(TapTo.APP, s.dateTap)
         assertEquals(false, s.layoutLock); assertEquals(IconShape.SQUIRCLE, s.iconShape)
+        assertEquals(HomeSearch.BESIDE, s.homeSearch)
     }
 }

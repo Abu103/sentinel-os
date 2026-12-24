@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.HomeSearch
 import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.TapTo
 import dev.tachyon.sentinel.data.FocusLook
@@ -546,6 +547,10 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
                 }
             }
         }
+    }
+    Group("SEARCH BUTTON · BY THE UNITS HANDLE") {
+        OptionGroup("SEARCH BUTTON", choices(s.homeSearch, HomeSearch.OFF to "OFF", HomeSearch.BESIDE to "BESIDE", HomeSearch.JOINED to "JOINED") { v -> onUpdate { it.copy(homeSearch = v) } }, 3,
+            hint = when (s.homeSearch) { HomeSearch.OFF -> "A SWIPE DOWN STILL OPENS SEARCH, IF THAT'S WHAT IT DOES IN GESTURES"; HomeSearch.BESIDE -> "A ROUND BUTTON NEXT TO THE UNITS HANDLE"; HomeSearch.JOINED -> "ONE PILL: UNITS ON THE LEFT, SEARCH ON THE RIGHT" })
     }
     Group("LAYOUT") {
         ToggleRow("LAYOUT LOCK", s.layoutLock, hint = if (s.layoutLock) "HOME STAYS PUT · NO DOCK SWAPS OR DOCK CHANGES, NO FACE CHANGES FROM HOME"

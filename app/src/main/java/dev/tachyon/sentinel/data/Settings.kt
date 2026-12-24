@@ -54,6 +54,8 @@ enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM,
 enum class DockLabel { BOTH, ICON, NAME }
 /** What a tap on home's clock, its date or the weather tile opens: Sentinel's own page (the month, the weather page), the phone's app, or nothing; PREVIEW (the weather tile only) is the small card the other readouts open. */
 enum class TapTo { SENTINEL, APP, NONE, PREVIEW }
+/** A search button on home next to the UNITS handle: none, a round button of its own, or one pill with the handle. */
+enum class HomeSearch { OFF, BESIDE, JOINED }
 /** The tile behind THEMED icons. */
 enum class IconShape { ROUND, SQUIRCLE, SQUARE }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
@@ -176,6 +178,7 @@ data class Settings(
     val wxTap: TapTo = TapTo.SENTINEL,
     /** Nothing on home moves by accident: no dock swaps or dock changes, no face changes from home. */
     val layoutLock: Boolean = false,
+    val homeSearch: HomeSearch = HomeSearch.BESIDE,
     val iconShape: IconShape = IconShape.SQUIRCLE,
     val swipeUp: Action = Action.INDEX,
     /** A swipe right pulls this page in from the left edge; a swipe left, [swipeLeft] from the right. */

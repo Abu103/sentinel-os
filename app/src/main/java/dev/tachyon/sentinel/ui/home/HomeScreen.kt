@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.layout.size
+import dev.tachyon.sentinel.data.HomeSearch
 import dev.tachyon.sentinel.data.swapDock
 import dev.tachyon.sentinel.data.TapTo
 import android.provider.AlarmClock
@@ -271,11 +273,28 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             Spacer(Modifier.height(if (bar != null) 24.dp else 8.dp))
             // a small handle above the dock; swiping up does the same
             // a pill behind it, so the handle reads over any wallpaper
-            HudButton({ vm.open(View.INDEX) }, Modifier.align(Alignment.CenterHorizontally).height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
-                Row(Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(if (s.soft) Modifier.background(softFill(), CircleShape).softBorder(CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape)).padding(horizontal = Gap.M, vertical = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
+            // a pill behind it, so the handle reads over any wallpaper; SEARCH BUTTON puts search beside it or inside it
+            val pill = (if (s.soft) Modifier.background(softFill(), CircleShape).softBorder(CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape))
+            @Composable fun Units(modifier: Modifier) = HudButton({ vm.open(View.INDEX) }, modifier.height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
+                Row(Modifier.padding(horizontal = Gap.M, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
                     LineIcon(Icons.UP, size = 10.dp, color = t.soft)
                     HudText("${unitCount(ui.apps, s)} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
+                }
+            }
+            @Composable fun Search(modifier: Modifier) = HudButton({ vm.open(View.SEARCH) }, modifier.size(36.dp).testTag("homeSearch"), label = "Search") {
+                LineIcon(Lucide.SEARCH, size = 13.dp, color = t.soft)
+            }
+            val back = Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(pill)
+            when (s.homeSearch) {
+                HomeSearch.OFF -> Units(Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).then(back))
+                // a button of its own, with an empty twin on the left so the handle stays centred
+                HomeSearch.BESIDE -> Row(Modifier.align(Alignment.CenterHorizontally), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                    Spacer(Modifier.size(36.dp)); Units(Modifier.clip(CircleShape).then(back)); Search(Modifier.clip(CircleShape).then(back))
+                }
+                HomeSearch.JOINED -> Row(Modifier.align(Alignment.CenterHorizontally).height(36.dp).clip(CircleShape).then(back), verticalAlignment = Alignment.CenterVertically) {
+                    Units(Modifier)
+                    Box(Modifier.size(1.dp, 16.dp).background(t.line(.14f)))
+                    Search(Modifier.width(44.dp))
                 }
             }
             if (s.showDock) {

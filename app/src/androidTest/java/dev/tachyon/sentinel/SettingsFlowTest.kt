@@ -1,6 +1,7 @@
 package dev.tachyon.sentinel
 
 import dev.tachyon.sentinel.data.Action
+import dev.tachyon.sentinel.data.HomeSearch
 import dev.tachyon.sentinel.data.AppLook
 import dev.tachyon.sentinel.data.DateFmt
 import dev.tachyon.sentinel.data.Readout
@@ -303,6 +304,14 @@ class SettingsFlowTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("gesture2_MONTH"))
         rule.onNodeWithTag("gesture2_MONTH").performClick()
         rule.runOnIdle { assertEquals(Action.MONTH, current.swipeRight); assertEquals(Action.NONE, current.swipeLeft) }
+    }
+
+    @Test fun homeOffersASearchButtonBesideOrJoined() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        open("HOME")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("JOINED"))
+        rule.onNodeWithText("JOINED").performClick()
+        rule.runOnIdle { assertEquals(HomeSearch.JOINED, current.homeSearch) }
     }
 
     @Test fun theWelcomeTourCanBeReplayed() {
