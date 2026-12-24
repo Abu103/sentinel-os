@@ -122,6 +122,15 @@ class PaletteThemeTest {
             assertTrue(contrast(accent, tokensFor(s, light).bg) >= 3.0, "${p.name} ${hex.toString(16)} light=$light")
         }
     }
+
+    @Test fun limelightReadsOnBothSides() {
+        val p = Palettes.first { it.name == "LIMELIGHT" }
+        for ((_, hex) in p.colors) for (light in listOf(false, true)) {
+            val s = Settings(palette = p.name, accent = hex); val t = tokensFor(s, light)
+            assertTrue(contrast(paletteAccent(s, light)!!, t.bg) >= 3.0, "${hex.toString(16)} light=$light")
+            assertTrue(contrast(t.fg, t.bg) >= 4.5 && contrast(t.dim, t.bg) >= 3.0, "text light=$light")
+        }
+    }
 }
 
 class SwitchTest {

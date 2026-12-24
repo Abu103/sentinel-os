@@ -118,10 +118,15 @@ private val plain = listOf(
     p("EVERBLUSH", surfaces(0xFF141B1E, 0xFF232A2D, 0xFFDADADA, 0xFFA5ABAA, 0xFF959C9B, 0xFFB3B9B8),
         surfaces(0xFFDADADA, 0xFFCDCFCE, 0xFF141B1E, 0xFF404749, 0xFF4F5759, 0xFF2D3437),
         "BLUE" to 0xFF67B0E8, "GREEN" to 0xFF8CCF7E, "RED" to 0xFFE57474, "YELLOW" to 0xFFE5C76B, "MAGENTA" to 0xFFC47FD5, "CYAN" to 0xFF6CBFBF),
+    // near-black with a green cast and lime to light it; the light side keeps the green, darker so it reads
+    Palette("LIMELIGHT", listOf("LIME" to 0xFFB6F25C, "VOLT" to 0xFFD8FF4A, "MOSS" to 0xFF86C94A, "MINT" to 0xFF7EE8B0),
+        surfaces(0xFF080C0B, 0xFF111715, 0xFFEEF2EC, 0xFF8B9590, 0xFF77817C, 0xFFC8D0CA),
+        surfaces(0xFFEFF3EC, 0xFFF8FAF5, 0xFF0E1411, 0xFF5A6560, 0xFF66716B, 0xFF2E3833),
+        lightHex = listOf(0xFF4F8A14, 0xFF6E8F00, 0xFF3F7A1E, 0xFF1E8A5A)),
 )
 
 /** The latest palettes: they wear NEW next to SENTINEL until newer ones arrive. */
-val FreshPalettes = setOf("OXOCARBON", "KANAGAWA", "MOONFLY", "POIMANDRES", "AYU", "VITESSE", "EVERBLUSH")
+val FreshPalettes = setOf("OXOCARBON", "KANAGAWA", "MOONFLY", "POIMANDRES", "AYU", "VITESSE", "EVERBLUSH", "LIMELIGHT")
 
 // Abstract Herbs palettes (abstractherbs.com): each keeps its HERB number; twins swap a color that would vanish on one side
 private fun herb(n: Int, dark: Tokens, light: Tokens, vararg colors: Triple<String, Long, Pair<Long?, Long?>>) = Palette(
@@ -168,7 +173,7 @@ private fun Tokens.tinted(hue: Long) = Color(hue).let { h ->
 /** Each palette's own pair of accents, the first and the second; with TWO ACCENTS on, picking one brings the other. */
 private val pairs = mapOf(
     "OXOCARBON" to (0xFFFF7EB6 to 0xFF08BDBA), "KANAGAWA" to (0xFFE6C384 to 0xFF7E9CD8), "MOONFLY" to (0xFF74B2FF to 0xFFE3C78A), "POIMANDRES" to (0xFF5DE4C7 to 0xFFD0679D),
-    "AYU" to (0xFFE6B450 to 0xFF59C2FF), "VITESSE" to (0xFF4D9375 to 0xFFD4976C), "EVERBLUSH" to (0xFF67B0E8 to 0xFFE5C76B),
+    "AYU" to (0xFFE6B450 to 0xFF59C2FF), "VITESSE" to (0xFF4D9375 to 0xFFD4976C), "EVERBLUSH" to (0xFF67B0E8 to 0xFFE5C76B), "LIMELIGHT" to (0xFFB6F25C to 0xFF7EE8B0),
     "SENTINEL" to (SENTINEL_RED to 0xFF3AD6E0), "CATPPUCCIN · MOCHA" to (0xFFCBA6F7 to 0xFFFAB387),
     "DRACULA" to (0xFFBD93F9 to 0xFF50FA7B), "NORD" to (0xFF88C0D0 to 0xFFD08770),
     "TOKYO NIGHT" to (0xFF7AA2F7 to 0xFFFF9E64), "EVERFOREST" to (0xFFA7C080 to 0xFFE69875),
