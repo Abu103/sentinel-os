@@ -303,6 +303,16 @@ class SettingsFlowTest {
         rule.runOnIdle { assertEquals(false, current.toured); assertTrue(closed) }
     }
 
+    @Test fun whatsNewCanBeReplayed() {
+        var closed = false
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, { closed = true }) }
+        open("IDENTITY")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("replayNews"))
+        rule.onNodeWithTag("replayNews").performClick()
+        rule.runOnIdle { assertTrue(dev.tachyon.sentinel.ui.launch.NewsTour.open.value); assertTrue(closed) }
+        dev.tachyon.sentinel.ui.launch.NewsTour.open.value = false
+    }
+
     @Test fun aStarredPaletteSitsInFavoritesAndInQuickConfig() {
         host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
         open("PALETTE")

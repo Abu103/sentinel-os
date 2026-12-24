@@ -78,7 +78,9 @@ import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.ui.launch.Boot
 import androidx.compose.runtime.SideEffect
 import dev.tachyon.sentinel.ui.launch.BootSequence
+import dev.tachyon.sentinel.ui.launch.NewsTour
 import dev.tachyon.sentinel.ui.launch.WelcomeTour
+import dev.tachyon.sentinel.ui.launch.WhatsNewTour
 import dev.tachyon.sentinel.BuildConfig
 import dev.tachyon.sentinel.system.cueFor
 import android.view.HapticFeedbackConstants
@@ -279,7 +281,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 val update = crash?.let { log ->
                     UpdateCard(BuildConfig.VERSION_NAME, "THE LAST RUN CRASHED", listOf(crashHeadline(log), "OPEN ISSUE FILLS A GITHUB ISSUE WITH THE LOG · IT'S ALSO COPIED"),
                         { copyText(ctx, "Sentinel crash log", log); vm.openUrl(crashIssueUrl(log)) }, { CrashLog.clear(ctx); crash = null }, note = "SEND THE LOG", primary = "OPEN ISSUE", secondary = "DISMISS")
-                } ?: if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, vm::openChangelog, vm::markUpdateRead)
+                } ?: if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, { vm.close(); NewsTour.open.value = true }, vm::markUpdateRead, primary = "SEE WHAT'S NEW")
                 else available?.let { r ->
                     UpdateCard(r.tag.removePrefix("v"), "NEW VERSION ON GITHUB", listOf("SEE WHAT'S NEW AND INSTALL IT HERE", "IT INSTALLS OVER THIS ONE AND KEEPS YOUR SETTINGS"),
                         { vm.close(); updateOpen = true }, { UpdateCheck.dismiss(ctx, r.tag); available = null }, note = "AVAILABLE", primary = "SEE UPDATE", secondary = "LATER")
@@ -339,6 +341,9 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             // each tap plays once, so turning the phone afterwards doesn't play it again
             LaunchedEffect(replay) { if (replay > Boot.played) { Boot.played = replay; booting = true } }
             if (!booting && !s.toured && ui.nav == Nav()) WelcomeTour(s, ui.access, grants, vm::update) { vm.update { it.copy(toured = true) } }
+            // SEE WHAT'S NEW, or its replay in IDENTITY: each 1.3 feature played on its own, over everything; watched to the end, the notice is read
+            var news by NewsTour.open
+            if (news && !booting) WhatsNewTour(s, vm::openChangelog) { watched -> news = false; if (watched && unread) vm.markUpdateRead() }
             if (booting) {
                 BootSequence(s.unitId, remember { ui.signals.size }, sound = s.sound && !s.silent) { booting = false; Boot.pending = false }
             } else SideEffect { Boot.pending = false }

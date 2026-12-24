@@ -11,10 +11,10 @@ import java.util.Locale
 
 /** What the update notice lists for this version; the release page has the rest. */
 val WhatsNew = listOf(
-    "NINE NEW PALETTES · EIGHT NEW READOUTS",
-    "SIGNALS REDESIGNED · PIN WHAT MATTERS",
-    "ICONS, 14 NEW PALETTES, TWO ACCENTS, OLED BLACK",
-    "NEW FACES, WALLPAPERS THAT MOVE WITH MUSIC",
+    "A SOFTER LOOK · A WEATHER PAGE",
+    "FOCUS SEARCH · PRIVATE UNITS",
+    "STACKS IN SIGNALS · A LIVE VISUALIZER",
+    "STANDBY WHILE IT CHARGES",
 )
 
 /** The release page for [version]; builds that were never released open the list of releases. */

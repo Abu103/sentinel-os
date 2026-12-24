@@ -136,6 +136,7 @@ import dev.tachyon.sentinel.data.themeCode
 import dev.tachyon.sentinel.data.toggleCity
 import dev.tachyon.sentinel.system.UpdateCheck
 import dev.tachyon.sentinel.ui.launch.Boot
+import dev.tachyon.sentinel.ui.launch.NewsTour
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.Hatch
 import dev.tachyon.sentinel.ui.HudButton
@@ -713,6 +714,7 @@ fun ColumnScope.IdentityPage(s: Settings, onUpdate: Update, onClose: () -> Unit)
     Group("REPLAY") {
         ReplayRow("THE START-UP", "THE MARK DRAWS ITSELF, YOUR UNIT COMES ONLINE · OVER HOME", Lucide.BOLT, "replayBoot") { Boot.replays.intValue++; onClose() }
         ReplayRow("THE WELCOME TOUR", "CALL SIGN, ACCENT, GESTURES, READOUTS, ACCESS, SUPPORT · IT STARTS ON HOME", Lucide.STAR, "replayTour") { onUpdate { it.copy(toured = false) }; onClose() }
+        ReplayRow("WHAT'S NEW IN 1.3", "EACH NEW FEATURE PLAYED ONE BY ONE, WITH A FINGERTIP SHOWING HOW", Lucide.HISTORY, "replayNews") { NewsTour.open.value = true; onClose() }
     }
     Group("CLEAN SLATE") {
         SettingRow("EVERY SETTING GOES BACK TO HOW SENTINEL STARTS · YOUR BACKUPS STAY") {
