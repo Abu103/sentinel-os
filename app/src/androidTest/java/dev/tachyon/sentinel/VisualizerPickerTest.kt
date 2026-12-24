@@ -46,11 +46,11 @@ class VisualizerPickerTest {
     @Test fun liveAudioAsksForTheMicAndSensitivityOnlyCountsThen() {
         var asked = 0
         val s = open(mic = false, ask = { asked++ })
-        rule.onNodeWithText("SENSITIVITY IS FOR LIVE AUDIO ONLY").assertExists()
+        rule.onNodeWithText("Sensitivity is for live audio only").assertExists()
         rule.onNodeWithText("LIVE AUDIO").performSemanticsAction(SemanticsActions.OnClick)
         rule.mainClock.advanceTimeBy(300)
         assertEquals(VizSource.LIVE, s().vizSource); assertEquals(1, asked)
-        rule.onNodeWithText("SENSITIVITY IS FOR LIVE AUDIO ONLY").assertDoesNotExist()
+        rule.onNodeWithText("Sensitivity is for live audio only").assertDoesNotExist()
         rule.onNodeWithTag("vizColor_DUAL").performSemanticsAction(SemanticsActions.OnClick)
         rule.mainClock.advanceTimeBy(300)
         assertEquals(VizColor.DUAL, s().vizColor)

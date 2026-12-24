@@ -34,7 +34,7 @@ class ReadoutPickerTest {
         rule.onNodeWithTag("slot_1").performClick()
         rule.runOnIdle { assertEquals(listOf(Readout.PWR, Readout.NOTIF, Readout.WX), s.slots) }
         rule.onNodeWithTag("pick_HDG").performScrollTo().performClick()
-        rule.onNodeWithText("HDG · TAP THE SLOT IT GOES IN").assertExists()
+        rule.onNodeWithText("HDG · tap the slot it goes in").assertExists()
         rule.onNodeWithTag("slot_1").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(listOf(Readout.PWR, Readout.HDG, Readout.WX), s.slots) }
         // a readout already in use swaps places

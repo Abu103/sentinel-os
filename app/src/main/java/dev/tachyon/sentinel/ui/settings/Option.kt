@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.sentence
 import dev.tachyon.sentinel.ui.theme.FreshPalettes
 import androidx.compose.foundation.shape.CircleShape
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
@@ -229,7 +230,7 @@ fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
 /** A sentence under a setting: small and dim, wrapping onto more lines instead of running off the edge. */
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier, color: Color = LocalTokens.current.dim) =
-    HudText(text, modifier, size = 10.sp, color = color, spacing = 0.08.em, maxLines = 4)
+    HudText(sentence(text), modifier, size = 11.sp, color = color, spacing = 0.02.em, maxLines = 4)
 
 /** The switch knob's color on [track]: [light] or [dark], whichever contrasts more. */
 fun switchRing(track: Color, light: Color, dark: Color): Color = if (contrast(light, track) >= contrast(dark, track)) light else dark
@@ -306,7 +307,7 @@ private fun SectionRow(num: String, title: String, desc: String, group: String?,
                         HudText(num, size = 9.sp, color = t.mute)
                         HudText(title, size = 13.sp, display = true, spacing = 0.06.em)
                     }
-                    HudText(desc, size = 8.sp, color = t.dim, spacing = 0.14.em, maxLines = 1)
+                    HudText(sentence(desc), size = 10.sp, color = t.dim, spacing = 0.02.em, maxLines = 1)
                 }
                 LineIcon(Lucide.NEXT, size = 15.dp, color = t.mute, stroke = 2f)
             }
@@ -326,7 +327,7 @@ private fun SectionPage(num: String, title: String, desc: String, onBack: () -> 
                     HudText(num, size = 11.sp, color = LocalAccent2.current ?: LocalAccent.current)
                     HudText(title, size = 18.sp, display = true, spacing = 0.06.em)
                 }
-                HudText(desc, size = 9.sp, color = t.dim, spacing = 0.14.em, maxLines = 3)
+                HudText(sentence(desc), size = 11.sp, color = t.dim, spacing = 0.02.em, maxLines = 3)
             }
         }
         Hatch(Modifier.width(88.dp), height = 6.dp)

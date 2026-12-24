@@ -50,7 +50,7 @@ class WallpaperFlowTest {
         }
         pick(Wallpaper.HORIZON)
         rule.onNodeWithText("ACCENT · HORIZON").assertExists()
-        rule.onNodeWithText("DRAWN IN THE ACCENT").assertExists()
+        rule.onNodeWithText("Drawn in the accent").assertExists()
         pick(Wallpaper.LANES)
         rule.onNodeWithText("ACCENT · LANES").performScrollTo()
         rule.onNodeWithTag("toggle_ACCENT").performScrollTo().performClick()

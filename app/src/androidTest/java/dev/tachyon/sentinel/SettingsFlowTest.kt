@@ -133,7 +133,7 @@ class SettingsFlowTest {
         rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("12")
         rule.onNodeWithText("APPLY").performClick()
-        rule.onNodeWithText("INVALID // USE #RRGGBB").assertExists()
+        rule.onNodeWithText("Invalid // use #RRGGBB").assertExists()
         rule.runOnIdle { assertEquals(0xFF7B5CFF, current.accent) }
     }
 
@@ -144,7 +144,7 @@ class SettingsFlowTest {
         rule.onNodeWithTag("hexField").performTextClearance()
         rule.onNodeWithTag("hexField").performTextInput("101010")
         rule.onNodeWithText("APPLY").performClick()
-        rule.onNodeWithText("LOW CONTRAST ON THIS THEME // HARD TO READ").assertExists()
+        rule.onNodeWithText("Low contrast on this theme // hard to read").assertExists()
     }
 
     @Test fun dockTabReordersAndRemoves() {
