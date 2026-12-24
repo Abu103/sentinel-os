@@ -13,8 +13,8 @@ fun Language.isPt(phone: Locale = Locale.getDefault()) = this == Language.PORTUG
 
 /**
  * Portuguese for the HUD's English text, from i18n/pt-BR.tsv. A line is looked up whole, then part by part around " · ", " // "
- * and " — ", and a part with numbers or a name in it matches a "{}" pattern. Sentinel's own names (UNITS, INDEX, SIGNALS, faces)
- * stay English, and so does anything with small letters in it, like a song or an app the phone already names.
+ * and " — ", and a part with numbers or a name in it matches a "{}" pattern. Sentinel's own names get names of their own in
+ * Portuguese (INDEX is ARSENAL, SIGNALS is SINAIS); anything with small letters in it, like a song, stays as it is.
  */
 object Lingo {
     @Volatile var pt = false
@@ -64,8 +64,9 @@ object Lingo {
             val m = re.matchEntire(p) ?: continue
             val values = m.groupValues.drop(1)
             if (!out.second && values.none { v -> v.any { it.isDigit() } }) continue
+            // a name in the blank gets its own name too ("APPLY ORBIT" is "APLICAR ÓRBITA"), a city or a number stays
             val gaps = out.first.split("{}")
-            return gaps.drop(1).foldIndexed(gaps[0]) { i, acc, gap -> acc + values.getOrElse(i) { "" } + gap }
+            return gaps.drop(1).foldIndexed(gaps[0]) { i, acc, gap -> acc + values.getOrElse(i) { "" }.let { table[it] ?: it } + gap }
         }
         return null
     }

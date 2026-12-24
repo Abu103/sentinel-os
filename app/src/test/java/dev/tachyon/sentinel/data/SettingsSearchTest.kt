@@ -8,6 +8,11 @@ class SettingsSearchTest {
     private val signals = "SIGNALS NOTIFICATIONS ON HOME notifications badges preview text silent run do not disturb dnd mute quiet"
     private val display = "DISPLAY THEME, NIGHT MODE AND MOTION night mode red dim schedule theme dark light auto motion animation"
 
+    @Test fun accentsDontMatter() {
+        assertTrue(searchMatches("icones", "ÍCONES"))
+        assertTrue(searchMatches("ícones", "ICONS ICONES"))
+    }
+
     @Test fun describingASettingFindsIt() {
         assertTrue(searchMatches("don't disturb", signals))
         assertTrue(searchMatches("Don’t disturb me", signals))

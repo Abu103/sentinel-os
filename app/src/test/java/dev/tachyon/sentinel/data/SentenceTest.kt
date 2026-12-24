@@ -18,5 +18,8 @@ class SentenceTest {
         assertEquals("Full in 1h 20m · unit TACHY-01", sentence("FULL IN 1H 20M · UNIT TACHY-01"))
     }
 
+    @Test fun portugueseNamesKeepTheirCapitals() =
+        assertEquals("Base desligada: o puxador apps e deslizar para cima ainda abrem o ARSENAL", sentence("BASE DESLIGADA: O PUXADOR APPS E DESLIZAR PARA CIMA AINDA ABREM O ARSENAL"))
+
     @Test fun textWithSmallLettersIsLeftAlone() = assertEquals("Already mixed CASE", sentence("Already mixed CASE"))
 }

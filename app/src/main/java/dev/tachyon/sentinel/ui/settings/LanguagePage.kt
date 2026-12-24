@@ -50,7 +50,7 @@ internal val langs = listOf(Lang(Language.ENGLISH, "EN", "ENGLISH", "ENGLISH"), 
 @Composable
 fun ColumnScope.LanguagePage(s: Settings, onUpdate: Update) {
     val phone = langs.first { it.pick == if (Language.AUTO.isPt(LocalConfiguration.current.locales[0])) Language.PORTUGUESE else Language.ENGLISH }
-    Note("THE LANGUAGE SENTINEL SPEAKS · ITS OWN NAMES, LIKE UNITS, INDEX AND SIGNALS, STAY IN ENGLISH")
+    Note("THE LANGUAGE SENTINEL SPEAKS · APPS, SONGS AND CONTACTS KEEP THEIR OWN NAMES")
     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         Choice(Language.AUTO, "AUTO", "FOLLOWS THE PHONE · ${phone.name}", s, onUpdate) { LineIcon(Lucide.PHONE, size = 18.dp, color = it) }
         langs.forEach { l -> Choice(l.pick, l.name, l.english, s, onUpdate) { HudText(l.code, size = 12.sp, color = it, spacing = 0.02.em, display = true, raw = true) } }

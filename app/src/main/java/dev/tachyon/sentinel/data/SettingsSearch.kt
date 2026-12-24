@@ -6,8 +6,8 @@ private val filler = setOf(
     "want", "make", "set", "change", "turn", "get", "show", "with", "when", "where", "what", "which", "be", "not", "no", "please", "where's", "this", "that",
 )
 
-/** Lowercase words, with "don't" read as "do not" and punctuation dropped. */
-private fun words(text: String) = text.lowercase().replace('’', '\'').replace("n't", " not").split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+/** Lowercase words without accents ("ícones" finds ICONES), with "don't" read as "do not" and punctuation dropped. */
+private fun words(text: String) = java.text.Normalizer.normalize(text.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").replace('’', '\'').replace("n't", " not").split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
 
 /** Edits (insert, delete, swap a letter) between two short words, stopping early past [max]. */
 private fun distance(a: String, b: String, max: Int): Int {

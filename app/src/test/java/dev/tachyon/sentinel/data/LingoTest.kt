@@ -27,10 +27,18 @@ class LingoTest {
         assertEquals("LAYOUT TRAVADO // DESTRAVE EM SETTINGS › HOME", pt("LAYOUT LOCKED // UNLOCK IN SETTINGS › HOME"))
         assertEquals("SEM CLIMA AINDA · DIGITE UMA CIDADE EM ATMOS OU PERMITA A LOCALIZAÇÃO", pt("NO WEATHER YET · TYPE A CITY IN ATMOS OR ALLOW LOCATION"))
         assertEquals("APLICAR LIMELIGHT", pt("APPLY LIMELIGHT"))
+        assertEquals("APLICAR ÓRBITA", pt("APPLY ORBIT"))
     }
 
-    @Test fun namesAndTheUsersOwnTextStayAsTheyAre() {
-        assertEquals("SIGNALS", pt("SIGNALS"))
+    @Test fun sentinelsNamesGetPortugueseNamesOfTheirOwn() {
+        assertEquals("SINAIS", pt("SIGNALS"))
+        assertEquals("ARSENAL", pt("INDEX"))
+        assertEquals("APPS", pt("UNITS"))
+        assertEquals("BACKUP", pt("BACKUP"))
+        assertEquals("BASE DESLIGADA: O PUXADOR APPS E DESLIZAR PARA CIMA AINDA ABREM O ARSENAL", pt("DOCK OFF: THE UNITS HANDLE AND A SWIPE UP STILL OPEN THE INDEX"))
+    }
+
+    @Test fun theUsersOwnTextStaysAsItIs() {
         assertEquals("Camera", pt("Camera"))
         // "{} TO {}" only takes numbers, so this is not "SWIPE UP ATÉ OPEN"
         assertEquals("SWIPE UP TO OPEN", pt("SWIPE UP TO OPEN"))

@@ -272,7 +272,8 @@ fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = nu
     val query = LocalSettingsSearch.current.trim()
     // the list itself is SectionTiles; sections draw themselves as rows only for the search
     if (query.isEmpty()) return
-    if (!searchMatches(query, "$title $desc ${sectionWords[title].orEmpty()}")) return
+    // in Portuguese the section answers to its Portuguese name and description too
+    if (!searchMatches(query, "$title $desc ${sectionWords[title].orEmpty()} ${tr(title)} ${tr(desc)}")) return
     val place = sectionGroups.entries.firstNotNullOfOrNull { (group, titles) -> titles.indexOf(title).takeIf { it >= 0 }?.let { Triple(group, it == 0, it == titles.lastIndex) } }
     val (group, first, last) = if (query.isEmpty() && place != null) place else Triple("", true, true)
     SectionRow(num, title, desc, group.takeIf { first && it.isNotEmpty() }, first, last) { if (onOpen != null) onOpen() else nav.go(title) }
