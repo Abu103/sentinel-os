@@ -873,6 +873,8 @@ fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update)
                 SwitchTile("GROUP", s.groupSignals, Modifier.weight(1f), Lucide.GRID) { onUpdate { it.copy(groupSignals = !it.groupSignals) } }
             }
         }
+        ToggleRow("NOTIFICATION GLOW", s.glow, hint = if (s.glow) "A BRIEF GLOW ROUND THE SCREEN EDGE WHEN A NEW SIGNAL COMES IN"
+            else "OFF · NEW SIGNALS ARRIVE QUIETLY") { v -> onUpdate { it.copy(glow = v) } }
     }
     Group("QUIET") {
         DemoRow("SILENT RUN", "MUTES SENTINEL, HIDES SIGNALS AND BADGES, AND TURNS ON DO NOT DISTURB · ALSO ON A GESTURE (13)", s.silent, { v -> onUpdate { it.copy(silent = v) } }) {

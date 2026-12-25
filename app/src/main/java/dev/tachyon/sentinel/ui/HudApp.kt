@@ -248,7 +248,10 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         Box(Modifier.fillMaxSize()) {
             Backdrop(shown, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
             SyncSystemWallpaper(shown, wallpaper)
-            if (ui.nav.view == View.HOME) HomeScreen(ui, clock, vm)
+            if (ui.nav.view == View.HOME) {
+                HomeScreen(ui, clock, vm)
+                SignalGlow(ui.signals, s.glow)
+            }
             // the index and settings fade and rise in, and fade out, instead of popping
             Appear(ui.nav.view.takeIf { it == View.INDEX }) {
                 IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
