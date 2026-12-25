@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui
 
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
@@ -331,7 +335,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             ui.nav.toast?.let { text -> LaunchedEffect(text) { delay(2200); vm.toast(null) } }
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 120.dp)) {
                 Appear(ui.nav.toast) { text ->
-                    Box(Modifier.background(LocalTokens.current.panel).brackets(LocalTokens.current.fg).padding(Gap.L, Gap.M)) { HudText(text) }
+                    // the 1.3 look: a soft pill with the accent's lit icon; the classic look keeps its brackets
+                    if (s.soft) Row(Modifier.padding(horizontal = Gap.Page).softPanel(20.dp).padding(start = 10.dp, end = 18.dp, top = 10.dp, bottom = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        LitIcon(Lucide.INFO, 28.dp)
+                        HudText(text, size = 10.sp, spacing = 0.14.em, maxLines = 2)
+                    }
+                    else Box(Modifier.background(LocalTokens.current.panel).brackets(LocalTokens.current.fg).padding(Gap.L, Gap.M)) { HudText(text) }
                 }
             }
             // the start-up sequence, once per fresh start, over everything; a fresh install then gets the welcome tour on home
