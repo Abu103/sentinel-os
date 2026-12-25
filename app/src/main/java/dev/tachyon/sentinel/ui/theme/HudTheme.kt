@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
@@ -102,14 +104,17 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         else -> picked
     }
     val baseTokens = if (night) NightTokens else if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)
+    val readableTokens = if (s.highContrast) baseTokens.highContrast() else baseTokens
     val tokens = when {
-        saver -> baseTokens.oled(accent).copy(bg = Color.Black)
-        s.oled && !light -> baseTokens.oled(accent)
-        else -> baseTokens
+        saver -> readableTokens.oled(accent).copy(bg = Color.Black)
+        s.oled && !light -> readableTokens.oled(accent)
+        else -> readableTokens
     }
+    val density = LocalDensity.current
     val pt = s.language.isPt(LocalConfiguration.current.locales[0]).also { Lingo.pt = it }
     CompositionLocalProvider(
         LocalPt provides pt,
+        LocalDensity provides Density(density.density, density.fontScale * s.textScale),
         LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
         LocalTokens provides tokens,
         LocalAccent provides accent,

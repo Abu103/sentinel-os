@@ -64,6 +64,15 @@ class ThemeTest {
         assertEquals(FontId.CUSTOM, resolveFont(FontId.CUSTOM, File("x.ttf"), { true }, FontId.SHARE))
         assertEquals(FontId.INTER, resolveFont(FontId.INTER, null, { false }, FontId.SHARE))
     }
+
+    @Test fun highContrastStrengthensDimsAndEdges() {
+        val h = DarkTokens.highContrast()
+        assertEquals(DarkTokens.bg, h.bg); assertEquals(DarkTokens.fg, h.fg)
+        assertTrue(contrast(h.dim, h.bg) > contrast(DarkTokens.dim, DarkTokens.bg))
+        assertTrue(contrast(h.mute, h.bg) > contrast(DarkTokens.mute, DarkTokens.bg))
+        assertEquals(h.fg, h.ink)
+        assertTrue(h.edge.alpha > 0f)
+    }
 }
 
 class PaletteTest {

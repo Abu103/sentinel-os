@@ -125,6 +125,10 @@ data class Settings(
     val oled: Boolean = false,
     /** The battery saver look: pure black, no motion, a dim accent; AUTO turns it on under 20 %. */
     val saver: Saver = Saver.OFF,
+    /** Bigger text everywhere: 1 NORMAL, 1.15 BIG, 1.3 BIGGER. */
+    val textScale: Float = 1f,
+    /** HIGH CONTRAST: brighter ink, deeper dims, for sun on the screen or tired eyes. */
+    val highContrast: Boolean = false,
     /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
     val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,

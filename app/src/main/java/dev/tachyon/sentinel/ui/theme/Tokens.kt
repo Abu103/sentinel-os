@@ -59,6 +59,12 @@ fun Tokens.oled(accent: Color) = copy(bg = Color.Black, panel = Color.Black.step
 /** An accent that reads on pure black: lifted towards white until it does. */
 fun liftOnBlack(c: Color): Color { var out = c; var i = 0; while (contrast(out, Color.Black) < 3.0 && i++ < 20) out = lerp(out, Color.White, .1f); return out }
 
+/** HIGH CONTRAST: dims move toward the text color, ink takes the text color and edges become clearer; bg stays. */
+fun Tokens.highContrast(): Tokens = copy(
+    dim = lerp(dim, fg, .55f), mute = lerp(mute, fg, .6f), soft = lerp(soft, fg, .35f),
+    ink = fg, edge = fg.copy(alpha = .55f),
+)
+
 /** This color moved towards [c], as little as it takes to stand [ratio] apart from where it started. */
 private fun Color.stepTo(c: Color, ratio: Double): Color {
     var f = 0f; var out = this

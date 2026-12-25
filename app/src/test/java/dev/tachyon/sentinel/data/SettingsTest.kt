@@ -122,6 +122,11 @@ class SettingsTest {
         assertEquals(s, decodeSettings(encodeSettings(s)))
     }
 
+    @Test fun textScaleAndHighContrastDefaults() {
+        assertEquals(1f, Settings().textScale)
+        assertEquals(false, Settings().highContrast)
+    }
+
     @Test fun signalDefaults() {
         assertEquals(true, Settings().badges)
         assertEquals(true, Settings().previews)
