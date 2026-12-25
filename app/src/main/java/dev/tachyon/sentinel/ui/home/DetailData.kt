@@ -19,6 +19,7 @@ import dev.tachyon.sentinel.data.moonAt
 import dev.tachyon.sentinel.data.rainSoon
 import dev.tachyon.sentinel.data.uvWord
 import dev.tachyon.sentinel.system.dayStart
+import dev.tachyon.sentinel.system.audioGear
 import dev.tachyon.sentinel.system.memory
 import dev.tachyon.sentinel.system.screenTime
 import dev.tachyon.sentinel.data.dataText
@@ -108,6 +109,9 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
             Detail("DATA", dataText(month), "", "MOBILE · ${today.month.name}" to (limit?.let { "LIMIT ${s.dataLimit} GB" } ?: "NO LIMIT SET"), "EACH DAY THIS MONTH",
                 Pic.Days(scaled(days), today.lengthOfMonth(), limit?.let { month.toFloat() / it }),
                 listOfNotNull("TODAY" to dataText(days.last()), "THIS MONTH" to dataText(month), limit?.let { "LIMIT" to "${s.dataLimit} GB" }, limit?.let { "LEFT" to dataText((it - month).coerceAtLeast(0)) }))
+        }
+        Readout.DEV -> audioGear(ctx).let { gear ->
+            Detail("DEV", gear, lines = if (gear == "--") "QUIET" to "NOTHING PLAYS OUT LOUD" else "SOUND GOES" to "THROUGH IT", caption = "AROUND THE PHONE")
         }
         Readout.SUN -> ui.atmos?.weather?.takeIf { it.sunrise > 0 }?.let { w ->
             Detail("SUN", sun?.let { clockOf(it.at) } ?: "--", lines = "NEXT · ${sun?.label ?: "--"}" to (sun?.let { inText(it.at).removePrefix("IN ") + " AWAY" } ?: ""), caption = "SUNRISE TO SUNSET",

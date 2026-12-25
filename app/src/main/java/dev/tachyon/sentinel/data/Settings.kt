@@ -47,10 +47,10 @@ enum class Backdrop { DOTS, LINES, OFF }
 /** In the order the settings list them; AURORA sits beside NEBULA, its closest relative. */
 enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, STARS, HORIZON, PILLS, STRATA, SLABS, DITHER, MIST, TRACE, LOOP, TILES, TIERS, LANES,
     ARCH, DUNES, BLOCKS, PRISM, CORNERS, DISC, DOT, LINE, CUSTOM }
-/** FUEL left in 1.3: a slot that had it shows PWR, whose details say how long is left. */
+/** FUEL left in 1.3: a slot that had it shows PWR, whose details say how long is left. DEV reads the sound gear around the phone. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN }
+enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN, DEV }
 enum class DockLabel { BOTH, ICON, NAME }
 /** What a tap on home's clock, its date or the weather tile opens: Sentinel's own page (the month, the weather page), the phone's app, or nothing; PREVIEW (the weather tile only) is the small card the other readouts open. */
 enum class TapTo { SENTINEL, APP, NONE, PREVIEW }

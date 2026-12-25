@@ -123,6 +123,7 @@ fun readoutIcon(r: Readout, charging: Boolean = false, alert: Boolean = false, s
     Readout.AIR -> Lucide.WIND
     Readout.MOON -> Lucide.MOON
     Readout.NET -> Lucide.WIFI
+    Readout.DEV -> Lucide.HEADPHONES
     Readout.STOR -> Lucide.DRIVE
     Readout.DATA -> Lucide.DATA
     Readout.SUN -> Lucide.SUNSET

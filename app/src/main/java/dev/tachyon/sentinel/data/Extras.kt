@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.data
 
+import android.media.AudioDeviceInfo
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -64,6 +65,22 @@ fun crashIssueUrl(log: String): String {
     return "https://github.com/Tachyon-os/sentinel-os/issues/new?title=" + java.net.URLEncoder.encode("Crash: " + log.lines().drop(2).firstOrNull { it.isNotBlank() }.orEmpty().trim().take(80), "UTF-8").replace("+", "%20") +
         "&body=" + java.net.URLEncoder.encode(body, "UTF-8").replace("+", "%20")
 }
+
+/** The word for a kind of sound gear, from Android's type for it; anything rarer stays DEVICE. */
+fun gearWord(type: Int): String = when (type) {
+    AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "EARPIECE"
+    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "SPEAKER"
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET -> "HEADPHONES"
+    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "BLUETOOTH"
+    AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB"
+    AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_HDMI_ARC, AudioDeviceInfo.TYPE_HDMI_EARC -> "HDMI"
+    AudioDeviceInfo.TYPE_FM, AudioDeviceInfo.TYPE_FM_TUNER -> "RADIO"
+    AudioDeviceInfo.TYPE_LINE_ANALOG, AudioDeviceInfo.TYPE_LINE_DIGITAL -> "LINE"
+    else -> "DEVICE"
+}
+
+/** The word for the first piece of real gear among [types]; telephony is not gear, and "--" when nothing else is there. */
+fun gearOf(types: List<Int>): String = types.firstOrNull { it != AudioDeviceInfo.TYPE_TELEPHONY }?.let(::gearWord) ?: "--"
 
 /** The month as whole weeks from Monday: the days before the 1st and after the last come from the months around it. */
 fun monthDates(month: java.time.YearMonth): List<LocalDate> {
