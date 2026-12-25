@@ -252,9 +252,9 @@ private fun ClockWidget(kit: HomeKit, cols: Int, rows: Int) {
         if (cols < 4 || rows < 2) return@Column
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             val r0 = kit.slot(0)
-            HudButton(kit.tapWeather, label = r0?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(0)) }) { Chip("${kit.value(r0)} ${r0?.name ?: ""}".trim(), r0?.let { readoutIcon(it) }) }
+            HudButton({ r0?.let(kit.tapReadout) }, label = r0?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(0)) }) { Chip("${kit.value(r0)} ${r0?.name ?: ""}".trim(), r0?.let { readoutIcon(it) }) }
             val r = kit.slot(1)
-            HudButton({}, label = r?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(1)) }) { Chip("${r?.name ?: ""} ${kit.value(r)}".trim(), r?.let { readoutIcon(it) }) }
+            HudButton({ r?.let(kit.tapReadout) }, label = r?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(1)) }) { Chip("${r?.name ?: ""} ${kit.value(r)}".trim(), r?.let { readoutIcon(it) }) }
         }
     }
 }

@@ -1,4 +1,6 @@
 package dev.tachyon.sentinel.ui.home
+import androidx.compose.foundation.clickable
+import dev.tachyon.sentinel.ui.theme.fill2
 import dev.tachyon.sentinel.data.faceOf
 import dev.tachyon.sentinel.data.StyleFace
 import dev.tachyon.sentinel.data.cardsOf
@@ -156,7 +158,7 @@ private fun SlotTile(kit: HomeKit, i: Int, modifier: Modifier, icon: Boolean = f
         HudText("SEC", size = 7.sp, color = LocalTokens.current.dim, spacing = 0.16.em)
         Ticking(kit.clock, size = big, color = LocalTokens.current.fg, display = true, spacing = 0.em) { it.ss }
     }
-    ValueTile(sub ?: r.name, kit.value(r), modifier.testTag("slot_$i"), if (icon) readoutIcon(r) else null, big, onLongClick = { open(HomeSheet.Slot(i)) })
+    ValueTile(sub ?: r.name, kit.value(r), modifier.testTag("slot_$i"), if (icon) readoutIcon(r) else null, big, onClick = { kit.tapReadout(r) }, onLongClick = { open(HomeSheet.Slot(i)) })
 }
 
 /** A small pill with an icon and a word, on a faint fill. */
@@ -453,11 +455,12 @@ private fun ColumnScope.FocusCard(kit: HomeKit) {
     }
     HudText("FOCUS · SILENT RUN WHILE IT RUNS", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
     HudButton({ if (left == 0) { left = full } else { run = !run } }, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp).testTag("dashTimer"), label = if (run) "Pause the timer" else "Start the timer") {
+        val ring = fill2()
         Box(Modifier.fillMaxHeight().aspectRatio(1f), Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = 8.dp.toPx(); val box = Size(size.width - w, size.height - w); val at = Offset(w / 2, w / 2)
                 drawArc(t.fg.copy(alpha = .12f), 0f, 360f, false, at, box, style = Stroke(w))
-                drawArc(accent, -90f, 360f * left / full, false, at, box, style = Stroke(w, cap = StrokeCap.Round))
+                drawArc(ring, -90f, 360f * left / full, false, at, box, style = Stroke(w, cap = StrokeCap.Round))
             }
             HudText("%02d:%02d".format(left / 60, left % 60), size = 24.sp, display = true, spacing = 0.em, raw = true)
         }
@@ -484,7 +487,7 @@ private fun ColumnScope.RestCard(kit: HomeKit) {
     val open = LocalSheet.current
     repeat(3) { i ->
         val r = kit.slot(i)
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .55f)).holdToEdit { open(HomeSheet.Slot(i)) }.testTag("slot_$i")
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .55f)).holdToEdit { open(HomeSheet.Slot(i)) }.clickable { r?.let(kit.tapReadout) }.testTag("slot_$i")
             .padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             LitIcon(r?.let { readoutIcon(it) } ?: Lucide.TIMER, 24.dp)
             HudText(r?.name ?: "--", Modifier.weight(1f), size = 8.5.sp, spacing = 0.14.em, raw = true)
@@ -511,8 +514,8 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
     val cardReadouts = @Composable { m: Modifier ->
         Row(m.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             val a = kit.slot(4); val b = kit.slot(5)
-            HudButton(kit.tapWeather, label = a?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(4)) }) { Chip("${kit.value(a)} ${a?.name ?: ""}".trim(), a?.let { readoutIcon(it) }) }
-            HudButton({}, label = b?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(5)) }) { HudText("${b?.name ?: ""} ${kit.value(b)}".trim(), size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true) }
+            HudButton({ a?.let(kit.tapReadout) }, label = a?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(4)) }) { Chip("${kit.value(a)} ${a?.name ?: ""}".trim(), a?.let { readoutIcon(it) }) }
+            HudButton({ b?.let(kit.tapReadout) }, label = b?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(5)) }) { HudText("${b?.name ?: ""} ${kit.value(b)}".trim(), size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true) }
         }
     }
     if (kit.s.faceOf(HomeStyle.DECK) == StyleFace.CARD) Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).softBorder(RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 16.dp)) {
@@ -624,7 +627,7 @@ private fun DeckWeather(kit: HomeKit, roomy: Boolean, modifier: Modifier, fill: 
                     }
                 }
             }
-            HourTemps(wx.hourTemps, LocalTime.now().hour, Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f).heightIn(min = 60.dp) else Modifier.height(72.dp)), accent)
+            HourTemps(wx.hourTemps, LocalTime.now().hour, Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f).heightIn(min = 60.dp) else Modifier.height(72.dp)), fill2())
         }
     }
 }
@@ -793,7 +796,7 @@ private fun DayLine(kit: HomeKit, modifier: Modifier) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                 rows.forEach { (m, when_) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        HudText(m?.let { clockOf(it.at) } ?: if (pt) "AGORA" else "NOW", Modifier.width(36.dp), size = 7.5.sp, color = if (when_ == 0) accent else t.dim, spacing = 0.06.em, raw = true)
+                        HudText(m?.let { clockOf(it.at) } ?: if (pt) "AGORA" else "NOW", Modifier.width(36.dp), size = 7.5.sp, color = if (when_ == 0) fill2() else t.dim, spacing = 0.06.em, raw = true)
                         Box(Modifier.size(if (when_ == 0) 9.dp else 7.dp).clip(CircleShape).background(when (when_) { 0 -> accent; -1 -> t.line(.3f); else -> t.bg })
                             .then(if (when_ == 1) Modifier.border(1.5.dp, t.line(.4f), CircleShape) else Modifier))
                         if (m != null) LineIcon(m.icon, size = 13.dp, color = if (when_ < 0) t.dim else t.fg, stroke = 2f)
@@ -875,7 +878,7 @@ private fun ColumnScope.TimeStrip(kit: HomeKit) {
             HudText("THE DAY", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
             HudText("$gone% ${if (pt) "PASSOU" else "GONE"} · ${spanText(left)} ${if (pt) "RESTAM" else "LEFT"}", size = 7.5.sp, color = t.dim, spacing = 0.14.em, raw = true)
         }
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(t.line(.12f))) { Box(Modifier.fillMaxWidth(gone / 100f).fillMaxHeight().background(accent)) }
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(t.line(.12f))) { Box(Modifier.fillMaxWidth(gone / 100f).fillMaxHeight().background(fill2())) }
     }
     val now = System.currentTimeMillis()
     val later = kit.plans.orEmpty().filter { it.at >= now }.sortedBy { it.at }.take(3)
@@ -896,7 +899,7 @@ private fun ColumnScope.WeatherStrip(kit: HomeKit) {
             }
         }
     }
-    HourTemps(wx.hourTemps, LocalTime.now().hour, Modifier.fillMaxWidth().height(130.dp), accent)
+    HourTemps(wx.hourTemps, LocalTime.now().hour, Modifier.fillMaxWidth().height(130.dp), fill2())
     val speed = if (kit.s.wxUnit == WxUnit.F) "MPH" else "KM/H"
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(5.dp)) {
         listOf((if (pt) "SENSAÇÃO" else "FEELS") to (wx.feels?.let { "$it°" } ?: "--"), (if (pt) "VENTO" else "WIND") to "${wx.wind} $speed",

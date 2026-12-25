@@ -105,8 +105,9 @@ fun Modifier.softPanel(radius: Dp = 18.dp): Modifier {
 
 /** An icon lit on a small tile filled with the accent, so the palette shows wherever there's an icon; [hot] adds a ring round it for things that need you. */
 @Composable
-fun LitIcon(path: String, size: Dp = 30.dp, hot: Boolean = false, modifier: Modifier = Modifier) {
-    val accent = LocalAccent.current
+fun LitIcon(path: String, size: Dp = 30.dp, hot: Boolean = false, modifier: Modifier = Modifier, second: Boolean = false) {
+    // a readout's badge is a marker: the second accent, unless it needs you
+    val accent = if (second && !hot) dev.tachyon.sentinel.ui.theme.fill2() else LocalAccent.current
     Box(modifier.size(size).drawBehind {
         if (hot) { val out = 3.5.dp.toPx(); drawRoundRect(accent, Offset(-out, -out), Size(this.size.width + out * 2, this.size.height + out * 2), CornerRadius(this.size.width * .42f), style = Stroke(1.5.dp.toPx())) }
     }.clip(RoundedCornerShape(size * .32f)).background(accent), Alignment.Center) {

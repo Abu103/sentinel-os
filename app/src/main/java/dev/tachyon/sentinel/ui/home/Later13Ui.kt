@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.fill2
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
@@ -92,11 +93,11 @@ fun DayLine(plans: List<DayPlan>, modifier: Modifier = Modifier) {
             Box(Modifier.fillMaxWidth().height(2.dp).align(Alignment.Center).background(t.line(.12f)))
             plans.forEach { p ->
                 val x0 = dayPos(p.from); val x1 = dayPos(p.to).coerceAtLeast(x0 + .012f)
-                val color = when { p.to <= now -> t.line(.18f); p == next -> accent; else -> t.line(.45f) }
+                val color = when { p.to <= now -> t.line(.18f); p == next -> fill2(); else -> t.line(.45f) }
                 Box(Modifier.offset(w * x0).width(w * (x1 - x0)).height(18.dp).align(Alignment.CenterStart).clip(RoundedCornerShape(5.dp)).background(color)
                     .clickable { picked = if (picked == p) null else p })
             }
-            Box(Modifier.offset(w * dayPos(now) - 1.dp).size(2.dp, 30.dp).background(accent))
+            Box(Modifier.offset(w * dayPos(now) - 1.dp).size(2.dp, 30.dp).background(fill2()))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { listOf("06", "12", "18", "24").forEach { HudText(it, size = 7.sp, color = t.mute, spacing = 0.1.em) } }
     }

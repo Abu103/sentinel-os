@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -81,6 +82,8 @@ class HomeKit(
     val uses: Map<String, Int>, val next: NextEvent?, val plans: List<DayPlan>?, val hours: List<Long>?, val units: Int,
     val launch: (String) -> Unit = {}, val hold: (String) -> Unit = {}, val index: (search: Boolean) -> Unit = {}, val openSignals: () -> Unit = {},
     val media: (MediaAction) -> Unit = {}, val player: () -> Unit = {}, val tapClock: () -> Unit = {}, val tapWeather: () -> Unit = {},
+    /** A readout tapped: its own detail (WX follows the weather tap setting). */
+    val tapReadout: (dev.tachyon.sentinel.data.Readout) -> Unit = {},
     /** A double tap on the style's own empty space (CLASSIC's pages), passed on to GESTURES. */
     val act: (Gesture) -> Unit = {},
     /** Every readout's value now, SIGNAL's hourly charts, a way to change settings and to open SYSTEM CONFIG at a section. */
@@ -149,7 +152,7 @@ fun HudLine(kit: HomeKit, sec: String = "SEC_HOME", end: (@Composable RowScope.(
 fun SoftLabel(text: String, modifier: Modifier = Modifier, end: String? = null) {
     val t = LocalTokens.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(3.dp, 11.dp).clip(RoundedCornerShape(2.dp)).background(LocalAccent.current))
+        Box(Modifier.size(3.dp, 11.dp).clip(RoundedCornerShape(2.dp)).background(fill2()))
         HudText(text, size = 8.sp, color = t.dim, spacing = 0.28.em)
         Box(Modifier.weight(1f).height(1.dp).background(t.line(.09f)))
         end?.let { HudText(it, size = 8.sp, spacing = 0.2.em, raw = true) }

@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.fill2
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -326,7 +327,7 @@ private fun Ticker(c: ClockState) = Column(Modifier.fillMaxWidth().ph().padding(
 
 @Composable
 private fun Sweep(c: ClockState) {
-    val accent = LocalAccent.current; val off = unlit()
+    val accent = fill2(); val off = unlit()
     Box(Modifier.fillMaxWidth().ph().padding(10.dp), Alignment.Center) {
         Canvas(Modifier.size(196.dp)) {
             val r = size.minDimension / 2 * .94f
@@ -420,7 +421,7 @@ private fun Greeting(c: ClockState) = Column(Modifier.padding(horizontal = 6.dp,
 
 @Composable
 private fun DayRing(c: ClockState) = Row(Modifier.fillMaxWidth().ph().padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-    val accent = LocalAccent.current; val off = unlit()
+    val accent = fill2(); val off = unlit()
     Box(Modifier.size(124.dp), Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val w = 16.dp.toPx(); val inset = w / 2
@@ -463,7 +464,7 @@ private fun UpNext(kit: HomeKit, c: ClockState) = Column {
 
 @Composable
 private fun Week(c: ClockState) = Column(Modifier.fillMaxWidth().ph().padding(16.dp)) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val today = LocalDate.now().dayOfWeek.value - 1
+    val t = LocalTokens.current; val accent = fill2(); val today = LocalDate.now().dayOfWeek.value - 1
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Big(c.time, 50.sp, Modifier.weight(1f, fill = false)); Lbl("WEEK ${c.week}", Modifier.padding(bottom = 6.dp)) }
     Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(5.dp)) {
         DayOfWeek.values().forEachIndexed { i, d ->
@@ -679,7 +680,7 @@ private fun DayBar(c: ClockState) = Column {
 
 @Composable
 private fun SunArc(kit: HomeKit, c: ClockState) {
-    val accent = LocalAccent.current; val off = unlit(); val wx = kit.atmos?.weather
+    val accent = fill2(); val off = unlit(); val wx = kit.atmos?.weather
     val rise = wx?.sunrise?.takeIf { it > 0 }; val set = wx?.sunset?.takeIf { it > 0 }
     val hourOf = { ms: Long -> java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { it.hour + it.minute / 60f } }
     val r0 = rise?.let(hourOf) ?: 6f; val s0 = set?.let(hourOf) ?: 18f
@@ -741,7 +742,7 @@ private fun BandStack(c: ClockState) = Column(verticalArrangement = Arrangement.
 
 @Composable
 private fun DayFill(c: ClockState) = Column {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val on = onColor(accent); val k = c.dayFraction.coerceAtLeast(.02f)
+    val t = LocalTokens.current; val accent = fill2(); val on = onColor(accent); val k = c.dayFraction.coerceAtLeast(.02f)
     BoxWithConstraints(Modifier.fillMaxWidth().height(124.dp).well(20.dp)) {
         val full = maxWidth
         @Composable fun Layer(ink: Color) = Box(Modifier.requiredWidth(full).fillMaxHeight().padding(horizontal = 18.dp, vertical = 14.dp)) {
@@ -757,7 +758,7 @@ private fun DayFill(c: ClockState) = Column {
 
 @Composable
 private fun Blocks(c: ClockState) = Column {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val on = onColor(accent)
+    val t = LocalTokens.current; val accent = fill2(); val on = onColor(accent)
     val cur = c.hour24 / 4; val k = (c.hour24 % 4 + c.minute / 60f) / 4f
     Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.Bottom) { Big(c.time, 48.sp, Modifier.weight(1f, fill = false)); Lbl("BLOCK ${cur + 1} OF 6", Modifier.padding(bottom = 6.dp)) }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -784,7 +785,7 @@ private fun Rows(c: ClockState) = Column(verticalArrangement = Arrangement.space
 
 @Composable
 private fun Timeline(kit: HomeKit, c: ClockState) = Column {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val now = c.hour24 + c.minute / 60f; val x = dayPos(now)
+    val t = LocalTokens.current; val accent = fill2(); val now = c.hour24 + c.minute / 60f; val x = dayPos(now)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Big(c.time, 52.sp, Modifier.weight(1f, fill = false)); Lbl("${c.day3} ${c.dateShort}", Modifier.padding(bottom = 6.dp), t.fg, raw = true) }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp).height(70.dp).well(16.dp)) {
         val w = maxWidth

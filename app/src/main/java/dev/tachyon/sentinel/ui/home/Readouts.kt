@@ -115,7 +115,7 @@ private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, not
                 .then(if (onOpen != null) Modifier.combinedClickable(onClickLabel = "${r.name} details", role = Role.Button,
                     onLongClickLabel = "Change ${r.name}", onLongClick = onHold?.let { { it(i) } }) { onOpen(r) } else Modifier)
                 .testTag("readout_${r.name}").padding(11.dp), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                if (icons) LitIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), 26.dp, alert, Modifier.testTag("badge_${r.name}"))
+                if (icons) LitIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), 26.dp, alert, Modifier.testTag("badge_${r.name}"), second = true)
                 if (icons) Box(Modifier.heightIn(min = Gap.Xs))
                 if (r == Readout.HDG && heading != null) HeadingValue(heading)
                 else HudText(values[r] ?: "--", size = 15.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else t.fg)

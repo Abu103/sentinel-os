@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.fill2
 import dev.tachyon.sentinel.data.Lingo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -119,7 +120,7 @@ fun Standby(s: Settings, info: StandbyInfo) {
 
 @Composable
 private fun ChargeBar(level: Int, modifier: Modifier) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     Box(modifier.height(6.dp).clip(RoundedCornerShape(3.dp)).background(t.line(.14f))) {
         Box(Modifier.fillMaxWidth(level.coerceIn(0, 100) / 100f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(accent))
     }

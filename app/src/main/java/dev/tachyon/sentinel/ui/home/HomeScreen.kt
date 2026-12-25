@@ -362,7 +362,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             s, clock, ui.apps, dock, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } },
             track, ui.atmos, power, ui.uses, next, dayPlans, hours, unitCount(ui.apps, s),
             launch = vm::launch, hold = vm::openMenu, index = { search -> vm.open(if (search) View.SEARCH else View.INDEX) }, openSignals = { vm.act(Action.SIGNALS) },
-            media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather, act = ::act,
+            media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather, tapReadout = { r -> if (r == Readout.WX) tapWeather() else detail = r }, act = ::act,
             readings = readings() + listOfNotNull(heading.value?.let { Readout.HDG to "%.0f°".format(it) }), hourly = hourly, update = vm::update, config = { vm.openSettings(it) },
         )
         if (styled) StyledHome(homeKit())
