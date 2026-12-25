@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.Pages
 import dev.tachyon.sentinel.data.Tile
 import dev.tachyon.sentinel.data.Widget
@@ -214,10 +216,10 @@ private fun TileBody(kit: HomeKit, tile: Tile, editing: Boolean) {
     when (tile.widget) {
         null -> if (app != null) AppCell(kit, app, 48.dp)
         Widget.CLOCK -> ClockWidget(kit, tile.cols, tile.rows)
-        Widget.PLAYER -> PlayerWidget(kit)
-        Widget.NEXT -> NextWidget(kit)
-        Widget.POWER -> PowerWidget(kit)
-        Widget.WEATHER -> WeatherWidget(kit)
+        Widget.PLAYER -> PlayerWidget(kit, tile.cols, tile.rows)
+        Widget.NEXT -> NextWidget(kit, tile.rows)
+        Widget.POWER -> PowerWidget(kit, tile.rows)
+        Widget.WEATHER -> WeatherWidget(kit, tile.cols, tile.rows)
     }
 }
 
@@ -250,37 +252,87 @@ private fun ClockWidget(kit: HomeKit, cols: Int, rows: Int) {
     }
 }
 
+/**
+ * The player at any size: one row is the cover, the song (when there's width) and play; taller, the cover grows, the song sits
+ * under it with how far in it is, and the controls fill the bottom.
+ */
 @Composable
-private fun PlayerWidget(kit: HomeKit) {
-    if (kit.track != null) return PlayerRow(kit)
-    Row(Modifier.fillMaxSize().softPanel(20.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+private fun PlayerWidget(kit: HomeKit, cols: Int, rows: Int) {
+    val t = LocalTokens.current; val track = kit.track
+    if (track == null) return Row(Modifier.fillMaxSize().softPanel(20.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         LitIcon(Lucide.MUSIC, 30.dp)
-        HudText("NOTHING PLAYING", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.14.em)
+        HudText("NOTHING PLAYING", size = 8.sp, color = t.dim, spacing = 0.14.em, maxLines = 2)
     }
-}
-
-@Composable
-private fun NextWidget(kit: HomeKit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    val plans = kit.plans.orEmpty().filter { it.at >= System.currentTimeMillis() }.take(3)
-    Column(Modifier.fillMaxSize().softPanel(22.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        LitIcon(Lucide.CALENDAR, 26.dp)
-        val shown = plans.map { clockOf(it.at) to it.title }.ifEmpty { listOfNotNull(kit.next?.let { clockOf(it.begin) to it.title }) }
-        if (shown.isEmpty()) HudText("NOTHING NEXT", size = 8.sp, color = t.dim, spacing = 0.14.em)
-        shown.forEachIndexed { i, (at, title) ->
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                HudText(at, size = 9.sp, color = if (i == 0) accent else t.dim, spacing = 0.12.em, raw = true)
-                HudText(title.uppercase(), size = 9.sp, spacing = 0.12.em, raw = true)
+    HudButton(kit.player, Modifier.fillMaxSize().softPanel(20.dp), label = "Open the player") {
+        if (rows == 1) Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            TrackCover(track, 44.dp)
+            if (cols >= 3) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                HudText(track.title, size = 10.sp, display = true, spacing = 0.em, raw = true)
+                HudText(track.artist.uppercase(), size = 7.sp, color = t.dim, spacing = 0.14.em, raw = true)
+            } else Spacer(Modifier.weight(1f))
+            PlayButton(kit, track.playing, 40.dp)
+        } else Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TrackCover(track, if (cols >= 3) 72.dp else 56.dp)
+                if (cols >= 3) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    HudText(if (track.playing) "NOW PLAYING" else "PAUSED", size = 7.sp, color = t.dim, spacing = 0.14.em)
+                    HudText(track.title, size = 13.sp, display = true, spacing = 0.em, maxLines = 2, raw = true)
+                    HudText(track.artist.uppercase(), size = 7.sp, color = t.dim, spacing = 0.14.em, raw = true)
+                }
+            }
+            if (cols < 3) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                HudText(track.title, size = 10.sp, display = true, spacing = 0.em, maxLines = 2, raw = true)
+                HudText(track.artist.uppercase(), size = 7.sp, color = t.dim, spacing = 0.14.em, raw = true)
+            }
+            val k = if (track.duration > 0) (track.position.toFloat() / track.duration).coerceIn(0f, 1f) else 0f
+            Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(t.line(.14f))) { Box(Modifier.fillMaxWidth(k).fillMaxHeight().background(t.fg)) }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+                HudButton({ kit.media(MediaAction.PREV) }, label = "Previous") { LineIcon(Icons.PREV, size = 18.dp, stroke = 2f) }
+                PlayButton(kit, track.playing, 44.dp)
+                HudButton({ kit.media(MediaAction.NEXT) }, label = "Next") { LineIcon(Icons.NEXT, size = 18.dp, stroke = 2f) }
             }
         }
     }
 }
 
+/** What's next: one row shows the first; taller shows as many as fit, the first in the accent. */
 @Composable
-private fun PowerWidget(kit: HomeKit) {
+private fun NextWidget(kit: HomeKit, rows: Int) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val now = System.currentTimeMillis()
+    val shown = kit.plans.orEmpty().filter { it.at >= now }.map { clockOf(it.at) to it.title }.ifEmpty { listOfNotNull(kit.next?.let { clockOf(it.begin) to it.title }) }
+    if (rows == 1) return Row(Modifier.fillMaxSize().softPanel(20.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        LitIcon(Lucide.CALENDAR, 26.dp)
+        val first = shown.firstOrNull()
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            HudText(first?.first ?: "NOTHING NEXT", size = 9.sp, color = if (first != null) accent else t.dim, spacing = 0.12.em, raw = first != null)
+            first?.let { HudText(it.second.uppercase(), size = 8.sp, spacing = 0.1.em, maxLines = 1, raw = true, scroll = false) }
+        }
+    }
+    Column(Modifier.fillMaxSize().softPanel(22.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LitIcon(Lucide.CALENDAR, 26.dp)
+        if (shown.isEmpty()) HudText("NOTHING NEXT", size = 8.sp, color = t.dim, spacing = 0.14.em)
+        shown.take(rows * 2 - 1).forEachIndexed { i, (at, title) ->
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                HudText(at, size = 9.sp, color = if (i == 0) accent else t.dim, spacing = 0.12.em, raw = true)
+                HudText(title.uppercase(), size = 9.sp, spacing = 0.1.em, maxLines = 2, raw = true)
+            }
+        }
+    }
+}
+
+/** Power: the level and a bar; taller, the level gets big. */
+@Composable
+private fun PowerWidget(kit: HomeKit, rows: Int) {
     val t = LocalTokens.current; val level = kit.power?.level ?: 0
-    Column(Modifier.fillMaxSize().softPanel(22.dp).padding(14.dp), Arrangement.Center, Alignment.Start) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().softPanel(22.dp).padding(14.dp), if (rows > 1) Arrangement.SpaceBetween else Arrangement.Center, Alignment.Start) {
+        if (rows > 1) {
+            LitIcon(Lucide.BATTERY, 26.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText(kit.pwr, size = 34.sp, display = true, spacing = 0.em, raw = true)
+                HudText(if (kit.power?.charging == true) "CHARGING" else "PWR", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
+            }
+        } else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             HudText(if (kit.power?.charging == true) "CHARGING" else "PWR", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
             HudText(kit.pwr, size = 15.sp, display = true, spacing = 0.02.em, raw = true)
         }
@@ -290,15 +342,35 @@ private fun PowerWidget(kit: HomeKit) {
     }
 }
 
+/** The weather: one row is now; taller, the temperature gets big and the next hours show under it. */
 @Composable
-private fun WeatherWidget(kit: HomeKit) {
-    val wx = kit.atmos?.weather
+private fun WeatherWidget(kit: HomeKit, cols: Int, rows: Int) {
+    val t = LocalTokens.current; val wx = kit.atmos?.weather
     HudButton(kit.tapWeather, Modifier.fillMaxSize().softPanel(22.dp), label = "The weather") {
-        Row(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        if (rows == 1 || wx == null) Row(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             LitIcon(Lucide.CLOUD_SUN, 26.dp)
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 HudText(kit.temp, size = 15.sp, display = true, spacing = 0.02.em, raw = true)
-                HudText(wx?.cond ?: "NO WEATHER", size = 7.sp, color = LocalTokens.current.dim, spacing = 0.14.em)
+                HudText(wx?.cond ?: "NO WEATHER", size = 7.sp, color = t.dim, spacing = 0.14.em)
+            }
+        } else Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
+                LitIcon(Lucide.CLOUD_SUN, 26.dp)
+                HudText("H${wx.hi} L${wx.lo}", size = 7.5.sp, color = t.dim, spacing = 0.12.em, raw = true)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                HudText("${wx.temp}°", size = 34.sp, display = true, spacing = 0.em, raw = true)
+                HudText(wx.cond, size = 7.5.sp, color = t.dim, spacing = 0.14.em)
+            }
+            // the next hours, as many as the width holds
+            val hour = java.time.LocalTime.now().hour
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                wx.hourTemps.withIndex().drop(hour + 1).take(cols * 2).forEach { (h, v) ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        HudText("$v°", size = 8.sp, spacing = 0.04.em, raw = true)
+                        HudText("%02d".format(h), size = 7.sp, color = t.dim, spacing = 0.04.em, raw = true)
+                    }
+                }
             }
         }
     }

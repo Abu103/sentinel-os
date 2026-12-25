@@ -229,7 +229,7 @@ private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, 
                 AppIcon(a.key, s, icon, size)
                 alerts[a.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp)) }
             }
-            HudText(a.label(s), size = label.sp, color = t.fg, spacing = 0.1.em, raw = true)
+            HudText(a.label(s), size = label.sp, color = t.fg, spacing = 0.1.em, raw = true, scroll = false)
         }
     }
 }
@@ -240,7 +240,7 @@ private fun IndexKit.Line(a: AppEntry, size: Dp = 40.dp, end: @Composable RowSco
     HudButton({ launch(a.key) }, Modifier.fillMaxWidth().height(size + 14.dp), label = a.label(s), onLongClick = { hold(a.key) }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             AppIcon(a.key, s, icon, size)
-            HudText(a.label(s), Modifier.weight(1f), size = 10.sp, spacing = 0.16.em, raw = true)
+            HudText(a.label(s), Modifier.weight(1f), size = 10.sp, spacing = 0.16.em, raw = true, scroll = false)
             alerts[a.key]?.let { Badge(it) }
             end()
         }
@@ -289,7 +289,7 @@ private fun NewUnits(kit: IndexKit, fresh: List<AppEntry>) {
         fresh.forEach { a ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 AppIcon(a.key, kit.s, kit.icon, 40.dp)
-                HudText(a.label(kit.s), Modifier.weight(1f), size = 10.sp, spacing = 0.16.em, raw = true)
+                HudText(a.label(kit.s), Modifier.weight(1f), size = 10.sp, spacing = 0.16.em, raw = true, scroll = false)
                 HudButton({ kit.update { it.toggleDock(a.key) } }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (full) t.line(.08f) else t.fg), label = "Add ${a.label(kit.s)} to the dock") {
                     HudText(if (full) "DOCK FULL" else "ADD TO DOCK", Modifier.padding(horizontal = 11.dp), size = 7.5.sp, color = if (full) t.dim else t.bg, spacing = 0.16.em)
                 }
@@ -375,7 +375,7 @@ private fun DashIndex(kit: IndexKit) {
                                 HudButton({ kit.launch(a.key) }, Modifier.weight(1f).softPanel(20.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
                                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         AppIcon(a.key, kit.s, kit.icon, 44.dp)
-                                        HudText(a.label(kit.s), size = 9.5.sp, spacing = 0.16.em, raw = true)
+                                        HudText(a.label(kit.s), size = 9.5.sp, spacing = 0.16.em, raw = true, scroll = false)
                                         HudText(kit.alerts[a.key]?.let { "$it NEW" } ?: a.type(kit.s).title.substringBefore(' '), size = 7.sp, color = accent, spacing = 0.16.em)
                                     }
                                 }
