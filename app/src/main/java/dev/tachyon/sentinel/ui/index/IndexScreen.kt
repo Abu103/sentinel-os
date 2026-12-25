@@ -97,6 +97,8 @@ import dev.tachyon.sentinel.data.visibleApps
 import dev.tachyon.sentinel.data.autoLaunchTarget
 import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
 import dev.tachyon.sentinel.data.AlphaMode
+import dev.tachyon.sentinel.data.IndexStyle
+import dev.tachyon.sentinel.data.indexNow
 import dev.tachyon.sentinel.data.letterIndex
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
@@ -123,7 +125,10 @@ fun IndexScreen(
     onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
     alerts: Map<String, Int> = emptyMap(), onSettings: () -> Unit = {},
     unlock: (() -> Unit) -> Unit = { it() },
+    style: IndexStyle = s.indexNow, preview: Boolean = false,
 ) {
+    // HOME › APPEARANCE: the other styles draw the INDEX their own way
+    if (style != IndexStyle.SENTINEL) return StyledIndex(style, apps, s, uses, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, preview)
     // PRIVATE opens with the fingerprint and closes again whenever the INDEX does
     var unlocked by remember { mutableStateOf(false) }
     val t = LocalTokens.current
@@ -133,7 +138,7 @@ fun IndexScreen(
     val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
     val counts = remember(apps, s.hidden, s.categories) { apps.filter { it.key !in s.hidden }.groupingBy { it.type(s) }.eachCount() }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (s.autoFocus) focus.requestFocus() }
+    LaunchedEffect(Unit) { if (s.autoFocus && !preview) focus.requestFocus() }
     val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
     fun dismiss() { keyboard?.hide(); focusManager.clearFocus() }
     val launch = { key: String -> autoArmed = false; dismiss(); onLaunch(key) }

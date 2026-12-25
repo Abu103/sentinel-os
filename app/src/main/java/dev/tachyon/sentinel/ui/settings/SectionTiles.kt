@@ -225,6 +225,7 @@ private fun LiveValue(title: String, s: Settings, apps: List<AppEntry>, access: 
         "ICONS" -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { LineIcon(Lucide.SHAPES, size = 14.dp, color = ink, stroke = 2f); LineIcon(Lucide.PALETTE, size = 14.dp, color = ink, stroke = 2f) }
         "WALLPAPER" -> Word(s.wallpaper.name.replace('_', ' '))
         "ATMOS" -> Word("°${s.wxUnit.name}")
+        "HOME" -> Word(s.homeStyle.name)
         "READOUTS" -> Word(s.slots.joinToString(" ") { it.name })
         "DOCK" -> {
             val load = LocalAppIcon.current

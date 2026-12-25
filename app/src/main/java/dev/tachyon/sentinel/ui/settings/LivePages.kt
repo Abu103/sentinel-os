@@ -143,6 +143,10 @@ import dev.tachyon.sentinel.ui.launch.NewsTour
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.Hatch
 import dev.tachyon.sentinel.ui.HudButton
+import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.ui.softPanel
+import dev.tachyon.sentinel.data.HomeStyle
+import dev.tachyon.sentinel.data.indexNow
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
@@ -501,8 +505,20 @@ private fun CityChips(s: Settings, onUpdate: Update) {
 // ---------- 08 HOME
 
 @Composable
-fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
+fun ColumnScope.HomePage(s: Settings, onUpdate: Update, onAppearance: () -> Unit = {}) {
     val t = LocalTokens.current
+    // APPEARANCE: the home and INDEX styles, on a page of their own
+    HudButton(onAppearance, Modifier.fillMaxWidth().softPanel(20.dp).testTag("openAppearance"), label = "Appearance") {
+        Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+            LitIcon(Lucide.HOME)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText("APPEARANCE", size = 10.sp, spacing = 0.18.em)
+                HudText("${s.homeStyle.name} HOME · ${s.indexNow.name} INDEX", size = 7.5.sp, color = t.dim, spacing = 0.14.em, raw = true)
+            }
+            LineIcon(Lucide.CHEVRON_RIGHT, size = 14.dp, color = t.dim, stroke = 2f)
+        }
+    }
+    if (s.homeStyle != HomeStyle.SENTINEL) Note("THE PARTS BELOW SHAPE THE SENTINEL HOME · ${s.homeStyle.name} KEEPS THE HEADER, THE DOCK AND THE GESTURES")
     // a small home screen: tap a part to hide or show it
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).border(1.dp, t.line(.14f), RoundedCornerShape(22.dp)).padding(14.dp, 12.dp).testTag("miniHome"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Zone("HEADER", s.showHeader, { onUpdate { it.copy(showHeader = !it.showHeader) } }) {

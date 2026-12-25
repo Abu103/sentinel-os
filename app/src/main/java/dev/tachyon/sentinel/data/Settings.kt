@@ -251,6 +251,10 @@ data class Settings(
     val groupSignals: Boolean = true,
     val panelStyle: PanelStyle = PanelStyle.ORIGINAL,
     val look: AppLook = AppLook.SOFT,
+    /** HOME › APPEARANCE: the home's layout, the INDEX's, and whether the INDEX follows the home (see [indexNow]). */
+    val homeStyle: HomeStyle = HomeStyle.SENTINEL,
+    val indexStyle: IndexStyle = IndexStyle.SENTINEL,
+    val matchIndex: Boolean = true,
     /** Units behind the fingerprint: out of the INDEX, search, the dock and home, in PRIVATE at the end of the INDEX. */
     val privateApps: List<String> = emptyList(),
     val standby: Boolean = true,

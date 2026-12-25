@@ -2,6 +2,8 @@ package dev.tachyon.sentinel.ui.home
 
 import androidx.compose.foundation.layout.size
 import dev.tachyon.sentinel.data.HomeSearch
+import dev.tachyon.sentinel.data.HomeStyle
+import dev.tachyon.sentinel.system.screenTime
 import dev.tachyon.sentinel.data.swapDock
 import dev.tachyon.sentinel.data.TapTo
 import android.provider.AlarmClock
@@ -184,7 +186,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     var briefed by remember { mutableStateOf(briefs.getString("day", null)) }
     val due = s.briefing && briefingDue(briefed, today, remember(minute) { LocalTime.now().hour })
     val plans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(emptyList(), due) { if (due) value = withContext(Dispatchers.IO) { todayPlans(ctx) } }
-    val next by produceState<NextEvent?>(null, s.nextLine, minute) { if (s.nextLine) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
+    // the APPEARANCE styles show the next event, today's plans (CLASSIC, BRIEF) and screen time by the hour (SIGNAL) on their own
+    val styled = s.homeStyle != HomeStyle.SENTINEL
+    val next by produceState<NextEvent?>(null, s.nextLine, styled, minute) { if (s.nextLine || styled) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
+    val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, minute) {
+        if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
+    }
+    val hours by produceState<List<Long>?>(null, s.homeStyle, minute) { if (s.homeStyle == HomeStyle.SIGNAL) value = withContext(Dispatchers.IO) { screenTime(ctx) } }
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
     val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
     val notif = if (ui.access.notifications) ui.signals.sumOf { it.count }.toString().padStart(2, '0') else "--"
@@ -303,7 +311,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     onSwap = if (s.layoutLock) null else { a, b -> vm.update { it.swapDock(a, b) } })
             }
         }
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
+        if (styled) StyledHome(HomeKit(
+            s, clock, ui.apps, dock, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } },
+            track, ui.atmos, power, ui.uses, next, dayPlans, hours, unitCount(ui.apps, s),
+            launch = vm::launch, hold = vm::openMenu, index = { search -> vm.open(if (search) View.SEARCH else View.INDEX) }, openSignals = { vm.act(Action.SIGNALS) },
+            media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather,
+        ))
+        else BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
             if (maxWidth > maxHeight) Row(Modifier.fillMaxSize().testTag("homeWide"), Arrangement.spacedBy(Gap.Xl)) {
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Center) { top() }
                 Column(Modifier.weight(1f).fillMaxHeight()) { bottom() }

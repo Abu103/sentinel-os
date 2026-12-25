@@ -162,6 +162,8 @@ fun SystemConfig(
     var walls by rememberSaveable { mutableStateOf(false) }
     if (walls) return WallpaperPicker(s, onUpdate, onPickWallpaper, wallpaperFile, wallpaperName, onDeleteWallpaper) { walls = false }
     var fonts by rememberSaveable { mutableStateOf(false) }
+    var looks by rememberSaveable { mutableStateOf(false) }
+    if (looks) return AppearancePage(s, apps, onUpdate) { looks = false }
     var viz by rememberSaveable { mutableStateOf(false) }
     if (viz) return VisualizerPicker(s, onUpdate, access.microphone, grants.microphone) { viz = false }
     if (fonts) return FontPicker(s, onUpdate, onPickFont, customFont) { fonts = false }
@@ -222,7 +224,7 @@ fun SystemConfig(
                 Section("07", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") { AtmosPage(s, onUpdate, access, grants) }
             }
             item {
-                Section("08", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) }
+                Section("08", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) { looks = true } }
             }
             item {
                 Section("09", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
