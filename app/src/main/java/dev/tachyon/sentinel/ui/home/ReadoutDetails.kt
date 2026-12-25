@@ -61,7 +61,7 @@ import kotlin.math.sin
 
 /** A readout opened up: the big value with what it means beside it, its picture, then the rest as tiles. */
 @Composable
-fun ReadoutDetails(d: Detail, onClose: () -> Unit, onCheckup: (() -> Unit)? = null) = Sheet(onClose, edge = LocalTokens.current.fg) {
+fun ReadoutDetails(d: Detail, onCheckup: (() -> Unit)? = null, onClose: () -> Unit) = Sheet(onClose, edge = LocalTokens.current.fg) {
     val t = LocalTokens.current
     Row(Modifier.fillMaxWidth().testTag("readoutDetails"), Arrangement.SpaceBetween, Alignment.Top) {
         Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {

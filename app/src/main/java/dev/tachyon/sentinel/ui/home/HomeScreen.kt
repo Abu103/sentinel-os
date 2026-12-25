@@ -407,8 +407,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             val d by produceState(dev.tachyon.sentinel.data.Detail(r.name, values[r] ?: "--"), r, battery, net, minute, deg?.div(5)?.toInt()) {
                 value = withContext(Dispatchers.IO) { detailFor(r, ctx, s, battery, ui, net, speeds.toList(), today, sun, deg) }
             }
-            ReadoutDetails(if (r == Readout.COUNT) d.copy(title = s.countName.uppercase().ifBlank { "T-MINUS" }) else d, { detail = null },
-                { detail = null; vm.open(View.CHECKUP) }.takeIf { r == Readout.PWR || r == Readout.TEMP || r == Readout.STOR })
+            ReadoutDetails(if (r == Readout.COUNT) d.copy(title = s.countName.uppercase().ifBlank { "T-MINUS" }) else d,
+                onCheckup = { detail = null; vm.open(View.CHECKUP) }.takeIf { r == Readout.PWR || r == Readout.TEMP || r == Readout.STOR }) { detail = null }
         }
     }
 }
