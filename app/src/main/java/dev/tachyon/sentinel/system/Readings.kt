@@ -25,6 +25,7 @@ import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.dataText
 import dev.tachyon.sentinel.data.dayPassed
 import dev.tachyon.sentinel.data.moonAt
+import dev.tachyon.sentinel.data.perHour
 import dev.tachyon.sentinel.data.screenHours
 import dev.tachyon.sentinel.data.spanText
 import java.time.Instant
@@ -66,6 +67,14 @@ fun screenTime(ctx: Context): List<Long>? = runCatching {
             UsageEvents.Event.SCREEN_NON_INTERACTIVE -> add(e.timeStamp to false)
         }
     }, start, now)
+}.getOrNull()
+
+/** How many times the phone was unlocked in each hour of today; null without usage access. */
+fun unlocks(ctx: Context): List<Int>? = runCatching {
+    if (!usageAllowed(ctx)) return null
+    val start = dayStart()
+    val log = ctx.getSystemService(UsageStatsManager::class.java).queryEvents(start, System.currentTimeMillis()); val e = UsageEvents.Event()
+    perHour(buildList { while (log.getNextEvent(e)) if (e.eventType == UsageEvents.Event.KEYGUARD_HIDDEN) add(e.timeStamp) }, start)
 }.getOrNull()
 
 /** Mobile data used (down and up) since [from], in bytes; null without usage access. */

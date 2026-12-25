@@ -38,7 +38,10 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.DayPlan
 import dev.tachyon.sentinel.data.MediaAction
+import dev.tachyon.sentinel.data.HourChart
 import dev.tachyon.sentinel.data.NextEvent
+import dev.tachyon.sentinel.data.Readout
+import dev.tachyon.sentinel.data.slotsOf
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.Track
@@ -74,9 +77,15 @@ class HomeKit(
     val uses: Map<String, Int>, val next: NextEvent?, val plans: List<DayPlan>?, val hours: List<Long>?, val units: Int,
     val launch: (String) -> Unit = {}, val hold: (String) -> Unit = {}, val index: (search: Boolean) -> Unit = {}, val openSignals: () -> Unit = {},
     val media: (MediaAction) -> Unit = {}, val player: () -> Unit = {}, val tapClock: () -> Unit = {}, val tapWeather: () -> Unit = {},
-    /** A double tap or a hold on the style's own empty space (CLASSIC's pages), passed on to GESTURES. */
+    /** A double tap on the style's own empty space (CLASSIC's pages), passed on to GESTURES. */
     val act: (Gesture) -> Unit = {},
+    /** Every readout's value now, SIGNAL's hourly charts, a way to change settings and to open SYSTEM CONFIG at a section. */
+    val readings: Map<Readout, String> = emptyMap(), val hourly: Map<HourChart, List<Int>> = emptyMap(),
+    val update: ((Settings) -> Settings) -> Unit = {}, val config: (String?) -> Unit = {},
 ) {
+    /** What the home's slot [i] shows, null being POSTER's seconds. */
+    fun slot(i: Int) = s.slotsOf(s.homeStyle).getOrNull(i)
+    fun value(r: Readout?) = r?.let { readings[it] } ?: "--"
     val notif get() = signals.sumOf { it.count }
     val temp get() = atmos?.let { "${it.weather.temp}°" } ?: "--"
     val pwr get() = power?.let { "${it.level}%" } ?: "--"
@@ -95,9 +104,12 @@ fun previewKit(s: Settings, apps: List<AppEntry>, icon: (String) -> ImageBitmap?
         val chat = apps.firstOrNull { "whatsapp" in it.pkg || "telegram" in it.pkg || "messag" in it.pkg } ?: apps.firstOrNull()
         val signals = listOfNotNull(chat?.let { Signal("sample", it.pkg, it.userId, "SAM", "Are we still on for eight?", now, ongoing = false, summary = false, app = it.name, count = 3) })
         val wx = Weather(24, "CLOUDY", 9, 27, 19, 30, hourTemps = List(24) { h -> 18 + (if (h in 6..15) h - 6 else 15 - (h - 15).coerceAtLeast(0)).coerceIn(0, 9) })
+        val day = List(24) { h -> if (h in 7..22) h % 5 + 2 else 0 }
         HomeKit(s, clock, apps, dockApps(apps, s), emptyMap(), icon, signals, null, Atmos(wx, "HERE"), Power(82, false, null), emptyMap(),
-            NextEvent(now + 2 * hour, "DENTIST"), listOf(DayPlan(16f, 17f, now + 2 * hour, "DENTIST")), List(24) { h -> if (h in 7..22) (h % 5 + 2) * 240_000L else 0L },
-            unitCount(apps, s))
+            NextEvent(now + 2 * hour, "DENTIST"), listOf(DayPlan(16f, 17f, now + 2 * hour, "DENTIST")), day.map { it * 240_000L },
+            unitCount(apps, s), readings = mapOf(Readout.PWR to "82%", Readout.NOTIF to "03", Readout.WX to "24°", Readout.RAIN to "30%", Readout.NEXT to clockOf(now + 2 * hour),
+                Readout.NET to "WIFI", Readout.ALARM to "07:00", Readout.STEPS to "3,265", Readout.SUN to "SET 18:40"),
+            hourly = mapOf(HourChart.SCREEN to day.map { it * 4 }, HourChart.TEMP to wx.hourTemps))
     }
 }
 
@@ -165,7 +177,7 @@ fun ColumnScope.HomeFoot(kit: HomeKit) {
 
 /** A soft tile with a big value over a small label, the readout of every style; [icon] adds a lit icon on top. */
 @Composable
-fun ValueTile(label: String, value: String, modifier: Modifier = Modifier, icon: String? = null, big: TextUnit = 15.sp, onClick: (() -> Unit)? = null) {
+fun ValueTile(label: String, value: String, modifier: Modifier = Modifier, icon: String? = null, big: TextUnit = 15.sp, onClick: (() -> Unit)? = null, onLongClick: (() -> Unit)? = null) {
     val t = LocalTokens.current
     val body = @Composable {
         Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,8 +188,8 @@ fun ValueTile(label: String, value: String, modifier: Modifier = Modifier, icon:
             }
         }
     }
-    if (onClick == null) Box(modifier.softPanel(16.dp)) { body() }
-    else HudButton(onClick, modifier.softPanel(16.dp), label = label) { body() }
+    if (onClick == null && onLongClick == null) Box(modifier.softPanel(16.dp)) { body() }
+    else HudButton(onClick ?: {}, modifier.softPanel(16.dp), label = label, onLongClick = onLongClick) { body() }
 }
 
 /** A song's cover, or the accent with a note while it has none. */
