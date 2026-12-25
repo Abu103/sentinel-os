@@ -272,7 +272,7 @@ fun IndexScreen(
                     Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
-        if (s.focusSearch) FocusLayer(focusState, list, s, icon, launch)
+        if (s.focusSearch) FocusLayer(focusState, list, s, icon, launch) { dismiss(); onHold(it) }
         // made once, reading the newest list and launcher when used, so the strip never restarts its gesture
         val latest by rememberUpdatedState(Triple(list, s, launch))
         val hooks = remember(focusState) { focusState.hooks({ latest.first }, { latest.second }) { latest.third(it) } }.takeIf { s.focusSearch }
