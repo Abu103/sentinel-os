@@ -133,6 +133,8 @@ data class Settings(
     /** When APPLY was last tapped: Android's home screen takes the wallpaper, with its accent and dim, only then. */
     val wpApplied: Long = 0,
     // home
+    /** The quick note under the clock, when there is one; editing it opens from its own tap. */
+    val showNote: Boolean = true,
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
     val showHeader: Boolean = true,
     /** The dock on home; off, the UNITS handle and a swipe up still open the INDEX. */
