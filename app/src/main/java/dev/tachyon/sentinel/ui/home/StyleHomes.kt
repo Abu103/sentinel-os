@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.DashMode
+import dev.tachyon.sentinel.data.dockOn
 import dev.tachyon.sentinel.data.HomeStyle
 import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.label
