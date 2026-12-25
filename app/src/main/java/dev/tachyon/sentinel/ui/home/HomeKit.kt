@@ -156,7 +156,8 @@ fun ColumnScope.HomeFoot(kit: HomeKit) {
     UnitsHandle(kit, Modifier.align(Alignment.CenterHorizontally))
     if (kit.s.dockOn) {
         Spacer(Modifier.height(4.dp))
-        Dock(kit.dock, kit.s, kit.alerts, kit.icon, kit.launch, kit.hold)
+        // the styles sit 14 dp from the edges; the dock keeps SENTINEL's 24, so it is the same size on every home
+        Box(Modifier.padding(horizontal = 10.dp)) { Dock(kit.dock, kit.s, kit.alerts, kit.icon, kit.launch, kit.hold) }
     } else Spacer(Modifier.height(8.dp))
 }
 
