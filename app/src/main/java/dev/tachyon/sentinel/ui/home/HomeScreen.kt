@@ -214,13 +214,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         ui.atmos?.weather?.hourTemps?.takeIf { it.size == 24 }?.let { HourChart.TEMP to it },
     ).toMap()
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
+    val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
+    val notif = if (ui.access.notifications) ui.signals.sumOf { it.count }.toString().padStart(2, '0') else "--"
     /** Every readout's value now: those worked out in the background, and the live ones home already follows. */
     fun readings() = values + (Readout.NOTIF to notif) + listOfNotNull(netState.value?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, ui.atmos?.let { Readout.RAIN to "${it.weather.rain}%" },
         ui.atmos?.weather?.uv?.let { Readout.UV to "$it" }, ui.atmos?.air?.let { Readout.AIR to "${it.aqi}" },
         power?.let { Readout.PWR to "${it.level}%" }, sun?.let { Readout.SUN to "${it.label} ${clockOf(it.at)}" },
         Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) })
-    val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
-    val notif = if (ui.access.notifications) ui.signals.sumOf { it.count }.toString().padStart(2, '0') else "--"
     val buzz = rememberFeedback()
     // SIDE PAGES: a swipe right pulls one in from the left edge, a swipe left one from the right; GESTURES picks which page each shows. 0 is home, 1 the page
     val fromLeft = remember { androidx.compose.animation.core.Animatable(0f) }
