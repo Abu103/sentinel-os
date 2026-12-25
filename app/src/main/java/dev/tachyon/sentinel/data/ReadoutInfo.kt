@@ -34,3 +34,11 @@ fun pickSlot(slots: List<Readout>, i: Int, r: Readout): List<Readout> = slots.to
     if (at >= 0 && at != i) this[at] = this[i]
     this[i] = r
 }
+
+/** A readout's value as a 0 to 1 share when it is written as a percentage ("84%"); null for anything else. */
+fun percentValue(text: String): Float? {
+    val t = text.trim()
+    if (!t.endsWith("%")) return null
+    val n = t.removeSuffix("%").trim().toFloatOrNull() ?: return null
+    return (n / 100f).coerceIn(0f, 1f)
+}

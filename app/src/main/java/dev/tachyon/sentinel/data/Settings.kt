@@ -64,6 +64,8 @@ enum class IconShape { ROUND, SQUIRCLE, SQUARE }
 enum class HeaderStyle { FULL, MINIMAL, OFF }
 /** Battery saver look: off, forced on, or on by itself under 20 %. */
 enum class Saver { OFF, ON, AUTO }
+/** How the readouts under the clock draw: lines as ever, rounded pills, or rings around their values. */
+enum class ReadoutStyle { LINES, PILLS, RINGS }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
@@ -167,6 +169,8 @@ data class Settings(
     /** A notification when rain is about to start, from the weather forecast. */
     val rainAlert: Boolean = false,
     val readoutIcons: Boolean = true,
+    /** How the readouts under the clock draw: lines as ever, pills, or rings. */
+    val readoutStyle: ReadoutStyle = ReadoutStyle.LINES,
     val searchBottom: Boolean = false,
     /** A line under the clock with the next calendar event and how long until it starts. */
     val nextLine: Boolean = false,
