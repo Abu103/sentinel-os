@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
 import dev.tachyon.sentinel.data.AppCategory
 import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.HeaderStyle
 import dev.tachyon.sentinel.data.IndexStyle
 import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Settings
@@ -175,15 +176,16 @@ private fun IndexKit.Field(
     )
 }
 
-/** The 1.3 HUD line on top of each style. */
+/** The 1.3 HUD line on top of each style. HEADER OFF leaves it out; MINIMAL keeps the unit and status short. */
 @Composable
 private fun IndexHud(s: Settings) {
     val t = LocalTokens.current
-    if (!s.showHeader) return
+    if (s.headerStyle == HeaderStyle.OFF) return
+    val minimal = s.headerStyle == HeaderStyle.MINIMAL
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         HudText("UNIT //", size = 7.5.sp, color = t.dim, spacing = 0.22.em, raw = true)
         HudText(s.unitId, size = 7.5.sp, spacing = 0.22.em, raw = true)
-        HudText("SEC_INDEX", size = 7.5.sp, color = t.dim, spacing = 0.22.em, raw = true)
+        if (!minimal) HudText("SEC_INDEX", size = 7.5.sp, color = t.dim, spacing = 0.22.em, raw = true)
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(6.dp).background(LocalAccent.current))
         HudText(s.statusWord, size = 7.5.sp, color = t.dim, spacing = 0.22.em)

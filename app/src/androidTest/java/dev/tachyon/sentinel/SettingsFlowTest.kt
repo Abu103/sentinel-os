@@ -40,6 +40,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.Face
+import dev.tachyon.sentinel.data.HeaderStyle
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.UiIcons
 import dev.tachyon.sentinel.data.IconStyle
@@ -187,11 +188,13 @@ class SettingsFlowTest {
     }
 
     @Test fun homePartsHideFromTheLittleHome() {
-        host(Settings(showHeader = true, briefing = false)) { s, update -> SystemConfig(s, apps, update, {}) }
+        host(Settings(headerStyle = HeaderStyle.FULL, briefing = false)) { s, update -> SystemConfig(s, apps, update, {}) }
         open("HOME")
         rule.onNodeWithTag("zone_HEADER").performClick()
-        rule.runOnIdle { assertEquals(false, current.showHeader) }
+        rule.runOnIdle { assertEquals(HeaderStyle.OFF, current.headerStyle) }
         rule.onNodeWithText("HEADER · OFF").assertExists()
+        rule.onNodeWithText("MINIMAL").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(HeaderStyle.MINIMAL, current.headerStyle) }
         rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("tile_BRIEFING"))
         rule.onNodeWithTag("tile_BRIEFING").performClick()
         rule.runOnIdle { assertEquals(true, current.briefing) }

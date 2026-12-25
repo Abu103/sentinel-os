@@ -112,6 +112,16 @@ class SettingsTest {
         assertEquals(false, s.hideNavBar)
     }
 
+    @Test fun headerStylesDefaultFullAndOldHiddenHeaderLoadsOff() {
+        assertEquals(HeaderStyle.FULL, Settings().headerStyle)
+        assertEquals(HeaderStyle.OFF, decodeSettings("""{"showHeader":false}""").headerStyle)
+        assertEquals(HeaderStyle.FULL, decodeSettings("""{"showHeader":true}""").headerStyle)
+        assertEquals(HeaderStyle.MINIMAL, decodeSettings("""{"headerStyle":"MINIMAL"}""").headerStyle)
+        assertEquals(HeaderStyle.FULL, decodeSettings("""{"showHeader":false,"headerStyle":"FULL"}""").headerStyle)
+        val s = Settings(headerStyle = HeaderStyle.MINIMAL)
+        assertEquals(s, decodeSettings(encodeSettings(s)))
+    }
+
     @Test fun signalDefaults() {
         assertEquals(true, Settings().badges)
         assertEquals(true, Settings().previews)

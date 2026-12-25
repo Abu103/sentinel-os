@@ -127,7 +127,7 @@ fun BriefingSheet(day: LocalDate, unit: String, plans: List<DayPlan>?, weather: 
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).size(38.dp, 4.dp).background(t.fg.copy(alpha = .19f), CircleShape))
-            Header(day, unit, tile, onAway, Modifier.settle(shown, 0))
+            SheetHeader(day, unit, tile, onAway, Modifier.settle(shown, 0))
             NextTile(plans, now, hour, tile, shown, Modifier.settle(shown, 1))
             weather?.let { AtmosTile(it, hour.toInt(), tile, shown, Modifier.settle(shown, 2)) }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).settle(shown, 3), Arrangement.spacedBy(10.dp)) {
@@ -139,7 +139,7 @@ fun BriefingSheet(day: LocalDate, unit: String, plans: List<DayPlan>?, weather: 
 }
 
 @Composable
-private fun Header(day: LocalDate, unit: String, tile: Color, onAway: () -> Unit, modifier: Modifier) {
+private fun SheetHeader(day: LocalDate, unit: String, tile: Color, onAway: () -> Unit, modifier: Modifier) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val hi = when (LocalTime.now().hour) { in 5..11 -> "GOOD MORNING"; in 12..17 -> "GOOD AFTERNOON"; else -> "GOOD EVENING" }
     Row(modifier.fillMaxWidth().padding(top = Gap.Xs), verticalAlignment = Alignment.CenterVertically) {

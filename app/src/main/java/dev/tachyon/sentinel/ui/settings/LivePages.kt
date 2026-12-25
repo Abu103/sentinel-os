@@ -147,6 +147,7 @@ import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.LitIcon
 import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.data.HomeStyle
+import dev.tachyon.sentinel.data.HeaderStyle
 import dev.tachyon.sentinel.data.indexNow
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.Icons
@@ -515,11 +516,13 @@ private fun CityChips(s: Settings, onUpdate: Update) {
 @Composable
 fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
     val t = LocalTokens.current
+    val headerOn = s.headerStyle != HeaderStyle.OFF
     if (s.homeStyle != HomeStyle.SENTINEL) Note("THE PARTS BELOW SHAPE THE SENTINEL HOME · ${s.homeStyle.name} KEEPS THE HEADER, THE DOCK AND THE GESTURES")
     // a small home screen: tap a part to hide or show it
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).border(1.dp, t.line(.14f), RoundedCornerShape(22.dp)).padding(14.dp, 12.dp).testTag("miniHome"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Zone("HEADER", s.showHeader, { onUpdate { it.copy(showHeader = !it.showHeader) } }) {
-            Row(Modifier.fillMaxWidth().padding(2.dp, 4.dp), Arrangement.SpaceBetween) { HudText("UNIT // ${s.unitId}", size = 8.sp, spacing = 0.2.em); HudText("PWR 84%", size = 8.sp, color = t.dim, spacing = 0.2.em) }
+        Zone("HEADER", headerOn, { onUpdate { it.copy(headerStyle = if (it.headerStyle == HeaderStyle.OFF) HeaderStyle.FULL else HeaderStyle.OFF) } }) {
+            if (s.headerStyle == HeaderStyle.MINIMAL) HudText("UNIT // ${s.unitId}", Modifier.padding(2.dp, 4.dp), size = 8.sp, spacing = 0.2.em)
+            else Row(Modifier.fillMaxWidth().padding(2.dp, 4.dp), Arrangement.SpaceBetween) { HudText("UNIT // ${s.unitId}", size = 8.sp, spacing = 0.2.em); HudText("PWR 84%", size = 8.sp, color = t.dim, spacing = 0.2.em) }
         }
         HudText("16:46", Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp), size = 40.sp, display = true, spacing = 0.02.em)
         if (s.media == MediaMode.TAB) Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(8.dp)).background(t.line(.1f)).padding(8.dp, 3.dp)) { HudText("♪ NIGHTCALL", size = 7.sp, spacing = 0.14.em) }
@@ -547,7 +550,6 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
     Group("ON SCREEN") {
         SettingRow(if (!s.showDock) "DOCK OFF: THE UNITS HANDLE AND A SWIPE UP STILL OPEN THE INDEX" else "NEXT EVENT COMES FROM YOUR CALENDAR · BRIEFING OPENS ONCE IN THE MORNING") {
             val tiles = listOf(
-                Triple("HEADER", Lucide.USER, s.showHeader) to { st: Settings -> st.copy(showHeader = !st.showHeader) },
                 Triple("READOUTS", Lucide.GAUGE, s.showSlots) to { st: Settings -> st.copy(showSlots = !st.showSlots) },
                 Triple("DOCK", Lucide.DOCK, s.showDock) to { st: Settings -> st.copy(showDock = !st.showDock) },
                 Triple("GESTURE HINT", Lucide.HAND, s.showHint) to { st: Settings -> st.copy(showHint = !st.showHint) },
@@ -560,6 +562,12 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
                 }
             }
         }
+        OptionGroup("HEADER", choices(s.headerStyle, HeaderStyle.FULL to "FULL", HeaderStyle.MINIMAL to "MINIMAL", HeaderStyle.OFF to "OFF") { v -> onUpdate { it.copy(headerStyle = v) } }, 3,
+            hint = when (s.headerStyle) {
+                HeaderStyle.FULL -> "UNIT, SUBTITLE, SECONDS AND STATUS"
+                HeaderStyle.MINIMAL -> "JUST THE UNIT AND STATUS LINE, SMALL"
+                HeaderStyle.OFF -> "OFF · THE CLOCK MOVES UP INTO ITS ROOM"
+            })
         ToggleRow("QUICK NOTE", s.showNote, hint = when {
             s.showNote -> "A LINE UNDER THE CLOCK · TAP IT TO ADD OR EDIT"
             else -> "OFF · THE NOTE STAYS HIDDEN ON HOME"
@@ -732,7 +740,7 @@ fun ColumnScope.IdentityPage(s: Settings, onUpdate: Update, onClose: () -> Unit)
     val secs by produceState(0L) { while (true) { value = (System.currentTimeMillis() - start) / 1000; delay(1000) } }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(18.dp, 16.dp).testTag("liveHeader"), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
         Caption("ON YOUR HOME")
-        Header(s) { "%02d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60) }
+        Header(s, { "%02d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60) })
         if (s.hatch) Hatch(Modifier.width(110.dp))
     }
     Group("THE HEADER") {

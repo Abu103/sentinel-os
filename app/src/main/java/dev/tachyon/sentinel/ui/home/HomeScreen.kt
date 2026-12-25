@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.ui.home
 
 import androidx.compose.foundation.layout.size
 import dev.tachyon.sentinel.data.HomeSearch
+import dev.tachyon.sentinel.data.HeaderStyle
 import dev.tachyon.sentinel.data.HomeStyle
 import dev.tachyon.sentinel.system.screenTime
 import dev.tachyon.sentinel.data.swapDock
@@ -247,9 +248,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         // one column on a phone held upright; side by side, clock left and the rest right, when the screen is wide
         val top: @Composable ColumnScope.() -> Unit = {
             // without the header, the clock and everything under it move up into its room
-            if (s.showHeader) {
-                Header(s, { clock.value.ss })
-                Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
+            when (s.headerStyle) {
+                HeaderStyle.FULL -> {
+                    Header(s, { clock.value.ss })
+                    Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
+                }
+                HeaderStyle.MINIMAL -> Header(s, { clock.value.ss }, minimal = true)
+                HeaderStyle.OFF -> Unit
             }
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)

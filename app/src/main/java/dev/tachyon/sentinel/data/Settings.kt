@@ -60,6 +60,8 @@ enum class TapTo { SENTINEL, APP, NONE, PREVIEW }
 enum class HomeSearch { OFF, BESIDE, JOINED }
 /** The tile behind THEMED icons. */
 enum class IconShape { ROUND, SQUIRCLE, SQUARE }
+/** The header over the clock: everything on it, only the unit and status line, or gone. */
+enum class HeaderStyle { FULL, MINIMAL, OFF }
 /** Battery saver look: off, forced on, or on by itself under 20 %. */
 enum class Saver { OFF, ON, AUTO }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
@@ -149,7 +151,8 @@ data class Settings(
     /** The quick note under the clock, when there is one; editing it opens from its own tap. */
     val showNote: Boolean = true,
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
-    val showHeader: Boolean = true,
+    /** The header's cut: FULL as before, MINIMAL for the unit and status line only, or OFF. An old showHeader off wears OFF. */
+    val headerStyle: HeaderStyle = HeaderStyle.FULL,
     /** The dock on home; off, the UNITS handle and a swipe up still open the INDEX. */
     val showDock: Boolean = true,
     val showHint: Boolean = true,
@@ -333,7 +336,7 @@ fun decodeSettings(text: String?): Settings =
         doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
         // the weather page's own switch (1.3 betas) became the swipe right in GESTURES
         swipeRight = if ("\"weatherPage\":false" in text) Action.NONE else it.swipeRight,
-        slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+        slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes().headerCut(text) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
 
 /** A font kept where it may not go (Major Mono as labels from before 1.1, say) falls back to that slot's default. */
 private fun Settings.fontsInTheirPlace(): Settings {
@@ -357,6 +360,12 @@ fun Settings.movedPalettes(): Settings {
     val accent = if (to.isEmpty()) SENTINEL_RED else Palettes.first { it.name == to }.colors.first().second
     return copy(palette = to, accent = accent, accent2 = null, favPalettes = favs)
 }
+
+private val oldHiddenHeader = Regex("\"showHeader\"\\s*:\\s*false")
+
+/** An install from before the header styles hid its header with showHeader; that wears OFF now. */
+private fun Settings.headerCut(text: String): Settings =
+    if (headerStyle == HeaderStyle.FULL && "\"headerStyle\"" !in text && oldHiddenHeader.containsMatchIn(text)) copy(headerStyle = HeaderStyle.OFF) else this
 
 /** Readouts that come from the forecast, so weather is fetched for them even with ATMOS off. */
 private val skyReadouts = setOf(Readout.WX, Readout.RAIN, Readout.UV, Readout.AIR, Readout.SUN)

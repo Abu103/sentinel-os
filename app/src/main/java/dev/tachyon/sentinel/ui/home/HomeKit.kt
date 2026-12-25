@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.DayPlan
+import dev.tachyon.sentinel.data.HeaderStyle
 import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.NextEvent
 import dev.tachyon.sentinel.data.Settings
@@ -108,18 +109,19 @@ fun Ticking(
     spacing: TextUnit = 0.22.em, style: TextStyle = TextStyle.Default, text: (ClockState) -> String,
 ) = HudText(text(clock.value), modifier, size = size, color = color, spacing = spacing, display = display, style = style, raw = true)
 
-/** The 1.3 HUD line the styles open with: the unit and the section, then the time with seconds and the status square. HEADER off leaves it out. */
+/** The 1.3 HUD line the styles open with: the unit and the section, then the time with seconds and the status square. HEADER OFF leaves it out; MINIMAL keeps the unit and status short. */
 @Composable
 fun HudLine(kit: HomeKit, sec: String = "SEC_HOME", end: (@Composable RowScope.() -> Unit)? = null) {
     val t = LocalTokens.current; val s = kit.s
-    if (!s.showHeader) return
+    if (s.headerStyle == HeaderStyle.OFF) return
+    val minimal = s.headerStyle == HeaderStyle.MINIMAL
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).testTag("hudLine"), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         HudText("UNIT //", size = 7.5.sp, color = t.dim, spacing = 0.22.em, raw = true)
         HudText(s.unitId, size = 7.5.sp, spacing = 0.22.em, raw = true)
-        HudText(sec, size = 7.5.sp, color = t.dim, spacing = 0.22.em, raw = true)
+        if (!minimal) HudText(sec, size = 7.5.sp, color = t.dim, spacing = 0.22.em, raw = true)
         Spacer(Modifier.weight(1f))
         if (end != null) end() else {
-            if (s.headerSecs) Ticking(kit.clock) { "${it.hh}:${it.mm}:${it.ss}" }
+            if (!minimal && s.headerSecs) Ticking(kit.clock) { "${it.hh}:${it.mm}:${it.ss}" }
             if (s.headerStatus) {
                 Box(Modifier.size(6.dp).alpha(blink()).background(LocalAccent.current))
                 HudText(if (s.silent) "SILENT RUN" else s.statusWord, size = 7.5.sp, color = t.dim, spacing = 0.22.em)
