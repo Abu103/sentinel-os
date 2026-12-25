@@ -171,6 +171,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // tap the clock for this month, hold it to switch faces
     var peek by remember { mutableStateOf(false) }
     var faces by remember { mutableStateOf(false) }
+    var noteEditing by remember { mutableStateOf(false) }
     // POWER LINK: only on the change from battery to charger, not when home opens already plugged in
     var link by remember { mutableStateOf(false) }
     var wasCharging by remember { mutableStateOf<Boolean?>(null) }
@@ -256,6 +257,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 LiveClock(clock, s, ::tapClock, { if (s.layoutLock) vm.toast("LAYOUT LOCKED") else faces = true }, ::tapDate, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl).spot("clock"))
             }
             if (track != null && s.media == MediaMode.TAB) ClockTabs(vm.mediaTab, { vm.mediaTab = it }, Modifier.align(Alignment.CenterHorizontally))
+            if (s.showNote) NoteLine(ui.note, { noteEditing = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S))
         }
         val bottom: @Composable ColumnScope.() -> Unit = {
             // the weather line sits right on top of the readouts, as one group close under the clock (its button adds its own touch room)
@@ -352,6 +354,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             else MonthPeek(today, month, plans, flip, { addEvent(ctx, it) }, { peek = false; vm.openQuick(QuickTab.CHRONO) }, { full = true }) { peek = false }
         }
         if (faces) FaceSwitcher(clock, s, { f -> vm.update { it.copy(face = f) }; faces = false }) { faces = false }
+        if (noteEditing) NoteSheet(ui.note, vm::saveNote, { vm.saveNote("") }, { noteEditing = false })
         detail?.let { r ->
             val battery by Battery.state.collectAsState(); val net = netState.value; val deg = heading.value
             val d by produceState(dev.tachyon.sentinel.data.Detail(r.name, values[r] ?: "--"), r, battery, net, minute, deg?.div(5)?.toInt()) {

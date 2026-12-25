@@ -552,6 +552,10 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
                 }
             }
         }
+        ToggleRow("QUICK NOTE", s.showNote, hint = when {
+            s.showNote -> "A LINE UNDER THE CLOCK · TAP IT TO ADD OR EDIT"
+            else -> "OFF · THE NOTE STAYS HIDDEN ON HOME"
+        }) { v -> onUpdate { it.copy(showNote = v) } }
     }
     Group("SEARCH BUTTON · BY THE UNITS HANDLE") {
         OptionGroup("SEARCH BUTTON", choices(s.homeSearch, HomeSearch.OFF to "OFF", HomeSearch.BESIDE to "BESIDE", HomeSearch.JOINED to "JOINED") { v -> onUpdate { it.copy(homeSearch = v) } }, 3,

@@ -63,6 +63,7 @@ import dev.tachyon.sentinel.data.MediaFiles
 import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.SettingsStore
+import dev.tachyon.sentinel.data.NoteStore
 import dev.tachyon.sentinel.data.UsageStore
 import dev.tachyon.sentinel.data.weatherApp
 import dev.tachyon.sentinel.data.UpdateNotice
@@ -89,12 +90,13 @@ data class Nav(
 
 data class UiState(
     val settings: Settings = Settings(), val apps: List<AppEntry> = emptyList(), val uses: Map<String, Int> = emptyMap(), val nav: Nav = Nav(),
-    val signals: List<Signal> = emptyList(), val access: Access = Access(), val track: Track? = null, val atmos: Atmos? = null,
+    val signals: List<Signal> = emptyList(), val access: Access = Access(), val track: Track? = null, val atmos: Atmos? = null, val note: String = "",
 )
 
 class HudViewModel(app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
     private val usage = UsageStore(app)
+    private val notes = NoteStore(app)
     val repo = AppsRepository(app, store, viewModelScope)
     private val nav = MutableStateFlow(Nav())
     val media = MediaFiles(app.filesDir) { f -> runCatching { Typeface.Builder(f).build() }.getOrNull() != null }
@@ -109,8 +111,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     private val atmos = MutableStateFlow<Atmos?>(null)
 
     val ui: StateFlow<UiState> = combine(
-        combine(store.settings, repo.apps, usage.uses, ::Triple), nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
-    ) { (s, apps, uses), n, sig, acc, (track, wx) -> UiState(s, apps, uses, n, sig, acc, track, wx) }
+        combine(combine(store.settings, repo.apps, usage.uses, ::Triple), notes.note, ::Pair), nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
+    ) { ((s, apps, uses), note), n, sig, acc, (track, wx) -> UiState(s, apps, uses, n, sig, acc, track, wx, note) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     init {
@@ -191,6 +193,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun update(change: (Settings) -> Settings) { viewModelScope.launch { store.update(change) } }
+    fun saveNote(text: String) { viewModelScope.launch { notes.set(text) } }
 
     /** Starts the app right away, with its launch sound, and leaves home clean behind it. */
     fun launch(key: String) {
