@@ -86,7 +86,10 @@ val LocalFeedback = staticCompositionLocalOf { Feedback(true, true) }
 private fun loads(f: File) = f.exists() && runCatching { Typeface.Builder(f).build() }.getOrNull() != null
 
 @Composable
-fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () -> Unit) {
+fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () -> Unit) = HudTheme(s, hour, customFont, null, content)
+
+@Composable
+fun HudTheme(s: Settings, hour: Int, customFont: File?, artAccent: Color?, content: @Composable () -> Unit) {
     val battery by Battery.state.collectAsState()
     val saver = saverOn(s, battery?.level ?: 100)
     val night = !saver && isNight(s, hour)
@@ -98,14 +101,16 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     val pack by produceState<IconPack?>(null, s.uiIcons != UiIcons.SENTINEL) {
         if (s.uiIcons != UiIcons.SENTINEL) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() }
     }
-    val picked = if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light)
+    val baseTokens = if (night) NightTokens else if (paper) PaperTokens else if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)
+    // ALBUM ART: the cover picks the accent while a song plays, kept readable on the palette's ground
+    val art = if (s.accentFromArt && artAccent != null && !night && !saver) readableOnBg(artAccent, baseTokens.bg) else null
+    val picked = if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else art ?: effectiveAccent(s, light)
     // saver dims the accent; a dark accent fine on a palette's navy or charcoal can vanish on OLED black
     val accent = when {
         saver -> lerp(picked, Color.Black, .45f)
         s.oled && !light && !night -> liftOnBlack(picked)
         else -> picked
     }
-    val baseTokens = if (night) NightTokens else if (paper) PaperTokens else if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)
     val readableTokens = if (s.highContrast) baseTokens.highContrast() else baseTokens
     val tokens = when {
         saver -> readableTokens.oled(accent).copy(bg = Color.Black)
@@ -120,7 +125,7 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
         LocalTokens provides tokens,
         LocalAccent provides accent,
-        LocalAccent2 provides if (night || saver) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
+        LocalAccent2 provides if (night || saver || art != null) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
         LocalDisplayFont provides display,
         LocalTextFont provides text,
         LocalMotion provides (s.motion && !saver),

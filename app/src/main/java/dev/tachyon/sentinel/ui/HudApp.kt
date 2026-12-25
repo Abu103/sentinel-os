@@ -109,6 +109,7 @@ import dev.tachyon.sentinel.data.silentAt
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.motion
 import dev.tachyon.sentinel.ui.theme.Appear
+import dev.tachyon.sentinel.ui.theme.artAccentOf
 import androidx.compose.animation.fadeIn
 
 @Composable
@@ -125,6 +126,8 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val hour by remember { derivedStateOf { now.value.hour } }
     // SCHEDULED LOOKS: the palette and wallpaper follow the day and night clock
     val shown = remember(s, hour) { scheduledLook(s, hour) }
+    // ALBUM ART ACCENT: the cover picks the accent while a song plays; read once per art and kept
+    val artAccent = remember(ui.track?.art, ui.track?.playing, s.accentFromArt) { if (s.accentFromArt && ui.track?.playing == true) artAccentOf(ui.track?.art) else null }
 
     val view = LocalView.current
     // a sheet opening over the INDEX search closes the keyboard; the window-level call works even after focus moved
@@ -226,7 +229,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         w?.attributes = w?.attributes?.apply { screenBrightness = if (night) NIGHT_BRIGHTNESS else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
         onDispose { w?.attributes = w?.attributes?.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE } }
     }
-    HudTheme(shown, hour, customFont) {
+    HudTheme(shown, hour, customFont, artAccent) {
         // each move between screens has its own sound, and a light tick into and out of the INDEX
         val host = LocalView.current
         // SHARE MY SETUP: back to a clean home, let it settle, then picture it

@@ -121,6 +121,8 @@ data class Settings(
     /** A second accent for markers and bars that fill up; off, everything wears [accent]. Null picks the palette's pair. */
     val twoAccents: Boolean = false,
     val accent2: Long? = null,
+    /** The accent taken from the album art while a song plays, instead of the picked one. */
+    val accentFromArt: Boolean = false,
     /** Pure black behind everything on the dark side, whatever the palette. */
     val oled: Boolean = false,
     /** The battery saver look: pure black, no motion, a dim accent; AUTO turns it on under 20 %. */

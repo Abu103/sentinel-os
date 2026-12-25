@@ -119,6 +119,12 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
                 }
             }
             Box(Modifier.padding(horizontal = Gap.Page)) { ScheduledLooksSection(s, onUpdate) }
+            Box(Modifier.padding(horizontal = Gap.Page)) {
+                Group("ALBUM ART") {
+                    ToggleRow("ACCENT FROM ALBUM ART", s.accentFromArt, Modifier.testTag("accentFromArt"), hint = if (s.accentFromArt) "THE ACCENT FOLLOWS THE COVER WHILE A SONG PLAYS · YOURS COMES BACK WHEN IT STOPS"
+                        else "OFF · YOUR PICKED ACCENT STAYS") { v -> onUpdate { it.copy(accentFromArt = v) } }
+                }
+            }
             Box(Modifier.padding(horizontal = Gap.Page)) { SaverSection(s, onUpdate) }
         }
     }
