@@ -159,7 +159,7 @@ fun VisualizerPicker(s: Settings, onUpdate: Update, micGranted: Boolean, askMic:
                     Caption(if (s.viz) "${s.vizStyle.name} · ${if (s.vizSource == VizSource.LIVE) "LIVE AUDIO" else "DEMO BEAT"}" else "VISUALIZER OFF · PLAIN BARS")
                 }
                 Column(Modifier.padding(horizontal = Gap.Page, vertical = Gap.M), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
-                    if (s.media == MediaMode.OFF) Note("THE MEDIA PLAYER IS OFF IN HOME (08) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")
+                    if (s.media == MediaMode.OFF) Note("THE MEDIA PLAYER IS OFF IN HOME (09) · TURN IT ON TO SEE THIS WHILE MUSIC PLAYS")
                     ToggleRow("SHOW · THE MUSIC MOVES IN THE PLAYER", s.viz) { v -> onUpdate { it.copy(viz = v) } }
                     if (s.viz) StyleRail(s, onUpdate)
                 }
@@ -171,7 +171,7 @@ fun VisualizerPicker(s: Settings, onUpdate: Update, micGranted: Boolean, askMic:
                 }, 2, hint = when {
                     s.vizSource == VizSource.BEAT -> "FOLLOWS THE SONG'S TEMPO · NO MIC NEEDED"
                     micGranted -> "REACTS TO THE SOUND ITSELF"
-                    else -> "LIVE NEEDS MICROPHONE ACCESS (19) · UNTIL THEN IT FOLLOWS THE BEAT"
+                    else -> "LIVE NEEDS MICROPHONE ACCESS (20) · UNTIL THEN IT FOLLOWS THE BEAT"
                 })
                 // like DIM and BLUR on WALLPAPER; the beat has no sensitivity, so it dims
                 Pair2({ OptionGroup("BARS", choices(s.vizBands, 12 to "12", 24 to "24", 48 to "48") { v -> onUpdate { it.copy(vizBands = v) } }, 3, it) },

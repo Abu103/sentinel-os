@@ -65,7 +65,7 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 import java.time.LocalDateTime
 
 /**
- * What every home style of HOME › APPEARANCE draws from, gathered once by [HomeScreen]; the APPEARANCE page builds one from
+ * What every home style of APPEARANCE (07) draws from, gathered once by [HomeScreen]; the APPEARANCE page builds one from
  * sample data for its previews ([previewKit]), where every action does nothing.
  */
 class HomeKit(

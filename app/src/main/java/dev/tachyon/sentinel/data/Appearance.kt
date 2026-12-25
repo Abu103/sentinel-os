@@ -1,7 +1,7 @@
 package dev.tachyon.sentinel.data
 
 /**
- * The home's layout, picked in HOME › APPEARANCE. SENTINEL is the home every switch on the HOME page shapes;
+ * The home's layout, picked in APPEARANCE (07). SENTINEL is the home every switch on the HOME page shapes;
  * the others bring their own layout and keep the header, the dock and the gestures.
  */
 enum class HomeStyle { SENTINEL, CLASSIC, SIGNAL, DASH, DECK, POSTER, BRIEF, BANDS }

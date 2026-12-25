@@ -64,7 +64,7 @@ import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-/** HOME › APPEARANCE, from a row at the top of the HOME page: the home and the INDEX each as live previews you swipe through and tap. */
+/** APPEARANCE (07), a page of its own like TYPEFACE: the home and the INDEX each as live previews you swipe through and tap. */
 @Composable
 fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit) {
     BackHandler(onBack = onClose)

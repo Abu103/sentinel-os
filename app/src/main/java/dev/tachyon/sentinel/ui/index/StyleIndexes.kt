@@ -104,7 +104,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** What every INDEX style of HOME › APPEARANCE works from: the apps the search leaves, the search itself, and what a tap or a hold does. */
+/** What every INDEX style of APPEARANCE (07) works from: the apps the search leaves, the search itself, and what a tap or a hold does. */
 class IndexKit(
     val apps: List<AppEntry>, val list: List<AppEntry>, val s: Settings, val uses: Map<String, Int>, val alerts: Map<String, Int>,
     val icon: (String) -> ImageBitmap?, val query: String, val onQuery: (String) -> Unit, val launch: (String) -> Unit, val hold: (String) -> Unit,

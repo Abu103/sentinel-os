@@ -123,7 +123,7 @@ fun MonthPage(today: LocalDate, month: YearMonth, events: List<CalEvent>?, onMon
                 }
             }
         }
-        if (events == null) HudText("PLANS NEED CALENDAR ACCESS (19)", Modifier.padding(horizontal = Gap.L), size = 9.sp, color = t.mute, spacing = 0.2.em)
+        if (events == null) HudText("PLANS NEED CALENDAR ACCESS (20)", Modifier.padding(horizontal = Gap.L), size = 9.sp, color = t.mute, spacing = 0.2.em)
         else {
             val cals = remember(events, month) { calendarsIn(events, month) }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Gap.M, vertical = Gap.S), Arrangement.spacedBy(Gap.Xs)) {

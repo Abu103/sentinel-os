@@ -281,14 +281,14 @@ fun Section(num: String, title: String, desc: String, onOpen: (() -> Unit)? = nu
 
 /** The groups the sections sit in, in order; each group is one card in the list. */
 val sectionGroups = linkedMapOf(
-    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER"),
+    "LOOK" to listOf("DISPLAY", "PALETTE", "CHRONO", "TYPEFACE", "ICONS", "WALLPAPER", "APPEARANCE"),
     "HOME" to listOf("ATMOS", "HOME", "READOUTS", "DOCK", "VISUALIZER"),
     "APPS" to listOf("GESTURES", "INDEX", "HIDDEN UNITS", "SIGNALS"),
     "SYSTEM" to listOf("SYSTEM", "IDENTITY", "BACKUP", "ACCESS", "LANGUAGE"),
 )
 
 internal val sectionIcons = mapOf(
-    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE,
+    "DISPLAY" to Lucide.DISPLAY, "PALETTE" to Lucide.PALETTE, "CHRONO" to Lucide.CLOCK, "TYPEFACE" to Lucide.TYPE, "ICONS" to Lucide.SHAPES, "WALLPAPER" to Lucide.IMAGE, "APPEARANCE" to Lucide.GRID,
     "ATMOS" to Lucide.ATMOS, "HOME" to Lucide.HOME, "READOUTS" to Lucide.GAUGE, "DOCK" to Lucide.DOCK, "VISUALIZER" to Lucide.VISUALIZER,
     "GESTURES" to Lucide.HAND, "INDEX" to Lucide.LIST, "HIDDEN UNITS" to Lucide.EYE_OFF, "SIGNALS" to Lucide.BELL,
     "SYSTEM" to Lucide.SYSTEM, "IDENTITY" to Lucide.USER, "BACKUP" to Lucide.ARCHIVE, "ACCESS" to Lucide.SHIELD, "LANGUAGE" to Lucide.LANGUAGES,
@@ -359,7 +359,8 @@ private val sectionWords = mapOf(
     "PALETTE" to "colours look skin style palette palettes favorite favourite favorites star starred my own custom new editor yours built-in accent color colour catppuccin dracula nord tokyo rose pine solarized everforest herb oxocarbon kanagawa moonfly poimandres ayu vitesse everblush hex material you dynamic wallpaper colors",
     "CHRONO" to "time hours minutes clock face watch radar sweep blips contacts block orbit dial tape words phrase poster exact binary segment terminal matrix roll slab world times cities zones 24h 12h seconds date format size bigger smaller scale",
     "ATMOS" to "rain sun climate weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon page swipe week cities places big sky cards",
-    "HOME" to "appearance aparencia aparência style styles estilo layout look classic signal dash deck poster brief bands columns no dock match the home combinar home screen main screen meeting appointment schedule media player music dock bar style classic cover slim clock tab expand header hint readouts next event calendar agenda daily briefing morning summary tap targets clock app calendar app date weather app layout lock swap dock drag month swipe left search button magnifier beside joined",
+    "APPEARANCE" to "aparencia aparência style styles estilo estilos layout home index classic signal dash deck poster brief bands columns no dock match the home combinar inicio início arsenal",
+    "HOME" to "home screen main screen meeting appointment schedule media player music dock bar style classic cover slim clock tab expand header hint readouts next event calendar agenda daily briefing morning summary tap targets clock app calendar app date weather app layout lock swap dock drag month swipe left search button magnifier beside joined",
     "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview player classic immerse console vinyl tape orbit tiles peaks led scope bloom cascade",
     "READOUTS" to "direction north percent battery level slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar heading compass hdg rain uv sunscreen air quality pollution aqi moon phase day passed temp temperature hot ram memory screen time usage",
     "DOCK" to "favorites favourites dock style brackets rail minimal tray slots icon size labels names",

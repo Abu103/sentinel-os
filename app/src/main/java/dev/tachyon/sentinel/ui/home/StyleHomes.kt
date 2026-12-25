@@ -96,7 +96,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The home in the style picked in HOME › APPEARANCE. [HomeScreen] keeps the gestures, the side pages and the sheets around it;
+ * The home in the style picked in APPEARANCE (07). [HomeScreen] keeps the gestures, the side pages and the sheets around it;
  * SENTINEL lands here only in the APPEARANCE previews, since the real one is [HomeScreen]'s own.
  */
 @Composable
@@ -313,7 +313,7 @@ private fun ScreenTime(kit: HomeKit, modifier: Modifier) {
                 else -> spanText(hours.sum() / 60_000) + " TODAY"
             }, size = 8.5.sp, spacing = 0.14.em, raw = true)
         }
-        if (hours == null) HudText("NEEDS USAGE ACCESS (19)", size = 7.5.sp, color = t.dim, spacing = 0.14.em)
+        if (hours == null) HudText("NEEDS USAGE ACCESS (20)", size = 7.5.sp, color = t.dim, spacing = 0.14.em)
         else {
             val top = (hours.maxOrNull() ?: 0L).coerceAtLeast(1L)
             Row(Modifier.fillMaxWidth().height(62.dp), Arrangement.spacedBy(3.dp)) {
@@ -730,7 +730,7 @@ private fun TimeStrip(kit: HomeKit) {
 @Composable
 private fun WeatherStrip(kit: HomeKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val wx = kit.atmos?.weather
-    if (wx == null) return HudText("TURN ATMOS ON FOR THE WEATHER (07)", size = 8.sp, color = t.dim, spacing = 0.14.em)
+    if (wx == null) return HudText("TURN ATMOS ON FOR THE WEATHER (08)", size = 8.sp, color = t.dim, spacing = 0.14.em)
     HudButton(kit.tapWeather, label = "The weather page") {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             HudText("${wx.temp}°", size = 56.sp, display = true, spacing = 0.em, raw = true)

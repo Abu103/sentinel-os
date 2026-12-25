@@ -127,7 +127,7 @@ fun IndexScreen(
     unlock: (() -> Unit) -> Unit = { it() },
     style: IndexStyle = s.indexNow, preview: Boolean = false,
 ) {
-    // HOME › APPEARANCE: the other styles draw the INDEX their own way
+    // APPEARANCE (07): the other styles draw the INDEX their own way
     if (style != IndexStyle.SENTINEL) return StyledIndex(style, apps, s, uses, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, preview)
     // PRIVATE opens with the fingerprint and closes again whenever the INDEX does
     var unlocked by remember { mutableStateOf(false) }

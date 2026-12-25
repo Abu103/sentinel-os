@@ -223,7 +223,7 @@ private fun StepBody(step: TourStep, s: Settings, access: Access, g: Grants, onU
         }
         TourStep.ACCESS -> {
             title("WHAT SENTINEL MAY SEE")
-            body("ALLOW WHAT YOU WANT NOW. THE REST WAITS IN ACCESS (19), AND EVERYTHING ELSE WORKS WITHOUT IT.")
+            body("ALLOW WHAT YOU WANT NOW. THE REST WAITS IN ACCESS (20), AND EVERYTHING ELSE WORKS WITHOUT IT.")
             Column {
                 listOf(
                     Triple("HOME APP", "MAKES SENTINEL YOUR HOME SCREEN", g.isHome to g.home),

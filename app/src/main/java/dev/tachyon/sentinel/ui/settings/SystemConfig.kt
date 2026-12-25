@@ -148,10 +148,11 @@ import androidx.compose.ui.unit.Dp
 import dev.tachyon.sentinel.ui.theme.DarkTokens
 import dev.tachyon.sentinel.ui.sheets.DockLook
 import dev.tachyon.sentinel.ui.sheets.DockApps
+import dev.tachyon.sentinel.data.indexNow
 
 private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.WEATHER to "WEATHER PAGE", Action.MONTH to "MONTH", Action.NONE to "NONE")
 
-/** The full SYSTEM CONFIG page: sections 01–18 in four groups, each opening on its own page. */
+/** The full SYSTEM CONFIG page: sections 01–21 in four groups, each opening on its own page. */
 @Composable
 fun SystemConfig(
     s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit,
@@ -162,7 +163,7 @@ fun SystemConfig(
     var walls by rememberSaveable { mutableStateOf(false) }
     if (walls) return WallpaperPicker(s, onUpdate, onPickWallpaper, wallpaperFile, wallpaperName, onDeleteWallpaper) { walls = false }
     var fonts by rememberSaveable { mutableStateOf(false) }
-    var looks by rememberSaveable { mutableStateOf(false) }
+    var looks by rememberSaveable { mutableStateOf(startAt == "APPEARANCE") }
     if (looks) return AppearancePage(s, apps, onUpdate) { looks = false }
     var viz by rememberSaveable { mutableStateOf(false) }
     if (viz) return VisualizerPicker(s, onUpdate, access.microphone, grants.microphone) { viz = false }
@@ -172,7 +173,7 @@ fun SystemConfig(
     editing?.let { (p, new) -> return PaletteEditor(p, new, onUpdate) { editing = null } }
     // the open section, or null for the list; back closes the section first
     // SEARCH can open a section, or the list already searching
-    var open by rememberSaveable { mutableStateOf(startAt) }
+    var open by rememberSaveable { mutableStateOf(startAt?.takeIf { it != "APPEARANCE" }) }
     BackHandler(open != null) { open = null }
     var search by rememberSaveable { mutableStateOf(startSearch) }
     val list = rememberLazyListState(); val page = remember(open) { LazyListState() }
@@ -205,7 +206,7 @@ fun SystemConfig(
         CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(open) { open = it }) {
         LazyColumn(Modifier.weight(1f), if (open == null) list else page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
             if (open == null && search.isBlank()) item {
-                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; "VISUALIZER" -> viz = true; else -> open = title } }
+                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; "APPEARANCE" -> looks = true; "VISUALIZER" -> viz = true; else -> open = title } }
             }
             item { Display(s, onUpdate) }
             item { PaletteSection(s, onUpdate) { p, new -> editing = p to new } }
@@ -221,13 +222,18 @@ fun SystemConfig(
                 Section("06", "WALLPAPER", "IN USE · ${s.wallpaper.name}", onOpen = { walls = true })
             }
             item {
-                Section("07", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") { AtmosPage(s, onUpdate, access, grants) }
+                // the home and INDEX styles have a page of their own, like the typefaces
+                val pt = dev.tachyon.sentinel.ui.theme.LocalPt.current
+                Section("07", "APPEARANCE", if (pt) "EM USO · INÍCIO ${s.homeStyle.name} · ARSENAL ${s.indexNow.name}" else "IN USE · ${s.homeStyle.name} HOME · ${s.indexNow.name} INDEX", onOpen = { looks = true })
             }
             item {
-                Section("08", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) { looks = true } }
+                Section("08", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") { AtmosPage(s, onUpdate, access, grants) }
             }
             item {
-                Section("09", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
+                Section("09", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) }
+            }
+            item {
+                Section("10", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
                     ReadoutPicker(s, access, grants, onUpdate)
                     Group("LOOK") {
                         ToggleRow("ICONS", s.readoutIcons, hint = "A SMALL BADGE ON EACH READOUT'S LINE · TAP A READOUT ON HOME FOR ITS DETAILS") { v -> onUpdate { it.copy(readoutIcons = v) } }
@@ -238,7 +244,7 @@ fun SystemConfig(
                     }
                     Group("LIMITS") {
                         if (Readout.DATA in s.slots) OptionGroup("DATA · MONTHLY LIMIT", choices(s.dataLimit, 0 to "NONE", 2 to "2 GB", 5 to "5 GB", 10 to "10 GB", 20 to "20 GB", 50 to "50 GB") { v -> onUpdate { it.copy(dataLimit = v) } }, 3,
-                            hint = if (access.usage) null else "NEEDS USAGE ACCESS (19) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
+                            hint = if (access.usage) null else "NEEDS USAGE ACCESS (20) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
                         OptionGroup("CHARGE ALERT", choices(s.chargeAlert, 0 to "OFF", 80 to "80%", 85 to "85%", 90 to "90%", 100 to "FULL") { v ->
                             if (v > 0 && !access.alerts) grants.alerts()
                             onUpdate { it.copy(chargeAlert = v) }
@@ -247,16 +253,16 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("10", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") {
+                Section("11", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") {
                     Group("IN THE DOCK") { DockApps(s, apps, onUpdate) }
                     Group("LOOK") { DockLook(s, apps, onUpdate) }
                 }
             }
             item {
-                Section("11", "VISUALIZER", "IN USE · ${s.playerLook.name} · ${if (s.viz) s.vizStyle.name else "NO LEVELS"}", onOpen = { viz = true })
+                Section("12", "VISUALIZER", "IN USE · ${s.playerLook.name} · ${if (s.viz) s.vizStyle.name else "NO LEVELS"}", onOpen = { viz = true })
             }
             item {
-                Section("12", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
+                Section("13", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
                     Group("ON HOME") {
                         GestureCards(listOf(
                             GestureSpec("SWIPE UP", Move.UP, s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) },
@@ -272,23 +278,23 @@ fun SystemConfig(
                 }
             }
             item {
-                Section("13", "INDEX", "THE APP LIST AND ITS SEARCH") { IndexPage(s, apps, onUpdate) }
+                Section("14", "INDEX", "THE APP LIST AND ITS SEARCH") { IndexPage(s, apps, onUpdate) }
             }
             item {
-                Section("14", "HIDDEN UNITS", "APPS KEPT OUT OF THE INDEX AND THE DOCK · ${s.hidden.size} HIDDEN") { HiddenPage(s, apps, onUpdate) }
+                Section("15", "HIDDEN UNITS", "APPS KEPT OUT OF THE INDEX AND THE DOCK · ${s.hidden.size} HIDDEN") { HiddenPage(s, apps, onUpdate) }
             }
             item {
-                Section("15", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (19)") { SignalsPage(s, apps, onUpdate) }
+                Section("16", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (20)") { SignalsPage(s, apps, onUpdate) }
             }
             item {
-                Section("16", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") { SystemPage(s, onUpdate) }
+                Section("17", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS") { SystemPage(s, onUpdate) }
             }
             item {
-                Section("17", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
+                Section("18", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
             }
-            item { Section("18", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
-            item { Section("19", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
-            item { Section("20", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
+            item { Section("19", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
+            item { Section("20", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
+            item { Section("21", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
             if (open == null) item { CreatorCard() }
         }
         }

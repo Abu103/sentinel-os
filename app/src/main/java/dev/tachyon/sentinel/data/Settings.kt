@@ -251,7 +251,7 @@ data class Settings(
     val groupSignals: Boolean = true,
     val panelStyle: PanelStyle = PanelStyle.ORIGINAL,
     val look: AppLook = AppLook.SOFT,
-    /** HOME › APPEARANCE: the home's layout, the INDEX's, and whether the INDEX follows the home (see [indexNow]). */
+    /** APPEARANCE (07): the home's layout, the INDEX's, and whether the INDEX follows the home (see [indexNow]). */
     val homeStyle: HomeStyle = HomeStyle.SENTINEL,
     val indexStyle: IndexStyle = IndexStyle.SENTINEL,
     val matchIndex: Boolean = true,
