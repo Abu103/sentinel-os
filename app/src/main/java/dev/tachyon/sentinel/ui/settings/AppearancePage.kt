@@ -93,7 +93,7 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
                 }
             }
             Box(Modifier.padding(horizontal = Gap.Page)) {
-                ToggleRow("DECK WIDGETS", s.deckWidgets, hint = if (s.deckWidgets) "NEXT EVENT, POWER AND WEATHER CARDS ON THE DECK HOME" else "OFF · DECK SHOWS ITS READOUT PILLS ALONE") { v -> onUpdate { it.copy(deckWidgets = v) } }
+                ToggleRow("DECK WIDGETS", s.deckWidgets, hint = if (s.deckWidgets) "WEATHER, PLAYER AND READOUT CARDS ON THE DECK HOME" else "OFF · DECK SHOWS ITS READOUT PILLS ALONE") { v -> onUpdate { it.copy(deckWidgets = v) } }
             }
             SoftLabel("INDEX STYLE", Modifier.padding(start = Gap.Page, end = Gap.Page, top = Gap.S), end = s.indexNow.name)
             Box(Modifier.padding(horizontal = Gap.Page)) {

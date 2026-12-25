@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -64,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
 import dev.tachyon.sentinel.data.AppCategory
 import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.DashMode
 import dev.tachyon.sentinel.data.HeaderStyle
 import dev.tachyon.sentinel.data.IndexStyle
 import dev.tachyon.sentinel.data.MAX_DOCK
@@ -73,6 +77,7 @@ import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.letterOf
 import dev.tachyon.sentinel.data.lettersOf
+import dev.tachyon.sentinel.data.modeApps
 import dev.tachyon.sentinel.data.mostUsed
 import dev.tachyon.sentinel.data.toggleDock
 import dev.tachyon.sentinel.data.type
@@ -87,8 +92,11 @@ import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.ui.SoftSquare
 import dev.tachyon.sentinel.ui.SoftTitle
 import dev.tachyon.sentinel.ui.home.AppIcon
+import dev.tachyon.sentinel.ui.home.ModeTiles
 import dev.tachyon.sentinel.ui.home.SoftLabel
 import dev.tachyon.sentinel.ui.home.deckGround
+import dev.tachyon.sentinel.ui.home.modeIcon
+import dev.tachyon.sentinel.ui.home.modeName
 import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.softFill
 import dev.tachyon.sentinel.ui.softPanel
@@ -138,6 +146,7 @@ fun StyledIndex(
         when (style) {
             IndexStyle.CLASSIC -> ClassicIndex(kit)
             IndexStyle.SIGNAL -> SignalIndex(kit)
+            IndexStyle.DASH -> DashIndex(kit)
             IndexStyle.DECK -> DeckIndex(kit)
             IndexStyle.COLUMNS -> ColumnsIndex(kit)
             IndexStyle.BRIEF -> BriefIndex(kit)
@@ -356,6 +365,42 @@ private fun LetterWheel(kit: IndexKit, letter: Char?, count: Int, onPick: (Char)
     }
 }
 
+// ---------- DASH: the modes, their four apps on cards, then everything else
+
+@Composable
+private fun DashIndex(kit: IndexKit) {
+    val accent = LocalAccent.current
+    var mode by rememberSaveable { mutableStateOf(DashMode.WORK) }
+    val cards = remember(kit.apps, kit.s, kit.uses, mode) { modeApps(kit.apps, kit.s, kit.uses, mode) }
+    val rest = if (kit.query.isBlank()) kit.list.filter { a -> cards.none { it.key == a.key } } else kit.list
+    val modeLine = if (dev.tachyon.sentinel.ui.theme.LocalPt.current) "MODO ${modeName(mode)}" else "$mode MODE"
+    kit.Page({ kit.Title("YOUR APPS", modeLine, rawSub = true) }, { kit.Field("SEARCH UNITS") }, { ModeTiles(mode) { mode = it } }) {
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (kit.query.isBlank() && cards.isNotEmpty()) item(key = "cards") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    cards.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { a ->
+                                HudButton({ kit.launch(a.key) }, Modifier.weight(1f).softPanel(20.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
+                                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        AppIcon(a.key, kit.s, kit.icon, 44.dp)
+                                        HudText(a.label(kit.s), size = 9.5.sp, spacing = 0.16.em, raw = true)
+                                        HudText(kit.alerts[a.key]?.let { "$it NEW" } ?: a.type(kit.s).title.substringBefore(' '), size = 7.sp, color = accent, spacing = 0.16.em)
+                                    }
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                    SoftLabel("EVERYTHING ELSE", Modifier.padding(top = 6.dp, bottom = 4.dp))
+                }
+            }
+            items(rest, key = { it.key }) { kit.Line(it) }
+            if (rest.isEmpty() && cards.isEmpty()) item { NoMatch(kit) }
+        }
+    }
+}
+
 // ---------- DECK: a dark header card on the lighter ground, its round button and search pill at the bottom
 
 @Composable
@@ -407,8 +452,8 @@ private fun DeckIndex(kit: IndexKit) {
             Row(Modifier.padding(start = 64.dp), Arrangement.spacedBy(6.dp)) {
                 listOf("A–Z" to false, "MOST" to true).forEach { (word, pick) ->
                     val on = most == pick
-                    HudButton({ most = pick }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) t.fg else t.bg), label = word) {
-                        HudText(word, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+                    HudButton({ most = pick }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg), label = word) {
+                        HudText(word, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
                     }
                 }
             }
@@ -425,7 +470,8 @@ private fun DeckIndex(kit: IndexKit) {
 @Composable
 private fun ColumnsIndex(kit: IndexKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    val marks = remember(kit.list) { kit.list.mapIndexedNotNull { i, a -> a.key.takeIf { i == 0 || letterOf(kit.list[i - 1].label(kit.s)) != letterOf(a.label(kit.s)) } }.toSet() }
+    // a letter heads each run of apps, two columns under it; a run never shares a row with the next letter's
+    val groups = remember(kit.list, kit.s.labels) { kit.list.groupBy { letterOf(it.label(kit.s)) } }
     kit.Page({
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             HudText("UNITS", Modifier.weight(1f), size = 52.sp, display = true, spacing = (-0.03).em)
@@ -439,18 +485,26 @@ private fun ColumnsIndex(kit: IndexKit) {
             trail = { HudText("${kit.list.size}", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true) })
     }) {
         LazyColumn(Modifier.fillMaxSize()) {
-            items(kit.list.chunked(2), key = { it.first().key }) { pair ->
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { a ->
-                        HudButton({ kit.launch(a.key) }, Modifier.weight(1f).height(50.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                                Box { AppIcon(a.key, kit.s, kit.icon, 34.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(accent)) } }
-                                HudText(a.label(kit.s), Modifier.weight(1f), size = 11.sp, display = true, spacing = 0.02.em, raw = true)
-                                if (a.key in marks) HudText("${letterOf(a.label(kit.s))}", size = 9.sp, color = accent, display = true, spacing = 0.em, raw = true)
+            groups.forEach { (letter, apps) ->
+                item(key = "letter_$letter") {
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        HudText("$letter", size = 14.sp, color = accent, display = true, spacing = 0.em, raw = true)
+                        Box(Modifier.weight(1f).height(1.dp).background(t.line(.1f)))
+                    }
+                }
+                items(apps.chunked(2), key = { it.first().key }) { pair ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { a ->
+                            HudButton({ kit.launch(a.key) }, Modifier.weight(1f).height(56.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                                    Box { AppIcon(a.key, kit.s, kit.icon, 40.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(accent)) } }
+                                    // long names wrap to a second line instead of scrolling
+                                    HudText(a.label(kit.s), Modifier.weight(1f), size = 10.5.sp, display = true, spacing = 0.02.em, maxLines = 2, raw = true, style = TextStyle(lineHeight = 13.sp))
+                                }
                             }
                         }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
             if (kit.list.isEmpty()) item { NoMatch(kit) }
@@ -474,8 +528,8 @@ private fun BriefIndex(kit: IndexKit) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp)) {
             (listOf<AppCategory?>(null) + kinds).forEach { k ->
                 val on = kind == k
-                HudButton({ kind = k }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) t.fg else t.bg), label = k?.title ?: "ALL") {
-                    HudText(k?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 11.dp), size = 7.5.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+                HudButton({ kind = k }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg), label = k?.title ?: "ALL") {
+                    HudText(k?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 11.dp), size = 7.5.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
                 }
             }
         }

@@ -3,6 +3,8 @@ package dev.tachyon.sentinel.ui.home
 import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.layout.heightIn
 import dev.tachyon.sentinel.ui.LitIcon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.ui.readoutIcon
@@ -93,7 +95,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
     }
 }
 
-/** The 1.3 look: each readout a soft tile, its icon on an accent tile, the value big and its code under it. */
+/** The 1.3 look: each readout a soft tile, its icon lit on a tile filled with the accent, the value big and its code under it. */
 @Composable
 private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
     heading: State<Float?>?, sun: Float?, dataUsed: Float?, onOpen: ((Readout) -> Unit)?, icons: Boolean, sky: String?, style: ReadoutStyle) {

@@ -17,7 +17,7 @@ import java.time.LocalDateTime
 import org.junit.Rule
 import org.junit.Test
 
-/** DECK's widgets: next event, power and weather on the DECK home, with placeholders when the data is missing. */
+/** DECK's widgets: the weather card and compact player on the DECK home, with placeholders when the data is missing. */
 class DeckWidgetsTest {
     @get:Rule val rule = createComposeRule()
 
@@ -27,18 +27,16 @@ class DeckWidgetsTest {
         val s = Settings(homeStyle = HomeStyle.DECK)
         rule.setContent { HudTheme(s, 12, null) { StyledHome(previewKit(s, listOf(app("Maps")), { null })) } }
         rule.onNodeWithTag("home_DECK").assertExists()
-        rule.onNodeWithTag("widgetNext").assertExists()
-        rule.onNodeWithTag("widgetPower").assertExists()
-        rule.onNodeWithTag("widgetWeather").assertExists()
+        rule.onNodeWithTag("deckWeather").assertExists()
+        rule.onNodeWithTag("slot_0").assertExists()
     }
 
     @Test fun deckWidgetsCanBeTurnedOff() {
         val s = Settings(homeStyle = HomeStyle.DECK, deckWidgets = false)
         rule.setContent { HudTheme(s, 12, null) { StyledHome(previewKit(s, emptyList(), { null })) } }
         rule.onNodeWithTag("home_DECK").assertExists()
-        rule.onNodeWithTag("widgetNext").assertDoesNotExist()
-        rule.onNodeWithTag("widgetPower").assertDoesNotExist()
-        rule.onNodeWithTag("widgetWeather").assertDoesNotExist()
+        rule.onNodeWithTag("deckWeather").assertDoesNotExist()
+        rule.onNodeWithTag("slot_0").assertExists()
     }
 
     @Test fun deckWidgetsShowPlaceholdersWithoutData() {
@@ -50,8 +48,7 @@ class DeckWidgetsTest {
                     track = null, atmos = null, power = null, uses = emptyMap(), next = null, plans = null, hours = null, units = 0))
             }
         }
-        rule.onNodeWithTag("widgetNext").assertExists()
-        rule.onNodeWithText("NOTHING NEXT").assertExists()
-        rule.onNodeWithText("NO WEATHER").assertExists()
+        rule.onNodeWithTag("deckWeather").assertExists()
+        rule.onNodeWithText("TURN ATMOS ON FOR THE WEATHER (08)").assertExists()
     }
 }

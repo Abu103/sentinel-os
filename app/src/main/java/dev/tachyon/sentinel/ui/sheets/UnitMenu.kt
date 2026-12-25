@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import dev.tachyon.sentinel.data.togglePrivate
 import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.ui.readableAccent
@@ -197,8 +200,8 @@ private fun Pill(text: String, solid: Boolean = false, modifier: Modifier = Modi
 @Composable
 private fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(11.dp)
-    HudButton(onClick, modifier.height(32.dp).clip(shape).background(if (on) t.fg else softFill()).then(if (on) Modifier else Modifier.softBorder(shape)), label = text) {
-        HudText(text, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+    HudButton(onClick, modifier.height(32.dp).clip(shape).background(if (on) picked() else softFill()).then(if (on) Modifier else Modifier.softBorder(shape)), label = text) {
+        HudText(text, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
     }
 }
 
@@ -206,10 +209,10 @@ private fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onCli
 @Composable
 private fun Move(text: String, path: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(16.dp)
-    HudButton(onClick, modifier.height(64.dp).clip(shape).background(if (on) t.fg else softFill()).then(if (on) Modifier else Modifier.softBorder(shape)), label = text) {
+    HudButton(onClick, modifier.height(64.dp).clip(shape).background(if (on) picked() else softFill()).then(if (on) Modifier else Modifier.softBorder(shape)), label = text) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            LineIcon(path, size = 16.dp, color = if (on) t.bg else LocalAccent.current, stroke = 2f)
-            HudText(text, size = 7.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em)
+            LineIcon(path, size = 16.dp, color = if (on) onPicked() else LocalAccent.current, stroke = 2f)
+            HudText(text, size = 7.sp, color = if (on) onPicked() else t.fg, spacing = 0.14.em)
         }
     }
 }

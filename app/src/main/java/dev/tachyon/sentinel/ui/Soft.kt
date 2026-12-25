@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.border
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
@@ -72,6 +77,14 @@ fun onColor(c: Color): Color = LocalTokens.current.let { t -> if (ratio(t.bg, c)
 @Composable
 fun readableAccent(on: Color = softFill()): Color = LocalAccent.current.let { a -> if (ratio(a, on) >= 3f) a else LocalTokens.current.fg }
 
+/** What's picked: a selected tab, chip or switch fills with the accent, so the palette shows wherever you choose something. */
+@Composable
+fun picked(): Color = LocalAccent.current
+
+/** Text and icons on a [picked] fill. */
+@Composable
+fun onPicked(): Color = onColor(LocalAccent.current)
+
 /** The accent-tinted tile behind a [LitIcon], for anything else that sits on one (the player bar's levels). */
 @Composable
 fun litTint(): Color { val accent = LocalAccent.current; val base = softFill(); return remember(accent, base) { base.towards(accent, 1.35f, .14f, .6f) } }
@@ -83,15 +96,14 @@ fun Modifier.softPanel(radius: Dp = 18.dp): Modifier {
     return clip(shape).background(softFill()).softBorder(shape)
 }
 
-/** An icon on a small tile tinted in the accent, tinted enough to show on any palette; [hot] fills it with the accent for things that need you. */
+/** An icon lit on a small tile filled with the accent, so the palette shows wherever there's an icon; [hot] adds a ring round it for things that need you. */
 @Composable
 fun LitIcon(path: String, size: Dp = 30.dp, hot: Boolean = false, modifier: Modifier = Modifier) {
     val accent = LocalAccent.current
-    val tint = litTint()
-    val back = if (hot) accent else tint
-    val ink = if (hot) onColor(accent) else if (ratio(accent, tint) >= 2f) accent else LocalTokens.current.fg
-    Box(modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(back), Alignment.Center) {
-        LineIcon(path, size = size * .5f, color = ink, stroke = 2f)
+    Box(modifier.size(size).drawBehind {
+        if (hot) { val out = 3.5.dp.toPx(); drawRoundRect(accent, Offset(-out, -out), Size(this.size.width + out * 2, this.size.height + out * 2), CornerRadius(this.size.width * .42f), style = Stroke(1.5.dp.toPx())) }
+    }.clip(RoundedCornerShape(size * .32f)).background(accent), Alignment.Center) {
+        LineIcon(path, size = size * .5f, color = onColor(accent), stroke = 2f)
     }
 }
 

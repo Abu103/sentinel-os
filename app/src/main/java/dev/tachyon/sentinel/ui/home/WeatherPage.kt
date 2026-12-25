@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import dev.tachyon.sentinel.data.Lingo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -291,11 +294,11 @@ private fun Label(text: String, end: String?) {
 @Composable
 private fun Chip(text: String, on: Boolean, icon: String?, tag: String?, onClick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(11.dp)
-    HudButton(onClick, Modifier.height(32.dp).clip(shape).background(if (on) t.fg else softFill()).then(if (on) Modifier else Modifier.softBorder(shape))
+    HudButton(onClick, Modifier.height(32.dp).clip(shape).background(if (on) picked() else softFill()).then(if (on) Modifier else Modifier.softBorder(shape))
         .then(if (tag != null) Modifier.testTag(tag) else Modifier), label = text) {
         Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            icon?.let { LineIcon(it, size = 11.dp, color = if (on) t.bg else t.fg, stroke = 2f) }
-            HudText(text, size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+            icon?.let { LineIcon(it, size = 11.dp, color = if (on) onPicked() else t.fg, stroke = 2f) }
+            HudText(text, size = 8.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
         }
     }
 }

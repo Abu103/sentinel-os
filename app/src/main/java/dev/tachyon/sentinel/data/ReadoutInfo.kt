@@ -29,7 +29,7 @@ fun readoutInfo(r: Readout): Pair<ReadoutGroup, String> = when (r) {
 }
 
 /** Puts [r] in slot [i]; when it already sits in another slot the two swap, so nothing shows twice. */
-fun pickSlot(slots: List<Readout>, i: Int, r: Readout): List<Readout> = slots.toMutableList().apply {
+fun <T> pickSlot(slots: List<T>, i: Int, r: T): List<T> = slots.toMutableList().apply {
     val at = indexOf(r)
     if (at >= 0 && at != i) this[at] = this[i]
     this[i] = r

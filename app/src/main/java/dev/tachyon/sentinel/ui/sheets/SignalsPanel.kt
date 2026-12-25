@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import dev.tachyon.sentinel.ui.softBorder
 import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.LitIcon
@@ -285,12 +288,12 @@ private fun Chips(
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = Gap.M), Arrangement.spacedBy(6.dp)) {
         @Composable fun chip(id: String?, text: String, count: Int, sig: Signal?) {
             val on = only == id; val shape = RoundedCornerShape(if (s.soft) 11.dp else 8.dp)
-            HudButton({ onPick(if (on) null else id) }, Modifier.height(32.dp).clip(shape).background(if (on) t.fg else if (s.soft) softFill() else Color.Transparent)
-                .then(if (s.soft) (if (on) Modifier else Modifier.softBorder(shape)) else Modifier.border(1.dp, if (on) t.fg else t.line(.14f), shape)).testTag("chip_${id ?: "all"}"), label = "Only $text") {
+            HudButton({ onPick(if (on) null else id) }, Modifier.height(32.dp).clip(shape).background(if (on) picked() else if (s.soft) softFill() else Color.Transparent)
+                .then(if (s.soft) (if (on) Modifier else Modifier.softBorder(shape)) else Modifier.border(1.dp, if (on) picked() else t.line(.14f), shape)).testTag("chip_${id ?: "all"}"), label = "Only $text") {
                 Row(Modifier.padding(start = if (sig == null) 10.dp else 4.dp, end = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     if (sig != null) AppTile(sig, appFor[sig.pkg to sig.userId], icon, s, 22.dp)
-                    HudText(text, size = 9.sp, color = if (on) t.bg else t.soft, spacing = 0.16.em)
-                    HudText("$count", size = 9.sp, color = (if (on) t.bg else t.soft).copy(alpha = .6f), spacing = 0.1.em)
+                    HudText(text, size = 9.sp, color = if (on) onPicked() else t.soft, spacing = 0.16.em)
+                    HudText("$count", size = 9.sp, color = (if (on) onPicked() else t.soft).copy(alpha = .6f), spacing = 0.1.em)
                 }
             }
         }

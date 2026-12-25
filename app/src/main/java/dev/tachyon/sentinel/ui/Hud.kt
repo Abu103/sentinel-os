@@ -98,7 +98,7 @@ fun spin(periodMs: Int, reverse: Boolean = false): State<Float> {
 
 /** Diagonal hatch strip, the mockup's "////////" bar. */
 @Composable
-fun Hatch(modifier: Modifier = Modifier, color: Color = LocalTokens.current.fg, height: Dp = 5.dp) =
+fun Hatch(modifier: Modifier = Modifier, color: Color = LocalAccent.current, height: Dp = 5.dp) =
     Canvas(modifier.height(height).clipToBounds()) {
         val gap = 5.dp.toPx(); var x = -size.height
         while (x < size.width) { drawLine(color, Offset(x, size.height), Offset(x + size.height, 0f), 2.dp.toPx() / 1.4f); x += gap }

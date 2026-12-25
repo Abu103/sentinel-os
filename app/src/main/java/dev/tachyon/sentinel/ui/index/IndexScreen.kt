@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import dev.tachyon.sentinel.ui.theme.motion
 import dev.tachyon.sentinel.data.underLetter
 import androidx.activity.compose.BackHandler
@@ -62,6 +65,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import dev.tachyon.sentinel.data.AppCategory
 import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -234,13 +238,13 @@ fun IndexScreen(
 
     Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
         if (s.soft) SoftTitle("INDEX") {
-            Caption("${list.size} OF ${apps.size}", Modifier.testTag("indexCount"))
+            Caption("${list.size} OF ${apps.size}", Modifier.testTag("indexCount"), color = readableAccent(t.bg))
             SoftSquare(Icons.CLOSE, "Close the INDEX", onClose)
         }
         else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
                 HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
-                Caption("${list.size} OF ${apps.size}", Modifier.padding(bottom = 2.dp).testTag("indexCount"))
+                Caption("${list.size} OF ${apps.size}", Modifier.padding(bottom = 2.dp).testTag("indexCount"), color = readableAccent(t.bg))
             }
             HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
         }
@@ -298,7 +302,7 @@ fun IndexScreen(
                 HudText(note, Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
-        if (s.focusSearch) FocusLayer(focusState, list, s, icon, launch)
+        if (s.focusSearch) FocusLayer(focusState, list, s, icon, launch) { dismiss(); onHold(it) }
         // made once, reading the newest list and launcher when used, so the strip never restarts its gesture
         val latest by rememberUpdatedState(Triple(list, s, launch))
         val hooks = remember(focusState) { focusState.hooks({ latest.first }, { latest.second }) { latest.third(it) } }.takeIf { s.focusSearch }
@@ -372,10 +376,10 @@ private fun FavTiles(fav: Boolean, onPick: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
         for ((text, pick) in listOf("ALL UNITS" to false, "FAVORITES" to true)) {
             val on = fav == pick
-            HudButton({ onPick(pick) }, Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(16.dp)).background(if (on) t.fg else softFill()).then(if (on) Modifier else Modifier.softBorder(RoundedCornerShape(16.dp))).testTag(if (pick) "showFavs" else "showAll"), label = text) {
+            HudButton({ onPick(pick) }, Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(16.dp)).background(if (on) picked() else softFill()).then(if (on) Modifier else Modifier.softBorder(RoundedCornerShape(16.dp))).testTag(if (pick) "showFavs" else "showAll"), label = text) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                    if (pick) FavMark(on, size = 14.dp, color = if (on) t.bg else t.fg) else LineIcon(Lucide.GRID, size = 14.dp, color = if (on) t.bg else t.fg, stroke = 2f)
-                    HudText(text, size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+                    if (pick) FavMark(on, size = 14.dp, color = if (on) onPicked() else t.fg) else LineIcon(Lucide.GRID, size = 14.dp, color = if (on) onPicked() else t.fg, stroke = 2f)
+                    HudText(text, size = 8.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
                 }
             }
         }
@@ -389,12 +393,12 @@ private fun Switch2(off: String, on: String, value: Boolean, onPick: (Boolean) -
     val x by animateFloatAsState(if (value) 1f else 0f, tween(350, easing = Ease), label = "switch")
     Box(Modifier.fillMaxWidth().height(40.dp).well(RoundedCornerShape(12.dp)).padding(3.dp)) {
         Box(Modifier.fillMaxWidth(.5f).fillMaxHeight().layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { p.place((p.width * x).roundToInt(), 0) } }
-            .background(t.fg, RoundedCornerShape(9.dp)))
+            .background(picked(), RoundedCornerShape(9.dp)))
         Row(Modifier.fillMaxSize()) {
             for ((text, pick) in listOf(off to false, on to true)) HudButton({ onPick(pick) }, Modifier.weight(1f).fillMaxHeight().testTag(if (pick) "showFavs" else "showAll"), label = text) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (pick) FavMark(true, size = 12.dp, color = if (value) t.bg else t.fg)
-                    HudText(text, size = 10.sp, color = if (value == pick) t.bg else t.fg, spacing = 0.2.em)
+                    if (pick) FavMark(true, size = 12.dp, color = if (value) onPicked() else t.fg)
+                    HudText(text, size = 10.sp, color = if (value == pick) onPicked() else t.fg, spacing = 0.2.em)
                 }
             }
         }

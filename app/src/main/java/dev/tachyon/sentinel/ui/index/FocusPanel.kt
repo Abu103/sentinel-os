@@ -91,24 +91,24 @@ class FocusState {
 
 /** The panel for [state]'s letter, if any, with back closing it and the list's fade following it. */
 @Composable
-fun BoxScope.FocusLayer(state: FocusState, apps: List<AppEntry>, s: Settings, icon: (String) -> ImageBitmap?, open: (String) -> Unit) {
+fun BoxScope.FocusLayer(state: FocusState, apps: List<AppEntry>, s: Settings, icon: (String) -> ImageBitmap?, open: (String) -> Unit, hold: (String) -> Unit = {}) {
     val c = state.letter
     val spec = motion<Float>(200)
     LaunchedEffect(c, state.held) { state.fade.animateTo(when { c == null -> 1f; state.held -> .05f; else -> 0f }, spec) }
     BackHandler(c != null) { state.letter = null }
     if (c == null) return
     val under = remember(apps, s.labels, c) { underLetter(apps, s, c) }
-    FocusPanel(c, under, s, state.held, state.hot, icon, state.spots, { state.letter = null; open(it) }) { state.letter = null }
+    FocusPanel(c, under, s, state.held, state.hot, icon, state.spots, { state.letter = null; open(it) }, hold) { state.letter = null }
 }
 
 /**
  * FOCUS SEARCH: only the apps under [letter], big, over the list. [held] while the finger is still on the strip (slide off onto an app
- * to open it); after it lets go the panel stays, tap to open, ALL UNITS to go back. Each app writes where it sits into [spots],
+ * to open it); after it lets go the panel stays, tap to open, hold for the app's menu like anywhere else, ALL UNITS to go back. Each app writes where it sits into [spots],
  * so the strip can tell which one the finger is over; [hot] is that one.
  */
 @Composable
 fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: Boolean, hot: String?, icon: (String) -> ImageBitmap?,
-                        spots: MutableMap<String, Rect>, onOpen: (String) -> Unit, onAll: () -> Unit) {
+                        spots: MutableMap<String, Rect>, onOpen: (String) -> Unit, onHold: (String) -> Unit, onAll: () -> Unit) {
     val t = LocalTokens.current
     // each letter slides in a little, so a change reads as a change
     val enter = remember(letter) { Animatable(0f) }; val spec = motion<Float>(220)
@@ -117,7 +117,7 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
     // a wide gap before the strip, so a thumb sliding down the letters doesn't land on an app
     Column(Modifier.matchParentSize().padding(start = Gap.Page, end = StripWidth + 56.dp, bottom = if (held) 0.dp else 64.dp).pointerInput(Unit) { detectTapGestures { } }.testTag("focusPanel")) {
         Row(Modifier.padding(bottom = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.Bottom) {
-            HudText("$letter", size = 84.sp, display = true, spacing = (-0.02).em)
+            HudText("$letter", size = 84.sp, display = true, spacing = (-0.02).em, color = LocalAccent.current)
             Column(Modifier.padding(bottom = Gap.S), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 HudText(if (apps.isEmpty()) "EMPTY" else "${apps.size} UNIT${if (apps.size > 1) "S" else ""}", size = 8.sp, color = t.dim, spacing = 0.2.em)
                 HudText(if (held) "SLIDE OFF THE STRIP TO PICK" else "TAP ONE TO OPEN", size = 8.sp, color = t.dim, spacing = 0.2.em)
@@ -129,11 +129,11 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
             if (apps.isEmpty()) HudText("NOTHING UNDER $letter · SLIDE ON FOR THE NEXT LETTER", size = 9.sp, color = t.dim, spacing = 0.2.em, maxLines = 2)
             else if (s.focusLook == FocusLook.TILES) apps.chunked(PerRow).forEach { row ->
                 Row(Modifier.fillMaxWidth()) {
-                    row.forEach { a -> Spot(a, s, a.key == hot, icon, spots, onOpen, Modifier.weight(1f), tile = true) }
+                    row.forEach { a -> Spot(a, s, a.key == hot, icon, spots, onOpen, onHold, Modifier.weight(1f), tile = true) }
                     repeat(PerRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            else apps.forEach { a -> Spot(a, s, a.key == hot, icon, spots, onOpen, Modifier.fillMaxWidth(), tile = false) }
+            else apps.forEach { a -> Spot(a, s, a.key == hot, icon, spots, onOpen, onHold, Modifier.fillMaxWidth(), tile = false) }
         }
     }
     // small, its right edge lined up with FAVORITES' below it, where the thumb already is
@@ -149,7 +149,7 @@ private const val PerRow = 4
 
 /** One app in the panel: its icon with no block behind it, its name under (tiles) or beside it (rows); the hot one grows inside a ring. */
 @Composable
-private fun Spot(a: AppEntry, s: Settings, hot: Boolean, icon: (String) -> ImageBitmap?, spots: MutableMap<String, Rect>, onOpen: (String) -> Unit, modifier: Modifier, tile: Boolean) {
+private fun Spot(a: AppEntry, s: Settings, hot: Boolean, icon: (String) -> ImageBitmap?, spots: MutableMap<String, Rect>, onOpen: (String) -> Unit, onHold: (String) -> Unit, modifier: Modifier, tile: Boolean) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val grow by animateFloatAsState(if (hot) 1.12f else 1f, motion(160), label = "hot")
     val size: Dp = if (tile) 58.dp else 50.dp
@@ -159,7 +159,7 @@ private fun Spot(a: AppEntry, s: Settings, hot: Boolean, icon: (String) -> Image
         }, Alignment.Center) { AppIcon(a.key, s, icon, size) }
     }
     val name = a.label(s)
-    HudButton({ onOpen(a.key) }, modifier.onGloballyPositioned { spots[a.key] = it.boundsInRoot() }.testTag("focus_${a.key}"), label = name) {
+    HudButton({ onOpen(a.key) }, modifier.onGloballyPositioned { spots[a.key] = it.boundsInRoot() }.testTag("focus_${a.key}"), label = name, onLongClick = { onHold(a.key) }) {
         if (tile) Column(Modifier.fillMaxWidth().padding(vertical = Gap.Xs), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
             // the name stays inside its own column, scrolling there if it is long, instead of running over its neighbours
             badge(); HudText(name.uppercase(), Modifier.fillMaxWidth().clipToBounds(), size = 8.sp, color = if (hot) accent else t.fg, spacing = 0.14.em,

@@ -298,6 +298,12 @@ data class Settings(
     val homeStyle: HomeStyle = HomeStyle.SENTINEL,
     val indexStyle: IndexStyle = IndexStyle.SENTINEL,
     val matchIndex: Boolean = true,
+    /** Each home's own readouts, changed by holding one ([slotsOf]); SENTINEL's stay in [slots]. */
+    val homeSlots: Map<HomeStyle, List<Readout?>> = emptyMap(),
+    /** What SIGNAL's hourly card shows; hold it to change. */
+    val hourChart: HourChart = HourChart.SCREEN,
+    /** CLASSIC's pages, each a list of app keys and widgets ([Tile]); empty until the first edit, then it keeps what you made. */
+    val classicPages: List<List<String>> = emptyList(),
     /** Units behind the fingerprint: out of the INDEX, search, the dock and home, in PRIVATE at the end of the INDEX. */
     val privateApps: List<String> = emptyList(),
     val standby: Boolean = true,
@@ -392,7 +398,7 @@ private fun Settings.headerCut(text: String): Settings =
 
 /** Readouts that come from the forecast, so weather is fetched for them even with ATMOS off. */
 private val skyReadouts = setOf(Readout.WX, Readout.RAIN, Readout.UV, Readout.AIR, Readout.SUN)
-val Settings.needsWeather get() = weather != WxMode.OFF || slots.any { it in skyReadouts }
+val Settings.needsWeather get() = weather != WxMode.OFF || (slots + slotsOf(homeStyle)).any { it in skyReadouts } || homeStyle == HomeStyle.SIGNAL && hourChart == HourChart.TEMP
 
 /** Starring a starred palette unstars it; a new star goes first. */
 fun starred(favs: List<String>, key: String) = if (key in favs) favs - key else listOf(key) + favs

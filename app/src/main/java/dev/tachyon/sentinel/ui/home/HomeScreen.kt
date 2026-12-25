@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.size
 import dev.tachyon.sentinel.data.HomeSearch
 import dev.tachyon.sentinel.data.HeaderStyle
 import dev.tachyon.sentinel.data.HomeStyle
+import dev.tachyon.sentinel.data.HourChart
+import dev.tachyon.sentinel.data.perHour
+import dev.tachyon.sentinel.data.slotsOf
+import dev.tachyon.sentinel.system.unlocks
 import dev.tachyon.sentinel.system.screenTime
 import dev.tachyon.sentinel.data.swapDock
 import dev.tachyon.sentinel.data.TapTo
@@ -96,6 +100,7 @@ import dev.tachyon.sentinel.data.briefingDue
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.background
 import java.time.LocalDate
 import java.time.LocalTime
@@ -138,16 +143,20 @@ import dev.tachyon.sentinel.ui.theme.Gap
 fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val s = ui.settings; val t = LocalTokens.current; val ctx = LocalContext.current
     val minute by remember { derivedStateOf { clock.value.mm } }
-    val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), s.slots, minute) {
-        value = withContext(Dispatchers.IO) { s.slots.associateWith { readout(it, ctx) } }
+    // SENTINEL's three readouts, and the home style's own when one is picked
+    val shown = remember(s.slots, s.homeStyle, s.homeSlots) {
+        (s.slots + s.slotsOf(s.homeStyle).filterNotNull() + if (s.homeStyle == HomeStyle.DASH) listOf(Readout.ALARM, Readout.SCREEN) else emptyList()).distinct()
+    }
+    val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), shown, minute) {
+        value = withContext(Dispatchers.IO) { shown.associateWith { readout(it, ctx) } }
     }
     // NET: the type in the label, the live speed as the value, every two seconds while home is on screen
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // the last minute of speeds, for the NET details
     val speeds = remember { mutableStateListOf<Float>() }
     // kept as a State and read only where it shows, so the speed changing every 2 s redraws the readouts, not all of home
-    val netState = produceState<Pair<String, String>?>(null, Readout.NET in s.slots) {
-        if (Readout.NET !in s.slots) return@produceState
+    val netState = produceState<Pair<String, String>?>(null, Readout.NET in shown) {
+        if (Readout.NET !in shown) return@produceState
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var bytes = trafficBytes(); var at = SystemClock.elapsedRealtime()
             while (true) {
@@ -168,7 +177,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // SUN, COUNT and DATA
     val today = remember(minute) { LocalDate.now() }
     val sun = ui.atmos?.weather?.takeIf { it.sunrise > 0 }?.let { remember(minute, it) { sunState(System.currentTimeMillis(), it.sunrise, it.sunset) } }
-    val dataBytes by produceState<Long?>(null, Readout.DATA in s.slots, minute) { if (Readout.DATA in s.slots) value = withContext(Dispatchers.IO) { mobileData(ctx, monthStart()) } }
+    val dataBytes by produceState<Long?>(null, Readout.DATA in shown, minute) { if (Readout.DATA in shown) value = withContext(Dispatchers.IO) { mobileData(ctx, monthStart()) } }
     var detail by remember { mutableStateOf<Readout?>(null) }
     // tap the clock for this month, hold it to switch faces
     var peek by remember { mutableStateOf(false) }
@@ -183,7 +192,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         if (wasCharging == false && now && s.plugAnim && motion) link = true
         wasCharging = now
     }
-    val heading = rememberHeading(s.showSlots && Readout.HDG in s.slots)
+    val heading = rememberHeading(Readout.HDG in (if (s.homeStyle == HomeStyle.SENTINEL) s.slots.takeIf { s.showSlots }.orEmpty() else shown))
     // the daily briefing: due once a day from 05:00, gone for the day once tapped
     val briefs = remember { ctx.getSharedPreferences("briefing", Context.MODE_PRIVATE) }
     var briefed by remember { mutableStateOf(briefs.getString("day", null)) }
@@ -197,9 +206,25 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.homeStyle == HomeStyle.DECK) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
     }
     val hours by produceState<List<Long>?>(null, s.homeStyle, minute) { if (s.homeStyle == HomeStyle.SIGNAL) value = withContext(Dispatchers.IO) { screenTime(ctx) } }
+    // SIGNAL's hourly card: what each chart shows today, hour by hour; a chart missing its access is left out
+    val unlocked by produceState<List<Int>?>(null, s.homeStyle, minute) { if (s.homeStyle == HomeStyle.SIGNAL) value = withContext(Dispatchers.IO) { unlocks(ctx) } }
+    val stepLog by dev.tachyon.sentinel.system.Steps.log.collectAsState()
+    val hourly = if (s.homeStyle != HomeStyle.SIGNAL) emptyMap() else listOfNotNull(
+        hours?.let { HourChart.SCREEN to it.map { ms -> (ms / 60_000).toInt() } },
+        stepLog?.takeIf { it.day == today.toString() }?.let { HourChart.STEPS to it.hours },
+        HourChart.POWER to remember(minute, power?.level) { Battery.powerHours() },
+        ui.access.notifications.takeIf { it }?.let { HourChart.SIGNALS to perHour(ui.signals.map { it.time }, remember(today) { dayStart() }) },
+        unlocked?.let { HourChart.UNLOCKS to it },
+        ui.atmos?.weather?.hourTemps?.takeIf { it.size == 24 }?.let { HourChart.TEMP to it },
+    ).toMap()
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }
     val alerts = remember(ui.apps, ui.signals, s.badges) { if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap() }
     val notif = if (ui.access.notifications) ui.signals.sumOf { it.count }.toString().padStart(2, '0') else "--"
+    /** Every readout's value now: those worked out in the background, and the live ones home already follows. */
+    fun readings() = values + (Readout.NOTIF to notif) + listOfNotNull(netState.value?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, ui.atmos?.let { Readout.RAIN to "${it.weather.rain}%" },
+        ui.atmos?.weather?.uv?.let { Readout.UV to "$it" }, ui.atmos?.air?.let { Readout.AIR to "${it.aqi}" },
+        power?.let { Readout.PWR to "${it.level}%" }, sun?.let { Readout.SUN to "${it.label} ${clockOf(it.at)}" },
+        Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) })
     val buzz = rememberFeedback()
     // SIDE PAGES: a swipe right pulls one in from the left edge, a swipe left one from the right; GESTURES picks which page each shows. 0 is home, 1 the page
     val fromLeft = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -257,7 +282,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             when (s.headerStyle) {
                 HeaderStyle.FULL -> {
                     Header(s, { clock.value.ss })
-                    Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
+                    Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.hatch) LocalAccent.current else t.bg.copy(alpha = 0f), height = 6.dp)
                 }
                 HeaderStyle.MINIMAL -> Header(s, { clock.value.ss }, minimal = true)
                 HeaderStyle.OFF -> Unit
@@ -278,10 +303,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             val net = netState.value
             if (s.dayLine) TodayLine(plans, remember(minute) { System.currentTimeMillis() }, { briefOpen = true },
                 Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"))
-            else if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, ui.atmos?.let { Readout.RAIN to "${it.weather.rain}%" },
-                ui.atmos?.weather?.uv?.let { Readout.UV to "$it" }, ui.atmos?.air?.let { Readout.AIR to "${it.aqi}" },
-                power?.let { Readout.PWR to "${it.level}%" }, sun?.let { Readout.SUN to "${it.label} ${clockOf(it.at)}" },
-                Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) }),
+            else if (s.showSlots) Readouts(s.slots, readings(),
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
                 power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { if (it == Readout.WX) tapWeather() else { detail = it } },
@@ -300,12 +322,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             val pill = (if (s.soft) Modifier.background(softFill(), CircleShape).softBorder(CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape))
             @Composable fun Units(modifier: Modifier) = HudButton({ vm.open(View.INDEX) }, modifier.height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
                 Row(Modifier.padding(horizontal = Gap.M, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon(Icons.UP, size = 10.dp, color = t.soft)
-                    HudText("${unitCount(ui.apps, s)} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
+                    LineIcon(Icons.UP, size = 10.dp, color = readableAccent(t.bg))
+                    HudText("${unitCount(ui.apps, s)}", size = 9.sp, color = readableAccent(t.bg), spacing = 0.35.em, raw = true)
+                    HudText("UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
                 }
             }
             @Composable fun Search(modifier: Modifier) = HudButton({ vm.open(View.SEARCH) }, modifier.size(36.dp).testTag("homeSearch"), label = "Search") {
-                LineIcon(Lucide.SEARCH, size = 13.dp, color = t.soft)
+                LineIcon(Lucide.SEARCH, size = 13.dp, color = readableAccent(t.bg))
             }
             val back = Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(pill)
             when (s.homeSearch) {
@@ -330,7 +353,9 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             s, clock, ui.apps, dock, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } },
             track, ui.atmos, power, ui.uses, next, dayPlans, hours, unitCount(ui.apps, s),
             launch = vm::launch, hold = vm::openMenu, index = { search -> vm.open(if (search) View.SEARCH else View.INDEX) }, openSignals = { vm.act(Action.SIGNALS) },
-            media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather, act = ::act, action = vm::act,
+            media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather, act = ::act,
+            readings = readings() + listOfNotNull(heading.value?.let { Readout.HDG to "%.0f°".format(it) }), hourly = hourly, update = vm::update, config = { vm.openSettings(it) },
+            action = vm::act,
         ))
         else BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
             if (maxWidth > maxHeight) Row(Modifier.fillMaxSize().testTag("homeWide"), Arrangement.spacedBy(Gap.Xl)) {

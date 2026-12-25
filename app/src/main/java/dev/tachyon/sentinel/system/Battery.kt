@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import dev.tachyon.sentinel.data.drainRate
+import dev.tachyon.sentinel.data.HourLog
 import dev.tachyon.sentinel.data.minutesLeft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,11 +29,16 @@ object Battery {
     val levels get() = log.map { it.second }
     private var alerted = false
     private var started = false
+    /** The level last seen in each hour of today, for SIGNAL's hourly card; kept so a restart doesn't lose the morning. */
+    private var hours = HourLog()
+    private var saved: android.content.SharedPreferences? = null
+    fun powerHours(): List<Int> = hours.today(java.time.LocalDate.now().toString())
 
     fun start(ctx: Context) {
         if (started) return
         started = true
         val app = ctx.applicationContext
+        saved = app.getSharedPreferences("power", Context.MODE_PRIVATE).also { hours = HourLog.decode(it.getString("log", null)) }
         val receiver = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = read(app, i) }
         app.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { read(app, it) }
     }
@@ -43,6 +49,7 @@ object Battery {
         val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL && i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         val now = System.currentTimeMillis()
+        hours.put(java.time.LocalDate.now().toString(), java.time.LocalTime.now().hour, level).takeIf { it != hours }?.let { hours = it; saved?.edit()?.putString("log", it.encode())?.apply() }
         // the estimate learns from the last three hours unplugged; plugging in starts it over
         if (charging) log.clear() else if (log.lastOrNull()?.second != level) { log.addLast(now to level); while (log.size > 2 && now - log.first().first > 3 * 3_600_000L) log.removeFirst() }
         val minutes = if (charging) ctx.getSystemService(BatteryManager::class.java).computeChargeTimeRemaining().takeIf { it > 0 }?.let { it / 60_000 }

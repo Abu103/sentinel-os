@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.search
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import android.Manifest
 import android.app.SearchManager
 import android.content.Context
@@ -292,10 +295,10 @@ private fun Label(text: String, count: Int? = null) {
 @Composable
 private fun Chip(text: String, on: Boolean, tag: String, icon: String? = null, onClick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(11.dp)
-    HudButton(onClick, Modifier.height(30.dp).clip(shape).background(if (on) t.fg else softFill()).then(if (on) Modifier else Modifier.softBorder(shape)).testTag(tag), label = text) {
+    HudButton(onClick, Modifier.height(30.dp).clip(shape).background(if (on) picked() else softFill()).then(if (on) Modifier else Modifier.softBorder(shape)).testTag(tag), label = text) {
         Row(Modifier.padding(horizontal = 11.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            icon?.let { LineIcon(it, size = 11.dp, color = if (on) t.bg else t.fg, stroke = 2f) }
-            HudText(text, size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em)
+            icon?.let { LineIcon(it, size = 11.dp, color = if (on) onPicked() else t.fg, stroke = 2f) }
+            HudText(text, size = 8.sp, color = if (on) onPicked() else t.fg, spacing = 0.14.em)
         }
     }
 }
