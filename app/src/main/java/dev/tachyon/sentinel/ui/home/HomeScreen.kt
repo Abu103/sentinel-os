@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.faceOf
+import dev.tachyon.sentinel.data.StyleFace
 import dev.tachyon.sentinel.data.usesCard
 import dev.tachyon.sentinel.data.HomeCard
 import androidx.compose.foundation.layout.size
@@ -205,8 +207,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // the APPEARANCE styles show the next event, today's plans (CLASSIC, BRIEF) and screen time by the hour (SIGNAL) on their own
     val styled = s.homeStyle != HomeStyle.SENTINEL
     val next by produceState<NextEvent?>(null, s.nextLine, styled, minute) { if (s.nextLine || styled) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
-    val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, s.homeCards, minute) {
-        if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.homeStyle == HomeStyle.DECK || s.usesCard(HomeCard.DAY) || s.usesCard(HomeCard.TIME)) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
+    val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, s.homeCards, s.homeFaces, minute) {
+        if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.homeStyle == HomeStyle.DECK || s.usesCard(HomeCard.DAY) || s.usesCard(HomeCard.TIME) || s.faceOf(s.homeStyle) == StyleFace.TIMELINE) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
     }
     val charts = s.usesCard(HomeCard.CHART)
     val hours by produceState<List<Long>?>(null, charts, minute) { if (charts) value = withContext(Dispatchers.IO) { screenTime(ctx) } }
@@ -311,7 +313,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
                 power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { if (it == Readout.WX) tapWeather() else { detail = it } },
-                    icons = s.readoutIcons, sky = ui.atmos?.weather?.cond, soft = s.soft, style = s.readoutStyle, onHold = { homeSheet = HomeSheet.Slot(it) })
+                    icons = s.readoutIcons, sky = ui.atmos?.weather?.cond, soft = s.soft, onHold = { homeSheet = HomeSheet.Slot(it) }, style = s.readoutStyle)
             // 1.3: the newest signal under the readouts, one tap to the panel; not when NOTIF already counts them
             if (s.soft && ui.access.notifications && !(s.showSlots && Readout.NOTIF in s.slots)) ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } }.maxByOrNull { it.time }?.let { SignalsGlance(it, ui.signals.sumOf { n -> n.count }) { vm.act(dev.tachyon.sentinel.data.Action.SIGNALS) } }
             if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit, vm::openWeather) }

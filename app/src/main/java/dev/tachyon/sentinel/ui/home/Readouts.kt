@@ -1,5 +1,12 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.shape.CircleShape
+import dev.tachyon.sentinel.ui.softEdge
+import dev.tachyon.sentinel.ui.softFill
+import dev.tachyon.sentinel.data.ringLevel
+import dev.tachyon.sentinel.data.ReadoutStyle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import dev.tachyon.sentinel.ui.readableAccent
@@ -31,25 +38,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.Readout
-import dev.tachyon.sentinel.data.ReadoutStyle
-import dev.tachyon.sentinel.data.percentValue
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -60,7 +61,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.State
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudText
-import dev.tachyon.sentinel.ui.softBorder
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
@@ -69,10 +69,11 @@ import dev.tachyon.sentinel.ui.theme.Gap
 @Composable
 fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier = Modifier, labels: Map<Readout, String> = emptyMap(), power: Power? = null,
     heading: State<Float?>? = null, sun: Float? = null, dataUsed: Float? = null, onOpen: ((Readout) -> Unit)? = null, icons: Boolean = false, sky: String? = null,
-    soft: Boolean = false, style: ReadoutStyle = ReadoutStyle.LINES, onHold: ((Int) -> Unit)? = null,
+    soft: Boolean = false, onHold: ((Int) -> Unit)? = null, style: ReadoutStyle = ReadoutStyle.TILES,
 ) {
-    if (soft) return SoftReadouts(slots, values, notifAlert, modifier, labels, power, heading, sun, dataUsed, onOpen, icons, sky, style, onHold)
-    val t = LocalTokens.current; val line = t.line(.3f); val accent = LocalAccent.current
+    if (style != ReadoutStyle.TILES) return StyledReadouts(slots, values, notifAlert, modifier, labels, power, onOpen, onHold, style, sky)
+    if (soft) return SoftReadouts(slots, values, notifAlert, modifier, labels, power, heading, sun, dataUsed, onOpen, icons, sky, onHold)
+    val line = LocalTokens.current.line(.3f); val accent = LocalAccent.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) {
         for ((i, r) in slots.withIndex()) Box(
             // a tap opens the readout's details, a hold changes it
@@ -89,7 +90,8 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
             verticalArrangement = Arrangement.spacedBy(Gap.Xs),
         ) {
             if (r == Readout.PWR && power?.charging == true) Caption("CHARGING", color = accent) else Caption(labels[r] ?: r.name)
-            ReadoutValue(r, values[r] ?: "--", heading, style, if (r == Readout.NOTIF && notifAlert) accent else t.fg, 16.sp)
+            if (r == Readout.HDG && heading != null) HeadingValue(heading)
+            else HudText(values[r] ?: "--", size = 16.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else LocalTokens.current.fg)
             if (r == Readout.PWR && power?.charging == true) ChargeLine(power.level)
             if (r == Readout.SUN) SunArc(sun)
             if (r == Readout.DATA) dataUsed?.let { Meter(it) }
@@ -104,7 +106,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
-    heading: State<Float?>?, sun: Float?, dataUsed: Float?, onOpen: ((Readout) -> Unit)?, icons: Boolean, sky: String?, style: ReadoutStyle, onHold: ((Int) -> Unit)?) {
+    heading: State<Float?>?, sun: Float?, dataUsed: Float?, onOpen: ((Readout) -> Unit)?, icons: Boolean, sky: String?, onHold: ((Int) -> Unit)?) {
     val t = LocalTokens.current; val accent = readableAccent()
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
         for ((i, r) in slots.withIndex()) {
@@ -115,7 +117,8 @@ private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, not
                 .testTag("readout_${r.name}").padding(11.dp), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 if (icons) LitIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), 26.dp, alert, Modifier.testTag("badge_${r.name}"))
                 if (icons) Box(Modifier.heightIn(min = Gap.Xs))
-                ReadoutValue(r, values[r] ?: "--", heading, style, if (r == Readout.NOTIF && notifAlert) accent else t.fg, 15.sp)
+                if (r == Readout.HDG && heading != null) HeadingValue(heading)
+                else HudText(values[r] ?: "--", size = 15.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else t.fg)
                 HudText(if (r == Readout.PWR && power?.charging == true) "CHARGING" else labels[r] ?: r.name, size = 7.sp, color = if (alert) accent else t.dim, spacing = 0.18.em)
                 if (r == Readout.PWR && power?.charging == true) ChargeLine(power.level)
                 if (r == Readout.SUN) SunArc(sun)
@@ -126,37 +129,55 @@ private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, not
     }
 }
 
-/** One readout value in the chosen style: plain text, a rounded pill, or a ring gauge. */
-@Composable
-private fun ReadoutValue(r: Readout, value: String, heading: State<Float?>?, style: ReadoutStyle, color: Color, size: TextUnit) {
-    val text = { if (r == Readout.HDG && heading != null) heading.value?.let(::headingText) ?: "--" else value }
-    when (style) {
-        ReadoutStyle.PILLS -> Box(Modifier.clip(RoundedCornerShape(50)).background(LocalTokens.current.line(.08f)).softBorder(RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp)) {
-            HudText(text(), size = size, display = true, spacing = 0.em, color = color)
-        }
-        ReadoutStyle.RINGS -> RingValue(text, color)
-        ReadoutStyle.LINES -> if (r == Readout.HDG && heading != null) HeadingValue(heading) else HudText(value, size = size, display = true, spacing = 0.em, color = color)
-    }
-}
+/** A tap opens the readout's details, a hold changes it. */
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.readoutTap(r: Readout, i: Int, onOpen: ((Readout) -> Unit)?, onHold: ((Int) -> Unit)?) = if (onOpen == null) this else
+    combinedClickable(onClickLabel = "${r.name} details", role = Role.Button, onLongClickLabel = "Change ${r.name}", onLongClick = onHold?.let { { it(i) } }) { onOpen(r) }
 
-/** A thin circular gauge: a percentage fills an accent arc, anything else sits inside a plain ring. */
+/** READOUTS › STYLE's other three looks: quiet LINES, compact PILLS, and RINGS that fill as the value grows. */
 @Composable
-private fun RingValue(text: () -> String, color: Color) {
-    val shown = text()
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    val pct = percentValue(shown)
-    Box(Modifier.size(42.dp), Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.minDimension
-            if (pct == null) {
-                drawCircle(t.dim.copy(alpha = .45f), radius = w / 2f - 1.dp.toPx(), style = Stroke(1.5.dp.toPx()))
-            } else {
-                val stroke = 3.dp.toPx()
-                drawCircle(t.dim.copy(alpha = .35f), radius = w / 2f - stroke / 2f, style = Stroke(stroke))
-                drawArc(accent, -90f, 360f * pct, false, Offset(stroke / 2f, stroke / 2f), Size(w - stroke, w - stroke), style = Stroke(stroke, cap = StrokeCap.Round))
+private fun StyledReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
+    onOpen: ((Readout) -> Unit)?, onHold: ((Int) -> Unit)?, style: ReadoutStyle, sky: String?) {
+    val t = LocalTokens.current; val accent = readableAccent()
+    val label = { r: Readout -> if (r == Readout.PWR && power?.charging == true) "CHARGING" else labels[r] ?: r.name }
+    val ink = { r: Readout -> if (r == Readout.NOTIF && notifAlert) accent else t.fg }
+    when (style) {
+        ReadoutStyle.LINES -> Column(modifier.fillMaxWidth()) {
+            slots.forEachIndexed { i, r ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(softEdge()))
+                Row(Modifier.fillMaxWidth().readoutTap(r, i, onOpen, onHold).testTag("readout_${r.name}").padding(horizontal = 2.dp, vertical = 11.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    HudText(label(r), size = 8.sp, color = t.dim, spacing = 0.2.em)
+                    HudText(values[r] ?: "--", size = 15.sp, display = true, spacing = 0.em, color = ink(r), raw = true)
+                }
             }
         }
-        HudText(shown, size = 9.sp, display = true, spacing = 0.em, color = color, maxLines = 1)
+        ReadoutStyle.PILLS -> Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+            slots.forEachIndexed { i, r ->
+                Row(Modifier.weight(1f, fill = false).clip(CircleShape).background(softFill()).readoutTap(r, i, onOpen, onHold).testTag("readout_${r.name}")
+                    .padding(start = 9.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    LineIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), size = 13.dp, color = accent, stroke = 2f)
+                    HudText(values[r] ?: "--", size = 12.sp, display = true, spacing = 0.em, color = ink(r), raw = true)
+                    HudText(label(r), size = 7.sp, color = t.dim, spacing = 0.16.em, scroll = false)
+                }
+            }
+        }
+        else -> Row(modifier.fillMaxWidth(), Arrangement.SpaceAround) {
+            val track = t.fg.copy(alpha = .1f); val fill = LocalAccent.current
+            slots.forEachIndexed { i, r ->
+                val v = values[r] ?: "--"; val k = if (r == Readout.PWR) (power?.level ?: 0) / 100f else ringLevel(r, v)
+                Column(Modifier.readoutTap(r, i, onOpen, onHold).testTag("readout_${r.name}"), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(74.dp), Alignment.Center) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val w = 5.dp.toPx(); val at = Offset(w / 2, w / 2); val sz = Size(size.width - w, size.height - w)
+                            drawArc(track, 0f, 360f, false, at, sz, style = Stroke(w))
+                            drawArc(fill, -90f, 360f * k, false, at, sz, style = Stroke(w, cap = StrokeCap.Round))
+                        }
+                        HudText(v, Modifier.padding(horizontal = 8.dp), size = 13.sp, display = true, spacing = 0.em, color = ink(r), raw = true, scroll = false)
+                    }
+                    HudText(label(r), Modifier.padding(top = 8.dp), size = 7.sp, color = t.dim, spacing = 0.18.em)
+                }
+            }
+        }
     }
 }
 

@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import dev.tachyon.sentinel.data.HomeStyle
+import dev.tachyon.sentinel.data.faceOf
+import dev.tachyon.sentinel.data.StyleFace
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -155,7 +160,7 @@ private fun PageGrid(
     kit: HomeKit, pages: Pages, p: Int, rowH: Dp, editing: Boolean, picked: Pair<Int, Int>?, room: Int,
     onPick: (Pair<Int, Int>) -> Unit, onRemove: (Int) -> Unit, onResize: (Int, Int, Int) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val density = LocalDensity.current
+    val t = LocalTokens.current; val accent = LocalAccent.current; val density = LocalDensity.current; val open = LocalSheet.current
     var ghost by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
     val spots = pages.getOrNull(p).orEmpty().mapIndexedNotNull { i, code -> Tile.parse(code)?.let { i to it } }
         .map { (i, tile) -> i to (ghost?.takeIf { it.first == i }?.let { tile.copy(cols = it.second, rows = it.third) } ?: tile) }
@@ -197,6 +202,9 @@ private fun PageGrid(
                         HudButton({ onRemove(i) }, Modifier.align(Alignment.TopStart).offset((-10).dp, (-10).dp), label = "Take it off") {
                             Box(Modifier.size(24.dp).clip(CircleShape).background(t.fg), Alignment.Center) { LineIcon(Lucide.MINUS, size = 13.dp, color = t.bg, stroke = 2.5f) }
                         }
+                        if (tile.widget == Widget.CLOCK) HudButton({ open(HomeSheet.Face(HomeStyle.CLASSIC)) }, Modifier.align(Alignment.TopEnd).padding(8.dp).testTag("clockFace"), label = "Change the clock face") {
+                            Box(Modifier.clip(RoundedCornerShape(10.dp)).background(accent).padding(horizontal = 10.dp, vertical = 6.dp)) { HudText("FACE", size = 8.sp, color = onColor(accent), spacing = 0.16.em) }
+                        }
                         if (tile.widget != null) Box(Modifier.align(Alignment.BottomEnd).offset(7.dp, 7.dp).size(26.dp).clip(CircleShape).background(accent).testTag("grip_$i"), Alignment.Center) {
                             LineIcon(Lucide.RESIZE, size = 13.dp, color = onColor(accent), stroke = 2.5f)
                         }
@@ -223,29 +231,18 @@ private fun TileBody(kit: HomeKit, tile: Tile, editing: Boolean) {
     }
 }
 
-/** The clock with two readouts (hold one to change it); small, it keeps only the time and the date. */
+/** The CLASSIC clock face, shrunk to the widget's size, with two readouts under it when there's room (hold one to change it). EDIT's FACE picks the face. */
 @Composable
 private fun ClockWidget(kit: HomeKit, cols: Int, rows: Int) {
     val t = LocalTokens.current; val open = LocalSheet.current
-    val small = cols < 4 || rows < 2
-    Column(Modifier.fillMaxSize().softPanel(22.dp).padding(14.dp), verticalArrangement = if (small) Arrangement.spacedBy(6.dp, Alignment.CenterVertically) else Arrangement.SpaceBetween) {
-        if (small) {
-            HudButton(kit.tapClock, label = "The clock") { Ticking(kit.clock, size = if (cols < 3) 24.sp else 34.sp, color = t.fg, display = true, spacing = 0.01.em) { it.time } }
-            Ticking(kit.clock) { it.dateShort }
-            return@Column
+    Column(Modifier.fillMaxSize().softPanel(22.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Fit(Modifier.fillMaxWidth().weight(1f).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "The clock") { kit.tapClock() }) {
+            StyleClock(kit, kit.s.faceOf(HomeStyle.CLASSIC) ?: StyleFace.STACKED)
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
-            HudButton(kit.tapClock, label = "The clock") { Ticking(kit.clock, size = 52.sp, color = t.fg, display = true, spacing = 0.01.em) { it.time } }
-            val r = kit.slot(0)
-            HudButton(kit.tapWeather, label = r?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(0)) }) {
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HudText(kit.value(r), size = 9.sp, spacing = 0.14.em, raw = true)
-                    HudText(r?.name ?: "", size = 9.sp, color = t.dim, spacing = 0.14.em, raw = true)
-                }
-            }
-        }
+        if (cols < 4 || rows < 2) return@Column
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Ticking(kit.clock) { it.dateShort }
+            val r0 = kit.slot(0)
+            HudButton(kit.tapWeather, label = r0?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(0)) }) { Chip("${kit.value(r0)} ${r0?.name ?: ""}".trim(), r0?.let { readoutIcon(it) }) }
             val r = kit.slot(1)
             HudButton({}, label = r?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(1)) }) { Chip("${r?.name ?: ""} ${kit.value(r)}".trim(), r?.let { readoutIcon(it) }) }
         }

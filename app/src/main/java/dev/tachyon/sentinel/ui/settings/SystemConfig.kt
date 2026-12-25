@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.ReadoutStyle
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -85,7 +86,6 @@ import dev.tachyon.sentinel.system.IconPacks
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Readout
-import dev.tachyon.sentinel.data.ReadoutStyle
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Sort
 import dev.tachyon.sentinel.data.Theme
@@ -240,12 +240,8 @@ fun SystemConfig(
                 Section("10", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
                     ReadoutPicker(s, access, grants, onUpdate)
                     Group("LOOK") {
-                        OptionGroup("READOUT STYLE", choices(s.readoutStyle, ReadoutStyle.LINES to "LINES", ReadoutStyle.PILLS to "PILLS", ReadoutStyle.RINGS to "RINGS") { v -> onUpdate { it.copy(readoutStyle = v) } }, 3,
-                            hint = when (s.readoutStyle) {
-                                ReadoutStyle.LINES -> "THE USUAL LINES ABOVE EACH VALUE"
-                                ReadoutStyle.PILLS -> "EACH VALUE IN A ROUNDED PILL"
-                                ReadoutStyle.RINGS -> "A RING GAUGE AROUND EACH VALUE"
-                            })
+                        OptionGroup("STYLE", choices(s.readoutStyle, ReadoutStyle.TILES to "TILES", ReadoutStyle.LINES to "LINES", ReadoutStyle.PILLS to "PILLS", ReadoutStyle.RINGS to "RINGS") { v -> onUpdate { it.copy(readoutStyle = v) } },
+                            4, hint = "TILES AS BEFORE · LINES ARE QUIET TEXT · PILLS ARE COMPACT · RINGS FILL AS THE VALUE GROWS")
                         ToggleRow("ICONS", s.readoutIcons, hint = "A SMALL BADGE ON EACH READOUT'S LINE · TAP A READOUT ON HOME FOR ITS DETAILS") { v -> onUpdate { it.copy(readoutIcons = v) } }
                     }
                     if (Readout.COUNT in s.slots) Group("COUNTDOWN") {

@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.pickFace
+import dev.tachyon.sentinel.data.faceOf
+import dev.tachyon.sentinel.data.facesFor
 import androidx.compose.foundation.layout.Spacer
 import dev.tachyon.sentinel.data.pickHomeCard
 import dev.tachyon.sentinel.data.cardsOf
@@ -74,6 +77,7 @@ import kotlinx.coroutines.withContext
 sealed interface HomeSheet {
     data class Slot(val i: Int) : HomeSheet
     data class Card(val i: Int) : HomeSheet
+    data class Face(val home: HomeStyle) : HomeSheet
     data class Widgets(val page: Int, val room: Int) : HomeSheet
     data class Apps(val page: Int, val room: Int) : HomeSheet
 }
@@ -95,6 +99,7 @@ fun BoxScope.HomeSheetHost(kit: HomeKit, sheet: HomeSheet, close: () -> Unit) {
             when (sheet) {
                 is HomeSheet.Slot -> SlotSheet(kit, sheet.i, close)
                 is HomeSheet.Card -> CardSheet(kit, sheet.i, close)
+                is HomeSheet.Face -> FaceSheet(kit, sheet.home, close)
                 is HomeSheet.Widgets -> WidgetSheet(kit, sheet, close)
                 is HomeSheet.Apps -> AppSheet(kit, sheet, close)
             }
@@ -165,6 +170,29 @@ private fun ColumnScope.CardSheet(kit: HomeKit, i: Int, close: () -> Unit) {
     if (now == HomeCard.CHART) {
         HudText("THE CHART SHOWS", Modifier.padding(top = 4.dp), size = 7.5.sp, color = t.dim, spacing = 0.16.em)
         ChartPicks(kit, close)
+    }
+}
+
+/** [home]'s six clocks as live thumbnails, the one it wears ringed; a tap puts it on. */
+@Composable
+private fun FaceSheet(kit: HomeKit, home: HomeStyle, close: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current; val now = kit.s.faceOf(home)
+    SheetHead("${home.name} · CLOCK", "HOLD THE CLOCK TO CHANGE IT")
+    facesFor(home).chunked(3).forEach { row ->
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            row.forEach { f ->
+                val on = f == now
+                HudButton({ kit.update { it.pickFace(f) }; close() }, Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(t.line(.06f))
+                    .then(if (on) Modifier.border(1.5.dp, accent, RoundedCornerShape(16.dp)) else Modifier).testTag("face_${f.name}"), label = f.title) {
+                    Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Box(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(10.dp)).background(if (home == HomeStyle.DECK) deckGround() else t.bg)) {
+                            Fit(Modifier.fillMaxSize().padding(6.dp), design = 330.dp) { StyleClock(kit, f) }
+                        }
+                        HudText(f.title, size = 7.5.sp, spacing = 0.16.em, scroll = false)
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -1,4 +1,6 @@
 package dev.tachyon.sentinel.ui.home
+import dev.tachyon.sentinel.data.faceOf
+import dev.tachyon.sentinel.data.StyleFace
 import dev.tachyon.sentinel.data.cardsOf
 import dev.tachyon.sentinel.data.HomeCard
 import dev.tachyon.sentinel.ui.softBorder
@@ -228,10 +230,8 @@ private fun ColumnScope.SignalHome(kit: HomeKit) {
         HudText("${kit.notif} NEW", size = 7.5.sp, color = t.dim, spacing = 0.22.em)
     })
     CardSpot(kit, 0, false, Modifier.padding(top = 14.dp))
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Ticking(kit.clock, size = 32.sp, color = t.fg, display = true, spacing = 0.02.em) { "${it.hh}:${it.mm}:${it.ss}" }
-        Ticking(kit.clock) { it.date ?: it.dateShort }
-    }
+    // SIGNAL's own clock face; hold it to pick another
+    ClockSpot(kit, HomeStyle.SIGNAL, Modifier.padding(top = 14.dp))
     CardSpot(kit, 1, false, Modifier.padding(top = 14.dp))
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(6.dp)) {
         repeat(3) { i -> SlotTile(kit, i, Modifier.weight(1f)) }
@@ -323,13 +323,7 @@ private fun ColumnScope.DashHome(kit: HomeKit) {
     val t = LocalTokens.current; val s = kit.s
     HudLine(kit)
     Column(Modifier.weight(1f).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HudText("${if (LocalPt.current) "OLÁ" else "HELLO"}, ${s.unitId}", size = 17.sp, display = true, spacing = 0.05.em, raw = true)
-                Hatch(Modifier.width(60.dp))
-            }
-            Ticking(kit.clock) { it.dateShort }
-        }
+        ClockSpot(kit, HomeStyle.DASH)
         HudButton({ kit.index(true) }, Modifier.fillMaxWidth().height(46.dp).softPanel(16.dp).testTag("dashSearch"), label = "Search units") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 LineIcon(Lucide.SEARCH, size = 15.dp, color = t.dim, stroke = 2f)
@@ -513,14 +507,21 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
         }
         Ticking(kit.clock) { "${it.hh}:${it.mm}:${it.ss}" }
     }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).softBorder(RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 16.dp)) {
-        Ticking(kit.clock) { it.date ?: it.dateShort }
-        HudButton(kit.tapClock, Modifier.padding(top = 4.dp), label = "The clock") { Ticking(kit.clock, size = 58.sp, color = t.fg, display = true, spacing = 0.em) { it.time } }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    // the clock card's two readouts; under any face but CARD they sit in a row of their own
+    val cardReadouts = @Composable { m: Modifier ->
+        Row(m.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             val a = kit.slot(4); val b = kit.slot(5)
             HudButton(kit.tapWeather, label = a?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(4)) }) { Chip("${kit.value(a)} ${a?.name ?: ""}".trim(), a?.let { readoutIcon(it) }) }
             HudButton({}, label = b?.name ?: "Readout", onLongClick = { open(HomeSheet.Slot(5)) }) { HudText("${b?.name ?: ""} ${kit.value(b)}".trim(), size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true) }
         }
+    }
+    if (kit.s.faceOf(HomeStyle.DECK) == StyleFace.CARD) Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).softBorder(RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Ticking(kit.clock) { it.date ?: it.dateShort }
+        HudButton(kit.tapClock, Modifier.padding(top = 4.dp), label = "The clock", onLongClick = { open(HomeSheet.Face(HomeStyle.DECK)) }) { Ticking(kit.clock, size = 58.sp, color = t.fg, display = true, spacing = 0.em) { it.time } }
+        cardReadouts(Modifier.padding(top = 8.dp))
+    } else {
+        ClockSpot(kit, HomeStyle.DECK, Modifier.padding(top = 8.dp))
+        cardReadouts(Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp))
     }
     // readout pills: a tap flips one to its name, a hold changes it
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(6.dp)) {
@@ -669,7 +670,7 @@ private fun FlatSwitch(on: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun ColumnScope.PosterHome(kit: HomeKit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = LocalAccent.current; val open = LocalSheet.current
     val week = remember { LocalDate.now().get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, start = 6.dp, end = 6.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 7.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -679,13 +680,14 @@ private fun ColumnScope.PosterHome(kit: HomeKit) {
         Box(Modifier.fillMaxWidth().height(2.dp).background(t.fg))
         Hatch(Modifier.padding(top = 6.dp).width(60.dp))
         // the hour and the minutes as two blocks, as big as the width allows in the display font
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        if (kit.s.faceOf(HomeStyle.POSTER) != StyleFace.STACK) ClockSpot(kit, HomeStyle.POSTER, Modifier.padding(top = 14.dp))
+        else BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 14.dp)) {
             val measurer = rememberTextMeasurer(); val font = LocalDisplayFont.current; val density = LocalDensity.current
             val wide = remember(font) { measurer.measure("88", TextStyle(fontFamily = font, fontSize = 100.sp)).size.width.toFloat() }
             val px = with(density) { maxWidth.toPx() }
             val size = (100f * px * .96f / wide).coerceAtMost(180f).sp
             val style = TextStyle(lineHeight = size * .86f)
-            HudButton(kit.tapClock, label = "The clock") {
+            HudButton(kit.tapClock, label = "The clock", onLongClick = { open(HomeSheet.Face(HomeStyle.POSTER)) }) {
                 Column {
                     Ticking(kit.clock, size = size, color = t.fg, display = true, spacing = (-0.03).em, style = style) { it.hh }
                     Ticking(kit.clock, size = size, color = accent, display = true, spacing = (-0.03).em, style = style) { it.mm }
@@ -723,10 +725,7 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
         val hour = remember { LocalTime.now().hour }
         HudText(when (hour) { in 5..11 -> "GOOD MORNING."; in 12..17 -> "GOOD AFTERNOON."; else -> "GOOD EVENING." }, size = 14.sp, spacing = 0.12.em)
         HudText("HERE'S YOUR DAY.", size = 14.sp, color = t.dim, spacing = 0.12.em)
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
-            HudButton(kit.tapClock, label = "The clock") { Ticking(kit.clock, size = 58.sp, color = t.fg, display = true, spacing = 0.em) { it.time } }
-            Ticking(kit.clock, Modifier.padding(bottom = 8.dp)) { it.date ?: it.dateShort }
-        }
+        ClockSpot(kit, HomeStyle.BRIEF, Modifier.padding(top = 12.dp))
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(6.dp)) {
             repeat(3) { i -> SlotTile(kit, i, Modifier.weight(1f), icon = true) }
         }
@@ -870,10 +869,8 @@ private fun StripRow(icon: String, name: String, value: String, hot: Boolean = f
 @Composable
 private fun ColumnScope.TimeStrip(kit: HomeKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val pt = LocalPt.current
-    Column {
-        HudButton(kit.tapClock, label = "The clock") { Ticking(kit.clock, size = 64.sp, color = t.fg, display = true, spacing = 0.em) { it.time } }
-        Ticking(kit.clock, Modifier.padding(top = 6.dp), color = t.fg) { it.date ?: it.dateShort }
-    }
+    // the BANDS clock face, wherever a TIME card sits
+    ClockSpot(kit, HomeStyle.BANDS)
     val gone = dayGone(); val left = (24 * 60 - LocalTime.now().toSecondOfDay() / 60).toLong()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
