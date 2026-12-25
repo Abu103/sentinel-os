@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.shape.CircleShape
 import dev.tachyon.sentinel.ui.softEdge
