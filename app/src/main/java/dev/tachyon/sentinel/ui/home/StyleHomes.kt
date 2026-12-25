@@ -702,8 +702,27 @@ private fun ColumnScope.PosterHome(kit: HomeKit) {
             }
         }
     }
-    Spacer(Modifier.weight(1f))
+    // what's playing, set like the rest of the poster: a rule, the title big, and the visualizer filling the room under it
+    Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.Bottom) { kit.track?.let { PosterPlayer(kit, it) } }
     HomeFoot(kit)
+}
+
+@Composable
+private fun ColumnScope.PosterPlayer(kit: HomeKit, track: dev.tachyon.sentinel.data.Track) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Box(Modifier.fillMaxWidth().height(2.dp).background(t.fg))
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        HudButton(kit.player, Modifier.weight(1f).testTag("posterPlayer"), label = "Open the player") {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText(listOfNotNull(if (track.playing) "NOW PLAYING" else "PAUSED", track.artist.uppercase().ifBlank { null }).joinToString(" · "), size = 8.sp, color = t.dim, spacing = 0.2.em, raw = true)
+                HudText(track.title.uppercase(), size = 22.sp, display = true, spacing = 0.em, raw = true)
+            }
+        }
+        HudButton({ kit.media(dev.tachyon.sentinel.data.MediaAction.TOGGLE) }, Modifier.size(48.dp).clip(CircleShape).background(accent), label = if (track.playing) "Pause" else "Play") {
+            LineIcon(if (track.playing) Icons.PAUSE else Icons.PLAY, Modifier.align(Alignment.Center), size = 18.dp, color = onColor(accent), fill = true)
+        }
+    }
+    if (kit.s.viz) Viz(kit.s, track.playing, Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 48.dp, max = 150.dp).padding(top = 12.dp))
 }
 
 // ---------- BRIEF: greeting, the time, three readouts, the day, and tiles
