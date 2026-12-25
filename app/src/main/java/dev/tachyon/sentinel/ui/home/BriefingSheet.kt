@@ -69,6 +69,8 @@ import dev.tachyon.sentinel.data.rainFrom
 import dev.tachyon.sentinel.data.signalApps
 import dev.tachyon.sentinel.data.untilText
 import dev.tachyon.sentinel.system.clockOf
+import dev.tachyon.sentinel.ui.sheets.LocalSheetBlur
+import dev.tachyon.sentinel.ui.sheets.SheetOpen
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.LineIcon
@@ -102,8 +104,11 @@ private fun Modifier.settle(shown: Animatable<Float, *>, i: Int) = graphicsLayer
 @Composable
 fun BriefingSheet(day: LocalDate, unit: String, plans: List<DayPlan>?, weather: Weather?, power: Power?, signals: List<Signal>, onAway: () -> Unit) {
     val t = LocalTokens.current; val motion = LocalMotion.current
+    SheetOpen()
     BackHandler(onBack = onAway)
-    val sheet = lerp(t.bg, t.fg, .07f); val tile = lerp(t.bg, t.fg, .11f)
+    val base = lerp(t.bg, t.fg, .07f)
+    val sheet = if (LocalSheetBlur.current) base.copy(alpha = .86f) else base
+    val tile = lerp(t.bg, t.fg, .11f)
     val shown = remember { Animatable(if (motion) 0f else 1f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(ENTRANCE.toInt(), easing = LinearEasing)) }
     // pulled down it follows the finger; past a quarter of its height (or flung) it goes, else it springs back

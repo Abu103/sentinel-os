@@ -98,6 +98,11 @@ import dev.tachyon.sentinel.ui.sheets.AccessSheet
 import dev.tachyon.sentinel.ui.sheets.QuickConfig
 import dev.tachyon.sentinel.ui.sheets.SignalsPanel
 import dev.tachyon.sentinel.ui.sheets.IconPicker
+import dev.tachyon.sentinel.ui.sheets.LocalSheetBlur
+import dev.tachyon.sentinel.ui.sheets.LocalSheetTally
+import dev.tachyon.sentinel.ui.sheets.SheetTally
+import dev.tachyon.sentinel.ui.sheets.frostedBehindSheets
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.ui.home.PlayerSheet
 import dev.tachyon.sentinel.data.AppCategory
@@ -105,6 +110,7 @@ import dev.tachyon.sentinel.data.type
 import dev.tachyon.sentinel.ui.sheets.UnitMenu
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.theme.HudTheme
+import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -239,6 +245,9 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         // OPEN FROM THE ICON: the last tap's spot, in plain fields so tapping never recomposes the HUD
         val tap = remember { TapSpot() }
         SideEffect { vm.launchTap = { LaunchTap(host, tap.x, tap.y) } }
+        // BLURRED SHEETS: sheets count themselves in the tally, and the backdrop frosts while one is open
+        val tally = remember { SheetTally() }
+        val frosted = s.blurSheets && LocalMotion.current
         // SHARE MY SETUP: back to a clean home, let it settle, then picture it
         val share by ShareSetup.wanted.collectAsState()
         val look = LocalTokens.current; val accent = LocalAccent.current
@@ -256,6 +265,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             if (s.haptics && !s.silent && View.INDEX in listOf(now, seen)) host.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             seen = now
         }
+        CompositionLocalProvider(LocalSheetTally provides tally, LocalSheetBlur provides frosted) {
         Box(Modifier.fillMaxSize().pointerInput(Unit) {
             awaitEachGesture {
                 while (true) {
@@ -266,7 +276,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 }
             }
         }) {
-            Backdrop(shown, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
+            Backdrop(shown, wallpaper, version, Modifier.frostedBehindSheets(s.blurSheets, tally), playing = ui.track?.playing == true, art = ui.track?.art)
             if (shown.grain) GrainOverlay()
             SyncSystemWallpaper(shown, wallpaper)
             // HOME also stays behind the INDEX while it is a half-sheet drawer, dimmed by the sheet's scrim
@@ -375,6 +385,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             if (booting) {
                 BootSequence(s.unitId, remember { ui.signals.size }, sound = s.sound && !s.silent) { booting = false; Boot.pending = false }
             } else SideEffect { Boot.pending = false }
+        }
         }
     }
 }

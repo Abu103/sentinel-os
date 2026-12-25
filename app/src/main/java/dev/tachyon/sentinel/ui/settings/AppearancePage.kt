@@ -126,6 +126,11 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
                     ToggleRow("OPEN FROM THE ICON", s.openFromIcon, hint = if (s.openFromIcon) "APPS GROW OUT OF THE SPOT YOU TAPPED" else "OFF · THE USUAL LAUNCH TRANSITION") { v -> onUpdate { it.copy(openFromIcon = v) } }
                 }
             }
+            Box(Modifier.padding(horizontal = Gap.Page)) {
+                Group("SHEETS") {
+                    ToggleRow("BLURRED SHEETS", s.blurSheets, hint = if (s.blurSheets) "SHEETS SIT OVER A FROSTED SCREEN · OFF WITH MOTION OFF" else "OFF · SHEETS SIT OVER A DIM SCREEN") { v -> onUpdate { it.copy(blurSheets = v) } }
+                }
+            }
             Box(Modifier.padding(horizontal = Gap.Page)) { ScheduledLooksSection(s, onUpdate) }
             Box(Modifier.padding(horizontal = Gap.Page)) {
                 Group("ALBUM ART") {

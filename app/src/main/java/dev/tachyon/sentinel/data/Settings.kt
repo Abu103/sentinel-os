@@ -296,6 +296,8 @@ data class Settings(
     val grain: Boolean = false,
     /** OPEN FROM THE ICON: apps grow out of the spot they were tapped instead of the default launch transition. */
     val openFromIcon: Boolean = false,
+    /** BLURRED SHEETS: the screen behind an open sheet blurs and the sheet panel turns slightly translucent. */
+    val blurSheets: Boolean = false,
     /** APPEARANCE (07): the home's layout, the INDEX's, and whether the INDEX follows the home (see [indexNow]). */
     val homeStyle: HomeStyle = HomeStyle.SENTINEL,
     val indexStyle: IndexStyle = IndexStyle.SENTINEL,

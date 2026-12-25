@@ -27,6 +27,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.sheets.LocalSheetBlur
+import dev.tachyon.sentinel.ui.sheets.SheetOpen
 
 /**
  * The INDEX as a half-sheet drawer over home: a dim scrim, a handle to pull down, and the INDEX content in the lower part
@@ -35,13 +37,14 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 @Composable
 fun IndexSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
     val t = LocalTokens.current
+    SheetOpen()
     var pulled by remember { mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxSize().testTag("indexSheetHost")) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f * (1f - (pulled / 500f)).coerceIn(0f, 1f)))
             .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = onClose))
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.68f)
             .graphicsLayer { translationY = pulled }
-            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(t.bg).testTag("indexSheet")) {
+            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(if (LocalSheetBlur.current) t.bg.copy(alpha = .9f) else t.bg).testTag("indexSheet")) {
             Box(Modifier.fillMaxWidth().height(26.dp).testTag("sheetHandle").pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onVerticalDrag = { change, d -> change.consume(); pulled = (pulled + d).coerceAtLeast(0f) },

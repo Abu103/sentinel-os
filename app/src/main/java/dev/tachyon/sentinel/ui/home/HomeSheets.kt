@@ -58,6 +58,8 @@ import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.readoutIcon
 import dev.tachyon.sentinel.ui.softFill
+import dev.tachyon.sentinel.ui.sheets.LocalSheetBlur
+import dev.tachyon.sentinel.ui.sheets.SheetOpen
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.Dispatchers
@@ -78,9 +80,12 @@ val LocalSheet = staticCompositionLocalOf<(HomeSheet) -> Unit> { {} }
 @Composable
 fun BoxScope.HomeSheetHost(kit: HomeKit, sheet: HomeSheet, close: () -> Unit) {
     BackHandler(onBack = close)
+    SheetOpen()
     val t = LocalTokens.current
+    val frosted = LocalSheetBlur.current
     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .62f)).pointerTap(close), Alignment.BottomCenter) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(t.bg).background(softFill()).pointerTap {}
+        val panel = if (frosted) softFill().copy(alpha = .86f) else softFill()
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).then(if (frosted) Modifier else Modifier.background(t.bg)).background(panel).pointerTap {}
             .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp).testTag("homeSheet"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (sheet) {
                 is HomeSheet.Slot -> SlotSheet(kit, sheet.i, close)

@@ -42,12 +42,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.softFill
 import dev.tachyon.sentinel.ui.theme.Gap
 
 /** Bottom sheet over a dim scrim; tapping the scrim, going back or pulling it down closes it. Slides up in 400 ms. */
 @Composable
 fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), content: @Composable ColumnScope.() -> Unit) {
     val t = LocalTokens.current; val motion = LocalMotion.current
+    SheetOpen()
+    val frosted = LocalSheetBlur.current
+    val panel = if (frosted) softFill().copy(alpha = .86f) else t.panel
     BackHandler(onBack = onClose)
     val rise = remember { Animatable(if (motion) 1f else 0f) }
     LaunchedEffect(Unit) { rise.animateTo(0f, androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) }
@@ -88,7 +92,7 @@ fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), con
                 .nestedScroll(nested)
                 .draggable(rememberDraggableState { d -> pulled = (pulled + d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
                 // the drag also keeps taps inside the sheet from reaching the scrim behind it
-                .background(t.panel).drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
+                .background(panel).drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
                 .navigationBarsPadding().imePadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.Xl).testTag("sheet"),
             verticalArrangement = Arrangement.spacedBy(Gap.L), content = content,
         )
