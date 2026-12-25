@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.Language
 import dev.tachyon.sentinel.data.Settings
@@ -27,6 +28,9 @@ class SystemPageTest {
         rule.onNodeWithText("BATTERY").assertExists()
         rule.onNodeWithText("UPDATES").assertExists()
         rule.onNodeWithText("UPDATE CHECK IS OFF · TURN IT ON IN SYSTEM").assertExists()
+        rule.onNodeWithTag("openCheckup").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(Action.CHECKUP, page) }
+        page = null
         rule.onNodeWithTag("sidePrev").performClick()
         rule.onNodeWithTag("sideClose").performClick()
         rule.runOnIdle { assertEquals(Action.AGENDA, page); assertEquals(1, closed) }

@@ -12,7 +12,7 @@ import dev.tachyon.sentinel.ui.SoftTitle
 import dev.tachyon.sentinel.ui.theme.Gap
 
 /** The side pages swiped in from home, in the order the page switch walks them. */
-val SidePages = listOf(Action.WEATHER, Action.MONTH, Action.AGENDA, Action.SYSTEM)
+val SidePages = listOf(Action.WEATHER, Action.MONTH, Action.AGENDA, Action.SYSTEM, Action.CHECKUP)
 
 /** A side page's title with the left/right page switch and a close back to home. */
 @Composable

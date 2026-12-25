@@ -73,8 +73,8 @@ enum class AlphaMode { OFF, TOUCH, ALWAYS }
 /** How FOCUS SEARCH lays out the apps under a letter: three to a row, or big rows. */
 enum class FocusLook { TILES, ROWS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
-/** What a home gesture does. Side pages (WEATHER, MONTH, AGENDA, SYSTEM) are only for the swipes left and right, which pull them in with the finger. */
-enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, AGENDA, SYSTEM }
+/** What a home gesture does. Side pages (WEATHER, MONTH, AGENDA, SYSTEM, CHECKUP) are only for the swipes left and right, which pull them in with the finger. */
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, AGENDA, SYSTEM, CHECKUP }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE, SMART }
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }

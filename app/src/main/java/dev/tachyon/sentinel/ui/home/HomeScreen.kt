@@ -356,6 +356,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     AgendaPage(events, today, { settle(side, false) }, switchPage)
                 }
                 else if (page == Action.SYSTEM) SystemPage(s, { settle(side, false) }, switchPage)
+                else if (page == Action.CHECKUP) CheckupPage(s, { settle(side, false) }, switchPage)
             }
         if (fromLeft.value > 0f) SidePage(leftPage ?: s.swipeRight, fromLeft, left = true)
         if (fromRight.value > 0f) SidePage(rightPage ?: s.swipeLeft, fromRight, left = false)
