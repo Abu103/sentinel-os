@@ -27,7 +27,7 @@ fun modeApps(apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, mode: Da
 
 /**
  * The readouts a home shows, each one changed by holding it. SENTINEL's are the three of READOUTS (10); POSTER's
- * table can also show the seconds, saved as null. DASH and BANDS have none.
+ * table can also show the seconds, saved as null. DASH's are REST's evening rows; BANDS has none.
  */
 fun defaultSlots(h: HomeStyle): List<Readout?> = when (h) {
     HomeStyle.CLASSIC -> listOf(Readout.WX, Readout.RAIN)
@@ -35,7 +35,8 @@ fun defaultSlots(h: HomeStyle): List<Readout?> = when (h) {
     HomeStyle.DECK -> listOf(Readout.PWR, Readout.NOTIF, Readout.STEPS, Readout.NEXT, Readout.WX, Readout.SUN)
     HomeStyle.POSTER -> listOf(Readout.PWR, Readout.WX, Readout.NOTIF, Readout.NEXT, Readout.RAIN, null)
     HomeStyle.BRIEF -> listOf(Readout.WX, Readout.NEXT, Readout.PWR)
-    HomeStyle.SENTINEL, HomeStyle.DASH, HomeStyle.BANDS -> emptyList()
+    HomeStyle.DASH -> listOf(Readout.ALARM, Readout.SUN, Readout.SCREEN)
+    HomeStyle.SENTINEL, HomeStyle.BANDS -> emptyList()
 }
 
 /** What [h]'s readouts show now; a saved list of the wrong length (an older version) falls back to the default. */
@@ -48,6 +49,35 @@ fun Settings.pickHomeSlot(h: HomeStyle, i: Int, r: Readout?): Settings = when {
     r == null && h != HomeStyle.POSTER -> this
     else -> copy(homeSlots = homeSlots + (h to pickSlot(slotsOf(h), i, r)))
 }
+
+/** A home's bigger cards, each changed by holding it, like the readouts. ORB is SIGNAL's own and MODE DASH's. */
+enum class HomeCard(val title: String) {
+    WEATHER("WEATHER"), PLAYER("PLAYER"), DAY("THE DAY"), CHART("HOUR BY HOUR"), SIGNALS("SIGNALS"), TIME("TIME"), ORB("LETTER ORB"), MODE("MODES"),
+}
+
+/** The cards each home starts with; CLASSIC has its own widgets, SENTINEL and POSTER none. */
+fun defaultCards(h: HomeStyle): List<HomeCard> = when (h) {
+    HomeStyle.SIGNAL -> listOf(HomeCard.ORB, HomeCard.CHART)
+    HomeStyle.DASH -> listOf(HomeCard.MODE)
+    HomeStyle.DECK -> listOf(HomeCard.PLAYER, HomeCard.WEATHER)
+    HomeStyle.BRIEF -> listOf(HomeCard.DAY)
+    HomeStyle.BANDS -> listOf(HomeCard.TIME, HomeCard.WEATHER, HomeCard.PLAYER, HomeCard.SIGNALS)
+    HomeStyle.SENTINEL, HomeStyle.CLASSIC, HomeStyle.POSTER -> emptyList()
+}
+
+/** What a card on [h] can be: every shared card, plus the home's own. */
+fun cardsFor(h: HomeStyle): List<HomeCard> = HomeCard.entries.filter { it != HomeCard.ORB && it != HomeCard.MODE } +
+    listOfNotNull(HomeCard.ORB.takeIf { h == HomeStyle.SIGNAL }, HomeCard.MODE.takeIf { h == HomeStyle.DASH })
+
+/** What [h]'s cards show now; a saved list of the wrong length falls back to the default. */
+fun Settings.cardsOf(h: HomeStyle): List<HomeCard> = homeCards[h]?.takeIf { it.size == defaultCards(h).size } ?: defaultCards(h)
+
+/** Puts [c] on [h]'s card [i]; when it already shows elsewhere on that home the two swap. */
+fun Settings.pickHomeCard(h: HomeStyle, i: Int, c: HomeCard): Settings =
+    if (c !in cardsFor(h) || i !in cardsOf(h).indices) this else copy(homeCards = homeCards + (h to pickSlot(cardsOf(h), i, c)))
+
+/** Whether the home in use shows [c], so its data only loads when something shows it. */
+fun Settings.usesCard(c: HomeCard) = c in cardsOf(homeStyle)
 
 /** POSTER, BRIEF and BANDS fill the screen down to the UNITS handle, so they turn the dock off by themselves. */
 val HomeStyle.dockless get() = this == HomeStyle.POSTER || this == HomeStyle.BRIEF || this == HomeStyle.BANDS

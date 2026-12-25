@@ -1,5 +1,10 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.layout.Spacer
+import dev.tachyon.sentinel.data.pickHomeCard
+import dev.tachyon.sentinel.data.cardsOf
+import dev.tachyon.sentinel.data.cardsFor
+import dev.tachyon.sentinel.data.HomeCard
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,7 +73,7 @@ import kotlinx.coroutines.withContext
 /** The sheets a home style opens over itself: a readout's picks, SIGNAL's charts, and CLASSIC's widgets and apps. */
 sealed interface HomeSheet {
     data class Slot(val i: Int) : HomeSheet
-    data object Chart : HomeSheet
+    data class Card(val i: Int) : HomeSheet
     data class Widgets(val page: Int, val room: Int) : HomeSheet
     data class Apps(val page: Int, val room: Int) : HomeSheet
 }
@@ -89,7 +94,7 @@ fun BoxScope.HomeSheetHost(kit: HomeKit, sheet: HomeSheet, close: () -> Unit) {
             .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp).testTag("homeSheet"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (sheet) {
                 is HomeSheet.Slot -> SlotSheet(kit, sheet.i, close)
-                HomeSheet.Chart -> ChartSheet(kit, close)
+                is HomeSheet.Card -> CardSheet(kit, sheet.i, close)
                 is HomeSheet.Widgets -> WidgetSheet(kit, sheet, close)
                 is HomeSheet.Apps -> AppSheet(kit, sheet, close)
             }
@@ -136,11 +141,43 @@ private fun ColumnScope.SlotSheet(kit: HomeKit, i: Int, close: () -> Unit) {
     if (style != HomeStyle.SENTINEL) HudText("SENTINEL'S OWN STAY IN READOUTS (10)", Modifier.align(Alignment.CenterHorizontally), size = 7.sp, color = t.dim, spacing = 0.16.em)
 }
 
-/** SIGNAL's hourly card: each chart with today's shape; a tap puts it on the card. */
+/** Every card this home can hold, the one there lit; with HOUR BY HOUR on it, what the chart shows too. */
 @Composable
-private fun ChartSheet(kit: HomeKit, close: () -> Unit) {
+private fun ColumnScope.CardSheet(kit: HomeKit, i: Int, close: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val style = kit.s.homeStyle; val now = kit.s.cardsOf(style).getOrNull(i)
+    SheetHead("${style.name} · CARD ${i + 1}", "HOLD ANY CARD TO CHANGE IT")
+    cardsFor(style).chunked(2).forEach { row ->
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            row.forEach { c ->
+                val on = c == now
+                HudButton({ kit.update { it.pickHomeCard(style, i, c) }; if (c != HomeCard.CHART) close() }, Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(t.line(.06f))
+                    .then(if (on) Modifier.border(1.5.dp, accent, RoundedCornerShape(16.dp)) else Modifier).testTag("card_${c.name}"), label = c.title) {
+                    Row(Modifier.fillMaxWidth().padding(11.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        LitIcon(cardIcon(c), 26.dp, hot = on)
+                        HudText(c.title, size = 8.sp, spacing = 0.14.em)
+                    }
+                }
+            }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+    if (now == HomeCard.CHART) {
+        HudText("THE CHART SHOWS", Modifier.padding(top = 4.dp), size = 7.5.sp, color = t.dim, spacing = 0.16.em)
+        ChartPicks(kit, close)
+    }
+}
+
+/** A card's icon on its sheet. */
+fun cardIcon(c: HomeCard) = when (c) {
+    HomeCard.WEATHER -> Lucide.CLOUD_SUN; HomeCard.PLAYER -> Lucide.MUSIC; HomeCard.DAY -> Lucide.CALENDAR; HomeCard.CHART -> Lucide.CHART
+    HomeCard.SIGNALS -> Lucide.BELL; HomeCard.TIME -> Lucide.CLOCK; HomeCard.ORB -> Lucide.COMPASS; HomeCard.MODE -> Lucide.BRIEFCASE
+}
+
+/** The hourly chart's choices, each with today's shape; a tap puts it on the card. */
+@Composable
+private fun ChartPicks(kit: HomeKit, close: () -> Unit) {
     val t = LocalTokens.current
-    SheetHead("SIGNAL · HOURLY CARD", "WHAT IT SHOWS, HOUR BY HOUR")
     HourChart.entries.chunked(2).forEach { row ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
             row.forEach { c ->

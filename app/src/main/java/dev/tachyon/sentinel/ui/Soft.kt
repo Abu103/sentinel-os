@@ -61,9 +61,15 @@ internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, if (ink.lumina
 /** The hairline round a soft tile: a step past its fill, so the edge carries some of the contrast and the fill can stay light. */
 internal fun softEdgeFor(bg: Color, ink: Color) = bg.towards(ink, if (ink.luminance() > bg.luminance()) 1.55f else 1.3f, .06f, .6f)
 
-/** [softEdgeFor] for the current theme; OLED keeps its own accent edge. */
+// the edge leans on the accent so every tile carries the palette; an accent too close to the background falls back to the text color
+internal fun accentEdgeFor(bg: Color, ink: Color, accent: Color): Color {
+    val target = if (ink.luminance() > bg.luminance()) 1.55f else 1.3f
+    return bg.towards(accent, target, .06f, .9f).takeIf { ratio(it, bg) >= target } ?: softEdgeFor(bg, ink)
+}
+
+/** [accentEdgeFor] for the current theme; OLED keeps its own accent edge. */
 @Composable
-fun softEdge(): Color = LocalTokens.current.let { t -> if (t.edge.alpha > 0f) t.edge else remember(t.bg, t.ink) { softEdgeFor(t.bg, t.ink) } }
+fun softEdge(): Color = LocalTokens.current.let { t -> val accent = LocalAccent.current; if (t.edge.alpha > 0f) t.edge else remember(t.bg, t.ink, accent) { accentEdgeFor(t.bg, t.ink, accent) } }
 
 /** The soft tile's hairline in [shape]. */
 @Composable

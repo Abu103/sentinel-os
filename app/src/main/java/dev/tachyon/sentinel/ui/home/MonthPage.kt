@@ -192,7 +192,8 @@ private fun NowLine() = Row(verticalAlignment = Alignment.CenterVertically, hori
 @Composable
 private fun PlanCard(p: CalEvent, past: Boolean) {
     val t = LocalTokens.current; val card = lerp(t.bg, t.fg, .08f); val color = Color(p.color)
-    Box(Modifier.fillMaxWidth().alpha(if (past) .45f else 1f).background(card, RoundedCornerShape(18.dp)).padding(16.dp).testTag("plan_${p.title}")) {
+    // an accent edge keeps one plan apart from the next on any palette, OLED black included
+    Box(Modifier.fillMaxWidth().alpha(if (past) .45f else 1f).background(card, RoundedCornerShape(18.dp)).border(1.dp, LocalAccent.current.copy(alpha = .55f), RoundedCornerShape(18.dp)).padding(16.dp).testTag("plan_${p.title}")) {
         Column(Modifier.padding(end = 36.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             HudText(planTime(p, ::clock), size = 9.5.sp, color = t.dim, spacing = 0.08.em)
             HudText(p.title, size = 14.sp, spacing = 0.01.em, maxLines = 2, raw = true)

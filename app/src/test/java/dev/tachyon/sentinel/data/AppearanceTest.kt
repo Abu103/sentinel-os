@@ -71,4 +71,30 @@ class AppearanceTest {
         assertTrue(Settings(weather = WxMode.OFF, slots = listOf(Readout.PWR, Readout.NOTIF, Readout.NET), homeStyle = HomeStyle.CLASSIC).needsWeather)
         assertFalse(Settings(weather = WxMode.OFF, slots = listOf(Readout.PWR, Readout.NOTIF, Readout.NET), homeStyle = HomeStyle.BANDS).needsWeather)
     }
+
+    @Test fun eachHomeKeepsItsOwnCards() {
+        val s = Settings()
+        assertEquals(listOf(HomeCard.ORB, HomeCard.CHART), s.cardsOf(HomeStyle.SIGNAL))
+        assertEquals(listOf(HomeCard.TIME, HomeCard.WEATHER, HomeCard.PLAYER, HomeCard.SIGNALS), s.cardsOf(HomeStyle.BANDS))
+        // one already on the home swaps places instead of showing twice
+        val swapped = s.pickHomeCard(HomeStyle.BANDS, 0, HomeCard.PLAYER)
+        assertEquals(listOf(HomeCard.PLAYER, HomeCard.WEATHER, HomeCard.TIME, HomeCard.SIGNALS), swapped.cardsOf(HomeStyle.BANDS))
+        assertEquals(s.cardsOf(HomeStyle.DECK), swapped.cardsOf(HomeStyle.DECK))
+        // a saved list of the wrong length (an older version) falls back to the default
+        assertEquals(s.cardsOf(HomeStyle.DECK), Settings(homeCards = mapOf(HomeStyle.DECK to listOf(HomeCard.DAY))).cardsOf(HomeStyle.DECK))
+    }
+
+    @Test fun theOrbAndTheModesOnlyFitTheirOwnHomes() {
+        assertTrue(HomeCard.ORB in cardsFor(HomeStyle.SIGNAL) && HomeCard.ORB !in cardsFor(HomeStyle.DECK))
+        assertTrue(HomeCard.MODE in cardsFor(HomeStyle.DASH) && HomeCard.MODE !in cardsFor(HomeStyle.BRIEF))
+        assertEquals(Settings(), Settings().pickHomeCard(HomeStyle.DECK, 0, HomeCard.ORB))
+    }
+
+    @Test fun aHomeLoadsWhatItsCardsNeed() {
+        assertTrue(Settings(homeStyle = HomeStyle.SIGNAL).usesCard(HomeCard.CHART))
+        assertFalse(Settings(homeStyle = HomeStyle.DECK).usesCard(HomeCard.CHART))
+        assertTrue(Settings(homeStyle = HomeStyle.DECK).pickHomeCard(HomeStyle.DECK, 1, HomeCard.CHART).usesCard(HomeCard.CHART))
+        // DASH's evening rows are readouts too, held to change
+        assertEquals(listOf(Readout.ALARM, Readout.SUN, Readout.SCREEN), Settings().slotsOf(HomeStyle.DASH))
+    }
 }

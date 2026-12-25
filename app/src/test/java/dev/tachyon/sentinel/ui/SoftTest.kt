@@ -22,4 +22,11 @@ class SoftTest {
         // the hairline stands further out than the fill
         assertTrue(ratio(softEdgeFor(t.bg, t.ink), t.bg) > ratio(fill, t.bg), "edge no stronger than the fill on ${t.bg}")
     }
+
+    @Test fun accentEdgesStandApartWhateverTheAccent() = all.forEach { t ->
+        val fill = softFillFor(t.bg, t.ink)
+        // an accent as dark or as light as the background falls back to the text color's edge
+        for (a in listOf(Color.Red, Color(0xFF3E63DD), Color(0xFFFFC53D), Color.White, Color.Black, t.bg))
+            assertTrue(ratio(accentEdgeFor(t.bg, t.ink, a), t.bg) > ratio(fill, t.bg), "accent $a edge lost on ${t.bg}")
+    }
 }

@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +71,7 @@ import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDateTime
 
 /**
@@ -255,4 +260,25 @@ fun Modifier.bleed(edge: Dp) = layout { m, c ->
     val extra = (edge * 2).roundToPx()
     val p = m.measure(c.copy(minWidth = c.minWidth + extra, maxWidth = c.maxWidth + extra))
     layout(p.width - extra, p.height) { p.place(-extra / 2, 0) }
+}
+
+// when the last hold was taken, by its press's time, so a card never answers a hold that a readout inside it already took
+private var heldAt = -1L
+
+/**
+ * A hold anywhere inside, over buttons too, calls [onHold]; what's under the finger never sees the lift that follows.
+ * A card waits [lag] longer than the readouts inside it, so the readout under the finger wins.
+ */
+fun Modifier.holdToEdit(lag: Long = 0, onHold: () -> Unit): Modifier = pointerInput(onHold) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val let = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis + lag) {
+            var c = down
+            do { c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break } while (c.pressed && (c.position - down.position).getDistance() <= viewConfiguration.touchSlop)
+            true
+        }
+        if (let != null || heldAt == down.uptimeMillis) return@awaitEachGesture
+        heldAt = down.uptimeMillis; onHold()
+        do { val e = awaitPointerEvent(PointerEventPass.Initial); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed })
+    }
 }
