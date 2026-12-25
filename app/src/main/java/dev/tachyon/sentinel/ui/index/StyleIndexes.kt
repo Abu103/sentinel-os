@@ -227,7 +227,7 @@ private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, 
 
 /** An app as one rounded row: icon, name, waiting signals, and [end]. */
 @Composable
-private fun IndexKit.Line(a: AppEntry, size: Dp = 32.dp, end: @Composable RowScope.() -> Unit = {}) {
+private fun IndexKit.Line(a: AppEntry, size: Dp = 40.dp, end: @Composable RowScope.() -> Unit = {}) {
     HudButton({ launch(a.key) }, Modifier.fillMaxWidth().height(size + 14.dp), label = a.label(s), onLongClick = { hold(a.key) }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             AppIcon(a.key, s, icon, size)
@@ -266,7 +266,7 @@ private fun ClassicIndex(kit: IndexKit) {
     kit.Page({ kit.Title("UNITS", "${kit.list.size} APPS") }, { kit.Field("SEARCH") }) {
         LazyColumn(Modifier.fillMaxSize()) {
             if (kit.query.isBlank() && fresh.isNotEmpty()) item(key = "new") { NewUnits(kit, fresh) }
-            grid(kit, kit.list, 4, 50.dp)
+            grid(kit, kit.list, 4, 58.dp)
             if (kit.list.isEmpty()) item { NoMatch(kit) }
         }
     }
@@ -279,7 +279,7 @@ private fun NewUnits(kit: IndexKit, fresh: List<AppEntry>) {
         SoftLabel("NEW UNITS", Modifier.padding(bottom = 4.dp))
         fresh.forEach { a ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                AppIcon(a.key, kit.s, kit.icon, 34.dp)
+                AppIcon(a.key, kit.s, kit.icon, 40.dp)
                 HudText(a.label(kit.s), Modifier.weight(1f), size = 10.sp, spacing = 0.16.em, raw = true)
                 HudButton({ kit.update { it.toggleDock(a.key) } }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (full) t.line(.08f) else t.fg), label = "Add ${a.label(kit.s)} to the dock") {
                     HudText(if (full) "DOCK FULL" else "ADD TO DOCK", Modifier.padding(horizontal = 11.dp), size = 7.5.sp, color = if (full) t.dim else t.bg, spacing = 0.16.em)
@@ -304,7 +304,7 @@ private fun SignalIndex(kit: IndexKit) {
     }, { kit.Field("SEARCH") }) {
         LazyColumn(Modifier.fillMaxSize()) {
             items(shown, key = { it.key }) { a ->
-                kit.Line(a, 34.dp) {
+                kit.Line(a, 44.dp) {
                     Column(Modifier.width(64.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         HudText("${kit.uses[a.key] ?: 0}×", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true)
                         Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(t.line(.1f))) {
@@ -384,14 +384,14 @@ private fun DeckIndex(kit: IndexKit) {
                 Column {
                     SoftLabel("PINNED", Modifier.padding(top = 14.dp, bottom = 8.dp))
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                        pinned.forEach { a -> Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(t.bg).padding(vertical = 8.dp), Alignment.Center) { kit.Cell(a, 42.dp, label = 7.5f) } }
+                        pinned.forEach { a -> Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(t.bg).padding(vertical = 8.dp), Alignment.Center) { kit.Cell(a, 52.dp, label = 7.5f) } }
                         repeat(3 - pinned.size) { Spacer(Modifier.weight(1f)) }
                     }
                     SoftLabel("ALL UNITS", Modifier.padding(top = 14.dp, bottom = 8.dp))
                 }
             }
             else item(key = "gap") { Spacer(Modifier.height(14.dp)) }
-            grid(kit, shown, 5, 42.dp, 6.5f)
+            grid(kit, shown, 5, 50.dp, 6.5f)
             if (shown.isEmpty()) item { NoMatch(kit) }
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -433,9 +433,9 @@ private fun ColumnsIndex(kit: IndexKit) {
             items(kit.list.chunked(2), key = { it.first().key }) { pair ->
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
                     pair.forEach { a ->
-                        HudButton({ kit.launch(a.key) }, Modifier.weight(1f).height(42.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
+                        HudButton({ kit.launch(a.key) }, Modifier.weight(1f).height(50.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                                Box { AppIcon(a.key, kit.s, kit.icon, 26.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(accent)) } }
+                                Box { AppIcon(a.key, kit.s, kit.icon, 34.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(accent)) } }
                                 HudText(a.label(kit.s), Modifier.weight(1f), size = 11.sp, display = true, spacing = 0.02.em, raw = true)
                                 if (a.key in marks) HudText("${letterOf(a.label(kit.s))}", size = 9.sp, color = accent, display = true, spacing = 0.em, raw = true)
                             }
@@ -485,10 +485,10 @@ private fun BriefIndex(kit: IndexKit) {
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
                 if (most.isNotEmpty()) {
                     item(key = "mostLabel") { SoftLabel("MOST USED", Modifier.padding(top = 12.dp, bottom = 8.dp)) }
-                    grid(kit, most, 4, 50.dp, tag = "most")
+                    grid(kit, most, 4, 58.dp, tag = "most")
                     item(key = "allLabel") { SoftLabel("EVERYTHING", Modifier.padding(top = 6.dp, bottom = 8.dp)) }
                 } else item(key = "gap") { Spacer(Modifier.height(10.dp)) }
-                grid(kit, shown, 4, 44.dp)
+                grid(kit, shown, 4, 54.dp)
                 if (shown.isEmpty()) item { NoMatch(kit) }
             }
             if (kit.s.searchBottom) Column(Modifier.imePadding().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { chips(); bar() }
@@ -515,7 +515,7 @@ private fun BandsIndex(kit: IndexKit) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                         HudText("%02d".format(i + 1), size = 7.5.sp, color = t.dim, spacing = 0.12.em, raw = true)
                         HudText(kind.title, Modifier.weight(1f), size = 9.sp, spacing = 0.2.em)
-                        if (!on) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { apps.take(4).forEach { AppIcon(it.key, kit.s, kit.icon, 22.dp) } }
+                        if (!on) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { apps.take(4).forEach { AppIcon(it.key, kit.s, kit.icon, 26.dp) } }
                         HudText("${apps.size}", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true)
                     }
                 }
