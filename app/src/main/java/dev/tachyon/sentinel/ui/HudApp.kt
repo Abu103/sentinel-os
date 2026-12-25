@@ -373,7 +373,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 }
             }
             // the start-up sequence, once per fresh start, over everything; a fresh install then gets the welcome tour on home
-            var booting by remember { mutableStateOf(Boot.pending && s.boot && s.motion) }
+            var booting by remember { mutableStateOf(Boot.pending && s.boot) }
             // REPLAY THE START-UP in IDENTITY plays it again over home, whatever BOOT SEQUENCE is set to
             val replay by Boot.replays
             // each tap plays once, so turning the phone afterwards doesn't play it again
