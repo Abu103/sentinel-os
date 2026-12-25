@@ -186,8 +186,9 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // the daily briefing: due once a day from 05:00, gone for the day once tapped
     val briefs = remember { ctx.getSharedPreferences("briefing", Context.MODE_PRIVATE) }
     var briefed by remember { mutableStateOf(briefs.getString("day", null)) }
+    var briefOpen by remember { mutableStateOf(false) }
     val due = s.briefing && briefingDue(briefed, today, remember(minute) { LocalTime.now().hour })
-    val plans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(emptyList(), due) { if (due) value = withContext(Dispatchers.IO) { todayPlans(ctx) } }
+    val plans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(emptyList(), due, s.dayLine) { if (due || s.dayLine) value = withContext(Dispatchers.IO) { todayPlans(ctx) } }
     // the APPEARANCE styles show the next event, today's plans (CLASSIC, BRIEF) and screen time by the hour (SIGNAL) on their own
     val styled = s.homeStyle != HomeStyle.SENTINEL
     val next by produceState<NextEvent?>(null, s.nextLine, styled, minute) { if (s.nextLine || styled) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
@@ -270,7 +271,9 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             next?.let { NextLine(it, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             val net = netState.value
-            if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, ui.atmos?.let { Readout.RAIN to "${it.weather.rain}%" },
+            if (s.dayLine) TodayLine(plans, remember(minute) { System.currentTimeMillis() }, { briefOpen = true },
+                Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"))
+            else if (s.showSlots) Readouts(s.slots, values + (Readout.NOTIF to notif) + listOfNotNull(net?.let { Readout.NET to it.second }, ui.atmos?.let { Readout.WX to "${it.weather.temp}°" }, ui.atmos?.let { Readout.RAIN to "${it.weather.rain}%" },
                 ui.atmos?.weather?.uv?.let { Readout.UV to "$it" }, ui.atmos?.air?.let { Readout.AIR to "${it.aqi}" },
                 power?.let { Readout.PWR to "${it.level}%" }, sun?.let { Readout.SUN to "${it.label} ${clockOf(it.at)}" },
                 Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) }),
@@ -346,8 +349,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             }
         if (fromLeft.value > 0f) SidePage(leftPage ?: s.swipeRight, fromLeft, left = true)
         if (fromRight.value > 0f) SidePage(s.swipeLeft, fromRight, left = false)
-        if (due) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
-            briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString()
+        if (due || briefOpen) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
+            briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString(); briefOpen = false
         }
         if (link) power?.let { PowerLink(it.level, it.minutes) { link = false } }
         if (peek) {

@@ -185,4 +185,11 @@ class SettingsTest {
         assertEquals(listOf("VOLT", "NORD"), favs)
         assertEquals(listOf("NORD"), starred(favs, "VOLT"))
     }
+
+    @Test fun dayLineAndAlbumArtAccentStartOffAndKeep() {
+        assertEquals(false, Settings().dayLine)
+        assertEquals(false, Settings().accentFromArt)
+        assertEquals(Settings(dayLine = true), decodeSettings(encodeSettings(Settings(dayLine = true))))
+        assertEquals(Settings(accentFromArt = true), decodeSettings(encodeSettings(Settings(accentFromArt = true))))
+    }
 }

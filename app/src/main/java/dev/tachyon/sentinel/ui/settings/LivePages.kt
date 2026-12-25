@@ -560,6 +560,7 @@ fun ColumnScope.HomePage(s: Settings, onUpdate: Update) {
                 Triple("GESTURE HINT", Lucide.HAND, s.showHint) to { st: Settings -> st.copy(showHint = !st.showHint) },
                 Triple("NEXT EVENT", Lucide.CALENDAR, s.nextLine) to { st: Settings -> st.copy(nextLine = !st.nextLine) },
                 Triple("BRIEFING", Lucide.SUN, s.briefing) to { st: Settings -> st.copy(briefing = !st.briefing) },
+                Triple("DAY LINE", Lucide.LIST, s.dayLine) to { st: Settings -> st.copy(dayLine = !st.dayLine) },
             )
             tiles.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {

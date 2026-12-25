@@ -189,7 +189,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         if (s.supportAt == 0L) vm.update { it.copy(supportAt = now + SUPPORT_EVERY) }
         else if (quietHome && supportDue(s, now)) { delay(1500); supportOpen = true; vm.update { it.copy(supportAt = now + SUPPORT_EVERY) } }
     }
-    val wantsCalendar = Readout.NEXT in s.slots || s.nextLine
+    val wantsCalendar = Readout.NEXT in s.slots || s.nextLine || s.dayLine
     LaunchedEffect(wantsCalendar) {
         if (wantsCalendar && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
     }

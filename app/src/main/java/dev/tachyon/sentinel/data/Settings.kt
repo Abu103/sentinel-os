@@ -180,6 +180,8 @@ data class Settings(
     val searchBottom: Boolean = false,
     /** A line under the clock with the next calendar event and how long until it starts. */
     val nextLine: Boolean = false,
+    /** DAY LINE: today as a ruled line under the clock in place of the readouts; a tap opens the briefing. */
+    val dayLine: Boolean = false,
     /** Once a day, from 05:00: weather, the day's next event, battery and signals in one card. */
     val briefing: Boolean = true,
     val dockLabel: DockLabel = DockLabel.BOTH,

@@ -17,6 +17,15 @@ fun untilText(begin: Long, now: Long): String {
     return when { m < 1 -> "NOW"; m < 60 -> "IN $m MIN"; else -> "IN ${m / 60}H ${(m % 60).toString().padStart(2, '0')}M" }
 }
 
+/** The day line's words: the next plan, where it sits in the day and how long until it, or that the day is clear. */
+fun dayLineText(plans: List<DayPlan>?, now: Long, clock: (Long) -> String): String {
+    if (plans == null) return "CALENDAR ACCESS IS OFF"
+    val next = plans.indexOfFirst { it.at >= now }
+    if (next < 0) return "TODAY · NOTHING ELSE PLANNED"
+    val p = plans[next]; val title = p.title.trim().uppercase().take(24)
+    return listOf("NEXT", "${next + 1} OF ${plans.size} TODAY", listOf(clock(p.at), title).filter { it.isNotEmpty() }.joinToString(" "), untilText(p.at, now)).joinToString(" · ")
+}
+
 /** The chance of rain hour by hour from [hour], at most the next 16 hours. */
 fun rainAhead(hourRain: List<Int>, hour: Int) = hourRain.drop(hour).take(16)
 
