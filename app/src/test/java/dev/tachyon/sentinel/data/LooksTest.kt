@@ -91,6 +91,16 @@ class LooksTest {
         assertTrue(backupDue(1000, 1000 + 2 * day))
     }
 
+    @Test fun autoBackupNeedsOnFolderAndDue() {
+        val day = 86_400_000L
+        val s = Settings(autoBackup = true, backupFolder = "content://tree/backups")
+        assertTrue(autoBackupDue(s, 10L))
+        assertFalse(autoBackupDue(s.copy(autoBackup = false), 10L))
+        assertFalse(autoBackupDue(s.copy(backupFolder = " "), 10L))
+        assertFalse(autoBackupDue(s.copy(lastBackup = 1000L), 1000L + day - 1))
+        assertTrue(autoBackupDue(s.copy(lastBackup = 1000L), 1000L + day))
+    }
+
     @Test fun byDayGroupsFromTheStart() {
         val events = listOf(50L to "early", 100L to "a", 150L to "b", 200L to "c", 299L to "d", 300L to "e")
         assertEquals(mapOf(100L to listOf("a", "b"), 200L to listOf("c", "d"), 300L to listOf("e")), byDay(events, 100L, 100L))

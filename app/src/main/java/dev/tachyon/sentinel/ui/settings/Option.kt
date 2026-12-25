@@ -373,7 +373,7 @@ private val sectionWords = mapOf(
     "TYPEFACE" to "writing lettering font fonts typeface type display text letters upload custom google sans archivo plex michroma orbitron mono round rounded sans geist manrope jakarta figtree onest instrument hanken nunito quicksand comfortaa varela fredoka dosis rubik zen maru martian fira code red hat azeret kode sometype major doto pixel dots",
     "ICONS" to "icon pack packs app icons color colour monochrome nova lawnchair icons icon symbols glyphs keyline stroke outline two-tone duotone fill filled solid sharp rounded corners line weight thin bold custom set themed shape round squircle square",
     "IDENTITY" to "rename title unit id name subtitle status live word seconds counter hatch bar header reset defaults replay tour what's new whats new",
-    "BACKUP" to "transfer new phone move theme code share copy paste look backup export import restore save zip file folder copy",
+    "BACKUP" to "transfer new phone move theme code share copy paste look backup export import restore save zip file folder copy auto automatic daily schedule",
     "LANGUAGE" to "idioma lingua portugues português portuguese brazil brasil english ingles translation translate locale",
     "ACCESS" to "allow grant privacy default launcher permissions home app notification access lock accessibility calendar location mobile network restricted",
 )

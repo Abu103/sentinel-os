@@ -810,6 +810,19 @@ fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
             }
         }
     }
+    Group("AUTOMATIC") {
+        ToggleRow("AUTO BACKUP", s.autoBackup, hint = when {
+            !s.autoBackup -> "OFF · WRITE ONE BY HAND WITH EXPORT NOW"
+            s.backupFolder.isBlank() -> "PICK A BACKUP FOLDER FIRST"
+            else -> "A BACKUP WRITTEN BY ITSELF ONCE A DAY, AFTER A SETTINGS CHANGE"
+        }) { v -> onUpdate { it.copy(autoBackup = v) } }
+        if (s.lastBackup > 0) SettingRow {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                RowLabel("LAST AUTO BACKUP")
+                HudText(autoBackupTime(s.lastBackup), size = 10.sp, color = t.dim, spacing = 0.1.em)
+            }
+        }
+    }
     if (b.files.isNotEmpty()) Group("IN THE FOLDER") {
         var open by remember { mutableStateOf<Int?>(null) }
         b.files.take(6).forEachIndexed { i, (name, uri) ->
@@ -836,6 +849,9 @@ fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
     HudButton(b.importFile, Modifier.face(t).testTag("restoreFile"), label = "Restore from a file") { HudText("RESTORE FROM ANOTHER FILE", size = 10.sp, spacing = 0.2.em) }
     Group("YOUR LOOK AS A CODE") { LookCode(s, onUpdate) }
 }
+
+private fun autoBackupTime(ms: Long): String =
+    java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
 
 /** The look as a code you can see, copy and paste, and a picture of your home to share with it. */
 @Composable

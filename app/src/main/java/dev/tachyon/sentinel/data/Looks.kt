@@ -36,6 +36,9 @@ fun glowAlpha(ms: Long): Float = when {
 /** A backup is due when there was never one, or the last is [day] old. */
 fun backupDue(last: Long, now: Long, day: Long = 86_400_000L) = last <= 0 || now - last >= day
 
+/** An automatic backup should run now: on, a folder picked, and none yet today. */
+fun autoBackupDue(s: Settings, now: Long) = s.autoBackup && s.backupFolder.isNotBlank() && backupDue(s.lastBackup, now)
+
 /** Groups events from [start] on by their day, keeping each day's events in order. */
 fun <T> byDay(events: List<Pair<Long, T>>, start: Long, day: Long = 86_400_000L): Map<Long, List<T>> =
     events.filter { it.first >= start }.groupBy({ e -> start + ((e.first - start) / day) * day }, { it.second })

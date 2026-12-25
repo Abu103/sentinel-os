@@ -13,6 +13,7 @@ import android.app.SearchManager
 import android.content.Intent
 import android.provider.DocumentsContract
 import dev.tachyon.sentinel.data.backupName
+import dev.tachyon.sentinel.data.autoBackupDue
 import dev.tachyon.sentinel.data.decodeSettings
 import dev.tachyon.sentinel.data.toClear
 import dev.tachyon.sentinel.data.encodeSettings
@@ -37,9 +38,11 @@ import dev.tachyon.sentinel.system.readAccess
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
 import android.annotation.SuppressLint
 import android.location.LocationListener
 import android.location.LocationManager
@@ -126,6 +129,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         if (notice.takeToast()) viewModelScope.launch { delay(1500); toast("UPDATED // v${notice.version} · SWIPE DOWN FOR WHAT'S NEW") }
         // the charge alert's level follows settings; the battery listener runs for the whole app
         viewModelScope.launch { store.settings.map { it.chargeAlert }.distinctUntilChanged().collect { Battery.alertAt = it } }
+        // AUTO BACKUP: after a settings change, write the daily zip when due and a folder is picked
+        viewModelScope.launch { store.settings.drop(1).collect { maybeAutoBackup(it) } }
         // weather refreshes every 15 minutes while shown, at once when its settings or location access change, when
         // home comes back after 15 minutes, and when you've moved about 2 km
         viewModelScope.launch {
@@ -311,19 +316,32 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         listBackups()
     }
 
-    /** Writes Sentinel-NN-dd-MM-yyyy.zip into the backup folder: every setting, plus the wallpaper and font files. */
+    /** Writes Sentinel-NN-dd-MM-yyyy.zip into the backup folder: every setting, plus the wallpaper and font files. Returns the name or null. */
+    private fun writeBackupNow(s: Settings): String? = runCatching {
+        val app = getApplication<Application>()
+        val tree = Uri.parse(s.backupFolder)
+        val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val name = backupName(nextBackupNumber(folderFiles(s.backupFolder).map { it.first }), LocalDate.now())
+        val doc = DocumentsContract.createDocument(app.contentResolver, dir, "application/zip", name) ?: error("no document")
+        (app.contentResolver.openOutputStream(doc) ?: error("no stream")).use { out ->
+            writeBackup(out, encodeSettings(s), media.wallpaper?.let { (media.wallpaperName ?: it.name) to it }, media.font?.let { (media.fontName ?: it.name) to it })
+        }
+        name
+    }.getOrNull()
+
+    /** AUTO BACKUP: one zip a day after a settings change, silent on failure, stamped with the time it was written. */
+    private suspend fun maybeAutoBackup(s: Settings) {
+        val now = System.currentTimeMillis()
+        if (!autoBackupDue(s, now)) return
+        val saved = withContext(Dispatchers.IO) { writeBackupNow(s) } ?: return
+        store.update { it.copy(lastBackup = now) }
+        listBackups(s.backupFolder)
+    }
+
+    /** Writes Sentinel-NN-dd-MM-yyyy.zip into the backup folder, with a toast for the tap. */
     fun exportBackup() = viewModelScope.launch(Dispatchers.IO) {
-        val app = getApplication<Application>(); val s = store.settings.first()
-        val saved = runCatching {
-            val tree = Uri.parse(s.backupFolder)
-            val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            val name = backupName(nextBackupNumber(folderFiles(s.backupFolder).map { it.first }), LocalDate.now())
-            val doc = DocumentsContract.createDocument(app.contentResolver, dir, "application/zip", name) ?: error("no document")
-            (app.contentResolver.openOutputStream(doc) ?: error("no stream")).use { out ->
-                writeBackup(out, encodeSettings(s), media.wallpaper?.let { (media.wallpaperName ?: it.name) to it }, media.font?.let { (media.fontName ?: it.name) to it })
-            }
-            name
-        }.getOrNull()
+        val s = store.settings.first()
+        val saved = writeBackupNow(s)
         toast(saved?.let { "SAVED // $it" } ?: "COULD NOT SAVE // PICK THE BACKUP FOLDER AGAIN")
         listBackups(s.backupFolder)
     }
