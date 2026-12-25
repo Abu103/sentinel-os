@@ -364,7 +364,7 @@ private val sectionWords = mapOf(
     "VISUALIZER" to "visualiser music spectrum equalizer eq bars mirror wave ring pulse dots beat live audio microphone sensitivity color colour preview player classic immerse console vinyl tape orbit tiles peaks led scope bloom cascade",
     "READOUTS" to "direction north percent battery level slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar heading compass hdg rain uv sunscreen air quality pollution aqi moon phase day passed temp temperature hot ram memory screen time usage style lines pills rings",
     "DOCK" to "favorites favourites dock style brackets rail minimal tray slots icon size labels names swipe action gesture",
-    "GESTURES" to "shortcut shortcuts actions swipe up down double tap hold lock signals quick swipe left swipe right side page weather page month agenda page dock swipe across the dock base",
+    "GESTURES" to "shortcut shortcuts actions swipe up down double tap hold lock signals quick swipe left swipe right side page weather page month agenda page system page dock swipe across the dock base",
     "INDEX" to "app list all apps find folders folder group app icons list apps drawer search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip focus search letter auto launch open automatically unique match smart recent recents latest launched history",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "dont disturb focus silence stealth unread messages alerts notifications badges dots preview text silent run do not disturb dnd mute quiet glow edge light flash new signal arrive",

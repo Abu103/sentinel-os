@@ -82,6 +82,12 @@ fun gearWord(type: Int): String = when (type) {
 /** The word for the first piece of real gear among [types]; telephony is not gear, and "--" when nothing else is there. */
 fun gearOf(types: List<Int>): String = types.firstOrNull { it != AudioDeviceInfo.TYPE_TELEPHONY }?.let(::gearWord) ?: "--"
 
+/** How long the phone has been up: "3D 4H", "5H 20M" or "42M". */
+fun uptimeText(ms: Long): String {
+    val m = (ms / 60_000).coerceAtLeast(0); val h = m / 60; val d = h / 24
+    return when { d > 0 -> "${d}D ${h % 24}H"; h > 0 -> "${h}H ${(m % 60).toString().padStart(2, '0')}M"; else -> "${m}M" }
+}
+
 /** The month as whole weeks from Monday: the days before the 1st and after the last come from the months around it. */
 fun monthDates(month: java.time.YearMonth): List<LocalDate> {
     val from = month.atDay(1).let { it.minusDays(it.dayOfWeek.value - 1L) }

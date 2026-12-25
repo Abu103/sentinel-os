@@ -84,6 +84,24 @@ fun mobileData(ctx: Context, from: Long, to: Long = System.currentTimeMillis()):
         .querySummaryForDevice(ConnectivityManager.TYPE_MOBILE, null, from, to).run { rxBytes + txBytes }
 }.getOrNull()
 
+/** Storage of the data partition: used %, free bytes and total bytes. */
+data class StorageInfo(val usedPct: Int, val freeBytes: Long, val totalBytes: Long)
+
+fun storageInfo(): StorageInfo = runCatching {
+    StatFs(Environment.getDataDirectory().path).run {
+        val total = totalBytes; val free = availableBytes
+        StorageInfo(if (total > 0) ((total - free) * 100 / total).toInt() else 0, free, total)
+    }
+}.getOrDefault(StorageInfo(0, 0, 0))
+
+/** Memory in use: used %, used bytes and total bytes. */
+data class RamInfo(val usedPct: Int, val usedBytes: Long, val totalBytes: Long)
+
+fun ramInfo(ctx: Context): RamInfo = memory(ctx).let { m ->
+    val used = m.totalMem - m.availMem
+    RamInfo(if (m.totalMem > 0) (used * 100 / m.totalMem).toInt() else 0, used, m.totalMem)
+}
+
 fun monthStart(): Long = java.time.LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 /** Midnight today, or [plus] days later. */
 fun dayStart(plus: Long = 0): Long = java.time.LocalDate.now().plusDays(plus).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
