@@ -48,6 +48,7 @@ import android.util.LruCache
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
+import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.DockLabel
 import dev.tachyon.sentinel.data.DockStyle
 import androidx.compose.foundation.border
@@ -89,13 +90,14 @@ fun DockPreview(apps: List<AppEntry>, s: Settings, modifier: Modifier = Modifier
 
 @Composable
 fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (String) -> ImageBitmap?, onOpen: (String) -> Unit, onHold: (String) -> Unit,
-         onSwap: ((String, String) -> Unit)? = null) {
+         onSwap: ((String, String) -> Unit)? = null, onSwipe: ((Action) -> Unit)? = null) {
     val t = LocalTokens.current
     if (apps.isEmpty()) return
     // DRAG TO SWAP: a hold lifts the app; dragged onto another and let go, the two trade places; let go where it was, the hold menu opens
     val drag = remember { DockDrag() }
     val centers = remember { HashMap<String, Float>() }
     val line = t.line(.3f)
+    val swipes = onSwipe != null && s.dockSwipe != Action.NONE
     // the 1.3 look: the same soft fill and hairline as the readouts; the strip's dividers in that hairline
     val soft = s.soft; val edge = softEdge()
     // BRACKETS: a framed tile per app · RAIL: one strip split by thin lines · MINIMAL: no frames at all · TRAY: one rounded tray behind the apps
@@ -105,23 +107,35 @@ fun Dock(apps: List<AppEntry>, s: Settings, alerts: Map<String, Int>, icon: (Str
             else RoundedCornerShape(26.dp).let { Modifier.clip(it).background(t.bg.copy(alpha = .6f)).border(1.dp, t.edgeOr(t.line(.08f)), it).padding(12.dp) }
         else -> Modifier
     }
-    Row(Modifier.fillMaxWidth().then(row).then(if (onSwap == null) Modifier else Modifier.pointerInput(apps) {
-        // watches the finger before the apps do, so a lifted app follows it and the tap under it never fires
+    Row(Modifier.fillMaxWidth().then(row).testTag("dock").then(if (onSwap == null && !swipes) Modifier else Modifier.pointerInput(apps, s.dockSwipe, onSwap != null, swipes) {
+        // watches the finger before the apps do, so a lifted app follows it and the tap under it never fires; a sideways pull runs the dock's action
         awaitEachGesture {
             var from: Float? = null
+            var startX: Float? = null
+            var startT = 0L
+            var swiped = false
             while (true) {
                 val e = awaitPointerEvent(PointerEventPass.Initial); val c = e.changes.first()
+                val x = c.position.x
+                if (startX == null) { startX = x; startT = c.uptimeMillis }
                 val key = drag.key
                 if (key != null) {
-                    val x = c.position.x; if (from == null) from = x
+                    if (from == null) from = x
                     drag.dx = x - from!!
                     if (abs(drag.dx) > viewConfiguration.touchSlop) drag.moved = true
                     val mid = (centers[key] ?: 0f) + drag.dx
                     drag.over = centers.entries.filter { it.key != key }.minByOrNull { abs(it.value - mid) }?.takeIf { abs(it.value - mid) < size.width / apps.size / 2f }?.key
                     c.consume()
+                } else if (swipes) {
+                    if (!swiped && abs(x - startX!!) > viewConfiguration.touchSlop) swiped = true
+                    if (swiped) c.consume()
                 }
                 if (!c.pressed) {
-                    if (key != null) { val over = drag.over; if (!drag.moved) onHold(key) else if (over != null) onSwap(key, over) }
+                    if (key != null) { val over = drag.over; if (!drag.moved) onHold(key) else if (over != null) onSwap?.invoke(key, over) }
+                    else if (swiped) {
+                        val dx = (x - startX!!) / density; val speed = dx / ((c.uptimeMillis - startT).coerceAtLeast(1) / 1000f)
+                        if (dockSwipeFor(dx, speed)) onSwipe?.invoke(s.dockSwipe)
+                    }
                     drag.reset(); break
                 }
             }

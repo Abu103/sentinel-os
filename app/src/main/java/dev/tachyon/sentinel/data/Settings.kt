@@ -217,6 +217,8 @@ data class Settings(
     val hold: Action = Action.QUICK,
     val twoDown: Action = Action.NONE,
     val pinch: Action = Action.NONE,
+    /** A horizontal swipe across the dock runs this action; NONE leaves the dock still. */
+    val dockSwipe: Action = Action.NONE,
     // index
     val sort: Sort = Sort.AZ,
     val favFilter: Boolean = false,

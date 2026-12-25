@@ -4,6 +4,8 @@ import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.Settings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class GesturesTest {
     @Test fun defaultGestures() {
@@ -12,6 +14,16 @@ class GesturesTest {
         assertEquals(Action.SIGNALS, actionFor(Gesture.SWIPE_DOWN, s))
         assertEquals(Action.NONE, actionFor(Gesture.DOUBLE_TAP, s))
         assertEquals(Action.QUICK, actionFor(Gesture.HOLD, s))
+        assertEquals(Action.NONE, s.dockSwipe)
+    }
+
+    @Test fun dockSwipeCountsPast48DpOrAQuickFlick() {
+        assertTrue(dockSwipeFor(-48f, 0f))
+        assertTrue(dockSwipeFor(48f, 0f))
+        assertFalse(dockSwipeFor(-20f, 0f))
+        assertTrue(dockSwipeFor(-20f, -600f))
+        assertTrue(dockSwipeFor(20f, 600f))
+        assertFalse(dockSwipeFor(-10f, -900f))
     }
 
     @Test fun customGestureMapping() {

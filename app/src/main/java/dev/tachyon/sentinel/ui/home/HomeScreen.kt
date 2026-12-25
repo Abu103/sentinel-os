@@ -315,14 +315,14 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             if (s.showDock) {
                 Spacer(Modifier.height(Gap.S))
                 Dock(dock, s, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, vm::launch, vm::openMenu,
-                    onSwap = if (s.layoutLock) null else { a, b -> vm.update { it.swapDock(a, b) } })
+                    onSwap = if (s.layoutLock) null else { a, b -> vm.update { it.swapDock(a, b) } }, onSwipe = vm::act)
             }
         }
         if (styled) StyledHome(HomeKit(
             s, clock, ui.apps, dock, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } },
             track, ui.atmos, power, ui.uses, next, dayPlans, hours, unitCount(ui.apps, s),
             launch = vm::launch, hold = vm::openMenu, index = { search -> vm.open(if (search) View.SEARCH else View.INDEX) }, openSignals = { vm.act(Action.SIGNALS) },
-            media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather, act = ::act,
+            media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather, act = ::act, action = vm::act,
         ))
         else BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
             if (maxWidth > maxHeight) Row(Modifier.fillMaxSize().testTag("homeWide"), Arrangement.spacedBy(Gap.Xl)) {

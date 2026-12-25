@@ -282,6 +282,11 @@ fun SystemConfig(
                             GestureSpec("PINCH", Move.PINCH, s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
                         ), actions, onUpdate)
                     }
+                    Group("ON THE DOCK") {
+                        GestureCards(listOf(
+                            GestureSpec("DOCK SWIPE", Move.LEFT, s.dockSwipe, listOf(Action.NONE, Action.SEARCH, Action.SIGNALS, Action.QUICK, Action.FULL, Action.SILENT)) { st, a -> st.copy(dockSwipe = a) },
+                        ), actions, onUpdate)
+                    }
                 }
             }
             item {

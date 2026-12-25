@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.DayPlan
 import dev.tachyon.sentinel.data.HeaderStyle
@@ -77,6 +78,8 @@ class HomeKit(
     val media: (MediaAction) -> Unit = {}, val player: () -> Unit = {}, val tapClock: () -> Unit = {}, val tapWeather: () -> Unit = {},
     /** A double tap or a hold on the style's own empty space (CLASSIC's pages), passed on to GESTURES. */
     val act: (Gesture) -> Unit = {},
+    /** A dock swipe's action, the same as on the SENTINEL home. */
+    val action: (Action) -> Unit = {},
 ) {
     val notif get() = signals.sumOf { it.count }
     val temp get() = atmos?.let { "${it.weather.temp}°" } ?: "--"
@@ -161,7 +164,7 @@ fun ColumnScope.HomeFoot(kit: HomeKit) {
     if (kit.s.dockOn) {
         Spacer(Modifier.height(4.dp))
         // the styles sit 14 dp from the edges; the dock keeps SENTINEL's 24, so it is the same size on every home
-        Box(Modifier.padding(horizontal = 10.dp)) { Dock(kit.dock, kit.s, kit.alerts, kit.icon, kit.launch, kit.hold) }
+        Box(Modifier.padding(horizontal = 10.dp)) { Dock(kit.dock, kit.s, kit.alerts, kit.icon, kit.launch, kit.hold, onSwipe = kit.action) }
     } else Spacer(Modifier.height(8.dp))
 }
 

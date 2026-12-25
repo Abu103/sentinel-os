@@ -39,6 +39,9 @@ fun swipeFor(dy: Float, speed: Float): Gesture? = when {
 fun swipeOn(dy: Float, speed: Float, s: Settings): Gesture? =
     swipeFor(dy, speed)?.takeIf { actionFor(it, s) != Action.INDEX || abs(dy) >= 70f }
 
+/** A sideways pull across the dock: past 48 dp either way, or a quick flick past 16 dp. Distances in dp. */
+fun dockSwipeFor(dx: Float, speed: Float): Boolean = abs(dx) >= 48f || (abs(dx) >= 16f && abs(speed) >= 400f)
+
 private val hintKeys = mapOf(Gesture.SWIPE_UP to "↑", Gesture.SWIPE_DOWN to "↓", Gesture.DOUBLE_TAP to "2×", Gesture.HOLD to "HOLD", Gesture.TWO_DOWN to "2↓", Gesture.PINCH to "PINCH")
 private val hintNames = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "CFG", Action.FULL to "SYS", Action.SILENT to "SILENT", Action.SEARCH to "SEARCH")
 
