@@ -127,6 +127,11 @@ fun IndexScreen(
     unlock: (() -> Unit) -> Unit = { it() },
     style: IndexStyle = s.indexNow, preview: Boolean = false, lasts: Map<String, Long> = emptyMap(),
 ) {
+    // HALF-SHEET DRAWER: the INDEX sits in a drawer over home; the content draws the same inside it
+    if (s.indexAsSheet && !preview) {
+        IndexSheet(onClose) { IndexScreen(apps, s.copy(indexAsSheet = false), uses, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, unlock, style, preview, lasts) }
+        return
+    }
     // APPEARANCE (07): the other styles draw the INDEX their own way
     if (style != IndexStyle.SENTINEL) return StyledIndex(style, apps, s, uses, lasts, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, preview)
     // PRIVATE opens with the fingerprint and closes again whenever the INDEX does

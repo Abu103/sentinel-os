@@ -253,9 +253,10 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             Backdrop(shown, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
             if (shown.grain) GrainOverlay()
             SyncSystemWallpaper(shown, wallpaper)
-            if (ui.nav.view == View.HOME) {
+            // HOME also stays behind the INDEX while it is a half-sheet drawer, dimmed by the sheet's scrim
+            if (ui.nav.view == View.HOME || (ui.nav.view == View.INDEX && s.indexAsSheet)) {
                 HomeScreen(ui, clock, vm)
-                SignalGlow(ui.signals, s.glow)
+                if (ui.nav.view == View.HOME) SignalGlow(ui.signals, s.glow)
             }
             // the index and settings fade and rise in, and fade out, instead of popping
             Appear(ui.nav.view.takeIf { it == View.INDEX }) {

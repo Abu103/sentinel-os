@@ -171,6 +171,21 @@ class IndexFlowTest {
         rule.onNodeWithTag("recentRow").assertDoesNotExist()
     }
 
+    @Test fun indexAsSheetRendersAsDrawerAndCloses() {
+        var closed = 0
+        val s = Settings(indexAsSheet = true)
+        rule.setContent {
+            HudTheme(s, 12, null) {
+                IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = { closed++ })
+            }
+        }
+        rule.onNodeWithTag("indexSheet").assertExists()
+        rule.onNodeWithTag("sheetHandle").assertExists()
+        assertTrue(rule.onNodeWithTag("indexSheet").getUnclippedBoundsInRoot().top.value > 0f)
+        rule.onNodeWithContentDescription("Close the INDEX").performClick()
+        rule.runOnIdle { assertEquals(1, closed) }
+    }
+
     @Test fun smartSortOrdersByLastLaunchFromTheSortTab() {
         host(Settings(), uses = mapOf(apps[0].key to 5, apps[1].key to 1), lasts = mapOf(apps[3].key to 100L, apps[0].key to 50L, apps[1].key to 50L))
         rule.onNodeWithTag("sortTab").performClick()
