@@ -127,6 +127,10 @@ class SettingsTest {
         assertEquals(false, Settings().highContrast)
     }
 
+    @Test fun filmGrainDefaultsOff() {
+        assertEquals(false, Settings().grain)
+    }
+
     @Test fun signalDefaults() {
         assertEquals(true, Settings().badges)
         assertEquals(true, Settings().previews)

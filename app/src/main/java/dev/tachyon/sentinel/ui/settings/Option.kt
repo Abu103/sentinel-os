@@ -355,7 +355,7 @@ val LocalSettingsSearch = compositionLocalOf { "" }
 
 /** Words for the settings inside each section, so the search finds a section by what it changes. */
 private val sectionWords = mapOf(
-    "DISPLAY" to "dark mode light mode brightness eyes bedtime sleep night mode red dim schedule theme dark light auto motion animation feel snappy smooth calm speed",
+    "DISPLAY" to "dark mode light mode brightness eyes bedtime sleep night mode red dim schedule theme dark light auto motion animation feel snappy smooth calm speed paper look grain film noise",
     "PALETTE" to "colours look skin style palette palettes favorite favourite favorites star starred my own custom new editor yours built-in accent color colour catppuccin dracula nord tokyo rose pine solarized everforest herb oxocarbon kanagawa moonfly poimandres ayu vitesse everblush hex material you dynamic wallpaper colors",
     "CHRONO" to "time hours minutes clock face watch radar sweep blips contacts block orbit dial tape words phrase poster exact binary segment terminal matrix roll slab world times cities zones 24h 12h seconds date format size bigger smaller scale",
     "ATMOS" to "rain sun climate weather temperature celsius fahrenheit city location forecast source provider model accuracy agreement ecmwf gfs icon page swipe week cities places big sky cards",

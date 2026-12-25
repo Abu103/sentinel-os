@@ -32,7 +32,7 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 // The 1.3 look, shared by home, the INDEX and SIGNALS: the same pieces the settings and quick config are built from.
 
-val Settings.soft get() = look == AppLook.SOFT
+val Settings.soft get() = look == AppLook.SOFT || look == AppLook.PAPER
 
 internal fun ratio(a: Color, b: Color): Float { val x = a.luminance() + .05f; val y = b.luminance() + .05f; return maxOf(x, y) / minOf(x, y) }
 

@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import dev.tachyon.sentinel.data.AppLook
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.key
 
@@ -218,8 +219,8 @@ fun paletteOf(accent: Long): Palette? = Palettes.firstOrNull { p -> p.colors.any
 
 private fun themed(s: Settings) = s.myPalettes.firstOrNull { it.key == s.palette }?.palette() ?: Palettes.firstOrNull { it.name == s.palette && it.dark != null }
 
-/** Surfaces for [s]: the themed palette's dark or light side, else Sentinel dark or light. */
-fun tokensFor(s: Settings, light: Boolean): Tokens = themed(s)?.let { if (light) it.light else it.dark } ?: if (light) LightTokens else DarkTokens
+/** Surfaces for [s]: PAPER's warm stock, the themed palette's dark or light side, else Sentinel dark or light. */
+fun tokensFor(s: Settings, light: Boolean): Tokens = if (s.look == AppLook.PAPER) PaperTokens else themed(s)?.let { if (light) it.light else it.dark } ?: if (light) LightTokens else DarkTokens
 
 /** A themed palette's accent on the current side: its twin when it has one, pushed darker or lighter until it reads. */
 fun paletteAccent(s: Settings, light: Boolean): Color? {

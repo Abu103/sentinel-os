@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.AppLook
 import dev.tachyon.sentinel.data.Feel
 import dev.tachyon.sentinel.data.silentAt
 import dev.tachyon.sentinel.data.saverOn
@@ -89,8 +90,9 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     val battery by Battery.state.collectAsState()
     val saver = saverOn(s, battery?.level ?: 100)
     val night = !saver && isNight(s, hour)
-    val light = !saver && !night && isLight(s, hour, isSystemInDarkTheme())
-    val ctx = LocalContext.current; val you = s.palette == MATERIAL_YOU
+    val paper = !saver && !night && s.look == AppLook.PAPER
+    val light = paper || (!saver && !night && isLight(s, hour, isSystemInDarkTheme()))
+    val ctx = LocalContext.current; val you = !paper && s.palette == MATERIAL_YOU
     val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
     val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
     val pack by produceState<IconPack?>(null, s.uiIcons != UiIcons.SENTINEL) {
@@ -103,7 +105,7 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         s.oled && !light && !night -> liftOnBlack(picked)
         else -> picked
     }
-    val baseTokens = if (night) NightTokens else if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)
+    val baseTokens = if (night) NightTokens else if (paper) PaperTokens else if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)
     val readableTokens = if (s.highContrast) baseTokens.highContrast() else baseTokens
     val tokens = when {
         saver -> readableTokens.oled(accent).copy(bg = Color.Black)

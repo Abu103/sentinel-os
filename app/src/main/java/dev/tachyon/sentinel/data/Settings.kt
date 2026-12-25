@@ -38,8 +38,8 @@ enum class Feel { SNAPPY, SMOOTH, CALM }
 
 /** How the SIGNALS panel lays its signals out. */
 enum class PanelStyle { ORIGINAL, CARDS, TIMELINE, STACKS }
-/** How home, the INDEX and SIGNALS are drawn: the soft tiles of 1.3, or the lines and brackets from before. */
-enum class AppLook { SOFT, CLASSIC }
+/** How home, the INDEX and SIGNALS are drawn: the soft tiles of 1.3, the lines and brackets from before, or warm paper. */
+enum class AppLook { SOFT, CLASSIC, PAPER }
 /** STANDBY, the bedside clock while charging sideways: one big clock, the clock with tiles, or a dial with tiles. */
 enum class StandbyLook { CLOCK, TILES, DIAL }
 /** The weather page swiped in from home: the temperature on a card, or a big centred sky first. */
@@ -279,6 +279,8 @@ data class Settings(
     val groupSignals: Boolean = true,
     val panelStyle: PanelStyle = PanelStyle.ORIGINAL,
     val look: AppLook = AppLook.SOFT,
+    /** A fine film grain over the backdrop and home, the way old stock has. */
+    val grain: Boolean = false,
     /** APPEARANCE (07): the home's layout, the INDEX's, and whether the INDEX follows the home (see [indexNow]). */
     val homeStyle: HomeStyle = HomeStyle.SENTINEL,
     val indexStyle: IndexStyle = IndexStyle.SENTINEL,

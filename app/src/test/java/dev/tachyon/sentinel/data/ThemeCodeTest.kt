@@ -24,6 +24,8 @@ class ThemeCodeTest {
     @Test fun aCodeCarriesTheAppLook() {
         assertEquals(AppLook.SOFT, Settings().look)
         assertEquals(AppLook.CLASSIC, applyThemeCode(Settings(), themeCode(Settings(look = AppLook.CLASSIC)))?.look)
+        assertEquals(AppLook.PAPER, applyThemeCode(Settings(), themeCode(Settings(look = AppLook.PAPER)))?.look)
+        assertEquals(listOf("SOFT", "CLASSIC", "PAPER"), AppLook.entries.map { it.name })
     }
 
     @Test fun ownImagesAndFontsStayHome() {

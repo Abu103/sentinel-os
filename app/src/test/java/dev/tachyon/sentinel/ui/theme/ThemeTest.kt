@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import dev.tachyon.sentinel.data.AutoBy
+import dev.tachyon.sentinel.data.AppLook
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Night
 import dev.tachyon.sentinel.data.Settings
@@ -87,6 +88,13 @@ class PaletteTest {
     @Test fun paletteOfFindsTheGroupHoldingTheAccent() {
         assertEquals("DRACULA", paletteOf(0xFFBD93F9)?.name)
         assertEquals(null, paletteOf(0xFF123456))
+    }
+
+    @Test fun paperLookUsesItsWarmTokens() {
+        val s = Settings(look = AppLook.PAPER, palette = "NORD")
+        assertEquals(PaperTokens, tokensFor(s, light = false))
+        assertEquals(PaperTokens, tokensFor(s, light = true))
+        assertEquals(PaperTokens.bg, tokensFor(s, false).bg)
     }
 }
 

@@ -110,6 +110,7 @@ import dev.tachyon.sentinel.data.WxUnit
 import dev.tachyon.sentinel.data.WxMode
 import dev.tachyon.sentinel.data.WxSource
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
+import dev.tachyon.sentinel.ui.theme.PaperTokens
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.TextStyle
@@ -273,10 +274,11 @@ fun ColumnScope.DisplayPage(s: Settings, onUpdate: Update) {
     Group("LOOK") {
         SettingRow("HOW HOME, THE INDEX AND SIGNALS ARE DRAWN · SETTINGS STAY THE SAME") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
-                for ((look, name) in listOf(AppLook.SOFT to "1.3 SOFT", AppLook.CLASSIC to "CLASSIC"))
+                for ((look, name) in listOf(AppLook.SOFT to "1.3 SOFT", AppLook.CLASSIC to "CLASSIC", AppLook.PAPER to "PAPER"))
                     LiftTile(name, s.look == look, { onUpdate { it.copy(look = look) } }, Modifier.weight(1f), tag = "look_${look.name}") { LookArt(look) }
             }
         }
+        ToggleRow("FILM GRAIN", s.grain, hint = if (s.grain) "A FINE GRAIN OVER EVERYTHING, LIKE OLD FILM" else "OFF · CLEAN EDGES AND SOLID COLORS") { v -> onUpdate { it.copy(grain = v) } }
     }
     Group("COLORS") {
         SettingRow {
@@ -331,30 +333,33 @@ private fun HourChip(label: String, hour: Int, modifier: Modifier, onClick: () -
     }
 }
 
-/** A tiny home in each look: soft tiles with accent dots, or lines and corner brackets. */
+/** A tiny home in each look: soft tiles with accent dots, lines and corner brackets, or warm paper. */
 @Composable
 private fun LookArt(look: AppLook) {
     val t = LocalTokens.current; val accent = LocalAccent.current
+    val c = if (look == AppLook.PAPER) PaperTokens else t
+    val soft = look != AppLook.CLASSIC
     Canvas(Modifier.fillMaxSize().padding(14.dp)) {
+        if (look == AppLook.PAPER) drawRect(PaperTokens.bg)
         val w = size.width; val u = w / 12; val gap = u * .6f; val tile = (w - 2 * gap) / 3
-        drawRoundRect(t.fg, Offset(w * .2f, 0f), Size(w * .6f, u * 2.2f), CornerRadius(u * .5f))
+        drawRoundRect(c.fg, Offset(w * .2f, 0f), Size(w * .6f, u * 2.2f), CornerRadius(u * .5f))
         for (i in 0..2) {
             val x = i * (tile + gap); val y = u * 4f; val h = u * 4.4f
-            if (look == AppLook.SOFT) {
-                drawRoundRect(t.line(.09f), Offset(x, y), Size(tile, h), CornerRadius(u * 1.2f))
+            if (soft) {
+                drawRoundRect(c.line(.09f), Offset(x, y), Size(tile, h), CornerRadius(u * 1.2f))
                 drawRoundRect(accent.copy(alpha = .8f), Offset(x + u * .7f, y + u * .7f), Size(u * 1.3f, u * 1.3f), CornerRadius(u * .4f))
-                drawRoundRect(t.fg, Offset(x + u * .7f, y + h - u * 1.5f), Size(tile * .55f, u * .7f), CornerRadius(u * .3f))
+                drawRoundRect(c.fg, Offset(x + u * .7f, y + h - u * 1.5f), Size(tile * .55f, u * .7f), CornerRadius(u * .3f))
             } else {
-                drawLine(t.line(.4f), Offset(x, y), Offset(x + tile, y), 1.dp.toPx())
-                drawRoundRect(t.fg, Offset(x, y + u * 1.6f), Size(tile * .6f, u * .9f), CornerRadius(2f))
-                drawRoundRect(t.line(.5f), Offset(x, y + u * .6f), Size(tile * .4f, u * .5f), CornerRadius(1f))
+                drawLine(c.line(.4f), Offset(x, y), Offset(x + tile, y), 1.dp.toPx())
+                drawRoundRect(c.fg, Offset(x, y + u * 1.6f), Size(tile * .6f, u * .9f), CornerRadius(2f))
+                drawRoundRect(c.line(.5f), Offset(x, y + u * .6f), Size(tile * .4f, u * .5f), CornerRadius(1f))
             }
         }
         val y = size.height - u * 2.4f
-        if (look == AppLook.SOFT) drawRoundRect(t.line(.09f), Offset(0f, y), Size(w, u * 2.4f), CornerRadius(u * 1.2f))
+        if (soft) drawRoundRect(c.line(.09f), Offset(0f, y), Size(w, u * 2.4f), CornerRadius(u * 1.2f))
         else { val a = u * 1.2f; val s1 = 1.dp.toPx()
             for ((x0, dx) in listOf(0f to 1f, w to -1f)) for ((y0, dy) in listOf(y to 1f, size.height to -1f)) {
-                drawLine(t.fg, Offset(x0, y0), Offset(x0 + dx * a, y0), s1); drawLine(t.fg, Offset(x0, y0), Offset(x0, y0 + dy * a), s1)
+                drawLine(c.fg, Offset(x0, y0), Offset(x0 + dx * a, y0), s1); drawLine(c.fg, Offset(x0, y0), Offset(x0, y0 + dy * a), s1)
             } }
     }
 }

@@ -248,6 +248,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         }
         Box(Modifier.fillMaxSize()) {
             Backdrop(shown, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
+            if (shown.grain) GrainOverlay()
             SyncSystemWallpaper(shown, wallpaper)
             if (ui.nav.view == View.HOME) {
                 HomeScreen(ui, clock, vm)

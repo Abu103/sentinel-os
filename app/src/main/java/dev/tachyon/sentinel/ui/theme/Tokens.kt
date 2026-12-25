@@ -19,6 +19,9 @@ data class Tokens(val bg: Color, val panel: Color, val fg: Color, val dim: Color
 val DarkTokens = Tokens(Color(0xFF050505), Color(0xFF0A0A0A), Color(WHITE_ACCENT), Color(0xFF9A9A9A), Color(0xFF8F8F8F), Color(0xFFCFCFCF), Color(WHITE_ACCENT))
 val LightTokens = Tokens(Color(0xFFECEBE6), Color(0xFFE2E1DB), Color(0xFF111111), Color(0xFF5A5A57), Color(0xFF62625F), Color(0xFF2E2E2C), Color(0xFF111111))
 
+// PAPER: warm stock with dark ink, the soft 1.3 corners and the picked accent
+val PaperTokens = Tokens(Color(0xFFF3EDE1), Color(0xFFE9E1D1), Color(0xFF1B1813), Color(0xFF514A3D), Color(0xFF5C5446), Color(0xFF2C2820), Color(0xFF1B1813))
+
 // night mode: dim red on black, easy on dark-adapted eyes, like a cockpit at night
 val NightTokens = Tokens(Color(0xFF000000), Color(0xFF0B0202), Color(0xFFD9473F), Color(0xFFB83A33), Color(0xFFA3332D), Color(0xFFC23A33), Color(0xFFD9473F))
 const val NIGHT_RED = 0xFFF04E45
