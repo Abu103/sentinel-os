@@ -2,7 +2,9 @@ package dev.tachyon.sentinel.ui.home
 
 import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.layout.heightIn
-import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.ui.onColor
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.theme.LocalAccent2
 import dev.tachyon.sentinel.ui.readoutIcon
@@ -87,7 +89,7 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
     }
 }
 
-/** The 1.3 look: each readout a soft tile, its icon on an accent tile, the value big and its code under it. */
+/** The 1.3 look: each readout a soft tile, its icon lit on a tile filled with the accent, the value big and its code under it. */
 @Composable
 private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
     heading: State<Float?>?, sun: Float?, dataUsed: Float?, onOpen: ((Readout) -> Unit)?, icons: Boolean, sky: String?) {
@@ -98,7 +100,7 @@ private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, not
             Column(Modifier.weight(1f).heightIn(min = 78.dp).softPanel()
                 .then(if (onOpen != null) Modifier.clickable(onClickLabel = "${r.name} details", role = Role.Button) { onOpen(r) } else Modifier)
                 .testTag("readout_${r.name}").padding(11.dp), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                if (icons) LitIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), 26.dp, alert, Modifier.testTag("badge_${r.name}"))
+                if (icons) FilledIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), alert, Modifier.testTag("badge_${r.name}"))
                 if (icons) Box(Modifier.heightIn(min = Gap.Xs))
                 if (r == Readout.HDG && heading != null) HeadingValue(heading)
                 else HudText(values[r] ?: "--", size = 15.sp, display = true, spacing = 0.em, color = if (r == Readout.NOTIF && notifAlert) accent else t.fg)
@@ -109,6 +111,17 @@ private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, not
                 if (r == Readout.HDG && heading != null) HeadingTape(heading)
             }
         }
+    }
+}
+
+/** A readout's icon on a tile filled with the accent, so the palette shows on every readout; one that needs you gets a ring round it. */
+@Composable
+private fun FilledIcon(path: String, alert: Boolean, modifier: Modifier) {
+    val accent = LocalAccent.current
+    Box(modifier.size(26.dp).drawBehind {
+        if (alert) { val out = 3.5.dp.toPx(); drawRoundRect(accent, Offset(-out, -out), Size(size.width + out * 2, size.height + out * 2), CornerRadius(size.width * .42f), style = Stroke(1.5.dp.toPx())) }
+    }.clip(RoundedCornerShape(8.dp)).background(accent), Alignment.Center) {
+        LineIcon(path, size = 13.dp, color = onColor(accent), stroke = 2f)
     }
 }
 
