@@ -2,6 +2,8 @@ package dev.tachyon.sentinel.ui.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -525,26 +527,45 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
     }
 }
 
-/** DECK's weather card: now, big, and the next eight hours as bars; bigger still when nothing plays. */
+/** DECK's weather card: now, big, the details, the week when nothing plays, and the next eight hours as bars filling the rest. */
 @Composable
 private fun DeckWeather(kit: HomeKit, roomy: Boolean, modifier: Modifier) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val wx = kit.atmos?.weather
+    val t = LocalTokens.current; val accent = LocalAccent.current; val wx = kit.atmos?.weather; val pt = LocalPt.current
     HudButton(kit.tapWeather, modifier.clip(RoundedCornerShape(24.dp)).background(t.bg).testTag("deckWeather"), label = "The weather") {
-        Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 HudText("WEATHER · ${kit.atmos?.place?.uppercase() ?: "--"}", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
                 wx?.let { Chip("RAIN ${it.rain}%", Lucide.UMBRELLA) }
             }
-            if (wx == null) return@Column HudText("TURN ATMOS ON FOR THE WEATHER (08)", Modifier.padding(top = 14.dp), size = 8.sp, color = t.dim, spacing = 0.14.em)
-            Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
+            if (wx == null) return@Column HudText("TURN ATMOS ON FOR THE WEATHER (08)", size = 8.sp, color = t.dim, spacing = 0.14.em)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                 HudText("${wx.temp}°", size = if (roomy) 64.sp else 48.sp, display = true, spacing = 0.em, raw = true)
                 Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     HudText(wx.cond, size = 8.sp, spacing = 0.14.em)
-                    HudText("H${wx.hi} L${wx.lo}" + (wx.feels?.let { " · ${if (LocalPt.current) "SENSAÇÃO" else "FEELS"} $it°" } ?: ""), size = 7.5.sp, color = t.dim, spacing = 0.14.em, raw = true)
+                    HudText("H${wx.hi} L${wx.lo}", size = 7.5.sp, color = t.dim, spacing = 0.14.em, raw = true)
                 }
             }
-            Spacer(Modifier.weight(1f))
-            HourTemps(wx.hourTemps, LocalTime.now().hour, Modifier.fillMaxWidth().height(if (roomy) 120.dp else 70.dp), accent)
+            val speed = if (kit.s.wxUnit == WxUnit.F) "MPH" else "KM/H"
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(5.dp)) {
+                listOf((if (pt) "SENSAÇÃO" else "FEELS") to (wx.feels?.let { "$it°" } ?: "--"), (if (pt) "VENTO" else "WIND") to "${wx.wind} $speed",
+                    (if (pt) "UMIDADE" else "HUMID") to (wx.humidity?.let { "$it%" } ?: "--"), "UV" to (wx.uv?.toString() ?: "--")).forEach { (k, v) ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(t.line(.06f)).padding(horizontal = 9.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        HudText(k, size = 6.5.sp, color = t.dim, spacing = 0.12.em, raw = true)
+                        HudText(v, size = 9.sp, spacing = 0.04.em, raw = true)
+                    }
+                }
+            }
+            val days = wx.days.drop(1).take(5)
+            if (roomy && days.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(5.dp)) {
+                val locale = if (pt) Locale.forLanguageTag("pt-BR") else Locale.ENGLISH
+                days.forEachIndexed { n, d ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(t.line(.06f)).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        HudText(LocalDate.now().plusDays(n + 1L).dayOfWeek.getDisplayName(DayStyle.SHORT, locale).uppercase().take(3), size = 7.sp, spacing = 0.1.em, raw = true)
+                        HudText("${d.hi}° · ${d.lo}°", size = 7.sp, color = t.dim, spacing = 0.04.em, raw = true)
+                    }
+                }
+            }
+            HourTemps(wx.hourTemps, LocalTime.now().hour, Modifier.fillMaxWidth().weight(1f).heightIn(min = 60.dp), accent)
         }
     }
 }
@@ -650,8 +671,8 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
             repeat(3) { i -> SlotTile(kit, i, Modifier.weight(1f), icon = true) }
         }
         DayLine(kit, Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp))
-        SoftLabel("TODAY · ${items.count { it.key !in done }} LEFT", Modifier.padding(top = 12.dp, bottom = 8.dp))
-        if (items.isEmpty()) HudText("NOTHING ELSE TODAY", Modifier.padding(vertical = 10.dp), size = 8.sp, color = t.dim, spacing = 0.16.em)
+        if (items.isNotEmpty()) SoftLabel("TODAY · ${items.count { it.key !in done }} LEFT", Modifier.padding(top = 12.dp, bottom = 8.dp))
+        else Spacer(Modifier.height(8.dp))
         items.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), Arrangement.spacedBy(6.dp)) {
                 row.forEach { b ->
@@ -677,30 +698,55 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
     HomeFoot(kit)
 }
 
-/** Today as a timeline: what's been (struck through), where you are now, and what's still to come. */
+/** One moment on BRIEF's day: when, what, its icon. */
+private class Moment(val at: Long, val text: String, val icon: String)
+
+/**
+ * Today as a rail from morning to midnight: what's been (struck through), where you are now, and what's still to come, from
+ * everything that has a time: your calendar, sunrise and sunset, the hour rain peaks, and the next alarm when it's today.
+ */
 @Composable
 private fun DayLine(kit: HomeKit, modifier: Modifier) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = LocalAccent.current; val pt = LocalPt.current; val ctx = androidx.compose.ui.platform.LocalContext.current
     val now = System.currentTimeMillis()
-    val plans = kit.plans.orEmpty().sortedBy { it.at }
-    // the last two that passed, now, and as many still to come as fit
-    val rows = plans.filter { it.at < now }.takeLast(2).map { Triple(clockOf(it.at), it.title.uppercase(), -1) } +
-        listOf(Triple(if (LocalPt.current) "AGORA" else "NOW", if (LocalPt.current) "VOCÊ ESTÁ AQUI" else "YOU ARE HERE", 0)) +
-        plans.filter { it.at >= now }.take(4).map { Triple(clockOf(it.at), it.title.uppercase(), 1) }
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(t.bg).padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceEvenly) {
+    val wx = kit.atmos?.weather
+    val midnight = remember(now / 3_600_000) { dev.tachyon.sentinel.system.dayStart(1) }
+    val moments = remember(kit.plans, kit.next, wx, now / 60_000, pt) {
+        val alarm = runCatching { ctx.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock?.triggerTime }.getOrNull()
+        val rain = wx?.hourRain?.withIndex()?.drop(java.time.LocalTime.now().hour + 1)?.filter { it.value >= 40 }?.maxByOrNull { it.value }
+        buildList {
+            kit.plans.orEmpty().forEach { add(Moment(it.at, it.title.uppercase(), Lucide.CALENDAR)) }
+            kit.next?.takeIf { n -> n.begin < midnight && kit.plans.orEmpty().none { it.at == n.begin } }?.let { add(Moment(it.begin, it.title.uppercase(), Lucide.CALENDAR)) }
+            wx?.sunrise?.takeIf { it > 0 }?.let { add(Moment(it, if (pt) "NASCER DO SOL" else "SUNRISE", Lucide.SUNRISE)) }
+            wx?.sunset?.takeIf { it > 0 }?.let { add(Moment(it, if (pt) "PÔR DO SOL" else "SUNSET", Lucide.SUNSET)) }
+            rain?.let { add(Moment(dev.tachyon.sentinel.system.dayStart() + it.index * 3_600_000L, "${if (pt) "CHUVA" else "RAIN"} ${it.value}%", Lucide.UMBRELLA)) }
+            alarm?.takeIf { it in now until midnight }?.let { add(Moment(it, if (pt) "ALARME" else "ALARM", Lucide.ALARM)) }
+        }.filter { it.at < midnight }.sortedBy { it.at }
+    }
+    // the last two that passed, now, and what's left
+    val rows: List<Pair<Moment?, Int>> = moments.filter { it.at < now }.takeLast(2).map { it to -1 } + listOf(null to 0) + moments.filter { it.at >= now }.take(5).map { it to 1 }
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(t.bg).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             HudText("THE DAY", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
-            HudText("${dayGone()}% ${if (LocalPt.current) "PASSOU" else "GONE"}", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
+            HudText("${dayGone()}% ${if (pt) "PASSOU" else "GONE"}", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
         }
-        rows.forEach { (at, title, when_) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                HudText(at, Modifier.width(40.dp), size = 7.5.sp, color = if (when_ == 0) accent else t.dim, spacing = 0.08.em, raw = true)
-                Box(Modifier.size(7.dp).clip(CircleShape).background(when (when_) { 0 -> accent; -1 -> t.line(.3f); else -> t.line(.08f) }))
-                HudText(title, size = 8.5.sp, color = if (when_ < 0) t.dim else t.fg, spacing = 0.14.em, raw = true,
-                    style = TextStyle(textDecoration = if (when_ < 0) TextDecoration.LineThrough else null))
+        // the rail runs through every dot, so the rows spread over the card instead of leaving it blank
+        Box(Modifier.fillMaxWidth().weight(1f).padding(top = 10.dp)) {
+            Box(Modifier.padding(start = 49.dp, top = 6.dp, bottom = 6.dp).width(1.5.dp).fillMaxHeight().background(t.line(.14f)))
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                rows.forEach { (m, when_) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        HudText(m?.let { clockOf(it.at) } ?: if (pt) "AGORA" else "NOW", Modifier.width(36.dp), size = 7.5.sp, color = if (when_ == 0) accent else t.dim, spacing = 0.06.em, raw = true)
+                        Box(Modifier.size(if (when_ == 0) 9.dp else 7.dp).clip(CircleShape).background(when (when_) { 0 -> accent; -1 -> t.line(.3f); else -> t.bg })
+                            .then(if (when_ == 1) Modifier.border(1.5.dp, t.line(.4f), CircleShape) else Modifier))
+                        if (m != null) LineIcon(m.icon, size = 13.dp, color = if (when_ < 0) t.dim else t.fg, stroke = 2f)
+                        HudText(m?.text ?: if (pt) "VOCÊ ESTÁ AQUI" else "YOU ARE HERE", size = 8.5.sp, color = if (when_ < 0) t.dim else if (when_ == 0) accent else t.fg, spacing = 0.14.em, raw = true,
+                            style = TextStyle(textDecoration = if (when_ < 0) TextDecoration.LineThrough else null))
+                    }
+                }
+                if (rows.size == 1) HudText("NOTHING ELSE TODAY", Modifier.padding(start = 56.dp), size = 7.5.sp, color = t.dim, spacing = 0.14.em)
             }
         }
-        if (rows.size == 1) HudText("NOTHING ELSE TODAY", size = 7.5.sp, color = t.dim, spacing = 0.14.em)
     }
 }
 
