@@ -461,7 +461,8 @@ private fun DeckIndex(kit: IndexKit) {
 @Composable
 private fun ColumnsIndex(kit: IndexKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    val marks = remember(kit.list) { kit.list.mapIndexedNotNull { i, a -> a.key.takeIf { i == 0 || letterOf(kit.list[i - 1].label(kit.s)) != letterOf(a.label(kit.s)) } }.toSet() }
+    // a letter heads each run of apps, two columns under it; a run never shares a row with the next letter's
+    val groups = remember(kit.list, kit.s.labels) { kit.list.groupBy { letterOf(it.label(kit.s)) } }
     kit.Page({
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             HudText("UNITS", Modifier.weight(1f), size = 52.sp, display = true, spacing = (-0.03).em)
@@ -475,18 +476,26 @@ private fun ColumnsIndex(kit: IndexKit) {
             trail = { HudText("${kit.list.size}", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true) })
     }) {
         LazyColumn(Modifier.fillMaxSize()) {
-            items(kit.list.chunked(2), key = { it.first().key }) { pair ->
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { a ->
-                        HudButton({ kit.launch(a.key) }, Modifier.weight(1f).height(50.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                                Box { AppIcon(a.key, kit.s, kit.icon, 34.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(accent)) } }
-                                HudText(a.label(kit.s), Modifier.weight(1f), size = 11.sp, display = true, spacing = 0.02.em, raw = true)
-                                if (a.key in marks) HudText("${letterOf(a.label(kit.s))}", size = 9.sp, color = accent, display = true, spacing = 0.em, raw = true)
+            groups.forEach { (letter, apps) ->
+                item(key = "letter_$letter") {
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        HudText("$letter", size = 14.sp, color = accent, display = true, spacing = 0.em, raw = true)
+                        Box(Modifier.weight(1f).height(1.dp).background(t.line(.1f)))
+                    }
+                }
+                items(apps.chunked(2), key = { it.first().key }) { pair ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { a ->
+                            HudButton({ kit.launch(a.key) }, Modifier.weight(1f).height(56.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                                    Box { AppIcon(a.key, kit.s, kit.icon, 40.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(accent)) } }
+                                    // long names wrap to a second line instead of scrolling
+                                    HudText(a.label(kit.s), Modifier.weight(1f), size = 10.5.sp, display = true, spacing = 0.02.em, maxLines = 2, raw = true, style = TextStyle(lineHeight = 13.sp))
+                                }
                             }
                         }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
             if (kit.list.isEmpty()) item { NoMatch(kit) }
