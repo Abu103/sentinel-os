@@ -96,6 +96,9 @@ import dev.tachyon.sentinel.data.move
 import dev.tachyon.sentinel.data.visibleApps
 import dev.tachyon.sentinel.data.autoLaunchTarget
 import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
+import dev.tachyon.sentinel.data.chipKeeps
+import dev.tachyon.sentinel.data.chipsFor
+import dev.tachyon.sentinel.data.work
 import dev.tachyon.sentinel.data.AlphaMode
 import dev.tachyon.sentinel.data.IndexStyle
 import dev.tachyon.sentinel.data.indexNow
@@ -140,8 +143,13 @@ fun IndexScreen(
     var query by rememberSaveable { mutableStateOf("") }
     // only typing arms auto launch, so a restored or prefilled query never opens an app on its own
     var autoArmed by remember { mutableStateOf(false) }
-    val list = remember(apps, s, query, uses, lasts) { visibleApps(apps, s, query, unlocked = true, uses, lasts) }
-    val counts = remember(apps, s.hidden, s.categories) { apps.filter { it.key !in s.hidden }.groupingBy { it.type(s) }.eachCount() }
+    // WORK chip: only the work profile's units; the base list already carries FOCUS MODE and the other filters
+    var workOnly by rememberSaveable { mutableStateOf(false) }
+    val base = remember(apps, s, query, uses, lasts) { visibleApps(apps, s, query, unlocked = true, uses, lasts) }
+    val list = remember(base, workOnly, s) { if (workOnly) base.filter { chipKeeps(it, "WORK", s) } else base }
+    val counts = remember(apps, s.hidden, s.categories, s.focus, s.focusAllow) {
+        apps.filter { it.key !in s.hidden && (!s.focus || it.key in s.focusAllow) }.groupingBy { it.type(s) }.eachCount()
+    }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (s.autoFocus && !preview) focus.requestFocus() }
     val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
@@ -171,6 +179,8 @@ fun IndexScreen(
 
     // TYPE and SORT open as a row of choices under the header; picking one closes it
     val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.SMART to "SMART", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
+    // ALL / WORK only when a work-profile unit is there to show
+    val chips = remember(apps, s.hidden, s.privateApps) { chipsFor(apps, s) }
     var tab by rememberSaveable { mutableStateOf<String?>(null) }
     val watch = remember { FilterFold() }
     // the search field with SORT and TYPE beside it
@@ -201,6 +211,11 @@ fun IndexScreen(
         Column(Modifier.foldAway(watch), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             if (s.soft) FavTiles(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
             else Switch2("ALL UNITS", "FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
+            if (chips.size > 1) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) {
+                chips.forEach { name ->
+                    OptionButton(Opt(name, workOnly == (name == "WORK")) { workOnly = name == "WORK" }, Modifier.testTag(if (name == "WORK") "workChip" else "allChip"))
+                }
+            }
             listOfNotNull(s.catFilter?.title, sorts.first { it.first == s.sort }.second.takeIf { s.sort != Sort.AZ }).takeIf { it.isNotEmpty() }?.let { Caption(it.joinToString(" · ")) }
             // categories present on this phone, filled in automatically; tap again to clear
             AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
@@ -238,7 +253,7 @@ fun IndexScreen(
         // the list keeps the same edges in every view, whether or not the strip shows
         Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
         // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
-        val recent = remember(lasts, s, apps) { recentApps(lasts, s, apps) }
+        val recent = remember(lasts, s, apps, workOnly) { recentApps(lasts, s, apps).let { r -> if (workOnly) r.filter { it.work } else r } }
         LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             if (query.isBlank() && recent.isNotEmpty()) item(key = "recent") { RecentRow(recent, s, icon, launch) }
             folders.forEach { (name, inside) ->
@@ -248,9 +263,9 @@ fun IndexScreen(
                 if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
                 IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
             }
-            // PRIVATE waits at the end, behind the fingerprint
+            // PRIVATE waits at the end, behind the fingerprint; FOCUS MODE and the WORK chip keep it out
             val secret = privateUnits(apps, s)
-            if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null) item(key = "private") {
+            if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null && !workOnly && !s.focus) item(key = "private") {
                 PrivateCard(secret, unlocked, { unlock { unlocked = true } }, { unlocked = false }) { inside ->
                     inside.forEachIndexed { i, a -> IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, null, icon.takeIf { s.indexIcons }) }
                 }
@@ -275,8 +290,12 @@ fun IndexScreen(
                 }
             }
             if (list.isEmpty()) item {
-                HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
-                    Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
+                val note = when {
+                    s.focus && s.focusAllow.isEmpty() -> "FOCUS MODE // PICK APPS IN SETTINGS"
+                    s.favFilter && query.isBlank() -> "NO FAVORITES // HOLD A UNIT TO ADD"
+                    else -> "NO MATCH // REFINE QUERY"
+                }
+                HudText(note, Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
         if (s.focusSearch) FocusLayer(focusState, list, s, icon, launch)

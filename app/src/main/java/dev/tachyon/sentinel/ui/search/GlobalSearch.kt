@@ -97,7 +97,7 @@ fun find(q: String, apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, c
     return Found(
         calc(t)?.let(::calcText),
         // the best match first: names starting with the words, then the rest, most used first within each
-        visibleApps(shown, s.copy(favFilter = false, catFilter = null), t, unlocked = true, uses)
+        visibleApps(shown, s.copy(favFilter = false, catFilter = null, focus = false), t, unlocked = true, uses)
             .sortedWith(compareBy<AppEntry> { !it.label(s).startsWith(t, ignoreCase = true) }.thenByDescending { uses[it.key] ?: 0 }),
         cuts.filter { (a, c) -> a.key !in s.privateApps && (c.label.contains(t, true) || "${a.label(s)} ${c.label}".contains(t, true)) }.take(6),
         signals.filter { it.pkg !in privatePkgs && (it.title.contains(t, true) || (s.previews && it.text.contains(t, true))) }.take(4),

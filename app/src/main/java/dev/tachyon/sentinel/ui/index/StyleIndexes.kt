@@ -253,7 +253,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.grid(kit: IndexKit, a
     }
 
 @Composable
-private fun NoMatch(kit: IndexKit) = HudText(if (kit.query.isBlank()) "NO UNITS HERE" else "NO MATCH // REFINE QUERY", Modifier.padding(vertical = 24.dp), size = 8.sp, color = LocalAccent.current, spacing = 0.2.em)
+private fun NoMatch(kit: IndexKit) = HudText(when {
+    kit.s.focus && kit.s.focusAllow.isEmpty() -> "FOCUS MODE // PICK APPS IN SETTINGS"
+    kit.query.isBlank() -> "NO UNITS HERE"
+    else -> "NO MATCH // REFINE QUERY"
+}, Modifier.padding(vertical = 24.dp), size = 8.sp, color = LocalAccent.current, spacing = 0.2.em)
 
 // ---------- CLASSIC: NEW UNITS, then every app four across
 

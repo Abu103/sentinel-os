@@ -186,6 +186,33 @@ class IndexFlowTest {
         rule.runOnIdle { assertEquals(1, closed) }
     }
 
+    @Test fun workProfileShowsWorkChipAndFiltersTheList() {
+        val personal = app("Calculator")
+        val work = AppEntry("pkg.workmail/.Main#10", "pkg.workmail", "Work Mail", 10)
+        val list = listOf(personal, work)
+        rule.setContent { HudTheme(Settings(), 12, null) { IndexScreen(list, Settings(), emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = {}) } }
+        rule.onNodeWithTag("workChip").assertExists()
+        rule.onNodeWithText("WORK MAIL").assertExists()
+        rule.onNodeWithTag("workChip").performClick()
+        rule.onAllNodesWithText("CALCULATOR").assertCountEquals(0)
+        rule.onNodeWithText("WORK MAIL").assertExists()
+        rule.onNodeWithTag("allChip").performClick()
+        rule.onAllNodesWithText("CALCULATOR").assertCountEquals(1)
+    }
+
+    @Test fun focusModeKeepsOnlyAllowedApps() {
+        val s = Settings(focus = true, focusAllow = listOf(apps[3].key))
+        rule.setContent { HudTheme(s, 12, null) { IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = {}) } }
+        rule.onNodeWithText("MAPS").assertExists()
+        rule.onAllNodesWithText("GMAIL").assertCountEquals(0)
+    }
+
+    @Test fun focusModeWithNoAllowedAppsShowsTheHint() {
+        val s = Settings(focus = true)
+        rule.setContent { HudTheme(s, 12, null) { IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = {}) } }
+        rule.onNodeWithText("FOCUS MODE // PICK APPS IN SETTINGS").assertExists()
+    }
+
     @Test fun smartSortOrdersByLastLaunchFromTheSortTab() {
         host(Settings(), uses = mapOf(apps[0].key to 5, apps[1].key to 1), lasts = mapOf(apps[3].key to 100L, apps[0].key to 50L, apps[1].key to 50L))
         rule.onNodeWithTag("sortTab").performClick()

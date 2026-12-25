@@ -98,6 +98,7 @@ import dev.tachyon.sentinel.BuildConfig
 import dev.tachyon.sentinel.ui.home.LocalAppIcon
 import dev.tachyon.sentinel.ui.home.AppIcon
 import dev.tachyon.sentinel.data.visibleApps
+import dev.tachyon.sentinel.data.toggleFocusAllow
 import dev.tachyon.sentinel.data.AlphaMode
 import dev.tachyon.sentinel.data.Sort
 import kotlin.math.roundToInt
@@ -1163,6 +1164,7 @@ private fun SourceCard(src: WxSource, s: Settings, temps: Map<WxSource, Int>, mo
 
 // ---------- 13 INDEX
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     val t = LocalTokens.current
@@ -1273,6 +1275,25 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
             else -> "OFF"
         }) { v -> onUpdate { it.copy(autoLaunch = v) } }
     }
+    Group("FOCUS MODE") {
+        ToggleRow("FOCUS MODE", s.focus, hint = when {
+            s.focus && s.focusAllow.isEmpty() -> "PICK THE APPS THE INDEX MAY SHOW BELOW"
+            s.focus -> "${s.focusAllow.size} ALLOWED · THE INDEX SHOWS ONLY THESE APPS"
+            else -> "OFF · THE INDEX SHOWS EVERY UNIT"
+        }) { v -> onUpdate { it.copy(focus = v) } }
+        if (s.focus) SettingRow {
+            RowLabel("ALLOWED APPS")
+            val pick = remember(apps, s.privateApps, s.hidden) { apps.filter { it.key !in s.privateApps && it.key !in s.hidden }.sortedBy { it.label(s) } }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                pick.forEach { a ->
+                    val on = a.key in s.focusAllow
+                    HudButton({ onUpdate { it.toggleFocusAllow(a.key) } }, Modifier.height(34.dp).clip(RoundedCornerShape(11.dp)).background(if (on) t.fg else t.line(.06f)).testTag("focusApp_${a.key}"), label = a.label(s)) {
+                        HudText(a.label(s), Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.12.em, raw = true)
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Each sort drawn small. */
@@ -1299,7 +1320,7 @@ fun ColumnScope.HiddenPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) 
     var adding by remember { mutableStateOf(false) }
     var find by remember { mutableStateOf("") }
     val flip = { key: String -> onUpdate { it.copy(hidden = if (key in it.hidden) it.hidden - key else it.hidden + key) } }
-    val list = remember(apps, s, query) { visibleApps(apps, s, query, true, emptyMap()).take(6) }
+    val list = remember(apps, s, query) { visibleApps(apps, s, query, true, emptyMap(), focus = false).take(6) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(t.line(.055f)).padding(14.dp, 12.dp).testTag("miniHidden"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         TextBox(query, "SEARCH ${apps.size} APPS", "hiddenSearch") { query = it }
         list.forEach { a ->

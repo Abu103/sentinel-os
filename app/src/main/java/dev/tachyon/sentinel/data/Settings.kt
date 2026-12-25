@@ -234,6 +234,9 @@ data class Settings(
     val autoLaunch: Boolean = false,
     /** The INDEX opens as a half-sheet drawer over home instead of taking the whole screen. */
     val indexAsSheet: Boolean = false,
+    /** FOCUS MODE: the INDEX shows only the apps in [focusAllow]. */
+    val focus: Boolean = false,
+    val focusAllow: List<String> = emptyList(),
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
     /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */
