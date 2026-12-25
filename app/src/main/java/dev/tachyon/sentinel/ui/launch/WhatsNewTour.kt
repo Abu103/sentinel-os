@@ -2,6 +2,20 @@
 
 package dev.tachyon.sentinel.ui.launch
 
+import dev.tachyon.sentinel.ui.theme.SENTINEL_RED
+import dev.tachyon.sentinel.ui.theme.DarkTokens
+import dev.tachyon.sentinel.ui.theme.Tokens
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -75,15 +89,28 @@ object NewsTour { val open = mutableStateOf(false) }
 
 /** The steps of the what's-new tour: a name and one line for the card, and how long the step's demo runs before it plays again. */
 enum class NewsStep(val title: String, val line: String, val loop: Int) {
-    INTRO("WHAT'S NEW IN 1.3", "EIGHT BIG CHANGES · ABOUT A MINUTE", 13_600),
+    INTRO("WHAT'S NEW IN 1.3", "TWENTY BIG CHANGES · A FEW MINUTES", 35_700),
     LOOK("A SOFTER LOOK", "CLASSIC STAYS IN DISPLAY › LOOK", 5_600),
+    HOMES("EIGHT HOMES, EIGHT INDEXES", "PICK ONE IN APPEARANCE", 13_600),
+    FACES("A CLOCK FOR EVERY HOME", "SIX FACES EACH · HOLD THE CLOCK", 7_000),
+    HOLD("HOLD TO CHANGE", "ANY READOUT OR CARD · FOUR STYLES", 9_000),
     WEATHER("WEATHER PAGE", "SWIPE RIGHT ON HOME · CHANGE IT IN GESTURES", 6_200),
+    INDEX("THE INDEX, AS A SHEET", "FOLLOWS YOUR FINGER · RECENTS · PULL TO CLOSE", 9_200),
     FOCUS("FOCUS SEARCH", "HOLD THE A–Z STRIP · TURN IT ON IN INDEX", 7_600),
     PRIVATE("PRIVATE UNITS", "HOLD AN APP › PRIVATE", 7_000),
     SEARCH("SEARCH EVERYTHING", "APPS, SETTINGS, PEOPLE, MATH, THE WEB", 7_600),
     STACKS("SIGNALS STACKS", "ONE STACK PER APP · TAP TO FAN OUT", 6_400),
     VIZ("THE VISUALIZER, LIVE", "EVERY PLAYER AT ONCE · SIX NEW STYLES", 16_800),
     STANDBY("STANDBY", "SIDEWAYS WHILE IT CHARGES", 8_200),
+    CLASSIC("WIDGETS ON CLASSIC", "HOLD TO EDIT · YOUR APPS' WIDGETS TOO", 8_400),
+    DAY_LINE("DAY LINE", "TODAY ON ONE LINE · READOUTS › SHOW", 7_000),
+    FOCUS_MODE("FOCUS MODE", "KEEP A FEW APPS · LOCK THE REST", 9_400),
+    SCHEDULE("LOOKS ON A SCHEDULE", "SCHEDULE · BEDTIME · BATTERY SAVER", 8_000),
+    GLOW("NOTIFICATION GLOW", "THE EDGE LIGHTS IN THE APP'S COLOR", 6_400),
+    TRAVEL("TRAVEL MODE", "HOME'S TIME WHEN YOU'RE AWAY", 7_600),
+    LOADOUT("LOADOUT", "YOUR WHOLE SETUP AS ONE CODE OR QR", 8_600),
+    CHECKUP("CHECKUP", "THE PHONE'S HEALTH ON ONE PAGE", 8_000),
+    REPORT("WEEKLY REPORT", "SUNDAY EVENING, IN SIGNALS", 6_000),
     OUTRO("THAT'S 1.3", "AND A LOT MORE ON GITHUB", 4_000),
 }
 
@@ -158,6 +185,14 @@ private fun Int.span(up: Int, down: Int, dur: Int = 500) = at(up, dur) - at(down
 @Composable
 private fun Scene(step: NewsStep, unit: String) {
     val ms = loopTime(step)
+    val spots = remember(step) { Spots() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSpots provides spots) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned { spots.root = it.positionInRoot() }) { Steps(step, ms, unit) }
+    }
+}
+
+@Composable
+private fun Steps(step: NewsStep, ms: Int, unit: String) {
     when (step) {
         NewsStep.INTRO -> Intro(ms)
         NewsStep.LOOK -> Look(ms, unit)
@@ -168,6 +203,19 @@ private fun Scene(step: NewsStep, unit: String) {
         NewsStep.STACKS -> Stacks(ms, unit)
         NewsStep.VIZ -> VizDemo(ms, unit)
         NewsStep.STANDBY -> Standby(ms, unit)
+        NewsStep.HOMES -> Homes(ms, unit)
+        NewsStep.FACES -> FacesDemo(ms, unit)
+        NewsStep.HOLD -> Hold(ms, unit)
+        NewsStep.INDEX -> IndexDemo(ms, unit)
+        NewsStep.CLASSIC -> ClassicDemo(ms, unit)
+        NewsStep.DAY_LINE -> DayLineDemo(ms, unit)
+        NewsStep.FOCUS_MODE -> FocusModeDemo(ms, unit)
+        NewsStep.SCHEDULE -> ScheduleDemo(ms, unit)
+        NewsStep.GLOW -> GlowDemo(ms, unit)
+        NewsStep.TRAVEL -> TravelDemo(ms, unit)
+        NewsStep.LOADOUT -> LoadoutDemo(ms, unit)
+        NewsStep.CHECKUP -> CheckupDemo(ms, unit)
+        NewsStep.REPORT -> ReportDemo(ms, unit)
         NewsStep.OUTRO -> Outro(ms)
     }
 }
@@ -233,7 +281,7 @@ private fun MockHome(unit: String, soft: Float = 1f) {
             Row(Modifier.padding(18.dp, 18.dp), Arrangement.spacedBy(6.dp)) {
                 listOf(Triple(Lucide.BATTERY, "82%", "PWR"), Triple(Lucide.BELL, "4", "NOTIF"), Triple(Lucide.CLOUD_SUN, "24°", "WX")).forEach { (icon, v, c) ->
                     val shape = RoundedCornerShape(lerp(2.dp, 16.dp, soft))
-                    Column(Modifier.weight(1f).clip(shape).background(t.line(.055f * soft)).border(1.dp, t.line(mix(.22f, .08f, soft)), shape).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.weight(1f).then(if (c == "PWR") Modifier.spot("pwr") else Modifier).clip(shape).background(t.line(.055f * soft)).border(1.dp, t.line(mix(.22f, .08f, soft)), shape).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(accent.copy(alpha = .22f * soft)), Alignment.Center) { LineIcon(icon, size = 14.dp, color = lerp(t.fg, accent, soft)) }
                         HudText(v, size = 15.sp, display = true); HudText(c, size = 7.sp, color = t.dim, spacing = 0.16.em)
                     }
@@ -256,7 +304,9 @@ private fun Middle(content: @Composable () -> Unit) = Box(Modifier.fillMaxWidth(
 @Composable
 private fun Intro(ms: Int) {
     val t = LocalTokens.current
-    val names = listOf("A SOFTER LOOK", "A WEATHER PAGE", "FOCUS SEARCH", "PRIVATE UNITS", "SEARCH EVERYTHING", "SIGNALS STACKS", "THE VISUALIZER", "STANDBY")
+    val names = listOf("A SOFTER LOOK", "EIGHT HOMES", "A CLOCK FOR EVERY HOME", "HOLD TO CHANGE", "A WEATHER PAGE", "THE INDEX AS A SHEET", "FOCUS SEARCH", "PRIVATE UNITS",
+        "SEARCH EVERYTHING", "SIGNALS STACKS", "THE VISUALIZER", "STANDBY", "ANDROID WIDGETS", "DAY LINE", "FOCUS MODE", "LOOKS ON A SCHEDULE", "NOTIFICATION GLOW", "TRAVEL MODE",
+        "LOADOUT", "CHECKUP", "WEEKLY REPORT")
     val p = ms.at(100, 900)
     val slot = ms / 1700; val inSlot = ms % 1700
     Column(Modifier.fillMaxWidth().padding(top = 150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -533,13 +583,511 @@ private fun Standby(ms: Int, unit: String) {
 @Composable
 private fun Outro(ms: Int) {
     val t = LocalTokens.current
-    val more = listOf("NEW PALETTES", "NEW FACES", "EIGHT READOUTS", "WALLPAPERS", "FONTS", "FOUR PLAYERS", "DAILY BRIEFING", "UPDATES IN THE APP", "QUIET HOURS", "CODE COPY")
+    val more = listOf("PORTUGUÊS", "NEW PALETTES", "TEN READOUTS", "DEVS READOUT", "READOUT STYLES", "QUICK NOTES", "QUICK REPLY", "CODE COPY", "MOTION FEEL", "BIGGER TEXT",
+        "HIGH CONTRAST", "AUTO BACKUP", "WORK PROFILE TAB", "BLURRED SHEETS", "OPEN FROM THE ICON", "BATTERY SAVER LOOK", "TWO ZONES", "RECENT ROW", "COLOR FILTER", "WALLPAPERS",
+        "FONTS", "FOUR PLAYERS", "UPDATES IN THE APP", "QUIET HOURS")
     Column(Modifier.fillMaxWidth().padding(24.dp, 140.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         HudText("1.3", Modifier.graphicsLayer { alpha = ms.at(0, 500) }, size = 96.sp, display = true, spacing = (-0.04).em)
         FlowRow(Modifier.padding(top = 20.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Arrangement.spacedBy(6.dp)) {
             more.forEachIndexed { k, m ->
-                val p = ms.at(300 + k * 160, 400)
+                val p = ms.at(300 + k * 110, 400)
                 HudText(m, Modifier.graphicsLayer { alpha = p; translationY = (1 - p) * 16f }.clip(RoundedCornerShape(10.dp)).background(t.line(.055f)).padding(11.dp, 8.dp), size = 7.sp, spacing = 0.18.em)
+            }
+        }
+    }
+}
+
+// ---------- 1.3's later steps
+
+/** Where the demo's tappable pieces sit, so the fingertip lands on them whatever the screen size. */
+private class Spots { val at = mutableStateMapOf<String, Offset>(); var root = Offset.Zero }
+private val LocalSpots = staticCompositionLocalOf { Spots() }
+
+@Composable
+private fun Modifier.spot(key: String): Modifier {
+    val s = LocalSpots.current
+    return onGloballyPositioned { c -> s.at[key] = c.positionInRoot() + Offset(c.size.width / 2f, c.size.height / 2f) }
+}
+
+@Composable
+private fun FingerOn(key: String, alpha: Float, down: Boolean) {
+    val s = LocalSpots.current; val d = LocalDensity.current
+    val p = s.at[key] ?: return
+    with(d) { Finger((p.x - s.root.x).toDp(), (p.y - s.root.y).toDp(), alpha, down) }
+}
+
+/** A sheet over the demo, above the tour's card: it rises and fades in with [p]. */
+@Composable
+private fun BoxScope.DemoSheet(p: Float, content: @Composable ColumnScope.() -> Unit) {
+    if (p <= 0f) return
+    val t = LocalTokens.current
+    Box(Modifier.matchParentSize().graphicsLayer { alpha = p }.background(Color.Black.copy(alpha = .5f)))
+    Column(Modifier.align(Alignment.BottomCenter).padding(start = 10.dp, end = 10.dp, bottom = 214.dp).fillMaxWidth().graphicsLayer { alpha = p; translationY = (1 - p) * 60f }
+        .clip(RoundedCornerShape(26.dp)).background(t.panel).border(1.dp, t.line(.1f), RoundedCornerShape(26.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+}
+
+@Composable
+private fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current
+    Box(modifier.height(38.dp).clip(RoundedCornerShape(12.dp)).background(if (on) t.fg else t.line(.07f)), Alignment.Center) {
+        HudText(text, Modifier.padding(horizontal = 10.dp), size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em)
+    }
+}
+
+@Composable
+private fun Row2(left: String, right: String, lit: Boolean = false, modifier: Modifier = Modifier) {
+    val t = LocalTokens.current
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(t.line(.055f)).border(if (lit) 1.5.dp else 0.dp, if (lit) LocalAccent.current else Color.Transparent, RoundedCornerShape(14.dp)).padding(12.dp)) {
+        HudText(left, Modifier.weight(1f), size = 8.5.sp, spacing = 0.14.em); HudText(right, size = 8.5.sp, color = t.dim, spacing = 0.12.em)
+    }
+}
+
+@Composable
+private fun Tag(text: String) {
+    Box(Modifier.fillMaxSize().padding(bottom = 226.dp), Alignment.BottomCenter) {
+        HudText(text, Modifier.clip(RoundedCornerShape(10.dp)).background(LocalAccent.current).padding(14.dp, 7.dp), size = 8.sp, color = Color.White, spacing = 0.24.em)
+    }
+}
+
+@Composable
+private fun Big(text: String, size: Int, color: Color = LocalTokens.current.fg, modifier: Modifier = Modifier) = HudText(text, modifier, size = size.sp, display = true, color = color, spacing = (-0.02).em)
+
+@Composable
+private fun Homes(ms: Int, unit: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val names = listOf("SENTINEL", "CLASSIC", "SIGNAL", "DASH", "DECK", "POSTER", "BRIEF", "BANDS")
+    val slot = ms / 1700 % names.size; val fade = (ms % 1700).at(0, 500)
+    @Composable fun Layout(k: Int) = Box(Modifier.fillMaxSize().background(t.bg)) {
+        if (k == 0) return@Box MockHome(unit)
+        Column {
+            Head(unit, "SEC_HOME")
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (k) {
+                    1 -> {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(t.line(.055f)).padding(16.dp)) { Big("10:38", 44); HudText("THU 24 · 24° CLOUDY", size = 8.sp, color = t.dim, spacing = 0.16.em) }
+                        Demos.take(8).chunked(4).forEach { row -> Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.SpaceEvenly) { row.forEach { AppTile(it, 50.dp) } } }
+                    }
+                    2 -> Middle {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.padding(top = 20.dp).size(150.dp).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(accent.copy(alpha = .45f), Color.Transparent)), CircleShape), Alignment.Center) { Big("S", 72) }
+                            Big("10:38", 40, modifier = Modifier.padding(top = 12.dp)); HudText("4 SIGNALS · 2 NEW", size = 8.sp, color = t.dim, spacing = 0.2.em)
+                        }
+                    }
+                    3 -> {
+                        HudText("THU 24", size = 8.sp, color = t.dim, spacing = 0.2.em); Big("GOOD MORNING", 30)
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { listOf("WORK", "PLAY", "REST").forEachIndexed { i, m -> Chip(m, i == 0, Modifier.weight(1f)) } }
+                        listOf("ALARM · 07:00", "SUNSET · 18:42", "SCREEN · 2 H 10").forEach { Row2(it, "") }
+                    }
+                    4 -> {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.fg).padding(16.dp)) { HudText("THU 24.12", size = 8.sp, color = t.bg.copy(alpha = .6f), spacing = 0.2.em); Big("10:38", 54, t.bg) }
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.line(.055f)).padding(14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                            AppTile(demo("MUSIC"), 44.dp); Column { HudText("MIDNIGHT CITY", size = 9.sp, spacing = 0.14.em); HudText("M83", size = 7.sp, color = t.dim, spacing = 0.16.em) }
+                        }
+                    }
+                    5 -> { Big("10", 140); Big("38", 140, accent); HudText("THURSDAY · 24° · 3 EVENTS", size = 8.sp, color = t.dim, spacing = 0.2.em) }
+                    6 -> { Big("IT'S 10:38. 24° AND CLOUDY.", 15); Big("DESIGN REVIEW AT 11:00.", 15); Big("4 SIGNALS WAITING.", 15, accent) }
+                    else -> {}
+                }
+            }
+            if (k == 7) listOf(Triple("10:38", t.fg, t.bg), Triple("24° CLOUDY", t.line(.1f), t.fg), Triple("DESIGN REVIEW · 11:00", accent, Color.White), Triple("4 SIGNALS", t.line(.06f), t.fg)).forEachIndexed { i, (text, b, c) ->
+                Box(Modifier.fillMaxWidth().background(b).padding(20.dp, if (i == 0) 24.dp else 18.dp)) { Big(text, if (i == 0) 40 else 13, c) }
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) { Layout((slot + names.size - 1) % names.size) }
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade }) { Layout(slot) }
+        Tag("${names[slot]} HOME · ${names[slot]} INDEX")
+    }
+}
+
+@Composable
+private fun FacesDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val flip = ms >= 3400
+    val sheet = ms.span(1500, 2900, 400)
+    Box(Modifier.fillMaxSize()) {
+        Column {
+            Head(unit, "SEC_HOME")
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.spot("clock").graphicsLayer { scaleX = if (ms in 700..1500) .97f else 1f; scaleY = scaleX }) {
+                    if (flip) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                        "1038".forEachIndexed { i, d ->
+                            Box(Modifier.weight(1f).padding(start = if (i == 2) 8.dp else 0.dp).aspectRatio(.74f).clip(RoundedCornerShape(12.dp)).background(t.fg), Alignment.Center) {
+                                Big("$d", 50, t.bg); Box(Modifier.fillMaxWidth().height(2.dp).background(t.bg))
+                            }
+                        }
+                    } else Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.fg).padding(16.dp)) { HudText("THU 24.12", size = 8.sp, color = t.bg.copy(alpha = .6f), spacing = 0.2.em); Big("10:38", 54, t.bg) }
+                }
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.line(.055f)).padding(14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    AppTile(demo("MUSIC"), 44.dp); Column { HudText("MIDNIGHT CITY", size = 9.sp, spacing = 0.14.em); HudText("M83", size = 7.sp, color = t.dim, spacing = 0.16.em) }
+                }
+            }
+        }
+        DemoSheet(sheet) {
+            HudText("DECK · CLOCK", size = 13.sp, display = true, spacing = 0.06.em); HudText("HOLD THE CLOCK TO CHANGE IT", size = 7.sp, color = t.dim, spacing = 0.16.em)
+            listOf("CARD", "FLIP", "HALVES", "LAYERED", "TICKET", "LCD").chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                    row.forEach { f ->
+                        val lit = f == "FLIP" && ms >= 2500
+                        Column(Modifier.weight(1f).spot("face_$f").clip(RoundedCornerShape(14.dp)).background(t.line(.055f)).border(if (lit) 1.5.dp else 0.dp, if (lit) accent else Color.Transparent, RoundedCornerShape(14.dp)).padding(8.dp)) {
+                            Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(9.dp)).background(t.bg), Alignment.Center) { HudText("10:38", size = 15.sp, display = f != "LCD") }
+                            HudText(f, Modifier.padding(top = 6.dp), size = 6.5.sp, color = t.dim, spacing = 0.16.em)
+                        }
+                    }
+                }
+            }
+        }
+        FingerOn("clock", ms.span(600, 1500, 150), ms in 700..1500)
+        FingerOn("face_FLIP", ms.span(2400, 2900, 150), ms in 2500..2900)
+    }
+}
+
+@Composable
+private fun Hold(ms: Int, unit: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val third = if (ms >= 2700) Triple(Lucide.STEPS, "6,240", "STEPS") else Triple(Lucide.CLOUD_SUN, "24°", "WX")
+    val style = when { ms >= 6800 -> "PILLS"; ms >= 5200 -> "RINGS"; else -> "TILES" }
+    val tiles = listOf(Triple(Lucide.BATTERY, "82%", "PWR"), Triple(Lucide.BELL, "4", "NOTIF"), third)
+    Box(Modifier.fillMaxSize()) {
+        Column {
+            Head(unit, "SEC_HOME")
+            Middle { Big("10:38", 64, modifier = Modifier.padding(top = 30.dp)) }
+            Row(Modifier.padding(18.dp), Arrangement.spacedBy(6.dp)) {
+                tiles.forEachIndexed { k, (icon, v, c) ->
+                    val held = k == 2 && ms in 600..1400
+                    when (style) {
+                        "RINGS" -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            val level = listOf(.82f, .4f, .62f)[k]
+                            Canvas(Modifier.size(60.dp)) {
+                                drawArc(t.line(.1f), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx()))
+                                drawArc(accent, -90f, 360f * level, false, style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                            }
+                            HudText(v, Modifier.padding(top = 6.dp), size = 12.sp, display = true); HudText(c, size = 7.sp, color = t.dim, spacing = 0.16.em)
+                        }
+                        "PILLS" -> HudText("$c $v", Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(t.line(.055f)).padding(vertical = 10.dp), size = 8.5.sp, spacing = 0.12.em)
+                        else -> Column(Modifier.weight(1f).spot("tile$k").graphicsLayer { scaleX = if (held) .94f else 1f; scaleY = scaleX }.clip(RoundedCornerShape(16.dp)).background(t.line(.055f))
+                            .border(if (held) 1.5.dp else 0.dp, if (held) accent else Color.Transparent, RoundedCornerShape(16.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(accent.copy(alpha = .22f)), Alignment.Center) { LineIcon(icon, size = 14.dp, color = accent) }
+                            HudText(v, size = 15.sp, display = true); HudText(c, size = 7.sp, color = t.dim, spacing = 0.16.em)
+                        }
+                    }
+                }
+            }
+            if (ms >= 4300) Middle {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HudText("STYLE", Modifier.padding(end = Gap.S).clip(RoundedCornerShape(5.dp)).background(accent).padding(5.dp, 3.dp), size = 7.sp, color = Color.White, spacing = 0.22.em)
+                    HudText(style, size = 13.sp, display = true, spacing = 0.1.em)
+                }
+            }
+        }
+        DemoSheet(ms.span(1400, 2700, 400)) {
+            HudText("READOUT 3", size = 13.sp, display = true, spacing = 0.06.em); HudText("EACH WITH WHAT IT READS NOW", size = 7.sp, color = t.dim, spacing = 0.16.em)
+            listOf("STEPS" to "6,240", "SCREEN" to "2 H 10", "DEVS" to "BUDS 80%", "RAM" to "4.1 GB").forEach { (n, v) -> Row2(n, v, n == "STEPS" && ms >= 2300, Modifier.spot("r_$n")) }
+        }
+        FingerOn("tile2", ms.span(500, 1400, 150), ms in 600..1400)
+        FingerOn("r_STEPS", ms.span(2200, 2700, 150), ms in 2300..2700)
+    }
+}
+
+@Composable
+private fun IndexDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current
+    val p = mix(0f, .5f, ms.at(900, 900)) + mix(0f, .5f, ms.at(1800, 300)) - mix(0f, .45f, ms.at(6600, 800)) - mix(0f, .55f, ms.at(7400, 400))
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val h = maxHeight
+        Box(Modifier.fillMaxSize().graphicsLayer { scaleX = 1 - .06f * p; scaleY = scaleX; alpha = 1 - .85f * p }) { MockHome(unit) }
+        Column(Modifier.fillMaxSize().graphicsLayer { translationY = (1 - p) * h.toPx(); shape = RoundedCornerShape(if (p >= 1f) 0.dp else 28.dp); clip = true }.background(t.bg)) {
+            Head(unit, "SEC_INDEX"); Title("INDEX") { HudText("114 OF 114", size = 8.sp, color = t.dim, spacing = 0.16.em) }
+            Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HudText("RECENT", size = 8.sp, color = t.dim, spacing = 0.28.em)
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { listOf("MAIL", "MUSIC", "MAPS", "CAMERA", "CALENDAR").forEach { AppTile(demo(it), 40.dp) } }
+                Demos.take(8).forEach { d -> Row(Modifier.padding(vertical = 2.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { AppTile(d); HudText(d.name, size = 10.sp, spacing = 0.16.em) } }
+            }
+        }
+        val up = ms.at(900, 900); val down = ms.at(6600, 800)
+        Finger(maxWidth / 2, lerp(h - 260.dp, 300.dp, up), ms.span(600, 1800, 150), down = ms in 600..1800)
+        Finger(maxWidth / 2, lerp(330.dp, h - 260.dp, down), ms.span(6300, 7400, 150), down = ms in 6300..7400)
+    }
+}
+
+@Composable
+private fun ClassicDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val edit = ms.span(1400, 6400, 400); val sheet = ms.span(2600, 3900, 400); val month = ms.at(4400, 700)
+    Box(Modifier.fillMaxSize()) {
+        Column {
+            Head(unit, "SEC_HOME")
+            Column(Modifier.padding(18.dp).graphicsLayer { scaleX = 1 - .1f * edit; scaleY = scaleX }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(t.line(.055f)).padding(16.dp)) { Big("10:38", 44); HudText("THU 24 · 24° CLOUDY", size = 8.sp, color = t.dim, spacing = 0.16.em) }
+                if (month > 0f) Column(Modifier.fillMaxWidth().height(150.dp * month).clip(RoundedCornerShape(22.dp)).background(t.line(.055f)).padding(14.dp)) {
+                    HudText("DECEMBER", size = 7.sp, color = t.dim, spacing = 0.16.em)
+                    (0 until 4).forEach { w -> Row(Modifier.fillMaxWidth().padding(top = 6.dp)) { (1..7).forEach { d -> val n = w * 7 + d; HudText("$n", Modifier.weight(1f).clip(RoundedCornerShape(5.dp)).background(if (n == 24) accent else Color.Transparent).padding(vertical = 3.dp), size = 8.sp, color = if (n == 24) Color.White else t.fg) } } }
+                }
+                Demos.take(8).chunked(4).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                        row.forEach { d -> Box { AppTile(d, 50.dp); if (edit > 0f) Box(Modifier.offset((-7).dp, (-7).dp).size(20.dp).graphicsLayer { alpha = edit }.clip(CircleShape).background(t.fg)) } }
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(70.dp).spot("empty"))
+            }
+        }
+        if (edit > 0f && sheet == 0f) Row(Modifier.align(Alignment.BottomCenter).padding(start = 18.dp, end = 18.dp, bottom = 222.dp).graphicsLayer { alpha = edit }, Arrangement.spacedBy(8.dp)) {
+            Chip("+ WIDGETS", true, Modifier.weight(1f).spot("addw")); Chip("+ APPS", false, Modifier.weight(1f))
+        }
+        DemoSheet(sheet) {
+            HudText("WIDGETS", size = 13.sp, display = true, spacing = 0.06.em); HudText("FROM YOUR APPS", size = 7.sp, color = t.dim, spacing = 0.16.em)
+            Row2("CALENDAR · MONTH", "4 × 2", ms >= 3500, Modifier.spot("cw")); Row2("MUSIC · NOW PLAYING", "4 × 1"); Row2("CLOCK · WORLD", "2 × 2")
+        }
+        FingerOn("empty", ms.span(500, 1400, 150), ms in 600..1400)
+        FingerOn("addw", ms.span(2200, 2600, 150), ms in 2300..2600)
+        FingerOn("cw", ms.span(3400, 3900, 150), ms in 3500..3900)
+    }
+}
+
+@Composable
+private fun DayLineDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val events = listOf(Triple(8f, 9f, "STANDUP"), Triple(10.5f, 11.5f, "DESIGN REVIEW"), Triple(13f, 14f, "LUNCH WITH SAM"), Triple(16f, 17.5f, "GYM"), Triple(20f, 21f, "CALL MOM"))
+    val (title, line) = when { ms >= 3900 -> "GYM" to "NEXT · IN 5 H 22 MIN"; ms >= 1800 -> "LUNCH WITH SAM" to "NEXT · IN 2 H 22 MIN"; else -> "DESIGN REVIEW" to "NEXT · IN 22 MIN" }
+    Box(Modifier.fillMaxSize()) {
+        Column {
+            Head(unit, "SEC_HOME")
+            Middle { Big("10:38", 64, modifier = Modifier.padding(top = 30.dp)) }
+            Middle { HudText("THU · 24.12", Modifier.padding(top = 6.dp), size = 8.sp, color = t.dim, spacing = 0.2.em) }
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(t.line(.055f)).padding(12.dp, 11.dp)) {
+                    HudText(title, Modifier.weight(1f), size = 8.5.sp, spacing = 0.14.em); HudText(line, size = 8.sp, color = accent, spacing = 0.14.em)
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth().height(30.dp)) {
+                    val w = maxWidth
+                    fun x(hour: Float) = w * ((hour - 6f) / 18f)
+                    Box(Modifier.fillMaxWidth().height(2.dp).align(Alignment.Center).background(t.line(.12f)))
+                    events.forEachIndexed { k, (a, b, _) ->
+                        Box(Modifier.offset(x(a)).width(x(b) - x(a)).height(18.dp).align(Alignment.CenterStart).spot("ev$k").clip(RoundedCornerShape(5.dp))
+                            .background(when (k) { 0 -> t.line(.18f); 1 -> accent; else -> t.line(.45f) }))
+                    }
+                    Box(Modifier.offset(x(10.63f) - 1.dp).size(2.dp, 30.dp).background(accent))
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { listOf("06", "12", "18", "24").forEach { HudText(it, size = 7.sp, color = t.dim) } }
+            }
+        }
+        FingerOn("ev2", ms.span(1400, 1800, 150), ms in 1500..1800)
+        FingerOn("ev3", ms.span(3500, 3900, 150), ms in 3600..3900)
+    }
+}
+
+@Composable
+private fun FocusModeDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val picked = listOfNotNull("MAIL".takeIf { ms >= 1550 }, "MAPS".takeIf { ms >= 2250 })
+    val left = (1500 - ((ms - 3200) / 1000).coerceAtLeast(0))
+    Box(Modifier.fillMaxSize()) {
+        MockHome(unit)
+        if (ms >= 3200) Box(Modifier.fillMaxWidth().padding(top = 60.dp).graphicsLayer { alpha = ms.at(3200, 400) }, Alignment.TopCenter) {
+            Row(Modifier.clip(RoundedCornerShape(16.dp)).background(t.panel).padding(start = 12.dp, end = 12.dp).height(40.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                LineIcon(Lucide.TIMER, size = 14.dp, color = accent)
+                HudText("FOCUS · %d:%02d LEFT".format(left / 60, left % 60), size = 8.sp, spacing = 0.14.em)
+                HudText("HOLD TO END", size = 8.sp, color = accent, spacing = 0.14.em)
+            }
+        }
+        if (ms >= 5000) Column(Modifier.fillMaxSize().graphicsLayer { alpha = ms.at(5000, 500) }.background(t.bg)) {
+            Head(unit, "SEC_INDEX"); Title("INDEX")
+            Column(Modifier.padding(horizontal = 18.dp)) {
+                Demos.take(10).forEach { d ->
+                    val locked = d.name !in listOf("MAIL", "MAPS")
+                    Row(Modifier.padding(vertical = 4.dp).spot("a_${d.name}").graphicsLayer { alpha = if (locked) .35f else 1f }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        AppTile(if (locked) Demo(d.name, d.icon, 0xFF6B6B6B) else d); HudText(d.name, size = 10.sp, spacing = 0.16.em)
+                    }
+                }
+            }
+        }
+        DemoSheet(ms.span(300, 3200, 400)) {
+            HudText("FOCUS MODE", size = 13.sp, display = true, spacing = 0.06.em); HudText("PICK THE APPS YOU NEED · THE REST LOCK UNTIL IT ENDS", size = 7.sp, color = t.dim, spacing = 0.14.em, maxLines = 2)
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { listOf("25 MIN", "50 MIN", "90 MIN").forEachIndexed { i, m -> Chip(m, i == 0, Modifier.weight(1f)) } }
+            listOf("GAMES", "MAIL", "MAPS", "MESSAGES").forEach { n ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    AppTile(demo(n), 30.dp); HudText(n, Modifier.weight(1f), size = 9.sp, spacing = 0.14.em)
+                    Box(Modifier.size(16.dp).spot("k_$n").clip(RoundedCornerShape(5.dp)).background(if (n in picked) accent else t.line(.14f)))
+                }
+            }
+            Chip("START · ${picked.size} APPS", true, Modifier.fillMaxWidth().spot("start"))
+        }
+        FingerOn("k_MAIL", ms.span(1200, 1650, 150), ms in 1300..1550)
+        FingerOn("k_MAPS", ms.span(1900, 2350, 150), ms in 2000..2250)
+        FingerOn("start", ms.span(2800, 3200, 150), ms in 2900..3200)
+        FingerOn("a_CAMERA", ms.span(5900, 6400, 150), ms in 6000..6300)
+        Toast("LOCKED UNTIL 11:03 · FOCUS", ms.span(6300, 7500, 250))
+    }
+}
+
+@Composable
+private fun ScheduleDemo(ms: Int, unit: String) {
+    val looks = listOf(
+        Triple("07:00 · LIGHT", Tokens(Color(0xFFE6E7EA), Color(0xFFF4F4F6), Color(0xFF111111), Color(0xFF5A5A57), Color(0xFF62625F), Color(0xFF2E2E2C), Color(0xFF111111)), Color(0xFFD3343B)),
+        Triple("09:00 · LIMELIGHT", Tokens(Color(0xFF080C0B), Color(0xFF111715), Color(0xFFEEF2EC), Color(0xFF8B9590), Color(0xFF8B9590), Color(0xFFCCD3CC), Color(0xFFEEF2EC)), Color(0xFFB6F25C)),
+        Triple("23:00 · BEDTIME", DarkTokens, Color(SENTINEL_RED)),
+        Triple("19% · BATTERY SAVER", Tokens(Color.Black, Color.Black, Color(0xFFD8D8D8), Color(0xFF6A6A6A), Color(0xFF6A6A6A), Color(0xFFAAAAAA), Color(0xFFD8D8D8)), Color(0xFF8A8A8A)),
+    )
+    val k = ms / 2000 % looks.size
+    val (name, tokens, accent) = looks[k]
+    androidx.compose.runtime.CompositionLocalProvider(LocalTokens provides tokens, LocalAccent provides accent) {
+        Box(Modifier.fillMaxSize().background(tokens.bg)) {
+            MockHome(unit)
+            if (k == 2) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .38f)))
+                Box(Modifier.fillMaxWidth().padding(top = 60.dp), Alignment.TopCenter) {
+                    HudText("BEDTIME · 23:00 – 07:00", Modifier.clip(RoundedCornerShape(16.dp)).background(tokens.panel).padding(14.dp, 8.dp), size = 8.sp, color = tokens.dim, spacing = 0.16.em)
+                }
+            }
+            Tag(name)
+        }
+    }
+}
+
+@Composable
+private fun GlowDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current
+    val first = ms < 3600
+    val color = Color(if (first) 0xFF22C55E else 0xFF3B82F6)
+    val glow = ms.span(900, 2500, 380) + ms.span(3600, 5200, 380)
+    Box(Modifier.fillMaxSize()) {
+        MockHome(unit)
+        Box(Modifier.fillMaxSize().drawBehind {
+            if (glow <= 0f) return@drawBehind
+            for (i in 1..6) {
+                val w = (i * 5).dp.toPx()
+                drawRoundRect(color.copy(alpha = glow * .2f / i), androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+                    androidx.compose.ui.geometry.CornerRadius(36.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            }
+        })
+        if (ms >= 900) Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 300.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.panel).padding(12.dp), Arrangement.spacedBy(11.dp)) {
+            AppTile(demo(if (first) "MESSAGES" else "MAIL"))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HudText(if (first) "SAM" else "MAIL", size = 9.sp, spacing = 0.14.em)
+                HudText(if (first) "Are we still on for eight?" else "Your flight is confirmed", size = 10.sp, color = t.soft, spacing = 0.02.em)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TravelDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val landed = ms >= 2500
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = maxWidth
+        Column {
+            Head(unit, "SEC_HOME")
+            Middle { Big(if (landed) "13:38" else "10:38", 64, modifier = Modifier.padding(top = 30.dp)) }
+            Middle { HudText(if (landed) "LISBON · THU 24.12" else "SÃO PAULO · THU 24.12", Modifier.padding(top = 6.dp), size = 8.sp, color = t.dim, spacing = 0.2.em) }
+            Middle {
+                Row(Modifier.padding(top = 18.dp).graphicsLayer { alpha = ms.span(3200, 6200, 500) }.clip(RoundedCornerShape(14.dp)).background(t.line(.055f)).padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    LineIcon(Lucide.GLOBE, size = 14.dp, color = accent); HudText("HOME · SÃO PAULO 10:38 · −3 H", size = 8.sp, spacing = 0.14.em)
+                }
+            }
+        }
+        LineIcon(Lucide.NAVIGATION, Modifier.offset(lerp((-40).dp, w + 20.dp, ms.at(700, 1600)), 300.dp).graphicsLayer { rotationZ = 90f }, size = 30.dp, color = accent)
+    }
+}
+
+/** LOADOUT's QR, drawn from a real code. */
+private val demoQr by lazy {
+    runCatching {
+        val m = com.google.zxing.qrcode.QRCodeWriter().encode("SNL1-H4sIAAAAAAAAA6tWSs7PS8tMV7JSci0qyi9SKMnIV0jOzytJTS5RslJIyy_KTVWqBQA", com.google.zxing.BarcodeFormat.QR_CODE, 0, 0)
+        val bmp = android.graphics.Bitmap.createBitmap(m.width, m.height, android.graphics.Bitmap.Config.ARGB_8888)
+        for (y in 0 until m.height) for (x in 0 until m.width) bmp.setPixel(x, y, if (m[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        bmp.asImageBitmap()
+    }.getOrNull()
+}
+
+@Composable
+private fun LoadoutDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current
+    val qr = ms.span(2300, 4300, 500); val preview = ms.span(4600, 6300, 500)
+    Box(Modifier.fillMaxSize()) {
+        Column {
+            Head(unit, "SEC_CONFIG"); Title("BACKUP")
+            Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                HudText("LOADOUT", size = 8.sp, color = t.dim, spacing = 0.28.em)
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.line(.055f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HudText("HOME, INDEX, DOCK, READOUTS, GESTURES, LOOK, PALETTE, FONTS · APPS THE OTHER PHONE LACKS ARE SKIPPED", size = 8.sp, color = t.soft, spacing = 0.1.em, maxLines = 3)
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                        Chip("COPY CODE", ms in 600..1300, Modifier.weight(1f).spot("copy")); Chip("QR", ms in 2000..4300, Modifier.weight(1f).spot("qr")); Chip("PASTE", ms in 4300..4900, Modifier.weight(1f).spot("paste"))
+                    }
+                    if (qr > 0f) demoQr?.let { Middle { androidx.compose.foundation.Image(it, "Loadout QR code", Modifier.size(170.dp * qr).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp), filterQuality = androidx.compose.ui.graphics.FilterQuality.None) } }
+                    if (preview > 0f) Column(Modifier.fillMaxWidth().graphicsLayer { alpha = preview }.clip(RoundedCornerShape(14.dp)).background(t.line(.06f)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HudText("PREVIEW", size = 7.sp, color = t.dim, spacing = 0.16.em); HudText("DECK HOME · LIMELIGHT · 5 IN THE DOCK", size = 9.sp, spacing = 0.12.em)
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Chip("APPLY", true, Modifier.weight(1f).spot("apply")); Chip("CANCEL", false, Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+        FingerOn("copy", ms.span(500, 900, 150), ms in 600..900)
+        FingerOn("qr", ms.span(1900, 2300, 150), ms in 2000..2300)
+        FingerOn("paste", ms.span(4200, 4600, 150), ms in 4300..4600)
+        FingerOn("apply", ms.span(5900, 6300, 150), ms in 6000..6300)
+        Toast("COPIED · SNL1-H4sIAAA…", ms.span(900, 2000, 250))
+        Toast("LOADOUT APPLIED", ms.span(6300, 7500, 250))
+    }
+}
+
+@Composable
+private fun CheckupDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val cards = listOf(Triple(Lucide.BATTERY, "BATTERY HEALTH", "GOOD · 212 CYCLES"), Triple(Lucide.DRIVE, "STORAGE", "41 GB FREE OF 128"), Triple(Lucide.THERMOMETER, "TEMPERATURE", "31° · COOL"), Triple(Lucide.SHIELD, "SECURITY PATCH", "2 MONTHS OLD · UPDATE SOON"))
+    Box(Modifier.fillMaxSize()) {
+        MockHome(unit)
+        DemoSheet(ms.span(900, 2500, 400)) {
+            HudText("PWR", size = 20.sp, display = true, spacing = 0.04.em)
+            Row(verticalAlignment = Alignment.Bottom) { Big("82%", 56); HudText("5 H 20 LEFT", Modifier.padding(start = 10.dp, bottom = 8.dp), size = 8.sp, color = t.dim, spacing = 0.16.em) }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Row2("TEMP", "31°", modifier = Modifier.weight(1f)); Row2("VOLTS", "4.1 V", modifier = Modifier.weight(1f)) }
+            Box(Modifier.fillMaxWidth().height(46.dp).spot("oc").clip(RoundedCornerShape(14.dp)).background(if (ms >= 2200) accent else t.line(.07f)), Alignment.Center) { HudText("OPEN CHECKUP", size = 9.sp, spacing = 0.18.em) }
+        }
+        if (ms >= 2500) Column(Modifier.fillMaxSize().graphicsLayer { alpha = ms.at(2500, 400) }.background(t.bg)) {
+            Head(unit, "SEC_CHECKUP"); Title("CHECKUP")
+            Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                cards.forEachIndexed { k, (icon, name, value) ->
+                    val p = ms.at(2900 + k * 260, 400)
+                    Row(Modifier.fillMaxWidth().graphicsLayer { alpha = p; translationY = (1 - p) * 20f }.clip(RoundedCornerShape(20.dp)).background(t.line(.055f)).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(accent.copy(alpha = .22f)), Alignment.Center) { LineIcon(icon, size = 16.dp, color = accent) }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { HudText(name, size = 10.sp, spacing = 0.16.em); HudText(value, size = 7.sp, color = t.dim, spacing = 0.16.em) }
+                    }
+                }
+            }
+        }
+        FingerOn("pwr", ms.span(500, 900, 150), ms in 600..900)
+        FingerOn("oc", ms.span(2100, 2500, 150), ms in 2200..2500)
+    }
+}
+
+@Composable
+private fun ReportDemo(ms: Int, unit: String) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    val hours = ((ms - 500) / 45).coerceIn(0, 21)
+    Column {
+        Head(unit, "SEC_SIGNALS")
+        Title("SIGNALS") { HudText("3", Modifier.clip(RoundedCornerShape(7.dp)).background(accent).padding(7.dp, 3.dp), size = 9.sp, display = true, color = Color.White) }
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            HudText("PINNED", size = 8.sp, color = t.dim, spacing = 0.28.em)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(t.line(.055f)).border(1.dp, accent.copy(alpha = .55f), RoundedCornerShape(22.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(accent.copy(alpha = .22f)), Alignment.Center) { LineIcon(Lucide.CHART, size = 16.dp, color = accent) }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        HudText("WEEKLY REPORT", size = 13.sp, display = true, spacing = 0.04.em)
+                        HudText("THIS WEEK · $hours H${if (hours == 21) " 40 MIN" else ""} ON SCREEN", size = 7.sp, color = t.dim, spacing = 0.16.em)
+                    }
+                }
+                listOf(Triple("MUSIC", .82f, 0), Triple("MESSAGES", .6f, 1), Triple("MAPS", .34f, 2)).forEach { (n, w, k) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        AppTile(demo(n), 28.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            HudText(n, size = 7.sp, color = t.dim, spacing = 0.16.em)
+                            Box(Modifier.fillMaxWidth(w * ms.at(500 + k * 150, 1000)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(demo(n).color)))
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Chip("CLOSE", false, Modifier.weight(1f)); Chip("MARK READ", true, Modifier.weight(1f)) }
             }
         }
     }

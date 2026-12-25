@@ -41,7 +41,7 @@ class WhatsNewTourTest {
     @Test fun backGoesOneStepAndSkipEndsWithoutFinishing() {
         start()
         tap("newsNext"); tap("newsNext")
-        rule.onNodeWithTag("newsStep_WEATHER").assertExists()
+        rule.onNodeWithTag("newsStep_HOMES").assertExists()
         tap("newsBack")
         rule.onNodeWithTag("newsStep_LOOK").assertExists()
         tap("newsSkip")
