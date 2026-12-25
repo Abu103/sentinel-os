@@ -19,6 +19,22 @@ class IndexLogicTest {
         assertEquals(listOf("Phone", "Gmail", "Calculator", "Maps"), names(visibleApps(all, custom, "", true, emptyMap())))
     }
 
+    @Test fun smartSortsByLastLaunchThenUsesThenLabel() {
+        val smart = Settings(sort = Sort.SMART)
+        assertEquals(listOf("Calculator", "Gmail", "Maps", "Phone"), names(visibleApps(all, smart, "", true, emptyMap())))
+        val lasts = mapOf(maps.key to 200L, phone.key to 200L, gmail.key to 300L)
+        val uses = mapOf(maps.key to 5, phone.key to 1, gmail.key to 0, calc.key to 10)
+        assertEquals(listOf("Gmail", "Maps", "Phone", "Calculator"), names(visibleApps(all, smart, "", true, uses, lasts)))
+    }
+
+    @Test fun recentKeysSkipsHiddenPrivateAndMissing() {
+        val s = Settings(hidden = listOf("h"), privateApps = listOf("p"))
+        val lasts = mapOf("a" to 1L, "b" to 5L, "h" to 9L, "p" to 8L, "gone" to 10L, "c" to 2L, "d" to 3L, "e" to 4L)
+        val installed = setOf("a", "b", "c", "d", "e", "h", "p")
+        assertEquals(listOf("b", "e", "d", "c"), recentKeys(lasts, s, installed))
+        assertEquals(listOf("b", "e"), recentKeys(lasts, s, installed, n = 2))
+    }
+
     @Test fun queryMatchesLabelAndName() {
         val s = Settings(labels = mapOf(gmail.key to "WORK MAIL"))
         assertEquals(listOf("Gmail"), names(visibleApps(all, s, "mail", true, emptyMap())))

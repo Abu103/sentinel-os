@@ -6,13 +6,16 @@ const val AUTO_LAUNCH_MIN = 2
 /** How long the INDEX waits after the last keystroke before opening a unique match. */
 const val AUTO_LAUNCH_DELAY_MS = 400L
 
-fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>): List<AppEntry> {
+fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>,
+                lasts: Map<String, Long> = emptyMap()): List<AppEntry> {
     val q = query.trim()
     val byLabel = compareBy<AppEntry> { it.label(s) }
     val order = when (s.sort) {
         Sort.AZ -> byLabel
         Sort.ZA -> byLabel.reversed()
         Sort.USAGE -> compareByDescending<AppEntry> { uses[it.key] ?: 0 }.then(byLabel)
+        // smart: the ones you went to last first, then the often-used, then A–Z
+        Sort.SMART -> compareByDescending<AppEntry> { lasts[it.key] ?: 0L }.thenByDescending { uses[it.key] ?: 0 }.then(byLabel)
         Sort.TYPE -> compareBy<AppEntry> { it.type(s).ordinal }.then(byLabel)
         Sort.CUSTOM -> compareBy<AppEntry> { s.order.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }.then(byLabel)
     }
@@ -34,6 +37,11 @@ fun autoLaunchTarget(apps: List<AppEntry>, s: Settings, query: String): AppEntry
     val exact = matches.filter { it.label(s).equals(q, ignoreCase = true) }
     return exact.singleOrNull() ?: matches.singleOrNull()
 }
+
+/** The four apps launched last, newest first, for the INDEX's recent row; keys that are gone or hidden stay out. */
+fun recentKeys(lasts: Map<String, Long>, s: Settings, installed: Set<String>, n: Int = 4): List<String> =
+    lasts.entries.filter { it.key in installed && it.key !in s.hidden && it.key !in s.privateApps }
+        .sortedByDescending { it.value }.take(n).map { it.key }
 
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
 fun unitCount(apps: List<AppEntry>, s: Settings) = apps.count { it.key !in s.hidden && it.key !in s.privateApps }

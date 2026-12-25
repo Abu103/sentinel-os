@@ -1237,6 +1237,7 @@ private fun SortArt(sort: Sort) {
         Sort.AZ -> HudText("A→Z", size = 12.sp, display = true)
         Sort.ZA -> HudText("Z→A", size = 12.sp, display = true)
         Sort.USAGE -> Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) { listOf(18, 12, 8).forEach { Box(Modifier.size(5.dp, it.dp).clip(RoundedCornerShape(2.dp)).background(t.fg)) } }
+        Sort.SMART -> HudText("SMART", size = 10.sp, display = true)
         Sort.TYPE -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { repeat(2) { Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(2) { Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(t.fg.copy(alpha = .8f))) } } } }
         Sort.CUSTOM -> HudText("≡", size = 16.sp)
     }

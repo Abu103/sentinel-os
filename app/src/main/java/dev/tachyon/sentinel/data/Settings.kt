@@ -67,7 +67,7 @@ enum class FocusLook { TILES, ROWS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
 /** What a home gesture does. WEATHER and MONTH are side pages, only for the swipes left and right, which pull them in with the finger. */
 enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH }
-enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
+enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE, SMART }
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }
 /** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
