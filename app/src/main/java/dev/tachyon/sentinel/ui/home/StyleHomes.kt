@@ -1,4 +1,5 @@
 package dev.tachyon.sentinel.ui.home
+import dev.tachyon.sentinel.ui.softBorder
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -468,7 +469,7 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
         }
         Ticking(kit.clock) { "${it.hh}:${it.mm}:${it.ss}" }
     }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).padding(horizontal = 20.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).softBorder(RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 16.dp)) {
         Ticking(kit.clock) { it.date ?: it.dateShort }
         HudButton(kit.tapClock, Modifier.padding(top = 4.dp), label = "The clock") { Ticking(kit.clock, size = 58.sp, color = t.fg, display = true, spacing = 0.em) { it.time } }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -488,7 +489,7 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
         }
     }
     // a compact player while something plays; the weather card takes the rest
-    if (track != null) HudButton(kit.player, Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).testTag("deckPlayer"), label = "Open the player") {
+    if (track != null) HudButton(kit.player, Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(t.bg).softBorder(RoundedCornerShape(24.dp)).testTag("deckPlayer"), label = "Open the player") {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 TrackCover(track, 54.dp)
@@ -531,7 +532,7 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
 @Composable
 private fun DeckWeather(kit: HomeKit, roomy: Boolean, modifier: Modifier) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val wx = kit.atmos?.weather; val pt = LocalPt.current
-    HudButton(kit.tapWeather, modifier.clip(RoundedCornerShape(24.dp)).background(t.bg).testTag("deckWeather"), label = "The weather") {
+    HudButton(kit.tapWeather, modifier.clip(RoundedCornerShape(24.dp)).background(t.bg).softBorder(RoundedCornerShape(24.dp)).testTag("deckWeather"), label = "The weather") {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 HudText("WEATHER · ${kit.atmos?.place?.uppercase() ?: "--"}", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
@@ -677,7 +678,7 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), Arrangement.spacedBy(6.dp)) {
                 row.forEach { b ->
                     val off = b.key in done
-                    HudButton({ done = if (off) done - b.key else done + b.key }, Modifier.weight(1f).aspectRatio(1.15f).clip(RoundedCornerShape(16.dp)).background(t.bg).alpha(if (off) .45f else 1f), label = b.text) {
+                    HudButton({ done = if (off) done - b.key else done + b.key }, Modifier.weight(1f).aspectRatio(1.15f).clip(RoundedCornerShape(16.dp)).background(t.bg).softBorder(RoundedCornerShape(16.dp)).alpha(if (off) .45f else 1f), label = b.text) {
                         Column(Modifier.fillMaxSize().padding(10.dp), Arrangement.SpaceBetween) {
                             if (off) Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(accent), Alignment.Center) { LineIcon(Icons.CHECK, size = 13.dp, color = onColor(accent), stroke = 3f) }
                             else LitIcon(b.icon, 26.dp)
@@ -688,7 +689,7 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        HudButton({ kit.index(true) }, Modifier.fillMaxWidth().padding(top = 2.dp).height(46.dp).clip(RoundedCornerShape(16.dp)).background(t.bg).testTag("briefSearch"), label = "Search or launch") {
+        HudButton({ kit.index(true) }, Modifier.fillMaxWidth().padding(top = 2.dp).height(46.dp).clip(RoundedCornerShape(16.dp)).background(t.bg).softBorder(RoundedCornerShape(16.dp)).testTag("briefSearch"), label = "Search or launch") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 HudText("›", size = 14.sp, color = accent, display = true, raw = true)
                 HudText("SEARCH OR LAUNCH", size = 10.sp, color = t.dim, spacing = 0.14.em)
@@ -725,7 +726,7 @@ private fun DayLine(kit: HomeKit, modifier: Modifier) {
     }
     // the last two that passed, now, and what's left
     val rows: List<Pair<Moment?, Int>> = moments.filter { it.at < now }.takeLast(2).map { it to -1 } + listOf(null to 0) + moments.filter { it.at >= now }.take(5).map { it to 1 }
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(t.bg).padding(horizontal = 14.dp, vertical = 12.dp)) {
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(t.bg).softBorder(RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             HudText("THE DAY", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
             HudText("${dayGone()}% ${if (pt) "PASSOU" else "GONE"}", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)

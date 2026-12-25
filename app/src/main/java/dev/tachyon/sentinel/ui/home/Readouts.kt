@@ -3,6 +3,7 @@ package dev.tachyon.sentinel.ui.home
 import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.layout.heightIn
 import dev.tachyon.sentinel.ui.LitIcon
+import dev.tachyon.sentinel.ui.onColor
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import dev.tachyon.sentinel.ui.softPanel
@@ -118,8 +119,10 @@ private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, not
 @Composable
 private fun Badge(path: String, alert: Boolean, modifier: Modifier) {
     val t = LocalTokens.current
-    Box(modifier.size(20.dp).background(if (alert) LocalAccent.current else LocalAccent2.current ?: t.fg, RoundedCornerShape(5.dp)), Alignment.Center) {
-        LineIcon(path, size = 14.dp, color = t.bg, stroke = 2f)
+    // the accent here too, like the 1.3 tiles; a second accent, when set, takes the ones that don't need you
+    val fill = if (alert) LocalAccent.current else LocalAccent2.current ?: LocalAccent.current
+    Box(modifier.size(20.dp).background(fill, RoundedCornerShape(5.dp)), Alignment.Center) {
+        LineIcon(path, size = 14.dp, color = onColor(fill), stroke = 2f)
     }
 }
 
