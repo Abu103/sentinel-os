@@ -1169,10 +1169,10 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
                 SwitchTile("PACKAGES", s.showPkg, Modifier.weight(1f), Lucide.LIST, height = 60.dp) { onUpdate { it.copy(showPkg = !it.showPkg) } }
             }
         }
-        SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (20)"; else -> null }) {
+        SettingRow(when (s.sort) { Sort.CUSTOM -> "HOLD AN APP IN THE INDEX AND DRAG IT TO ITS PLACE"; Sort.USAGE -> "MOST USED FIRST · NEEDS USAGE ACCESS (20)"; Sort.SMART -> "LATEST LAUNCHES FIRST · THEN MOST USED"; else -> null }) {
             RowLabel("SORT")
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-                for ((sort, name) in listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM"))
+                for ((sort, name) in listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.SMART to "SMART", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM"))
                     LiftTile(name, s.sort == sort, { onUpdate { it.copy(sort = sort) } }, Modifier.weight(1f), height = 54.dp, tag = "sort_${sort.name}") { SortArt(sort) }
             }
         }

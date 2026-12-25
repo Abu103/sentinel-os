@@ -125,17 +125,17 @@ fun IndexScreen(
     onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
     alerts: Map<String, Int> = emptyMap(), onSettings: () -> Unit = {},
     unlock: (() -> Unit) -> Unit = { it() },
-    style: IndexStyle = s.indexNow, preview: Boolean = false,
+    style: IndexStyle = s.indexNow, preview: Boolean = false, lasts: Map<String, Long> = emptyMap(),
 ) {
     // APPEARANCE (07): the other styles draw the INDEX their own way
-    if (style != IndexStyle.SENTINEL) return StyledIndex(style, apps, s, uses, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, preview)
+    if (style != IndexStyle.SENTINEL) return StyledIndex(style, apps, s, uses, lasts, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, preview)
     // PRIVATE opens with the fingerprint and closes again whenever the INDEX does
     var unlocked by remember { mutableStateOf(false) }
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
     // only typing arms auto launch, so a restored or prefilled query never opens an app on its own
     var autoArmed by remember { mutableStateOf(false) }
-    val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
+    val list = remember(apps, s, query, uses, lasts) { visibleApps(apps, s, query, unlocked = true, uses, lasts) }
     val counts = remember(apps, s.hidden, s.categories) { apps.filter { it.key !in s.hidden }.groupingBy { it.type(s) }.eachCount() }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (s.autoFocus && !preview) focus.requestFocus() }
@@ -165,7 +165,7 @@ fun IndexScreen(
     }
 
     // TYPE and SORT open as a row of choices under the header; picking one closes it
-    val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
+    val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.SMART to "SMART", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
     var tab by rememberSaveable { mutableStateOf<String?>(null) }
     val watch = remember { FilterFold() }
     // the search field with SORT and TYPE beside it
@@ -233,7 +233,9 @@ fun IndexScreen(
         // the list keeps the same edges in every view, whether or not the strip shows
         Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
         // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
+        val recent = remember(lasts, s, apps) { recentApps(lasts, s, apps) }
         LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
+            if (query.isBlank() && recent.isNotEmpty()) item(key = "recent") { RecentRow(recent, s, icon, launch) }
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
             }

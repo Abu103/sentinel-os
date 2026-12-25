@@ -45,13 +45,13 @@ class IndexFlowTest {
     private val apps = listOf(app("Calculator"), app("Calendar"), app("Gmail"), app("Maps"))
     private var launched: String? = null
 
-    private fun host(initial: Settings) = rule.setContent {
+    private fun host(initial: Settings, uses: Map<String, Int> = emptyMap(), lasts: Map<String, Long> = emptyMap()) = rule.setContent {
         var s by remember { mutableStateOf(initial) }
         var menu by remember { mutableStateOf<String?>(null) }
         HudTheme(s, 12, null) {
             Column {
                 Dock(dockApps(apps, s), s, emptyMap(), { null }, {}, {})
-                IndexScreen(apps, s, emptyMap(), { null }, onLaunch = { launched = it }, onHold = { menu = it }, onUpdate = { s = it(s) }, onClose = {})
+                IndexScreen(apps, s, uses, { null }, onLaunch = { launched = it }, onHold = { menu = it }, onUpdate = { s = it(s) }, onClose = {}, lasts = lasts)
             }
             menu?.let { key -> UnitMenu(apps.first { it.key == key }, s, onUpdate = { s = it(s) }, onInfo = {}, onUninstall = {}, onClose = { menu = null }) }
         }
@@ -155,5 +155,29 @@ class IndexFlowTest {
         waitPastAutoLaunch()
         rule.waitForIdle()
         assertEquals(null, launched)
+    }
+
+    @Test fun recentRowShowsLastLaunchedAndTappingOpens() {
+        host(Settings(), lasts = mapOf(apps[2].key to 300L, apps[3].key to 200L))
+        rule.onNodeWithTag("recentRow").assertExists()
+        rule.onNodeWithTag("recent_${apps[2].key}").performClick()
+        assertEquals("pkg.gmail/.Main#0", launched)
+    }
+
+    @Test fun recentRowHidesWhileSearching() {
+        host(Settings(), lasts = mapOf(apps[2].key to 300L))
+        rule.onNodeWithTag("recentRow").assertExists()
+        rule.onNodeWithTag("query").performTextInput("g")
+        rule.onNodeWithTag("recentRow").assertDoesNotExist()
+    }
+
+    @Test fun smartSortOrdersByLastLaunchFromTheSortTab() {
+        host(Settings(), uses = mapOf(apps[0].key to 5, apps[1].key to 1), lasts = mapOf(apps[3].key to 100L, apps[0].key to 50L, apps[1].key to 50L))
+        rule.onNodeWithTag("sortTab").performClick()
+        rule.onNodeWithText("SMART").performClick()
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[0].assertTextEquals("MAPS")
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[1].assertTextEquals("CALCULATOR")
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[2].assertTextEquals("CALENDAR")
+        rule.onAllNodesWithTag("rowLabel", useUnmergedTree = true)[3].assertTextEquals("GMAIL")
     }
 }

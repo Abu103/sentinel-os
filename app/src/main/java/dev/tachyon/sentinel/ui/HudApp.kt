@@ -250,7 +250,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             Appear(ui.nav.view.takeIf { it == View.INDEX }) {
                 IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) },
-                    unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) })
+                    unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) }, lasts = ui.lasts)
             }
             Appear(ui.nav.view.takeIf { it == View.SEARCH }) {
                 // every unit's own actions, read once as SEARCH opens

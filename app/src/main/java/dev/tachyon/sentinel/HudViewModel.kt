@@ -91,6 +91,11 @@ data class Nav(
 data class UiState(
     val settings: Settings = Settings(), val apps: List<AppEntry> = emptyList(), val uses: Map<String, Int> = emptyMap(), val nav: Nav = Nav(),
     val signals: List<Signal> = emptyList(), val access: Access = Access(), val track: Track? = null, val atmos: Atmos? = null, val note: String = "",
+    val lasts: Map<String, Long> = emptyMap(),
+)
+
+private data class Live(
+    val settings: Settings, val apps: List<AppEntry>, val uses: Map<String, Int>, val lasts: Map<String, Long>, val note: String,
 )
 
 class HudViewModel(app: Application) : AndroidViewModel(app) {
@@ -110,9 +115,10 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     val notice = UpdateNotice(app)
     private val atmos = MutableStateFlow<Atmos?>(null)
 
+    private val live = combine(store.settings, repo.apps, usage.uses, usage.lasts, notes.note) { s, apps, uses, lasts, note -> Live(s, apps, uses, lasts, note) }
     val ui: StateFlow<UiState> = combine(
-        combine(combine(store.settings, repo.apps, usage.uses, ::Triple), notes.note, ::Pair), nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
-    ) { ((s, apps, uses), note), n, sig, acc, (track, wx) -> UiState(s, apps, uses, n, sig, acc, track, wx, note) }
+        live, nav, SignalsListener.signals.map(::relevant), access, combine(SignalsListener.track, atmos, ::Pair),
+    ) { d, n, sig, acc, (track, wx) -> UiState(d.settings, d.apps, d.uses, n, sig, acc, track, wx, d.note, d.lasts) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     init {

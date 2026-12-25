@@ -101,7 +101,8 @@ import kotlin.math.sin
 
 /** What every INDEX style of APPEARANCE (07) works from: the apps the search leaves, the search itself, and what a tap or a hold does. */
 class IndexKit(
-    val apps: List<AppEntry>, val list: List<AppEntry>, val s: Settings, val uses: Map<String, Int>, val alerts: Map<String, Int>,
+    val apps: List<AppEntry>, val list: List<AppEntry>, val s: Settings, val uses: Map<String, Int>, val lasts: Map<String, Long>,
+    val recent: List<AppEntry>, val alerts: Map<String, Int>,
     val icon: (String) -> ImageBitmap?, val query: String, val onQuery: (String) -> Unit, val launch: (String) -> Unit, val hold: (String) -> Unit,
     val close: () -> Unit, val settings: () -> Unit, val update: ((Settings) -> Settings) -> Unit, val focus: FocusRequester,
 )
@@ -112,13 +113,13 @@ class IndexKit(
  */
 @Composable
 fun StyledIndex(
-    style: IndexStyle, apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?, onLaunch: (String) -> Unit,
+    style: IndexStyle, apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, lasts: Map<String, Long>, icon: (String) -> ImageBitmap?, onLaunch: (String) -> Unit,
     onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit, alerts: Map<String, Int>, onSettings: () -> Unit, preview: Boolean,
 ) {
     val t = LocalTokens.current
     var query by rememberSaveable { mutableStateOf("") }
     var armed by remember { mutableStateOf(false) }
-    val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
+    val list = remember(apps, s, query, uses, lasts) { visibleApps(apps, s, query, unlocked = true, uses, lasts) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (s.autoFocus && !preview) focus.requestFocus() }
     val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
@@ -130,7 +131,8 @@ fun StyledIndex(
         val target = autoLaunchTarget(list, s, query) ?: return@LaunchedEffect
         delay(AUTO_LAUNCH_DELAY_MS); armed = false; launch(target.key)
     }
-    val kit = IndexKit(apps, list, s, uses, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus)
+    val recent = remember(lasts, s, apps) { recentApps(lasts, s, apps) }
+    val kit = IndexKit(apps, list, s, uses, lasts, recent, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus)
     Box(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).testTag("index_${style.name}")) {
         when (style) {
             IndexStyle.CLASSIC -> ClassicIndex(kit)
@@ -206,6 +208,7 @@ private fun IndexKit.Page(title: @Composable ColumnScope.() -> Unit, field: @Com
         IndexHud(s)
         title()
         if (!s.searchBottom) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { field(); filters?.invoke() }
+        if (query.isBlank() && recent.isNotEmpty()) RecentRow(recent, s, icon, launch, Modifier.padding(bottom = 10.dp))
         Column(Modifier.weight(1f).fillMaxWidth()) { body() }
         if (s.searchBottom) Column(Modifier.imePadding().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { filters?.invoke(); field() }
     }
