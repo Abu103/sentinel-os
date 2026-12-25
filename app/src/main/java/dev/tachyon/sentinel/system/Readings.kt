@@ -185,6 +185,25 @@ fun monthEvents(ctx: Context, month: java.time.YearMonth): List<CalEvent>? {
     }.getOrDefault(emptyList())
 }
 
+/** Plans from [from]'s day on for [days] days, from all the phone's calendars; null without calendar access. */
+fun agendaEvents(ctx: Context, from: java.time.LocalDate = java.time.LocalDate.now(), days: Int = 14): List<CalEvent>? {
+    if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return null
+    val zone = ZoneId.systemDefault()
+    val start = from.atStartOfDay(zone).toInstant().toEpochMilli(); val end = from.plusDays(days.toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
+    val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { android.content.ContentUris.appendId(it, start); android.content.ContentUris.appendId(it, end) }.build()
+    val cols = arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.TITLE, CalendarContract.Instances.CALENDAR_DISPLAY_NAME, CalendarContract.Instances.DISPLAY_COLOR, CalendarContract.Instances.ALL_DAY,
+        CalendarContract.Instances.END, CalendarContract.Instances.EVENT_LOCATION)
+    return runCatching {
+        ctx.contentResolver.query(uri, cols, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
+            buildList { while (c.moveToNext()) {
+                val allDay = c.getInt(4) == 1
+                val date = Instant.ofEpochMilli(c.getLong(0)).atZone(if (allDay) java.time.ZoneOffset.UTC else zone).toLocalDate()
+                add(CalEvent(date, c.getLong(0), c.getString(1).orEmpty().ifBlank { "Busy" }, c.getString(2).orEmpty().uppercase().ifBlank { "CALENDAR" }, c.getInt(3), allDay, c.getLong(5), c.getString(6).orEmpty().trim()))
+            } }
+        }.orEmpty()
+    }.getOrDefault(emptyList())
+}
+
 /** Opens the calendar app on a new plan for [day], at 09:00. */
 fun addEvent(ctx: Context, day: java.time.LocalDate) = runCatching {
     val at = day.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()

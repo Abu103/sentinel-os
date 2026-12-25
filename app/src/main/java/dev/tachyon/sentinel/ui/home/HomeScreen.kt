@@ -36,6 +36,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import dev.tachyon.sentinel.system.monthEvents
+import dev.tachyon.sentinel.system.agendaEvents
 import dev.tachyon.sentinel.system.addEvent
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.collectAsState
@@ -203,13 +204,17 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // SIDE PAGES: a swipe right pulls one in from the left edge, a swipe left one from the right; GESTURES picks which page each shows. 0 is home, 1 the page
     val fromLeft = remember { androidx.compose.animation.core.Animatable(0f) }
     val fromRight = remember { androidx.compose.animation.core.Animatable(0f) }
-    // the WX readout borrows the left side for the weather page when no swipe has it
+    // the WX readout borrows the left side for the weather page when no swipe has it; a page switch overrides either side
     var leftPage by remember { mutableStateOf<Action?>(null) }
+    var rightPage by remember { mutableStateOf<Action?>(null) }
     val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
     fun settle(side: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, open: Boolean) = swipeScope.launch {
         side.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) 320 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f)))
         if (!open && side === fromLeft) leftPage = null
+        if (!open && side === fromRight) rightPage = null
     }
+    // the left/right page switch inside a side page swaps what the open side shows
+    val switchPage: (Action) -> Unit = { target -> if (fromLeft.value > 0f) leftPage = target else rightPage = target }
     androidx.activity.compose.BackHandler(fromLeft.targetValue > 0f) { settle(fromLeft, false) }
     androidx.activity.compose.BackHandler(fromRight.targetValue > 0f) { settle(fromRight, false) }
     // TAP TARGETS: the clock, its date and the weather tile open Sentinel's own page, the phone's app, or nothing
@@ -346,9 +351,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     val plans by produceState<List<dev.tachyon.sentinel.data.CalEvent>?>(emptyList(), month) { value = withContext(Dispatchers.IO) { monthEvents(ctx, month) } }
                     MonthPage(today, month, plans, { month = month.plusMonths(it.toLong()) }, { addEvent(ctx, it) }) { settle(side, false) }
                 }
+                else if (page == Action.AGENDA) {
+                    val events by produceState<List<dev.tachyon.sentinel.data.CalEvent>?>(emptyList(), today) { value = withContext(Dispatchers.IO) { agendaEvents(ctx, today) } }
+                    AgendaPage(events, today, { settle(side, false) }, switchPage)
+                }
             }
         if (fromLeft.value > 0f) SidePage(leftPage ?: s.swipeRight, fromLeft, left = true)
-        if (fromRight.value > 0f) SidePage(s.swipeLeft, fromRight, left = false)
+        if (fromRight.value > 0f) SidePage(rightPage ?: s.swipeLeft, fromRight, left = false)
         if (due || briefOpen) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
             briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString(); briefOpen = false
         }

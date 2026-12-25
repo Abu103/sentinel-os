@@ -390,7 +390,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.SILENT -> update { it.copy(silent = !it.silent) }
         Action.SEARCH -> open(View.SEARCH)
         // side pages slide in on home itself
-        Action.NONE, Action.WEATHER, Action.MONTH -> Unit
+        Action.NONE, Action.WEATHER, Action.MONTH, Action.AGENDA -> Unit
     }
 }
 
