@@ -245,7 +245,7 @@ fun IndexScreen(
         // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
         LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             val recent = s.recentApps.mapNotNull { k -> apps.firstOrNull { it.key == k } }.take(5)
-            if (query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, icon, launch) { dismiss(); onHold(it) } }
+            if (s.recentRow && query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, icon, launch) { dismiss(); onHold(it) } }
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
             }

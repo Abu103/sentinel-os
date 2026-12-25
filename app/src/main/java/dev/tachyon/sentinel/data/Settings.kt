@@ -224,8 +224,8 @@ data class Settings(
     val autoBackup: AutoBackup = AutoBackup.OFF,
     /** QUICK NOTE: short notes pinned at the top of SIGNALS until cleared, newest first. */
     val quickNotes: List<String> = emptyList(),
-    /** RECENT ROW: the last apps opened, newest first. */
-    val recentApps: List<String> = emptyList(),
+    /** RECENT ROW: the last apps opened, newest first, shown at the top of the INDEX while [recentRow] is on. */
+    val recentApps: List<String> = emptyList(), val recentRow: Boolean = true,
     /** SCHEDULED LOOKS: up to 4 saved looks, each taking over from its hour until the next one. */
     val lookSlots: List<LookSlot> = emptyList(),
     /** BATTERY SAVER LOOK: when the stripped-down look takes over. */

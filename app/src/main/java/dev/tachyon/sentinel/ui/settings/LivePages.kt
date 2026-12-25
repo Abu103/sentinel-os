@@ -1179,6 +1179,7 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     }
     Caption(if (s.alphabet == AlphaMode.TOUCH) "TYPE TO SEARCH · TOUCH THE RIGHT EDGE FOR THE STRIP" else "TYPE TO SEARCH · IT FOLLOWS EVERY OPTION BELOW", Modifier.align(Alignment.CenterHorizontally))
     Group("LIST") {
+        ToggleRow("RECENT ROW", s.recentRow, Modifier.testTag("recentRowSwitch"), hint = "THE APPS YOU OPENED LAST, IN ONE ROW AT THE TOP") { v -> onUpdate { it.copy(recentRow = v) } }
         SettingRow("THEIR PACK AND COLOR ARE SET IN ICONS (05) · HOLD AN APP › ICON TO SWAP ONE") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
                 SwitchTile("APP ICONS", s.indexIcons, Modifier.weight(1f), Lucide.GRID, height = 60.dp) { onUpdate { it.copy(indexIcons = !it.indexIcons) } }
