@@ -43,6 +43,7 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppShortcut
 import dev.tachyon.sentinel.data.WhatsNew
 import dev.tachyon.sentinel.data.needsWeather
+import dev.tachyon.sentinel.data.scheduledLook
 import dev.tachyon.sentinel.data.updatedText
 import dev.tachyon.sentinel.ui.sheets.UpdateCard
 import androidx.compose.runtime.produceState
@@ -121,6 +122,8 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     // only the views that show the time read these, so the rest of the screen does not redraw every second
     val clock = remember(s) { derivedStateOf { clockState(now.value, s) } }
     val hour by remember { derivedStateOf { now.value.hour } }
+    // SCHEDULED LOOKS: the palette and wallpaper follow the day and night clock
+    val shown = remember(s, hour) { scheduledLook(s, hour) }
 
     val view = LocalView.current
     // a sheet opening over the INDEX search closes the keyboard; the window-level call works even after focus moved
@@ -222,7 +225,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         w?.attributes = w?.attributes?.apply { screenBrightness = if (night) NIGHT_BRIGHTNESS else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
         onDispose { w?.attributes = w?.attributes?.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE } }
     }
-    HudTheme(s, hour, customFont) {
+    HudTheme(shown, hour, customFont) {
         // each move between screens has its own sound, and a light tick into and out of the INDEX
         val host = LocalView.current
         // SHARE MY SETUP: back to a clean home, let it settle, then picture it
@@ -243,8 +246,8 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             seen = now
         }
         Box(Modifier.fillMaxSize()) {
-            Backdrop(s, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
-            SyncSystemWallpaper(s, wallpaper)
+            Backdrop(shown, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
+            SyncSystemWallpaper(shown, wallpaper)
             if (ui.nav.view == View.HOME) HomeScreen(ui, clock, vm)
             // the index and settings fade and rise in, and fade out, instead of popping
             Appear(ui.nav.view.takeIf { it == View.INDEX }) {

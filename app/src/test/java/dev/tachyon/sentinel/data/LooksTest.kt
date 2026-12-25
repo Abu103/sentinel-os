@@ -48,6 +48,17 @@ class LooksTest {
         assertTrue(Settings(nightWallpaper = Wallpaper.STARS).schedulesLooks())
     }
 
+    @Test fun scheduledLookSwapsPaletteAndWallpaperByHour() {
+        val s = Settings(palette = "BASE", wallpaper = Wallpaper.LANES, dayPalette = "DAY", nightPalette = "NIGHT",
+            dayWallpaper = Wallpaper.RINGS, nightWallpaper = Wallpaper.STARS, nightFrom = 22, nightTo = 7)
+        val day = scheduledLook(s, 12)
+        assertEquals("DAY", day.palette); assertEquals(Wallpaper.RINGS, day.wallpaper)
+        val night = scheduledLook(s, 23)
+        assertEquals("NIGHT", night.palette); assertEquals(Wallpaper.STARS, night.wallpaper)
+        val fallback = scheduledLook(Settings(palette = "BASE", wallpaper = Wallpaper.LANES), 12)
+        assertEquals("BASE", fallback.palette); assertEquals(Wallpaper.LANES, fallback.wallpaper)
+    }
+
     @Test fun saverTurnsOnOffAndByLevel() {
         assertFalse(saverOn(Settings(saver = Saver.OFF), 0))
         assertFalse(saverOn(Settings(saver = Saver.OFF), 15))

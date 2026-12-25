@@ -12,6 +12,9 @@ fun scheduledWallpaper(s: Settings, hour: Int): Wallpaper =
     if (inNightWindow(s, hour)) (if (s.nightWallpaper == Wallpaper.NONE) s.wallpaper else s.nightWallpaper)
     else (if (s.dayWallpaper == Wallpaper.NONE) s.wallpaper else s.dayWallpaper)
 
+/** The palette and wallpaper for [hour], taking the scheduled ones when set. */
+fun scheduledLook(s: Settings, hour: Int): Settings = s.copy(palette = scheduledPalette(s, hour), wallpaper = scheduledWallpaper(s, hour))
+
 /** Whether a scheduled look differs from the hand-picked one, so the picker can say "sits by the clock". */
 fun Settings.schedulesLooks() = dayPalette.isNotBlank() || nightPalette.isNotBlank() || dayWallpaper != Wallpaper.NONE || nightWallpaper != Wallpaper.NONE
 

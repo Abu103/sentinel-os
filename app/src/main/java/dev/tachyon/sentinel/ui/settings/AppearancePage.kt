@@ -107,6 +107,7 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
                 OptionGroup("SEARCH BAR", choices(s.searchBottom, false to "TOP", true to "BOTTOM") { v -> onUpdate { it.copy(searchBottom = v) } }, 2,
                     hint = "AT THE BOTTOM THE SEARCH SITS IN THUMB REACH, AND EACH INDEX'S FILTERS COME WITH IT")
             }
+            Box(Modifier.padding(horizontal = Gap.Page)) { ScheduledLooksSection(s, onUpdate) }
         }
     }
 }
