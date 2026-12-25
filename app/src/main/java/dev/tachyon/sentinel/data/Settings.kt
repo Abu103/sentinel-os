@@ -58,6 +58,8 @@ enum class TapTo { SENTINEL, APP, NONE, PREVIEW }
 enum class HomeSearch { OFF, BESIDE, JOINED }
 /** The tile behind THEMED icons. */
 enum class IconShape { ROUND, SQUIRCLE, SQUARE }
+/** Battery saver look: off, forced on, or on by itself under 20 %. */
+enum class Saver { OFF, ON, AUTO }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
@@ -102,12 +104,19 @@ data class Settings(
     val night: Night = Night.OFF,
     val nightFrom: Int = 22,
     val nightTo: Int = 7,
+    /** Scheduled looks: a palette and wallpaper for the day and for the night, on the night clock. */
+    val dayPalette: String = "",
+    val nightPalette: String = "",
+    val dayWallpaper: Wallpaper = Wallpaper.NONE,
+    val nightWallpaper: Wallpaper = Wallpaper.NONE,
     val accent: Long = SENTINEL_RED,
     /** A second accent for markers and bars that fill up; off, everything wears [accent]. Null picks the palette's pair. */
     val twoAccents: Boolean = false,
     val accent2: Long? = null,
     /** Pure black behind everything on the dark side, whatever the palette. */
     val oled: Boolean = false,
+    /** The battery saver look: pure black, no motion, a dim accent; AUTO turns it on under 20 %. */
+    val saver: Saver = Saver.OFF,
     /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
     val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,
@@ -247,6 +256,8 @@ data class Settings(
     val vizColor: VizColor = VizColor.ACCENT,
     // signals
     val badges: Boolean = true,
+    /** A brief glow along the screen's edge when something new comes in while home shows. */
+    val glow: Boolean = true,
     val previews: Boolean = true,
     /** SILENT RUN: no Sentinel sounds, haptics, badges or signals, and Do Not Disturb on, until it is turned off. */
     val silent: Boolean = false,
@@ -290,6 +301,10 @@ data class Settings(
     // system
     val haptics: Boolean = true,
     val sound: Boolean = true,
+    /** A backup written to the backup folder by itself once a day, after a settings change. */
+    val autoBackup: Boolean = false,
+    /** When the last automatic backup was written, on the wall clock; 0 means never. */
+    val lastBackup: Long = 0L,
     /** A short start-up sequence when Sentinel starts fresh. */
     val boot: Boolean = true,
     /** Looks on GitHub for a newer version: off, stable releases, or betas too. */
