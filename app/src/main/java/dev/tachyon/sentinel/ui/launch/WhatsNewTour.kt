@@ -185,8 +185,8 @@ private fun Int.span(up: Int, down: Int, dur: Int = 500) = at(up, dur) - at(down
 @Composable
 private fun Scene(step: NewsStep, unit: String) {
     val ms = loopTime(step)
-    val spots = remember(step) { Spots() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSpots provides spots) {
+    val spots = remember(step) { DemoSpots() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalDemoSpots provides spots) {
         Box(Modifier.fillMaxSize().onGloballyPositioned { spots.root = it.positionInRoot() }) { Steps(step, ms, unit) }
     }
 }
@@ -281,7 +281,7 @@ private fun MockHome(unit: String, soft: Float = 1f) {
             Row(Modifier.padding(18.dp, 18.dp), Arrangement.spacedBy(6.dp)) {
                 listOf(Triple(Lucide.BATTERY, "82%", "PWR"), Triple(Lucide.BELL, "4", "NOTIF"), Triple(Lucide.CLOUD_SUN, "24°", "WX")).forEach { (icon, v, c) ->
                     val shape = RoundedCornerShape(lerp(2.dp, 16.dp, soft))
-                    Column(Modifier.weight(1f).then(if (c == "PWR") Modifier.spot("pwr") else Modifier).clip(shape).background(t.line(.055f * soft)).border(1.dp, t.line(mix(.22f, .08f, soft)), shape).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.weight(1f).then(if (c == "PWR") Modifier.demoSpot("pwr") else Modifier).clip(shape).background(t.line(.055f * soft)).border(1.dp, t.line(mix(.22f, .08f, soft)), shape).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(accent.copy(alpha = .22f * soft)), Alignment.Center) { LineIcon(icon, size = 14.dp, color = lerp(t.fg, accent, soft)) }
                         HudText(v, size = 15.sp, display = true); HudText(c, size = 7.sp, color = t.dim, spacing = 0.16.em)
                     }
@@ -600,18 +600,18 @@ private fun Outro(ms: Int) {
 // ---------- 1.3's later steps
 
 /** Where the demo's tappable pieces sit, so the fingertip lands on them whatever the screen size. */
-private class Spots { val at = mutableStateMapOf<String, Offset>(); var root = Offset.Zero }
-private val LocalSpots = staticCompositionLocalOf { Spots() }
+private class DemoSpots { val at = mutableStateMapOf<String, Offset>(); var root = Offset.Zero }
+private val LocalDemoSpots = staticCompositionLocalOf { DemoSpots() }
 
 @Composable
-private fun Modifier.spot(key: String): Modifier {
-    val s = LocalSpots.current
+private fun Modifier.demoSpot(key: String): Modifier {
+    val s = LocalDemoSpots.current
     return onGloballyPositioned { c -> s.at[key] = c.positionInRoot() + Offset(c.size.width / 2f, c.size.height / 2f) }
 }
 
 @Composable
 private fun FingerOn(key: String, alpha: Float, down: Boolean) {
-    val s = LocalSpots.current; val d = LocalDensity.current
+    val s = LocalDemoSpots.current; val d = LocalDensity.current
     val p = s.at[key] ?: return
     with(d) { Finger((p.x - s.root.x).toDp(), (p.y - s.root.y).toDp(), alpha, down) }
 }
@@ -710,7 +710,7 @@ private fun FacesDemo(ms: Int, unit: String) {
         Column {
             Head(unit, "SEC_HOME")
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.spot("clock").graphicsLayer { scaleX = if (ms in 700..1500) .97f else 1f; scaleY = scaleX }) {
+                Box(Modifier.demoSpot("clock").graphicsLayer { scaleX = if (ms in 700..1500) .97f else 1f; scaleY = scaleX }) {
                     if (flip) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                         "1038".forEachIndexed { i, d ->
                             Box(Modifier.weight(1f).padding(start = if (i == 2) 8.dp else 0.dp).aspectRatio(.74f).clip(RoundedCornerShape(12.dp)).background(t.fg), Alignment.Center) {
@@ -730,7 +730,7 @@ private fun FacesDemo(ms: Int, unit: String) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                     row.forEach { f ->
                         val lit = f == "FLIP" && ms >= 2500
-                        Column(Modifier.weight(1f).spot("face_$f").clip(RoundedCornerShape(14.dp)).background(t.line(.055f)).border(if (lit) 1.5.dp else 0.dp, if (lit) accent else Color.Transparent, RoundedCornerShape(14.dp)).padding(8.dp)) {
+                        Column(Modifier.weight(1f).demoSpot("face_$f").clip(RoundedCornerShape(14.dp)).background(t.line(.055f)).border(if (lit) 1.5.dp else 0.dp, if (lit) accent else Color.Transparent, RoundedCornerShape(14.dp)).padding(8.dp)) {
                             Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(9.dp)).background(t.bg), Alignment.Center) { HudText("10:38", size = 15.sp, display = f != "LCD") }
                             HudText(f, Modifier.padding(top = 6.dp), size = 6.5.sp, color = t.dim, spacing = 0.16.em)
                         }
@@ -766,7 +766,7 @@ private fun Hold(ms: Int, unit: String) {
                             HudText(v, Modifier.padding(top = 6.dp), size = 12.sp, display = true); HudText(c, size = 7.sp, color = t.dim, spacing = 0.16.em)
                         }
                         "PILLS" -> HudText("$c $v", Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(t.line(.055f)).padding(vertical = 10.dp), size = 8.5.sp, spacing = 0.12.em)
-                        else -> Column(Modifier.weight(1f).spot("tile$k").graphicsLayer { scaleX = if (held) .94f else 1f; scaleY = scaleX }.clip(RoundedCornerShape(16.dp)).background(t.line(.055f))
+                        else -> Column(Modifier.weight(1f).demoSpot("tile$k").graphicsLayer { scaleX = if (held) .94f else 1f; scaleY = scaleX }.clip(RoundedCornerShape(16.dp)).background(t.line(.055f))
                             .border(if (held) 1.5.dp else 0.dp, if (held) accent else Color.Transparent, RoundedCornerShape(16.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(accent.copy(alpha = .22f)), Alignment.Center) { LineIcon(icon, size = 14.dp, color = accent) }
                             HudText(v, size = 15.sp, display = true); HudText(c, size = 7.sp, color = t.dim, spacing = 0.16.em)
@@ -783,7 +783,7 @@ private fun Hold(ms: Int, unit: String) {
         }
         DemoSheet(ms.span(1400, 2700, 400)) {
             HudText("READOUT 3", size = 13.sp, display = true, spacing = 0.06.em); HudText("EACH WITH WHAT IT READS NOW", size = 7.sp, color = t.dim, spacing = 0.16.em)
-            listOf("STEPS" to "6,240", "SCREEN" to "2 H 10", "DEVS" to "BUDS 80%", "RAM" to "4.1 GB").forEach { (n, v) -> Row2(n, v, n == "STEPS" && ms >= 2300, Modifier.spot("r_$n")) }
+            listOf("STEPS" to "6,240", "SCREEN" to "2 H 10", "DEVS" to "BUDS 80%", "RAM" to "4.1 GB").forEach { (n, v) -> Row2(n, v, n == "STEPS" && ms >= 2300, Modifier.demoSpot("r_$n")) }
         }
         FingerOn("tile2", ms.span(500, 1400, 150), ms in 600..1400)
         FingerOn("r_STEPS", ms.span(2200, 2700, 150), ms in 2300..2700)
@@ -829,15 +829,15 @@ private fun ClassicDemo(ms: Int, unit: String) {
                         row.forEach { d -> Box { AppTile(d, 50.dp); if (edit > 0f) Box(Modifier.offset((-7).dp, (-7).dp).size(20.dp).graphicsLayer { alpha = edit }.clip(CircleShape).background(t.fg)) } }
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(70.dp).spot("empty"))
+                Box(Modifier.fillMaxWidth().height(70.dp).demoSpot("empty"))
             }
         }
         if (edit > 0f && sheet == 0f) Row(Modifier.align(Alignment.BottomCenter).padding(start = 18.dp, end = 18.dp, bottom = 222.dp).graphicsLayer { alpha = edit }, Arrangement.spacedBy(8.dp)) {
-            Chip("+ WIDGETS", true, Modifier.weight(1f).spot("addw")); Chip("+ APPS", false, Modifier.weight(1f))
+            Chip("+ WIDGETS", true, Modifier.weight(1f).demoSpot("addw")); Chip("+ APPS", false, Modifier.weight(1f))
         }
         DemoSheet(sheet) {
             HudText("WIDGETS", size = 13.sp, display = true, spacing = 0.06.em); HudText("FROM YOUR APPS", size = 7.sp, color = t.dim, spacing = 0.16.em)
-            Row2("CALENDAR · MONTH", "4 × 2", ms >= 3500, Modifier.spot("cw")); Row2("MUSIC · NOW PLAYING", "4 × 1"); Row2("CLOCK · WORLD", "2 × 2")
+            Row2("CALENDAR · MONTH", "4 × 2", ms >= 3500, Modifier.demoSpot("cw")); Row2("MUSIC · NOW PLAYING", "4 × 1"); Row2("CLOCK · WORLD", "2 × 2")
         }
         FingerOn("empty", ms.span(500, 1400, 150), ms in 600..1400)
         FingerOn("addw", ms.span(2200, 2600, 150), ms in 2300..2600)
@@ -864,7 +864,7 @@ private fun DayLineDemo(ms: Int, unit: String) {
                     fun x(hour: Float) = w * ((hour - 6f) / 18f)
                     Box(Modifier.fillMaxWidth().height(2.dp).align(Alignment.Center).background(t.line(.12f)))
                     events.forEachIndexed { k, (a, b, _) ->
-                        Box(Modifier.offset(x(a)).width(x(b) - x(a)).height(18.dp).align(Alignment.CenterStart).spot("ev$k").clip(RoundedCornerShape(5.dp))
+                        Box(Modifier.offset(x(a)).width(x(b) - x(a)).height(18.dp).align(Alignment.CenterStart).demoSpot("ev$k").clip(RoundedCornerShape(5.dp))
                             .background(when (k) { 0 -> t.line(.18f); 1 -> accent; else -> t.line(.45f) }))
                     }
                     Box(Modifier.offset(x(10.63f) - 1.dp).size(2.dp, 30.dp).background(accent))
@@ -896,7 +896,7 @@ private fun FocusModeDemo(ms: Int, unit: String) {
             Column(Modifier.padding(horizontal = 18.dp)) {
                 Demos.take(10).forEach { d ->
                     val locked = d.name !in listOf("MAIL", "MAPS")
-                    Row(Modifier.padding(vertical = 4.dp).spot("a_${d.name}").graphicsLayer { alpha = if (locked) .35f else 1f }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Row(Modifier.padding(vertical = 4.dp).demoSpot("a_${d.name}").graphicsLayer { alpha = if (locked) .35f else 1f }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         AppTile(if (locked) Demo(d.name, d.icon, 0xFF6B6B6B) else d); HudText(d.name, size = 10.sp, spacing = 0.16.em)
                     }
                 }
@@ -908,10 +908,10 @@ private fun FocusModeDemo(ms: Int, unit: String) {
             listOf("GAMES", "MAIL", "MAPS", "MESSAGES").forEach { n ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     AppTile(demo(n), 30.dp); HudText(n, Modifier.weight(1f), size = 9.sp, spacing = 0.14.em)
-                    Box(Modifier.size(16.dp).spot("k_$n").clip(RoundedCornerShape(5.dp)).background(if (n in picked) accent else t.line(.14f)))
+                    Box(Modifier.size(16.dp).demoSpot("k_$n").clip(RoundedCornerShape(5.dp)).background(if (n in picked) accent else t.line(.14f)))
                 }
             }
-            Chip("START · ${picked.size} APPS", true, Modifier.fillMaxWidth().spot("start"))
+            Chip("START · ${picked.size} APPS", true, Modifier.fillMaxWidth().demoSpot("start"))
         }
         FingerOn("k_MAIL", ms.span(1200, 1650, 150), ms in 1300..1550)
         FingerOn("k_MAPS", ms.span(1900, 2350, 150), ms in 2000..2250)
@@ -1013,12 +1013,12 @@ private fun LoadoutDemo(ms: Int, unit: String) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.line(.055f)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     HudText("HOME, INDEX, DOCK, READOUTS, GESTURES, LOOK, PALETTE, FONTS · APPS THE OTHER PHONE LACKS ARE SKIPPED", size = 8.sp, color = t.soft, spacing = 0.1.em, maxLines = 3)
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-                        Chip("COPY CODE", ms in 600..1300, Modifier.weight(1f).spot("copy")); Chip("QR", ms in 2000..4300, Modifier.weight(1f).spot("qr")); Chip("PASTE", ms in 4300..4900, Modifier.weight(1f).spot("paste"))
+                        Chip("COPY CODE", ms in 600..1300, Modifier.weight(1f).demoSpot("copy")); Chip("QR", ms in 2000..4300, Modifier.weight(1f).demoSpot("qr")); Chip("PASTE", ms in 4300..4900, Modifier.weight(1f).demoSpot("paste"))
                     }
                     if (qr > 0f) demoQr?.let { Middle { androidx.compose.foundation.Image(it, "Loadout QR code", Modifier.size(170.dp * qr).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp), filterQuality = androidx.compose.ui.graphics.FilterQuality.None) } }
                     if (preview > 0f) Column(Modifier.fillMaxWidth().graphicsLayer { alpha = preview }.clip(RoundedCornerShape(14.dp)).background(t.line(.06f)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         HudText("PREVIEW", size = 7.sp, color = t.dim, spacing = 0.16.em); HudText("DECK HOME · LIMELIGHT · 5 IN THE DOCK", size = 9.sp, spacing = 0.12.em)
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Chip("APPLY", true, Modifier.weight(1f).spot("apply")); Chip("CANCEL", false, Modifier.weight(1f)) }
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Chip("APPLY", true, Modifier.weight(1f).demoSpot("apply")); Chip("CANCEL", false, Modifier.weight(1f)) }
                     }
                 }
             }
@@ -1042,7 +1042,7 @@ private fun CheckupDemo(ms: Int, unit: String) {
             HudText("PWR", size = 20.sp, display = true, spacing = 0.04.em)
             Row(verticalAlignment = Alignment.Bottom) { Big("82%", 56); HudText("5 H 20 LEFT", Modifier.padding(start = 10.dp, bottom = 8.dp), size = 8.sp, color = t.dim, spacing = 0.16.em) }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { Row2("TEMP", "31°", modifier = Modifier.weight(1f)); Row2("VOLTS", "4.1 V", modifier = Modifier.weight(1f)) }
-            Box(Modifier.fillMaxWidth().height(46.dp).spot("oc").clip(RoundedCornerShape(14.dp)).background(if (ms >= 2200) accent else t.line(.07f)), Alignment.Center) { HudText("OPEN CHECKUP", size = 9.sp, spacing = 0.18.em) }
+            Box(Modifier.fillMaxWidth().height(46.dp).demoSpot("oc").clip(RoundedCornerShape(14.dp)).background(if (ms >= 2200) accent else t.line(.07f)), Alignment.Center) { HudText("OPEN CHECKUP", size = 9.sp, spacing = 0.18.em) }
         }
         if (ms >= 2500) Column(Modifier.fillMaxSize().graphicsLayer { alpha = ms.at(2500, 400) }.background(t.bg)) {
             Head(unit, "SEC_CHECKUP"); Title("CHECKUP")
