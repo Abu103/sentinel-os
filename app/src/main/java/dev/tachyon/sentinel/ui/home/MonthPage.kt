@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.Feel
 import dev.tachyon.sentinel.data.Lingo
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -83,7 +84,7 @@ fun MonthPage(today: LocalDate, month: YearMonth, events: List<CalEvent>?, onMon
     var only by remember { mutableStateOf<String?>(null) }
     val days = remember(events, only) { events.orEmpty().filter { only == null || it.cal == only }.groupBy { it.date } }
     val grow = remember { Animatable(if (motion) 0f else 1f) }
-    LaunchedEffect(Unit) { grow.animateTo(1f, tween(420, easing = CubicBezierEasing(.32f, .72f, 0f, 1f))) }
+    LaunchedEffect(Unit) { grow.animateTo(1f, tween(Feel.ms(420), easing = CubicBezierEasing(.32f, .72f, 0f, 1f))) }
     val panel = lerp(t.bg, t.fg, .04f)
     Column(
         Modifier.fillMaxSize().graphicsLayer { alpha = grow.value; translationY = (1f - grow.value) * size.height * .12f }

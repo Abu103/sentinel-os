@@ -75,3 +75,6 @@ fun contrast(a: Color, b: Color): Double {
 /** "#7b5cff" / "7B5CFF" → 0xFF7B5CFF, anything else → null. */
 fun parseHex(text: String): Long? =
     text.trim().removePrefix("#").takeIf { it.length == 6 && it.all { c -> c.isDigit() || c.uppercaseChar() in 'A'..'F' } }?.toLong(16)?.or(0xFF000000)
+
+/** HIGH CONTRAST: the dim greys pulled most of the way to the text color, and every outline a solid line of it. */
+fun Tokens.contrast() = copy(dim = androidx.compose.ui.graphics.lerp(dim, fg, .6f), mute = androidx.compose.ui.graphics.lerp(mute, fg, .6f), soft = fg, edge = fg.copy(alpha = .55f))

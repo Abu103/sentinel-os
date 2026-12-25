@@ -1,5 +1,12 @@
 package dev.tachyon.sentinel.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import dev.tachyon.sentinel.ui.theme.Ease
+import dev.tachyon.sentinel.ui.theme.Feel
+import dev.tachyon.sentinel.ui.index.IndexPull
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
@@ -205,6 +212,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val askSteps = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) dev.tachyon.sentinel.system.Steps.start(ctx); vm.refreshAccess() }
     val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val askContacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
+    val askBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshAccess() }
     val grants = Grants(
         isHome = isHome(), home = onSetHome,
         notifications = { openNotificationAccess(ctx) }, lock = { openAccessibility(ctx) },
@@ -216,6 +224,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         alerts = { if (android.os.Build.VERSION.SDK_INT >= 33) askAlerts.launch(Manifest.permission.POST_NOTIFICATIONS) },
         steps = { askSteps.launch(Manifest.permission.ACTIVITY_RECOGNITION) },
         contacts = { askContacts.launch(Manifest.permission.READ_CONTACTS) },
+        bluetooth = { if (android.os.Build.VERSION.SDK_INT >= 31) askBluetooth.launch(Manifest.permission.BLUETOOTH_CONNECT) },
     )
 
     BackHandler(ui.nav != Nav()) { vm.close() }
@@ -249,13 +258,26 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         Box(Modifier.fillMaxSize()) {
             Backdrop(s, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
             SyncSystemWallpaper(s, wallpaper)
-            if (ui.nav.view == View.HOME) HomeScreen(ui, clock, vm)
-            // the index and settings fade and rise in, and fade out, instead of popping
-            Appear(ui.nav.view.takeIf { it == View.INDEX }) {
+            // INDEX OPENING: the INDEX is a sheet that follows the finger up from home; home sinks back behind it while it rises
+            val indexOpen = ui.nav.view == View.INDEX
+            val pulling by remember { derivedStateOf { IndexPull.p.value > 0f } }
+            val covered by remember { derivedStateOf { IndexPull.p.value >= 1f } }
+            LaunchedEffect(indexOpen) { IndexPull.p.animateTo(if (indexOpen) 1f else 0f, if (s.motion) tween(Feel.ms(if (indexOpen) 380 else 260), easing = Ease) else snap()) }
+            if (ui.nav.view == View.HOME || (indexOpen || pulling) && !covered && ui.nav.view != View.SETTINGS && ui.nav.view != View.SEARCH) Box(Modifier.fillMaxSize().graphicsLayer {
+                val p = IndexPull.p.value; scaleX = 1f - .06f * p; scaleY = 1f - .06f * p; alpha = 1f - .85f * p
+            }) { HomeScreen(ui, clock, vm) }
+            if (indexOpen || pulling) Box(Modifier.fillMaxSize().graphicsLayer {
+                val p = IndexPull.p.value
+                translationY = (1f - p) * size.height
+                // round while it rises, square once it's open
+                shape = RoundedCornerShape((28f * ((1f - p) * 6f).coerceAtMost(1f)).dp); clip = true
+            }) {
                 IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) },
                     unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) })
             }
+            // the index and settings fade and rise in, and fade out, instead of popping
+            Appear(ui.nav.view.takeIf { it == View.CHECKUP }) { CheckupScreen(vm::close) }
             Appear(ui.nav.view.takeIf { it == View.SEARCH }) {
                 // every unit's own actions, read once as SEARCH opens
                 val cuts by produceState(emptyList<Pair<AppEntry, AppShortcut>>(), ui.apps) {
@@ -266,7 +288,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             }
             Appear(ui.nav.view.takeIf { it == View.SETTINGS }) {
                 SystemConfig(
-                    s, ui.apps, vm::update, vm::close, startAt = ui.nav.section, startSearch = ui.nav.find,
+                    s, ui.apps, vm::update, vm::close, startAt = ui.nav.section, startSearch = ui.nav.find, onCheckup = { vm.open(View.CHECKUP) },
                     onPickFont = { pickFont.launch(arrayOf("font/ttf", "font/otf", "font/woff", "font/woff2", "application/x-font-ttf", "application/octet-stream")) },
                     onPickWallpaper = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, onDeleteWallpaper = vm::deleteWallpaper,
                     customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, wallpaperFile = wallpaper, access = ui.access, grants = grants,
@@ -295,8 +317,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     onCopyCode = { copyText(ctx, "Login code", it.code, sensitive = true) },
                     onCallBack = { if (!SignalsListener.callBack(it.key)) vm.openSignal(it) },
                     onReply = { sig, text -> SignalsListener.reply(sig.key, text) },
-                    onMarkRead = { if (!SignalsListener.markRead(it.key)) vm.toast("THE APP DIDN'T TAKE IT") })
+                    onMarkRead = { if (!SignalsListener.markRead(it.key)) vm.toast("THE APP DIDN'T TAKE IT") },
+                    notes = s.quickNotes, onNote = vm::openNote, onClearNote = vm::clearNote)
             }
+            // QUICK NOTE, from a gesture or SIGNALS' pencil, over everything
+            val noting by vm.noteOpen.collectAsState()
+            if (noting) dev.tachyon.sentinel.ui.sheets.NoteComposer(vm::saveNote) { vm.noteOpen.value = false }
             // sheets slide up on their own; leaving, they fade instead of vanishing
             val sheetIn = fadeIn(motion(120))
             Appear(ui.track.takeIf { ui.nav.player }, sheetIn) { track ->

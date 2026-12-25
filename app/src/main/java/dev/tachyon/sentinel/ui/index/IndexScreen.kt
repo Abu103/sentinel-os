@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.theme.Feel
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -397,7 +398,7 @@ private class FilterFold : NestedScrollConnection {
         return Offset(0f, hidden - next).also { hidden = next }
     }
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        if (hidden > 0f && hidden < full) animate(hidden, if (hidden > full / 2) full else 0f, animationSpec = tween(220, easing = Ease)) { v, _ -> hidden = v }
+        if (hidden > 0f && hidden < full) animate(hidden, if (hidden > full / 2) full else 0f, animationSpec = tween(Feel.ms(220), easing = Ease)) { v, _ -> hidden = v }
         return Velocity.Zero
     }
 }

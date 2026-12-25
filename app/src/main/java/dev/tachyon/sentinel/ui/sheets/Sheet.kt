@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.theme.Feel
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
@@ -50,7 +51,7 @@ fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), con
     val t = LocalTokens.current; val motion = LocalMotion.current
     BackHandler(onBack = onClose)
     val rise = remember { Animatable(if (motion) 1f else 0f) }
-    LaunchedEffect(Unit) { rise.animateTo(0f, androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) }
+    LaunchedEffect(Unit) { rise.animateTo(0f, androidx.compose.animation.core.tween(Feel.ms(400), easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) }
     // pulled down: the sheet follows the finger; let go past a quarter of it (or flung) and it closes, else it springs back
     var pulled by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableFloatStateOf(1f) }
@@ -59,7 +60,7 @@ fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), con
         val close = pulled > height / 4 || speed > 1800f
         scope.launch {
             if (close && !motion) onClose()
-            else animate(pulled, if (close) height else 0f, animationSpec = tween(if (close) 200 else 260)) { v, _ -> pulled = v }
+            else animate(pulled, if (close) height else 0f, animationSpec = tween(Feel.ms(if (close) 200 else 260))) { v, _ -> pulled = v }
             if (close && motion) onClose()
         }
     }

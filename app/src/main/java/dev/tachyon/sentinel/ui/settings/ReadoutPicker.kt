@@ -67,7 +67,7 @@ fun ReadoutPicker(s: Settings, access: Access, grants: Grants, onUpdate: Update)
     }
     // what each readout still needs before it can show anything, and how to ask for it
     val needs = mapOf(Readout.STEPS to (access.steps to grants.steps), Readout.NEXT to (access.calendar to grants.calendar),
-        Readout.DATA to (access.usage to grants.usage), Readout.SCREEN to (access.usage to grants.usage), Readout.NOTIF to (access.notifications to grants.notifications))
+        Readout.DATA to (access.usage to grants.usage), Readout.SCREEN to (access.usage to grants.usage), Readout.NOTIF to (access.notifications to grants.notifications), Readout.DEVS to (access.bluetooth to grants.bluetooth))
     Group("ON HOME") {
         SettingRow(held?.let { "${it.name} · TAP THE SLOT IT GOES IN" } ?: "TAP A READOUT BELOW, THEN ITS SLOT HERE", Modifier.bringIntoViewRequester(top)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {

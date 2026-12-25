@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.system.connectedGear
 import dev.tachyon.sentinel.data.unitCount
 import android.app.AlarmManager
 import android.content.Context
@@ -163,5 +164,9 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
             Detail("HDG", "%03d°".format(deg.toInt()), lines = compassPoint(deg) to "HOLD THE PHONE FLAT", caption = "COMPASS", pic = Pic.Compass(deg),
                 tiles = listOf("HEADING" to "%03d°".format(deg.toInt()), "POINTS" to compassPoint(deg)))
         } ?: Detail("HDG", "--", lines = "NO COMPASS" to "ON THIS PHONE")
+        Readout.DEVS -> connectedGear(ctx)?.let { gear ->
+            Detail("DEVS", "${gear.size}", "ON", (if (gear.isEmpty()) "NOTHING CONNECTED" else "CONNECTED") to "BLUETOOTH", caption = "EACH DEVICE",
+                tiles = gear.map { it.name.uppercase().take(18) to (it.battery?.let { b -> "$b%" } ?: "NO BATTERY INFO") })
+        } ?: Detail("DEVS", "--", lines = "NEEDS" to "BLUETOOTH ACCESS (20)")
     }
 }

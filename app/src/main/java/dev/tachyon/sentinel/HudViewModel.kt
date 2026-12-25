@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel
 
+import dev.tachyon.sentinel.data.autoBackupsToDelete
+import dev.tachyon.sentinel.data.autoBackupDue
+import dev.tachyon.sentinel.data.autoBackupName
 import dev.tachyon.sentinel.data.Lingo
 import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.system.Sounds
@@ -76,7 +79,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class View { HOME, INDEX, SETTINGS, SEARCH }
+enum class View { HOME, INDEX, SETTINGS, SEARCH, CHECKUP }
 enum class QuickTab { CHRONO, VIEW, SLOTS, DOCK }
 
 /** Where the user is: the screen plus whatever sheet sits on top of it. */
@@ -114,6 +117,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     init {
+        autoBackups()
         // the first start after an update says so once; the details wait pinned in SIGNALS
         if (notice.takeToast()) viewModelScope.launch { delay(1500); toast("UPDATED // v${notice.version} · SWIPE DOWN FOR WHAT'S NEW") }
         // the charge alert's level follows settings; the battery listener runs for the whole app
@@ -302,21 +306,55 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         listBackups()
     }
 
+    /** QUICK NOTE's composer, over everything; notes are kept pinned at the top of SIGNALS. */
+    val noteOpen = MutableStateFlow(false)
+    fun openNote() { noteOpen.value = true }
+    fun saveNote(text: String) { text.trim().takeIf { it.isNotEmpty() }?.let { t -> update { it.copy(quickNotes = (listOf(t) + it.quickNotes).take(20)) } }; noteOpen.value = false }
+    fun clearNote(i: Int) = update { it.copy(quickNotes = it.quickNotes.filterIndexed { n, _ -> n != i }) }
+
+    /**
+     * AUTO BACKUP: checked a minute after start and then every hour; when one is due and the battery isn't low it saves
+     * Sentinel-NN-…-auto.zip and deletes the automatic ones past the newest five. Yours are never touched.
+     */
+    private fun autoBackups() = viewModelScope.launch(Dispatchers.IO) {
+        val prefs = getApplication<Application>().getSharedPreferences("backup", 0)
+        delay(60_000)
+        while (true) {
+            val s = store.settings.first(); val b = Battery.state.value
+            val lowBattery = b != null && !b.charging && b.level < 20
+            if (s.backupFolder.isNotEmpty() && !lowBattery && autoBackupDue(s.autoBackup, prefs.getLong("lastAuto", 0), System.currentTimeMillis())) {
+                if (saveBackup(s, auto = true) != null) {
+                    prefs.edit().putLong("lastAuto", System.currentTimeMillis()).apply()
+                    val files = folderFiles(s.backupFolder)
+                    autoBackupsToDelete(files.map { it.first }).forEach { gone -> files.firstOrNull { it.first == gone }?.let { runCatching { DocumentsContract.deleteDocument(getApplication<Application>().contentResolver, it.second) } } }
+                    listBackups(s.backupFolder)
+                }
+            }
+            delay(3_600_000)
+        }
+    }
+
     /** Writes Sentinel-NN-dd-MM-yyyy.zip into the backup folder: every setting, plus the wallpaper and font files. */
     fun exportBackup() = viewModelScope.launch(Dispatchers.IO) {
-        val app = getApplication<Application>(); val s = store.settings.first()
-        val saved = runCatching {
+        val s = store.settings.first(); val saved = saveBackup(s, auto = false)
+        toast(saved?.let { "SAVED // $it" } ?: "COULD NOT SAVE // PICK THE BACKUP FOLDER AGAIN")
+        listBackups(s.backupFolder)
+    }
+
+    /** The backup file's name once written, or null when the folder can't be written. */
+    private fun saveBackup(s: Settings, auto: Boolean): String? {
+        val app = getApplication<Application>()
+        return runCatching {
             val tree = Uri.parse(s.backupFolder)
             val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            val name = backupName(nextBackupNumber(folderFiles(s.backupFolder).map { it.first }), LocalDate.now())
+            val number = nextBackupNumber(folderFiles(s.backupFolder).map { it.first })
+            val name = if (auto) autoBackupName(number, LocalDate.now()) else backupName(number, LocalDate.now())
             val doc = DocumentsContract.createDocument(app.contentResolver, dir, "application/zip", name) ?: error("no document")
             (app.contentResolver.openOutputStream(doc) ?: error("no stream")).use { out ->
                 writeBackup(out, encodeSettings(s), media.wallpaper?.let { (media.wallpaperName ?: it.name) to it }, media.font?.let { (media.fontName ?: it.name) to it })
             }
             name
         }.getOrNull()
-        toast(saved?.let { "SAVED // $it" } ?: "COULD NOT SAVE // PICK THE BACKUP FOLDER AGAIN")
-        listBackups(s.backupFolder)
     }
 
     /** Restores settings, wallpaper and font from a backup zip; this phone keeps its own backup folder. */
@@ -362,6 +400,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.LOCK -> if (LockService.lock()) Unit else showCard(AccessCard.LOCK)
         Action.SILENT -> update { it.copy(silent = !it.silent) }
         Action.SEARCH -> open(View.SEARCH)
+        Action.NOTE -> openNote()
         // side pages slide in on home itself
         Action.NONE, Action.WEATHER, Action.MONTH -> Unit
     }

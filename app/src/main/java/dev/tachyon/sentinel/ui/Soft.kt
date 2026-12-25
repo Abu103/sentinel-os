@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.ui.theme.LocalHighContrast
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -53,7 +54,7 @@ private fun Color.towards(c: Color, target: Float, from: Float, to: Float): Colo
  * so tiles read the same on every palette, light or dark, and on OLED black, and stay solid over a wallpaper.
  */
 @Composable
-fun softFill(): Color = LocalTokens.current.let { t -> remember(t.bg, t.ink) { softFillFor(t.bg, t.ink) } }
+fun softFill(): Color = LocalTokens.current.let { t -> if (LocalHighContrast.current) t.bg else remember(t.bg, t.ink) { softFillFor(t.bg, t.ink) } }
 
 // light text on a darker background needs a stronger step to be seen than dark text on a lighter one
 internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, if (ink.luminance() > bg.luminance()) 1.2f else 1.11f, .03f, .4f)

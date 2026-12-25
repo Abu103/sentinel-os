@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.system
 
+import dev.tachyon.sentinel.data.gearText
 import dev.tachyon.sentinel.data.monthDates
 import dev.tachyon.sentinel.data.CalEvent
 import dev.tachyon.sentinel.data.DayPlan
@@ -50,6 +51,7 @@ fun readout(r: Readout, ctx: Context): String = runCatching {
         Readout.SCREEN -> screenTime(ctx)?.let { spanText(it.sum() / 60_000) } ?: "--"
         Readout.DAY -> "${dayPassed(System.currentTimeMillis(), dayStart(), dayStart(1))}%"
         Readout.MOON -> "${moonAt(System.currentTimeMillis()).lit}%"
+        Readout.DEVS -> gearText(connectedGear(ctx))
         Readout.NOTIF, Readout.WX, Readout.RAIN, Readout.UV, Readout.AIR, Readout.HDG, Readout.SUN, Readout.COUNT -> "--"
     }
 }.getOrDefault("--")

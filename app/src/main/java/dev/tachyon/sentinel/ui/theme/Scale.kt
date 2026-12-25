@@ -32,8 +32,8 @@ val LocalScale = staticCompositionLocalOf { 1f }
  * proportions it has on a 363 dp phone. The phone's display size and font size settings still apply on top.
  */
 @Composable
-fun AdaptiveScale(content: @Composable () -> Unit) {
+fun AdaptiveScale(content: @Composable () -> Unit, text: Float = 1f) {
     val d = LocalDensity.current; val conf = LocalConfiguration.current; val ctx = LocalContext.current
     val k = remember(conf) { ctx.resources.displayMetrics.let { screenScale(it.widthPixels, it.heightPixels, DisplayMetrics.DENSITY_DEVICE_STABLE / 160f) } }
-    CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), LocalScale provides k, content = content)
+    CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale * text), LocalScale provides k, content = content)
 }

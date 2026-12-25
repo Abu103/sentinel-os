@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.animation.core.tween
+import dev.tachyon.sentinel.ui.theme.Ease
+import dev.tachyon.sentinel.ui.index.IndexPull
+import dev.tachyon.sentinel.ui.theme.Feel
 import dev.tachyon.sentinel.data.faceOf
 import dev.tachyon.sentinel.data.StyleFace
 import dev.tachyon.sentinel.data.usesCard
@@ -235,7 +239,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     var leftPage by remember { mutableStateOf<Action?>(null) }
     val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
     fun settle(side: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, open: Boolean) = swipeScope.launch {
-        side.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) 320 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f)))
+        side.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) Feel.ms(320) else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f)))
         if (!open && side === fromLeft) leftPage = null
     }
     androidx.activity.compose.BackHandler(fromLeft.targetValue > 0f) { settle(fromLeft, false) }
@@ -251,10 +255,21 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
     Box(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
                 val speed = VelocityTracker()
+                // INDEX OPENING: when swiping up opens the INDEX, the sheet comes up with the finger; let go past a third (or flick) and it
+                // finishes, short of that it falls back
+                var pulls = false
                 detectVerticalDragGestures(
-                    onDragStart = { dragged.value = 0f; speed.resetTracking() },
-                    onVerticalDrag = { change, dy -> dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position) },
-                    onDragEnd = { swipeOn(dragged.value / density, speed.calculateVelocity().y / density, s)?.let(::act) },
+                    onDragStart = { dragged.value = 0f; speed.resetTracking(); pulls = s.swipeUp == Action.INDEX && fromLeft.value == 0f && fromRight.value == 0f },
+                    onVerticalDrag = { change, dy ->
+                        dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position)
+                        if (pulls && dragged.value < 0f) swipeScope.launch { IndexPull.p.snapTo((-dragged.value / size.height * 1.2f).coerceIn(0f, 1f)) }
+                    },
+                    onDragEnd = {
+                        val vy = speed.calculateVelocity().y / density
+                        if (pulls && dragged.value < 0f) { if (IndexPull.p.value > .33f || vy < -700f) { buzz(false); vm.act(Action.INDEX) } else swipeScope.launch { IndexPull.p.animateTo(0f, tween(Feel.ms(240), easing = Ease)) } }
+                        else swipeOn(dragged.value / density, vy, s)?.let(::act)
+                    },
+                    onDragCancel = { if (pulls) swipeScope.launch { IndexPull.p.animateTo(0f, tween(Feel.ms(240), easing = Ease)) } },
                 )
             }.then(if (s.swipeRight != Action.NONE || s.swipeLeft != Action.NONE) Modifier.pointerInput(s.swipeRight, s.swipeLeft) {
                 // the side page follows the finger; past a third it opens, short of that it springs back

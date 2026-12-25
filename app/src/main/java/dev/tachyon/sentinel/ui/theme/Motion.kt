@@ -21,9 +21,18 @@ import androidx.compose.runtime.setValue
 /** The app's one easing: quick out, soft landing. */
 val Ease = CubicBezierEasing(.2f, .8f, .2f, 1f)
 
-/** A tween of [ms], or no animation at all when MOTION is off. */
+/**
+ * MOTION FEEL: one number every sheet, page and fade is timed by (SNAPPY 0.7, SMOOTH 1, CALM 1.45). [k] is set by the theme,
+ * so code outside composition (a drag letting go, a sheet springing back) reads the same feel.
+ */
+object Feel {
+    @Volatile var k = 1f
+    fun ms(base: Int) = (base * k).toInt()
+}
+
+/** A tween of [ms] stretched by MOTION FEEL, or no animation at all when MOTION is off. */
 @Composable
-fun <T> motion(ms: Int = 220): FiniteAnimationSpec<T> = if (LocalMotion.current) tween(ms, easing = Ease) else snap()
+fun <T> motion(ms: Int = 220): FiniteAnimationSpec<T> = if (LocalMotion.current) tween(Feel.ms(ms), easing = Ease) else snap()
 
 /** Screens and overlays: fade in while rising a little, fade out. */
 @Composable

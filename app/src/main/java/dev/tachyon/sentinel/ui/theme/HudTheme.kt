@@ -35,6 +35,8 @@ val LocalAccent2 = staticCompositionLocalOf<Color?> { null }
 val LocalDisplayFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
 val LocalMotion = staticCompositionLocalOf { true }
+/** READING › HIGH CONTRAST: soft fills drop out and lines go solid. */
+val LocalHighContrast = staticCompositionLocalOf { false }
 val LocalLight = staticCompositionLocalOf { false }
 val LocalNight = staticCompositionLocalOf { false }
 /** True when the HUD speaks Portuguese; reading it redraws text when the language changes. */
@@ -89,10 +91,12 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
     // a dark accent fine on a palette's navy or charcoal can vanish on OLED black
     val accent = if (s.oled && !light && !night) liftOnBlack(picked) else picked
     val pt = s.language.isPt(LocalConfiguration.current.locales[0]).also { Lingo.pt = it }
+    Feel.k = s.motionFeel.k
     CompositionLocalProvider(
         LocalPt provides pt,
         LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
-        LocalTokens provides if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled(accent) else it },
+        LocalTokens provides (if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled(accent) else it }).let { if (s.highContrast) it.contrast() else it },
+        LocalHighContrast provides s.highContrast,
         LocalAccent provides accent,
         LocalAccent2 provides if (night) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
         LocalDisplayFont provides display,
@@ -101,5 +105,5 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         LocalLight provides light,
         LocalNight provides night,
         LocalFeedback provides Feedback(s.haptics && !s.silentAt(hour), s.sound && !s.silentAt(hour)),
-    ) { AdaptiveScale(content) }
+    ) { AdaptiveScale(content, s.textSize / 100f) }
 }

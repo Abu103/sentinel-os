@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.isAutoBackup
+import dev.tachyon.sentinel.data.AutoBackup
+import dev.tachyon.sentinel.data.MotionFeel
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -311,6 +314,12 @@ fun ColumnScope.DisplayPage(s: Settings, onUpdate: Update) {
                 rotate(a) { drawCircle(t.fg, 3.dp.toPx(), Offset(center.x, 0f)) }
             }
         }
+        if (s.motion) OptionGroup("FEEL", choices(s.motionFeel, MotionFeel.SNAPPY to "SNAPPY", MotionFeel.SMOOTH to "SMOOTH", MotionFeel.CALM to "CALM") { v -> onUpdate { it.copy(motionFeel = v) } },
+            3, hint = "HOW EVERY SHEET AND PAGE MOVES · SNAPPY IS QUICK AND TIGHT, CALM IS SLOW")
+    }
+    Group("READING") {
+        OptionGroup("TEXT SIZE", choices(s.textSize, 100 to "100%", 115 to "115%", 130 to "130%") { v -> onUpdate { it.copy(textSize = v) } }, 3, hint = "EVERY LABEL, NOT JUST THE CLOCK")
+        ToggleRow("HIGH CONTRAST", s.highContrast, hint = "SOLID LINES INSTEAD OF DIM GREYS AND SOFT FILLS") { v -> onUpdate { it.copy(highContrast = v) } }
     }
 }
 
@@ -793,6 +802,10 @@ fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
             }
         }
     }
+    Group("AUTO BACKUP") {
+        OptionGroup("HOW OFTEN", choices(s.autoBackup, AutoBackup.OFF to "OFF", AutoBackup.DAILY to "DAILY", AutoBackup.WEEKLY to "WEEKLY") { v -> onUpdate { it.copy(autoBackup = v) } }, 3,
+            hint = if (b.folder == null) "PICK A FOLDER FIRST · IT SAVES THERE" else "INTO THE FOLDER ABOVE · KEEPS ITS NEWEST 5 · SKIPPED ON LOW BATTERY")
+    }
     if (b.files.isNotEmpty()) Group("IN THE FOLDER") {
         var open by remember { mutableStateOf<Int?>(null) }
         b.files.take(6).forEachIndexed { i, (name, uri) ->
@@ -803,7 +816,7 @@ fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
                         Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(t.line(.09f)), Alignment.Center) { HudText("%02d".format(stamp?.first ?: i + 1), size = 12.sp, display = true) }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             HudText(stamp?.second?.let { "%02d.%02d.%d".format(it.dayOfMonth, it.monthValue, it.year) } ?: name.removeSuffix(".zip"), size = 11.sp, spacing = 0.12.em)
-                            HudText((stamp?.let { daysAgo(it.second, today) } ?: "") + if (i == 0) " · LATEST" else "", size = 9.sp, color = t.dim, spacing = 0.1.em)
+                            HudText((stamp?.let { daysAgo(it.second, today) } ?: "") + (if (isAutoBackup(name)) " · AUTO" else "") + if (i == 0) " · LATEST" else "", size = 9.sp, color = t.dim, spacing = 0.1.em)
                         }
                         LineIcon(if (open == i) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
                     }
@@ -1342,7 +1355,8 @@ fun ColumnScope.AccessPage(access: Access, g: Grants) {
             Perm("LOCATION", Lucide.PLACE, "WEATHER FOR WHERE YOU ARE", "ATMOS · 24° HERE", "A ROUGH AREA ONLY", "NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location),
             Perm("MOBILE NETWORK", Lucide.PHONE, "5G / LTE IN THE NET READOUT", "NET · 5G", "THE KIND OF SIGNAL", "WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone),
             Perm("USAGE ACCESS", Lucide.DATA, "MOBILE DATA USED, IN THE DATA READOUT", "DATA · 1.2 GB", "HOW MUCH MOBILE DATA WAS USED", "NOTHING ELSE", access.usage, g.usage),
-            Perm("PHYSICAL ACTIVITY", Lucide.STEPS, "THE STEPS READOUT", "STEPS · 6,412", "ANDROID'S STEP COUNTER", "KEPT ON THE PHONE", access.steps, g.steps)),
+            Perm("PHYSICAL ACTIVITY", Lucide.STEPS, "THE STEPS READOUT", "STEPS · 6,412", "ANDROID'S STEP COUNTER", "KEPT ON THE PHONE", access.steps, g.steps),
+            Perm("BLUETOOTH", Lucide.HEADPHONES, "THE DEVS READOUT", "DEVS · 84%", "WHICH PAIRED DEVICES ARE CONNECTED, AND THEIR BATTERY", "NEVER CONNECTS OR CHANGES THEM", access.bluetooth, g.bluetooth)),
         "EXTRAS" to listOf(
             Perm("SCREEN LOCK", Icons.LOCK, "THE LOCK GESTURE", "GESTURE › LOCK", "ONLY THE REQUEST TO LOCK", "AN ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock),
             Perm("MICROPHONE", Lucide.VISUALIZER, "THE LIVE VISUALIZER", "VISUALIZER · LIVE", "THE LEVELS OF THE MUSIC PLAYING", "RECORDS NOTHING", access.microphone, g.microphone),

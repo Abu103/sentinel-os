@@ -50,7 +50,7 @@ enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, ST
 /** FUEL left in 1.3: a slot that had it shows PWR, whose details say how long is left. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN }
+enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN, DEVS }
 enum class DockLabel { BOTH, ICON, NAME }
 /** What a tap on home's clock, its date or the weather tile opens: Sentinel's own page (the month, the weather page), the phone's app, or nothing; PREVIEW (the weather tile only) is the small card the other readouts open. */
 enum class TapTo { SENTINEL, APP, NONE, PREVIEW }
@@ -66,8 +66,12 @@ enum class AlphaMode { OFF, TOUCH, ALWAYS }
 enum class FocusLook { TILES, ROWS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
 /** What a home gesture does. WEATHER and MONTH are side pages, only for the swipes left and right, which pull them in with the finger. */
-enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH }
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, NOTE }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
+/** How every sheet and page moves: quick and tight, as it was, or slow and calm. */
+enum class MotionFeel(val k: Float) { SNAPPY(.7f), SMOOTH(1f), CALM(1.45f) }
+/** How often BACKUP runs by itself; OFF leaves it to you. */
+enum class AutoBackup(val days: Int) { OFF(0), DAILY(1), WEEKLY(7) }
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }
 /** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
@@ -96,6 +100,11 @@ data class Settings(
     val secs: Boolean = false,
     val date: DateFmt = DateFmt.DMY,
     val motion: Boolean = true,
+    /** DISPLAY › MOTION: how sheets and pages move when motion is on. */
+    val motionFeel: MotionFeel = MotionFeel.SMOOTH,
+    /** DISPLAY › READING: every label scaled by this percent (100, 115, 130), and solid lines instead of dim greys and soft fills. */
+    val textSize: Int = 100,
+    val highContrast: Boolean = false,
     // look
     val theme: Theme = Theme.DARK,
     val autoBy: AutoBy = AutoBy.SYSTEM,
@@ -206,6 +215,10 @@ data class Settings(
     val keepFilters: Boolean = false,
     /** Folder the user picked for backups (a document-tree URI); stays with the phone, never restored from a backup. */
     val backupFolder: String = "",
+    /** BACKUP runs by itself this often into [backupFolder], keeping the newest 5 of its own. */
+    val autoBackup: AutoBackup = AutoBackup.OFF,
+    /** QUICK NOTE: short notes pinned at the top of SIGNALS until cleared, newest first. */
+    val quickNotes: List<String> = emptyList(),
     val alphabet: AlphaMode = AlphaMode.TOUCH,
     /** FOCUS SEARCH: holding the strip shows only the apps under the letter, instead of scrolling the list to it. */
     val focusSearch: Boolean = false,

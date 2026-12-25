@@ -12,7 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 /** What special access the launcher has right now. */
 data class Access(
     val notifications: Boolean = false, val lock: Boolean = false, val calendar: Boolean = false, val phone: Boolean = false, val location: Boolean = false, val microphone: Boolean = false,
-    val usage: Boolean = false, val alerts: Boolean = false, val steps: Boolean = false, val contacts: Boolean = false,
+    val usage: Boolean = false, val alerts: Boolean = false, val steps: Boolean = false, val contacts: Boolean = false, val bluetooth: Boolean = false,
 )
 
 enum class AccessCard { SIGNALS, LOCK }
@@ -28,6 +28,7 @@ fun readAccess(ctx: Context) = Access(
     alerts = Alerts.allowed(ctx),
     steps = Steps.allowed(ctx),
     contacts = ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED,
+    bluetooth = bluetoothAllowed(ctx),
 )
 
 /** Usage access, which Android grants in its own settings page; the DATA readout needs it. */

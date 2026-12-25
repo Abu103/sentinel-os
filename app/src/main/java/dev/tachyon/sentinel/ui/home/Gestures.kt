@@ -40,7 +40,7 @@ fun swipeOn(dy: Float, speed: Float, s: Settings): Gesture? =
     swipeFor(dy, speed)?.takeIf { actionFor(it, s) != Action.INDEX || abs(dy) >= 70f }
 
 private val hintKeys = mapOf(Gesture.SWIPE_UP to "↑", Gesture.SWIPE_DOWN to "↓", Gesture.DOUBLE_TAP to "2×", Gesture.HOLD to "HOLD", Gesture.TWO_DOWN to "2↓", Gesture.PINCH to "PINCH")
-private val hintNames = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "CFG", Action.FULL to "SYS", Action.SILENT to "SILENT", Action.SEARCH to "SEARCH")
+private val hintNames = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "CFG", Action.FULL to "SYS", Action.SILENT to "SILENT", Action.NOTE to "NOTE", Action.SEARCH to "SEARCH")
 
 /** The home hint line, built from the current gesture settings. */
 fun hintText(s: Settings): String = Gesture.entries
