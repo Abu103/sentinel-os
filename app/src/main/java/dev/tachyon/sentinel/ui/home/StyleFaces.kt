@@ -123,7 +123,7 @@ fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier) {
             StyleFace.WORK_HOURS -> WorkHours(c)
             StyleFace.UP_NEXT -> UpNext(kit, c)
             StyleFace.WEEK -> Week(c)
-            StyleFace.TWO_ZONES -> TwoZones(c)
+            StyleFace.TWO_ZONES -> TwoZones(c, kit.s.secondZone)
             StyleFace.CARD -> CardFace(c)
             StyleFace.FLIP -> Flip(c)
             StyleFace.HALVES -> Halves(c)
@@ -476,11 +476,13 @@ private fun Week(c: ClockState) = Column(Modifier.fillMaxWidth().ph().padding(16
 }
 
 @Composable
-private fun TwoZones(c: ClockState) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-    val utc = ZonedDateTime.now(ZoneOffset.UTC); val off = ZonedDateTime.now().offset.totalSeconds / 3600
+private fun TwoZones(c: ClockState, zone: String) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+    // the second clock is the city picked in the clock's sheet (hold the clock); UTC until one is
+    val there = runCatching { java.time.ZoneId.of(zone) }.getOrDefault(ZoneOffset.UTC)
+    val utc = ZonedDateTime.now(there); val off = (ZonedDateTime.now().offset.totalSeconds - utc.offset.totalSeconds) / 3600
     Column(Modifier.weight(1.3f).ph().padding(horizontal = 16.dp, vertical = 14.dp)) { Lbl("HERE"); Big(c.time, 44.sp, Modifier.padding(top = 8.dp)) }
     Column(Modifier.weight(1f).ph().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Lbl("UTC", raw = true); Big("${utc.hour.pad()}:${utc.minute.pad()}", 28.sp, Modifier.padding(top = 8.dp), LocalAccent.current)
+        Lbl(zoneName(zone), raw = true); Big("${utc.hour.pad()}:${utc.minute.pad()}", 28.sp, Modifier.padding(top = 8.dp), LocalAccent.current)
         Lbl(if (off == 0) "SAME AS HERE" else "${if (off > 0) "−" else "+"}${abs(off)}H", Modifier.padding(top = 6.dp))
     }
 }
@@ -808,3 +810,6 @@ private fun AccentBand(kit: HomeKit, c: ClockState) = Column {
     Spacer(Modifier.height(6.dp))
     ThinBand(c.dateLine, "WEEK ${c.week}")
 }
+
+/** A time zone's name as a city: from the CHRONO cities when it's one of them, else from the zone id. */
+fun zoneName(zone: String) = dev.tachyon.sentinel.data.WorldCities.firstOrNull { it.zone == zone }?.name?.uppercase() ?: if (zone == "UTC") "UTC" else dev.tachyon.sentinel.data.zoneCity(zone)

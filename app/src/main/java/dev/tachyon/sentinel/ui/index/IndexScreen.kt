@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.data.IconHue
 import dev.tachyon.sentinel.ui.theme.Feel
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
@@ -140,7 +141,14 @@ fun IndexScreen(
     var query by rememberSaveable { mutableStateOf("") }
     // only typing arms auto launch, so a restored or prefilled query never opens an app on its own
     var autoArmed by remember { mutableStateOf(false) }
-    val list = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
+    var hue by rememberSaveable { mutableStateOf<IconHue?>(null) }
+    val hues = rememberHues(apps, icon)
+    val all = remember(apps, s, query, uses) { visibleApps(apps, s, query, unlocked = true, uses) }
+    val hueCounts = remember(hues, all) { all.groupingBy { hues[it.key] ?: IconHue.MONO }.eachCount() }
+    // WORK PROFILE TAB: work apps in a tab of their own, with the switch that pauses them
+    var work by rememberSaveable { mutableStateOf(false) }
+    val hasWork = apps.any { it.userId != 0 }
+    val list = remember(all, hue, hues, work, hasWork) { all.filter { (hue == null || hues[it.key] == hue) && (!hasWork || (it.userId != 0) == work) } }
     val counts = remember(apps, s.hidden, s.categories) { apps.filter { it.key !in s.hidden }.groupingBy { it.type(s) }.eachCount() }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (s.autoFocus && !preview) focus.requestFocus() }
@@ -201,6 +209,8 @@ fun IndexScreen(
         Column(Modifier.foldAway(watch), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             if (s.soft) FavTiles(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
             else Switch2("ALL UNITS", "FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
+            if (hasWork) WorkTabs(work, apps.firstOrNull { it.userId != 0 }?.userId ?: 0) { work = it }
+            HueRow(hueCounts, hue) { hue = it }
             listOfNotNull(s.catFilter?.title, sorts.first { it.first == s.sort }.second.takeIf { s.sort != Sort.AZ }).takeIf { it.isNotEmpty() }?.let { Caption(it.joinToString(" · ")) }
             // categories present on this phone, filled in automatically; tap again to clear
             AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
@@ -239,6 +249,8 @@ fun IndexScreen(
         Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
         // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
         LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
+            val recent = s.recentApps.mapNotNull { k -> apps.firstOrNull { it.key == k } }.take(5)
+            if (query.isBlank() && hue == null && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, icon, launch) { dismiss(); onHold(it) } }
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
             }

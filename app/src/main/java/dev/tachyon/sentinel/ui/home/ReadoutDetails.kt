@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
@@ -60,7 +61,7 @@ import kotlin.math.sin
 
 /** A readout opened up: the big value with what it means beside it, its picture, then the rest as tiles. */
 @Composable
-fun ReadoutDetails(d: Detail, onClose: () -> Unit) = Sheet(onClose, edge = LocalTokens.current.fg) {
+fun ReadoutDetails(d: Detail, onClose: () -> Unit, onCheckup: (() -> Unit)? = null) = Sheet(onClose, edge = LocalTokens.current.fg) {
     val t = LocalTokens.current
     Row(Modifier.fillMaxWidth().testTag("readoutDetails"), Arrangement.SpaceBetween, Alignment.Top) {
         Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
@@ -94,6 +95,12 @@ fun ReadoutDetails(d: Detail, onClose: () -> Unit) = Sheet(onClose, edge = Local
                 }
             }
             if (pair.size == 1) Box(Modifier.weight(1f))
+        }
+    }
+    // power, heat and storage lead on to CHECKUP, the phone's health on one page
+    onCheckup?.let { open ->
+        HudButton(open, Modifier.fillMaxWidth().padding(top = Gap.S).height(46.dp).clip(RoundedCornerShape(14.dp)).background(t.line(.07f)).testTag("detailCheckup"), label = "Open CHECKUP") {
+            HudText("OPEN CHECKUP", Modifier.align(Alignment.Center), size = 9.sp, spacing = 0.18.em)
         }
     }
 }

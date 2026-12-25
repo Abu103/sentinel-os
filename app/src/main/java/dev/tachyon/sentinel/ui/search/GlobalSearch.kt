@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.search
 
+import kotlinx.coroutines.delay
+import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
+import dev.tachyon.sentinel.data.autoLaunchTarget
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -149,9 +152,18 @@ fun GlobalSearch(
     fun keep() { val q = query.trim(); if (q.isNotEmpty()) onUpdate { it.copy(recentSearches = (listOf(q) + it.recentSearches.filter { r -> !r.equals(q, true) }).take(6)) } }
     fun go(intent: Intent) { keep(); runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     fun launch(key: String) { keep(); onLaunch(key) }
+    // AUTO LAUNCH, as in the INDEX: after a pause, open the one app the typed query names; only once you've typed here
+    var armed by remember { mutableStateOf(false) }
+    LaunchedEffect(armed, s.autoLaunch, query, apps) {
+        if (!armed || !s.autoLaunch) return@LaunchedEffect
+        val target = autoLaunchTarget(apps, s, query) ?: return@LaunchedEffect
+        delay(AUTO_LAUNCH_DELAY_MS)
+        armed = false
+        launch(target.key)
+    }
 
     Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .97f)).safeDrawingPadding().imePadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
-        BasicTextField(query, { query = it }, Modifier.fillMaxWidth().height(50.dp).focusRequester(focus).testTag("searchAll"), singleLine = true,
+        BasicTextField(query, { query = it; armed = true }, Modifier.fillMaxWidth().height(50.dp).focusRequester(focus).testTag("searchAll"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.12.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { found.units.firstOrNull()?.let { launch(it.key) } }),

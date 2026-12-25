@@ -375,11 +375,14 @@ private fun DashIndex(kit: IndexKit) {
     val accent = LocalAccent.current
     var mode by rememberSaveable { mutableStateOf(DashMode.WORK) }
     val cards = remember(kit.apps, kit.s, kit.uses, mode) { modeApps(kit.apps, kit.s, kit.uses, mode) }
-    val rest = if (kit.query.isBlank()) kit.list.filter { a -> cards.none { it.key == a.key } } else kit.list
+    var hue by rememberSaveable { mutableStateOf<IconHue?>(null) }
+    val hues = rememberHues(kit)
+    val counts = remember(hues, kit.list) { kit.list.groupingBy { hues[it.key] ?: IconHue.MONO }.eachCount() }
+    val rest = (if (kit.query.isBlank() && hue == null) kit.list.filter { a -> cards.none { it.key == a.key } } else kit.list).filter { hue == null || hues[it.key] == hue }
     val modeLine = if (dev.tachyon.sentinel.ui.theme.LocalPt.current) "MODO ${modeName(mode)}" else "$mode MODE"
-    kit.Page({ kit.Title("YOUR APPS", modeLine, rawSub = true) }, { kit.Field("SEARCH UNITS") }, { ModeTiles(mode) { mode = it } }) {
+    kit.Page({ kit.Title("YOUR APPS", modeLine, rawSub = true) }, { kit.Field("SEARCH UNITS") }, { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ModeTiles(mode) { mode = it }; HueRow(counts, hue) { hue = it } } }) {
         LazyColumn(Modifier.fillMaxSize()) {
-            if (kit.query.isBlank() && cards.isNotEmpty()) item(key = "cards") {
+            if (kit.query.isBlank() && hue == null && cards.isNotEmpty()) item(key = "cards") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     cards.chunked(2).forEach { pair ->
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
@@ -477,22 +480,34 @@ private fun DeckIndex(kit: IndexKit) {
 
 /** A color in the filter: its dot, ringed in the accent while it's on; tap again to show every color. */
 @Composable
-private fun Swatch(h: IconHue, count: Int, on: Boolean, onClick: () -> Unit) {
+internal fun Swatch(h: IconHue, count: Int, on: Boolean, onClick: () -> Unit) {
     val ring = if (on) LocalAccent.current else Color.Transparent
     HudButton(onClick, Modifier.size(30.dp).border(2.dp, ring, CircleShape).padding(5.dp).clip(CircleShape).background(Color(h.swatch)).testTag("hue_${h.name}"), label = "${h.name} · $count") {}
 }
 
 /** Each app's [IconHue], worked out from its icon off the main thread, again as more icons load. */
 @Composable
-private fun rememberHues(kit: IndexKit): Map<String, IconHue> {
-    val loaded = kit.apps.count { kit.icon(it.key) != null }
-    return produceState(emptyMap(), kit.apps, loaded) {
-        value = withContext(Dispatchers.Default) { kit.apps.associate { a -> a.key to (kit.icon(a.key)?.let(::iconHue) ?: IconHue.MONO) } }
+private fun rememberHues(kit: IndexKit) = rememberHues(kit.apps, kit.icon)
+
+@Composable
+internal fun rememberHues(apps: List<AppEntry>, icon: (String) -> ImageBitmap?): Map<String, IconHue> {
+    val loaded = apps.count { icon(it.key) != null }
+    return produceState(emptyMap(), apps, loaded) {
+        value = withContext(Dispatchers.Default) { apps.associate { a -> a.key to (icon(a.key)?.let(::iconHue) ?: IconHue.MONO) } }
     }.value
 }
 
+/** The color filter as its own row: a dot per color the apps have, tap one to show only it, again for all. */
+@Composable
+internal fun HueRow(counts: Map<IconHue, Int>, hue: IconHue?, modifier: Modifier = Modifier, pick: (IconHue?) -> Unit) {
+    if (counts.size < 2) return
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        IconHue.entries.filter { (counts[it] ?: 0) > 0 }.forEach { h -> Swatch(h, counts[h] ?: 0, hue == h) { pick(if (hue == h) null else h) } }
+    }
+}
+
 // a small copy is plenty to tell the main color, and fast
-private fun iconHue(img: ImageBitmap): IconHue = runCatching {
+internal fun iconHue(img: ImageBitmap): IconHue = runCatching {
     val bmp = img.asAndroidBitmap().let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
     val small = Bitmap.createScaledBitmap(bmp, 24, 24, true)
     hueOf(IntArray(24 * 24).also { small.getPixels(it, 0, 24, 0, 0, 24, 24) })

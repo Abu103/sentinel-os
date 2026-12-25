@@ -136,9 +136,9 @@ class AppsRepository(private val context: Context, private val settings: Setting
         runCatching { launcher.startShortcut(c.packageName, id, null, null, user) }
     }
 
-    fun launch(key: String, bounds: Rect? = null) {
+    fun launch(key: String, bounds: Rect? = null, options: android.os.Bundle? = null) {
         val (c, user) = targets[key] ?: return
-        try { launcher.startMainActivity(c, user, bounds, null) } catch (_: ActivityNotFoundException) { refresh() } catch (_: SecurityException) { refresh() }
+        try { launcher.startMainActivity(c, user, bounds, options) } catch (_: ActivityNotFoundException) { refresh() } catch (_: SecurityException) { refresh() }
     }
 
     fun openInfo(key: String) {

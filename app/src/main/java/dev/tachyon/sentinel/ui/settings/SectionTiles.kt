@@ -189,7 +189,7 @@ fun SectionTiles(s: Settings, apps: List<AppEntry>, access: Access, grants: Gran
 
 @Composable
 private fun SectionTile(num: String, title: String, s: Settings, modifier: Modifier, onOpen: () -> Unit, value: @Composable () -> Unit) {
-    val t = LocalTokens.current; val ink = if (s.accentIcons) LocalAccent.current else t.fg; val shape = RoundedCornerShape(18.dp)
+    val t = LocalTokens.current; val ink = LocalAccent.current; val shape = RoundedCornerShape(18.dp)
     HudButton(onOpen, modifier.height(118.dp).clip(shape).background(t.panel).border(1.dp, t.line(.12f), shape).testTag("section_$title"), label = "Open $title") {
         Column(Modifier.fillMaxSize().padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -210,7 +210,7 @@ private fun SectionTile(num: String, title: String, s: Settings, modifier: Modif
 /** What a section is set to right now, drawn small: swatches, the time, "Aa" in the display font, the dock's apps, a count. */
 @Composable
 private fun LiveValue(title: String, s: Settings, apps: List<AppEntry>, access: Access, g: Grants, backups: List<String>) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val ink = if (s.accentIcons) accent else t.fg
+    val t = LocalTokens.current; val accent = LocalAccent.current; val ink = accent
     // a count reads in the accent, any other word stays quiet
     @Composable fun Word(text: String) = HudText(text, size = 8.sp, color = if (text.firstOrNull()?.isDigit() == true) readableAccent(t.panel) else t.dim, spacing = 0.14.em, maxLines = 1)
     when (title) {

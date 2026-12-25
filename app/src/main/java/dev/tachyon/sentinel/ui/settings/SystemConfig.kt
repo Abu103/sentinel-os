@@ -156,14 +156,14 @@ import dev.tachyon.sentinel.ui.sheets.DockLook
 import dev.tachyon.sentinel.ui.sheets.DockApps
 import dev.tachyon.sentinel.data.indexNow
 
-private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.NOTE to "QUICK NOTE", Action.WEATHER to "WEATHER PAGE", Action.MONTH to "MONTH", Action.NONE to "NONE")
+private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.NOTE to "QUICK NOTE", Action.FOCUS to "FOCUS MODE", Action.WEATHER to "WEATHER PAGE", Action.MONTH to "MONTH", Action.NONE to "NONE")
 
 /** The full SYSTEM CONFIG page: sections 01–21 in four groups, each opening on its own page. */
 @Composable
 fun SystemConfig(
     s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose: () -> Unit,
     onPickFont: () -> Unit = {}, onPickWallpaper: () -> Unit = {}, onDeleteWallpaper: () -> Unit = {}, customFont: File? = null, wallpaperName: String? = null, wallpaperFile: File? = null, access: Access = Access(), grants: Grants = Grants(), backup: BackupUi = BackupUi(),
-    startAt: String? = null, startSearch: String = "", onCheckup: () -> Unit = {},
+    startAt: String? = null, startSearch: String = "", onCheckup: () -> Unit = {}, onFocus: () -> Unit = {},
 ) {
     val t = LocalTokens.current
     var walls by rememberSaveable { mutableStateOf(false) }
@@ -242,6 +242,7 @@ fun SystemConfig(
                 Section("10", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
                     ReadoutPicker(s, access, grants, onUpdate)
                     Group("LOOK") {
+                        OptionGroup("SHOW", choices(s.dayLine, false to "READOUTS", true to "DAY LINE") { v -> onUpdate { it.copy(dayLine = v) } }, 2, hint = if (s.dayLine) "TODAY'S EVENTS FROM 06:00 TO MIDNIGHT · TAP ONE" else null)
                         OptionGroup("STYLE", choices(s.readoutStyle, ReadoutStyle.TILES to "TILES", ReadoutStyle.LINES to "LINES", ReadoutStyle.PILLS to "PILLS", ReadoutStyle.RINGS to "RINGS") { v -> onUpdate { it.copy(readoutStyle = v) } },
                             4, hint = "TILES AS BEFORE · LINES ARE QUIET TEXT · PILLS ARE COMPACT · RINGS FILL AS THE VALUE GROWS")
                         ToggleRow("ICONS", s.readoutIcons, hint = "A SMALL BADGE ON EACH READOUT'S LINE · TAP A READOUT ON HOME FOR ITS DETAILS") { v -> onUpdate { it.copy(readoutIcons = v) } }
@@ -277,9 +278,9 @@ fun SystemConfig(
                             GestureSpec("SWIPE DOWN", Move.DOWN, s.swipeDown, listOf(Action.SIGNALS, Action.SEARCH, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) },
                             GestureSpec("SWIPE RIGHT", Move.RIGHT, s.swipeRight, listOf(Action.WEATHER, Action.MONTH, Action.NONE)) { st, a -> st.copy(swipeRight = a, swipeLeft = if (a != Action.NONE && st.swipeLeft == a) Action.NONE else st.swipeLeft) },
                             GestureSpec("SWIPE LEFT", Move.LEFT, s.swipeLeft, listOf(Action.MONTH, Action.WEATHER, Action.NONE)) { st, a -> st.copy(swipeLeft = a, swipeRight = if (a != Action.NONE && st.swipeRight == a) Action.NONE else st.swipeRight) },
-                            GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.SEARCH, Action.NOTE, Action.NONE)) { st, a -> st.copy(doubleTap = a) },
-                            GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.SEARCH, Action.NOTE, Action.NONE)) { st, a -> st.copy(hold = a) },
-                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NOTE, Action.NONE)) { st, a -> st.copy(twoDown = a) },
+                            GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(doubleTap = a) },
+                            GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(hold = a) },
+                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(twoDown = a) },
                             GestureSpec("PINCH", Move.PINCH, s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
                         ), actions, onUpdate)
                     }
@@ -295,7 +296,7 @@ fun SystemConfig(
                 Section("16", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (20)") { SignalsPage(s, apps, onUpdate) }
             }
             item {
-                Section("17", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP") {
+                Section("17", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · FOCUS MODE") {
                     // CHECKUP: a health check for the phone, on a page of its own
                     HudButton(onCheckup, Modifier.fillMaxWidth().testTag("openCheckup"), label = "Open CHECKUP") {
                         Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -303,6 +304,17 @@ fun SystemConfig(
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 HudText("CHECKUP", size = 11.sp, spacing = 0.16.em)
                                 HudText("BATTERY, STORAGE, TEMPERATURE AND UPDATES", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
+                            }
+                            LineIcon(Icons.RIGHT, size = 14.dp, color = LocalTokens.current.dim)
+                        }
+                    }
+                    // FOCUS MODE: the apps you pick stay open, the rest lock until the timer ends
+                    HudButton(onFocus, Modifier.fillMaxWidth().testTag("openFocus"), label = "Start FOCUS MODE") {
+                        Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                            LitIcon(Lucide.TIMER, 30.dp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                HudText("FOCUS MODE", size = 11.sp, spacing = 0.16.em)
+                                HudText("PICK THE APPS YOU NEED · THE REST LOCK FOR A WHILE", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
                             }
                             LineIcon(Icons.RIGHT, size = 14.dp, color = LocalTokens.current.dim)
                         }
@@ -371,9 +383,6 @@ private fun IconsSection(s: Settings, apps: List<AppEntry>, onUpdate: Update) = 
     }
     Group("HUD ICONS") {
         SettingRow("KEYLINE ICONS · MIT · STREAMLINE CORE · CC BY 4.0 · SENTINEL IS ITS OWN SET") { StyleCards(s, onUpdate) }
-        SettingRow("THE ICONS ON SYSTEM CONFIG'S TILES IN YOUR ACCENT · OFF, IN YOUR TEXT COLOR") {
-            SwitchTile("ACCENT ICONS", s.accentIcons, Modifier.fillMaxWidth(), Lucide.PALETTE, height = 64.dp) { onUpdate { it.copy(accentIcons = !it.accentIcons) } }
-        }
     }
     Group("YOUR OWN") { SettingRow("YOUR OWN ICON SETS ARE ON THE WAY · THEY WILL SIT HERE, NEXT TO KEYLINE") { RowLabel("CUSTOM SETS") } }
 }

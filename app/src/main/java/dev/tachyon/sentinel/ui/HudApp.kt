@@ -1,5 +1,25 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.data.awayFrom
+import dev.tachyon.sentinel.data.inBedtime
+import dev.tachyon.sentinel.data.shownAt
+import dev.tachyon.sentinel.data.saverActive
+import dev.tachyon.sentinel.LastTouch
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Column
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.snap
@@ -125,8 +145,19 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val state by vm.ui.collectAsStateWithLifecycle()
     // silent run (or quiet hours) keeps every signal off the screen; quiet apps never show
     val clockHour by produceState(java.time.LocalTime.now().hour) { while (true) { delay(60_000 - System.currentTimeMillis() % 60_000); value = java.time.LocalTime.now().hour } }
-    val ui = state.let { if (it.settings.silentAt(clockHour)) it.copy(signals = emptyList()) else it.copy(signals = it.signals.heard(it.settings)) }
+    // what's on screen is the saved setup with SCHEDULED LOOKS, BEDTIME and the BATTERY SAVER LOOK laid over it; settings edit the saved one
+    val battery0 by dev.tachyon.sentinel.system.Battery.state.collectAsState()
+    val ctx0 = LocalContext.current
+    val androidSaver by produceState(false) { while (true) { value = ctx0.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true; delay(60_000) } }
+    val saving = saverActive(state.settings.saverLook, battery0?.level, battery0?.charging == true, androidSaver)
+    val shown = remember(state.settings, clockHour, saving) { state.settings.shownAt(clockHour, saving) }
+    // FOCUS MODE: the locked apps' signals wait until it ends
+    val focusOn = shown.focusUntil > System.currentTimeMillis()
+    LaunchedEffect(shown.focusUntil) { val left = shown.focusUntil - System.currentTimeMillis(); if (left > 0) { delay(left); vm.endFocus() } }
+    val ui = state.copy(settings = shown).let { if (it.settings.silentAt(clockHour)) it.copy(signals = emptyList()) else it.copy(signals = it.signals.heard(it.settings)) }
+        .let { u -> if (!focusOn) u else u.copy(signals = u.signals.filter { sg -> u.apps.any { it.pkg == sg.pkg && it.key in shown.focusApps } }) }
     val s = ui.settings
+    val iconOf: (String) -> ImageBitmap? = { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key])?.let { if (focusOn && key !in s.focusApps) dev.tachyon.sentinel.ui.home.greyed(it) else it } }
     val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.showHeader || s.face == dev.tachyon.sentinel.data.Face.BLOCK || s.homeStyle != dev.tachyon.sentinel.data.HomeStyle.SENTINEL)
     val now = remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
     // only the views that show the time read these, so the rest of the screen does not redraw every second
@@ -193,7 +224,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         if (s.supportAt == 0L) vm.update { it.copy(supportAt = now + SUPPORT_EVERY) }
         else if (quietHome && supportDue(s, now)) { delay(1500); supportOpen = true; vm.update { it.copy(supportAt = now + SUPPORT_EVERY) } }
     }
-    val wantsCalendar = Readout.NEXT in s.slots || s.nextLine
+    val wantsCalendar = Readout.NEXT in s.slots || s.nextLine || s.dayLine
     LaunchedEffect(wantsCalendar) {
         if (wantsCalendar && !ui.access.calendar) askCalendar.launch(Manifest.permission.READ_CALENDAR)
     }
@@ -255,7 +286,13 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             if (s.haptics && !s.silent && View.INDEX in listOf(now, seen)) host.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             seen = now
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().pointerInput(Unit) {
+            // OPEN FROM THE ICON: every finger that comes down is noted, so an app can grow out of where it was tapped
+            awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed && !it.previousPressed }?.let { LastTouch.x = it.position.x; LastTouch.y = it.position.y } }
+        }) {
+            LaunchedEffect(host) { LastTouch.view = java.lang.ref.WeakReference(host) }
+            // BLURRED SHEETS: a sheet or SIGNALS blurs what's behind it instead of only dimming it
+            val blur = if (s.blurSheets && (sheetOpen || ui.nav.signals)) 22.dp else 0.dp
             Backdrop(s, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
             SyncSystemWallpaper(s, wallpaper)
             // INDEX OPENING: the INDEX is a sheet that follows the finger up from home; home sinks back behind it while it rises
@@ -265,14 +302,43 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             LaunchedEffect(indexOpen) { IndexPull.p.animateTo(if (indexOpen) 1f else 0f, if (s.motion) tween(Feel.ms(if (indexOpen) 380 else 260), easing = Ease) else snap()) }
             if (ui.nav.view == View.HOME || (indexOpen || pulling) && !covered && ui.nav.view != View.SETTINGS && ui.nav.view != View.SEARCH) Box(Modifier.fillMaxSize().graphicsLayer {
                 val p = IndexPull.p.value; scaleX = 1f - .06f * p; scaleY = 1f - .06f * p; alpha = 1f - .85f * p
-            }) { HomeScreen(ui, clock, vm) }
-            if (indexOpen || pulling) Box(Modifier.fillMaxSize().graphicsLayer {
+            }.blur(blur)) {
+                HomeScreen(ui, clock, vm)
+                if (state.settings.inBedtime(clockHour)) dev.tachyon.sentinel.ui.home.BedtimeVeil(s)
+                Column(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = if (state.settings.inBedtime(clockHour)) 56.dp else 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+                    if (focusOn) dev.tachyon.sentinel.ui.home.FocusBar(s.focusUntil, vm::endFocus)
+                    val zoned = remember(clockHour) { java.time.ZonedDateTime.now() }
+                    if (s.travel && awayFrom(s.homeZone, zoned)) dev.tachyon.sentinel.ui.home.TravelLine(s, zoned)
+                }
+            }
+            val pullScope = rememberCoroutineScope()
+            val closePull = remember {
+                object : NestedScrollConnection {
+                    var tall = 1f
+                    // at the top of the list, a pull down drags the whole INDEX down with the finger
+                    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                        if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                        pullScope.launch { IndexPull.p.snapTo((IndexPull.p.value - available.y / tall).coerceIn(0f, 1f)) }; return available
+                    }
+                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                        if (available.y >= 0f || IndexPull.p.value >= 1f) return Offset.Zero
+                        pullScope.launch { IndexPull.p.snapTo((IndexPull.p.value - available.y / tall).coerceIn(0f, 1f)) }; return available
+                    }
+                    override suspend fun onPreFling(available: Velocity): Velocity {
+                        val p = IndexPull.p.value
+                        if (p >= 1f) return Velocity.Zero
+                        if (p < .72f || available.y > 1500f) vm.close() else IndexPull.p.animateTo(1f, tween(Feel.ms(220)))
+                        return available
+                    }
+                }
+            }
+            if (indexOpen || pulling) Box(Modifier.fillMaxSize().onSizeChanged { closePull.tall = it.height.toFloat().coerceAtLeast(1f) }.nestedScroll(closePull).blur(blur).graphicsLayer {
                 val p = IndexPull.p.value
                 translationY = (1f - p) * size.height
                 // round while it rises, square once it's open
                 shape = RoundedCornerShape((28f * ((1f - p) * 6f).coerceAtMost(1f)).dp); clip = true
             }) {
-                IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,
+                IndexScreen(ui.apps, s, ui.uses, iconOf, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) },
                     unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) })
             }
@@ -283,12 +349,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 val cuts by produceState(emptyList<Pair<AppEntry, AppShortcut>>(), ui.apps) {
                     value = withContext(Dispatchers.IO) { ui.apps.filter { it.key !in s.privateApps }.flatMap { a -> vm.repo.shortcuts(a.key).map { a to it } } }
                 }
-                dev.tachyon.sentinel.ui.search.GlobalSearch(ui.apps, s, ui.uses, ui.signals, cuts, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) },
+                dev.tachyon.sentinel.ui.search.GlobalSearch(ui.apps, s, ui.uses, ui.signals, cuts, iconOf,
                     vm::launch, { key, id -> vm.startShortcut(key, id) }, { vm.openSettings(section = it) }, { vm.openSettings(find = it) }, vm::openSignal, vm::update, vm::close, ui.nav.find)
             }
             Appear(ui.nav.view.takeIf { it == View.SETTINGS }) {
                 SystemConfig(
-                    s, ui.apps, vm::update, vm::close, startAt = ui.nav.section, startSearch = ui.nav.find, onCheckup = { vm.open(View.CHECKUP) },
+                    state.settings, ui.apps, vm::update, vm::close, startAt = ui.nav.section, startSearch = ui.nav.find, onCheckup = { vm.open(View.CHECKUP) }, onFocus = { vm.focusOpen.value = true },
                     onPickFont = { pickFont.launch(arrayOf("font/ttf", "font/otf", "font/woff", "font/woff2", "application/x-font-ttf", "application/octet-stream")) },
                     onPickWallpaper = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, onDeleteWallpaper = vm::deleteWallpaper,
                     customFont = customFont, wallpaperName = remember(version) { vm.media.wallpaperName }, wallpaperFile = wallpaper, access = ui.access, grants = grants,
@@ -300,6 +366,12 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 )
             }
             val unread by vm.notice.unread.collectAsState()
+            // WEEKLY REPORT: Sunday evening's card, pinned in SIGNALS until it's read
+            val weeklySeen = remember { ctx.getSharedPreferences("weekly", android.content.Context.MODE_PRIVATE) }
+            var weekly by remember { mutableStateOf<dev.tachyon.sentinel.system.WeekReport?>(null) }
+            LaunchedEffect(s.weeklyReport, clockHour) {
+                weekly = if (!s.weeklyReport) null else withContext(Dispatchers.IO) { dev.tachyon.sentinel.system.weekReport(ctx) }?.takeIf { it.week != weeklySeen.getString("week", null) }
+            }
             var crash by remember { mutableStateOf(CrashLog.read(ctx)) }
             val installing by Updater.state.collectAsState()
             Appear(Unit.takeIf { ui.nav.signals }, enter = fadeIn(motion())) {
@@ -308,7 +380,10 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     UpdateCard(BuildConfig.VERSION_NAME, "THE LAST RUN CRASHED", listOf(crashHeadline(log), "OPEN ISSUE FILLS A GITHUB ISSUE WITH THE LOG · IT'S ALSO COPIED"),
                         { copyText(ctx, "Sentinel crash log", log); vm.openUrl(crashIssueUrl(log)) }, { CrashLog.clear(ctx); crash = null }, note = "SEND THE LOG", primary = "OPEN ISSUE", secondary = "DISMISS")
                 } ?: if (unread) UpdateCard(vm.notice.version, updatedText(vm.notice.updatedAt, LocalDateTime.now()), WhatsNew, { vm.close(); NewsTour.open.value = true }, vm::markUpdateRead, primary = "SEE WHAT'S NEW")
-                else available?.let { r ->
+                else weekly?.let { w ->
+                    UpdateCard(w.week, "THIS WEEK · ${dev.tachyon.sentinel.system.hoursText(w.total)} ON SCREEN", w.top.map { (pkg, ms) -> "${ui.apps.firstOrNull { it.pkg == pkg }?.name?.uppercase() ?: pkg} · ${dev.tachyon.sentinel.system.hoursText(ms)}" },
+                        { vm.close() }, { weeklySeen.edit().putString("week", w.week).apply(); weekly = null }, note = "SUNDAY · WAITS HERE UNTIL READ", primary = "CLOSE", secondary = "MARK READ", title = "WEEKLY REPORT")
+                } ?: available?.let { r ->
                     UpdateCard(r.tag.removePrefix("v"), "NEW VERSION ON GITHUB", listOf("SEE WHAT'S NEW AND INSTALL IT HERE", "IT INSTALLS OVER THIS ONE AND KEEPS YOUR SETTINGS"),
                         { vm.close(); updateOpen = true }, { UpdateCheck.dismiss(ctx, r.tag); available = null }, note = "AVAILABLE", primary = "SEE UPDATE", secondary = "LATER")
                 }
@@ -320,6 +395,19 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     onMarkRead = { if (!SignalsListener.markRead(it.key)) vm.toast("THE APP DIDN'T TAKE IT") },
                     notes = s.quickNotes, onNote = vm::openNote, onClearNote = vm::clearNote)
             }
+            // NOTIFICATION GLOW: a new signal sends a glow round the edge, in its app's color; never in SILENT RUN
+            if (s.glow && !s.silent) {
+                val newest = ui.signals.maxByOrNull { it.time }
+                var lastSeen by remember { mutableStateOf(newest?.key) }
+                val beat = newest?.key?.takeIf { it != lastSeen }
+                LaunchedEffect(beat) { if (beat != null) { delay(1800); lastSeen = beat } }
+                val glowColor = newest?.let { sg -> ui.apps.firstOrNull { it.pkg == sg.pkg }?.let { iconOf(it.key) }?.let { dev.tachyon.sentinel.ui.index.iconHue(it) } }
+                    ?.takeIf { it != dev.tachyon.sentinel.data.IconHue.MONO }?.let { Color(it.swatch) } ?: accent
+                dev.tachyon.sentinel.ui.home.EdgeGlow(beat, glowColor)
+            }
+            // FOCUS MODE's sheet, from its gesture or SYSTEM CONFIG
+            val focusing by vm.focusOpen.collectAsState()
+            if (focusing) dev.tachyon.sentinel.ui.home.FocusSheet(ui.apps, s, iconOf, vm::startFocus) { vm.focusOpen.value = false }
             // QUICK NOTE, from a gesture or SIGNALS' pencil, over everything
             val noting by vm.noteOpen.collectAsState()
             if (noting) dev.tachyon.sentinel.ui.sheets.NoteComposer(vm::saveNote) { vm.noteOpen.value = false }
@@ -343,7 +431,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             Appear(ui.nav.quick, sheetIn) { tab -> QuickConfig(tab, s, ui.apps, vm::openQuick, vm::update, { vm.open(View.SETTINGS) }, vm::close) }
             Appear(ui.nav.menuKey?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app ->
                 val cuts by produceState(emptyList<AppShortcut>(), app.key) { value = withContext(Dispatchers.IO) { vm.repo.shortcuts(app.key) } }
-                UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close, { vm.pickIcon(app.key) }, cuts, icon = { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }) { vm.startShortcut(app.key, it) }
+                UnitMenu(app, s, vm::update, { vm.openInfo(app.key) }, { vm.uninstall(app.key) }, vm::close, { vm.pickIcon(app.key) }, cuts, icon = iconOf) { vm.startShortcut(app.key, it) }
             }
             Appear(ui.nav.iconFor?.let { key -> ui.apps.firstOrNull { it.key == key } }, sheetIn) { app -> IconPicker(app, s, vm.repo, vm::update) { vm.pickIcon(null) } }
             // STANDBY: charging and lying on its side, on plain home, it takes over as a bedside clock

@@ -6,14 +6,21 @@ enum class Widget(val title: String, val cols: Int, val rows: Int) {
 }
 
 /** A spot on CLASSIC's pages: an app or a widget at a size. Saved as text: the app's key, or "w:CLOCK@4x2". */
-data class Tile(val app: String? = null, val widget: Widget? = null, val cols: Int = 1, val rows: Int = 1) {
-    val code get() = widget?.let { "w:${it.name}@${cols}x$rows" } ?: app.orEmpty()
+data class Tile(val app: String? = null, val widget: Widget? = null, val cols: Int = 1, val rows: Int = 1, val hosted: Int? = null) {
+    val code get() = hosted?.let { "aw:$it@${cols}x$rows" } ?: widget?.let { "w:${it.name}@${cols}x$rows" } ?: app.orEmpty()
+    /** Sentinel's own widget or an Android one: both resize. */
+    val sized get() = widget != null || hosted != null
 
     companion object {
         fun of(w: Widget) = Tile(widget = w, cols = w.cols, rows = w.rows)
 
         /** A saved spot back; null for a widget this version doesn't know. */
-        fun parse(code: String): Tile? = if (!code.startsWith("w:")) Tile(app = code) else runCatching {
+        fun parse(code: String): Tile? = if (code.startsWith("aw:")) runCatching {
+            // an Android widget: "aw:<host id>@4x2"
+            val (id, size) = code.removePrefix("aw:").split('@')
+            val (c, r) = size.split('x').map(String::toInt)
+            Tile(hosted = id.toInt(), cols = c.coerceIn(2, 4), rows = r.coerceIn(1, 4))
+        }.getOrNull() else if (!code.startsWith("w:")) Tile(app = code) else runCatching {
             val (name, size) = code.removePrefix("w:").split('@')
             val (c, r) = size.split('x').map(String::toInt)
             Tile(widget = Widget.valueOf(name), cols = c.coerceIn(2, 4), rows = r.coerceIn(1, 4))
@@ -63,7 +70,7 @@ fun Pages.swap(a: Pair<Int, Int>, b: Pair<Int, Int>): Pages {
 
 /** A widget at [cols] × [rows], kept within 2 × 1 and 4 × 4 and within the [room] rows a page has. */
 fun Pages.resize(page: Int, i: Int, cols: Int, rows: Int, room: Int): Pages {
-    val t = Tile.parse(this[page][i])?.takeIf { it.widget != null } ?: return this
+    val t = Tile.parse(this[page][i])?.takeIf { it.sized } ?: return this
     val next = t.copy(cols = cols.coerceIn(2, 4), rows = rows.coerceIn(1, 4))
     val tried = edit(page) { this[i] = next.code }
     return if (rowsUsed(tried.tiles(page)) <= room) tried else this

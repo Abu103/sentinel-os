@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.place
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import dev.tachyon.sentinel.data.HomeStyle
@@ -101,6 +103,13 @@ fun ColumnScope.ClassicHome(kit: HomeKit) {
     var picked by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val pages = kit.classicPages()
     fun save(p: Pages) = kit.update { it.copy(classicPages = p) }
+    // WIDGETS: Android widgets are hosted while CLASSIC shows; a picked one is bound, set up and placed here
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val host = dev.tachyon.sentinel.system.AppWidgets.host(ctx); runCatching { host.startListening() }
+        onDispose { runCatching { host.stopListening() } }
+    }
+    dev.tachyon.sentinel.system.WidgetBinder { page, room, code -> kit.update { it.copy(classicPages = kit.classicPages().place(page, code, room, first = true)) } }
     BackHandler(editing) { editing = false; picked = null }
     HudLine(kit)
     val pager = rememberPagerState { pages.size }
@@ -115,7 +124,7 @@ fun ColumnScope.ClassicHome(kit: HomeKit) {
             }.padding(horizontal = if (editing) 22.dp else 2.dp, vertical = if (editing) 14.dp else 2.dp).then(if (editing) Modifier.dashed(t.fg.copy(alpha = .24f)) else Modifier)) {
                 PageGrid(kit, pages, p, if (editing) 66.dp else 76.dp, editing, picked, room,
                     onPick = { at -> picked = when (val was = picked) { null -> at; at -> null; else -> { save(pages.swap(was, at)); null } } },
-                    onRemove = { i -> save(pages.takeOff(p, i)); picked = null },
+                    onRemove = { i -> Tile.parse(pages[p][i])?.hosted?.let { dev.tachyon.sentinel.system.AppWidgets.remove(ctx, it) }; save(pages.takeOff(p, i)); picked = null },
                     onResize = { i, c, r -> save(pages.resize(p, i, c, r, room)) })
             }
         }
@@ -167,7 +176,7 @@ private fun PageGrid(
     val at = dev.tachyon.sentinel.data.pack(spots.map { it.second })
     val cw = (maxWidth - CellGap * 3) / 4
     val grips = with(density) {
-        spots.zip(at).filter { (s, _) -> s.second.widget != null }.map { (s, rc) ->
+        spots.zip(at).filter { (s, _) -> s.second.sized }.map { (s, rc) ->
             val (i, tile) = s
             val right = (cw + CellGap) * rc.second + cw * tile.cols + CellGap * (tile.cols - 1); val bottom = (rowH + CellGap) * rc.first + rowH * tile.rows + CellGap * (tile.rows - 1)
             Rect(right.toPx() - 30.dp.toPx(), bottom.toPx() - 30.dp.toPx(), right.toPx() + 14.dp.toPx(), bottom.toPx() + 14.dp.toPx()) to (i to tile)
@@ -205,7 +214,7 @@ private fun PageGrid(
                         if (tile.widget == Widget.CLOCK) HudButton({ open(HomeSheet.Face(HomeStyle.CLASSIC)) }, Modifier.align(Alignment.TopEnd).padding(8.dp).testTag("clockFace"), label = "Change the clock face") {
                             Box(Modifier.clip(RoundedCornerShape(10.dp)).background(accent).padding(horizontal = 10.dp, vertical = 6.dp)) { HudText("FACE", size = 8.sp, color = onColor(accent), spacing = 0.16.em) }
                         }
-                        if (tile.widget != null) Box(Modifier.align(Alignment.BottomEnd).offset(7.dp, 7.dp).size(26.dp).clip(CircleShape).background(accent).testTag("grip_$i"), Alignment.Center) {
+                        if (tile.sized) Box(Modifier.align(Alignment.BottomEnd).offset(7.dp, 7.dp).size(26.dp).clip(CircleShape).background(accent).testTag("grip_$i"), Alignment.Center) {
                             LineIcon(Lucide.RESIZE, size = 13.dp, color = onColor(accent), stroke = 2.5f)
                         }
                         if (ghost?.first == i) Box(Modifier.align(Alignment.Center).clip(RoundedCornerShape(10.dp)).background(accent).padding(horizontal = 10.dp, vertical = 6.dp)) {
@@ -221,6 +230,7 @@ private fun PageGrid(
 @Composable
 private fun TileBody(kit: HomeKit, tile: Tile, editing: Boolean) {
     val app = tile.app?.let(kit::app)
+    if (tile.hosted != null) return HostedWidget(tile.hosted)
     when (tile.widget) {
         null -> if (app != null) AppCell(kit, app, 48.dp)
         Widget.CLOCK -> ClockWidget(kit, tile.cols, tile.rows)
@@ -370,5 +380,16 @@ private fun WeatherWidget(kit: HomeKit, cols: Int, rows: Int) {
                 }
             }
         }
+    }
+}
+
+/** An Android widget on CLASSIC, inside the LOOK's own frame; Material You widgets take the palette. */
+@Composable
+private fun HostedWidget(id: Int) {
+    val t = LocalTokens.current; val accent = LocalAccent.current; val ctx = androidx.compose.ui.platform.LocalContext.current
+    Box(Modifier.fillMaxSize().softPanel(20.dp).padding(4.dp)) {
+        androidx.compose.ui.viewinterop.AndroidView({ c ->
+            dev.tachyon.sentinel.system.AppWidgets.view(c, id, accent.toArgb(), t.fg.toArgb(), t.bg.toArgb()) ?: android.widget.FrameLayout(c)
+        }, Modifier.fillMaxSize())
     }
 }

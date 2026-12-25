@@ -66,12 +66,17 @@ enum class AlphaMode { OFF, TOUCH, ALWAYS }
 enum class FocusLook { TILES, ROWS }
 enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
 /** What a home gesture does. WEATHER and MONTH are side pages, only for the swipes left and right, which pull them in with the finger. */
-enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, NOTE }
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, NOTE, FOCUS }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE }
 /** How every sheet and page moves: quick and tight, as it was, or slow and calm. */
 enum class MotionFeel(val k: Float) { SNAPPY(.7f), SMOOTH(1f), CALM(1.45f) }
 /** How often BACKUP runs by itself; OFF leaves it to you. */
 enum class AutoBackup(val days: Int) { OFF(0), DAILY(1), WEEKLY(7) }
+/** When the battery saver look takes over: never, below 20%, or whenever Android's own saver is on. */
+enum class SaverLook { OFF, AT_20, WITH_ANDROID }
+/** One SCHEDULED LOOKS slot: from [hour], this palette and side. */
+@kotlinx.serialization.Serializable
+data class LookSlot(val hour: Int, val palette: String, val theme: Theme)
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }
 /** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
@@ -219,6 +224,31 @@ data class Settings(
     val autoBackup: AutoBackup = AutoBackup.OFF,
     /** QUICK NOTE: short notes pinned at the top of SIGNALS until cleared, newest first. */
     val quickNotes: List<String> = emptyList(),
+    /** RECENT ROW: the last apps opened, newest first. */
+    val recentApps: List<String> = emptyList(),
+    /** SCHEDULED LOOKS: up to 4 saved looks, each taking over from its hour until the next one. */
+    val lookSlots: List<LookSlot> = emptyList(),
+    /** BATTERY SAVER LOOK: when the stripped-down look takes over. */
+    val saverLook: SaverLook = SaverLook.OFF,
+    /** NOTIFICATION GLOW: a soft glow round the screen edge when a signal lands. */
+    val glow: Boolean = false,
+    /** OPEN FROM THE ICON: apps grow out of where you tapped. */
+    val openFromIcon: Boolean = true,
+    /** BLURRED SHEETS: sheets blur what's behind them (Android 12 and later) instead of only dimming it. */
+    val blurSheets: Boolean = false,
+    /** FOCUS MODE: the apps allowed while it runs, and when it ends (0 when off). */
+    val focusApps: List<String> = emptyList(),
+    val focusUntil: Long = 0,
+    /** BEDTIME: from [bedFrom] to [bedTo] home winds down, with SILENT RUN and red at night if picked. */
+    val bedtime: Boolean = false, val bedFrom: Int = 23, val bedTo: Int = 7, val bedSilent: Boolean = true, val bedRed: Boolean = false,
+    /** TRAVEL MODE: home's time zone, set on first start; away from it, home shows both times. */
+    val travel: Boolean = true, val homeZone: String = "",
+    /** WEEKLY REPORT: a card about the week on Sunday evening, waiting in SIGNALS. */
+    val weeklyReport: Boolean = true,
+    /** DASH's TWO ZONES clock: the second time zone. */
+    val secondZone: String = "UTC",
+    /** DAY LINE: SENTINEL's readouts make way for today's events on one line. */
+    val dayLine: Boolean = false,
     val alphabet: AlphaMode = AlphaMode.TOUCH,
     /** FOCUS SEARCH: holding the strip shows only the apps under the letter, instead of scrolling the list to it. */
     val focusSearch: Boolean = false,

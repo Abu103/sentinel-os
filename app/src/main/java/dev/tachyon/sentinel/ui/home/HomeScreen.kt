@@ -207,8 +207,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // the APPEARANCE styles show the next event, today's plans (CLASSIC, BRIEF) and screen time by the hour (SIGNAL) on their own
     val styled = s.homeStyle != HomeStyle.SENTINEL
     val next by produceState<NextEvent?>(null, s.nextLine, styled, minute) { if (s.nextLine || styled) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
-    val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, s.homeCards, s.homeFaces, minute) {
-        if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.usesCard(HomeCard.DAY) || s.usesCard(HomeCard.TIME) || s.faceOf(s.homeStyle) == StyleFace.TIMELINE) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
+    val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, s.homeCards, s.homeFaces, s.dayLine, minute) {
+        if (s.dayLine || s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.usesCard(HomeCard.DAY) || s.usesCard(HomeCard.TIME) || s.faceOf(s.homeStyle) == StyleFace.TIMELINE) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
     }
     val charts = s.usesCard(HomeCard.CHART)
     val hours by produceState<List<Long>?>(null, charts, minute) { if (charts) value = withContext(Dispatchers.IO) { screenTime(ctx) } }
@@ -309,7 +309,9 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             next?.let { NextLine(it, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             val net = netState.value
-            if (s.showSlots) Readouts(s.slots, readings(),
+            // DAY LINE: today's events on one line in the readouts' place
+            if (s.showSlots && s.dayLine) DayLine(dayPlans.orEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else Gap.L).spot("readouts"))
+            else if (s.showSlots) Readouts(s.slots, readings(),
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
                 power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { if (it == Readout.WX) tapWeather() else { detail = it } },
@@ -405,7 +407,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             val d by produceState(dev.tachyon.sentinel.data.Detail(r.name, values[r] ?: "--"), r, battery, net, minute, deg?.div(5)?.toInt()) {
                 value = withContext(Dispatchers.IO) { detailFor(r, ctx, s, battery, ui, net, speeds.toList(), today, sun, deg) }
             }
-            ReadoutDetails(if (r == Readout.COUNT) d.copy(title = s.countName.uppercase().ifBlank { "T-MINUS" }) else d) { detail = null }
+            ReadoutDetails(if (r == Readout.COUNT) d.copy(title = s.countName.uppercase().ifBlank { "T-MINUS" }) else d, { detail = null },
+                { detail = null; vm.open(View.CHECKUP) }.takeIf { r == Readout.PWR || r == Readout.TEMP || r == Readout.STOR })
         }
     }
 }

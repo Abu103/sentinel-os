@@ -1,5 +1,11 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.remember
+import dev.tachyon.sentinel.data.StyleFace
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import dev.tachyon.sentinel.data.worldZones
 import dev.tachyon.sentinel.data.pickFace
 import dev.tachyon.sentinel.data.faceOf
 import dev.tachyon.sentinel.data.facesFor
@@ -95,7 +101,7 @@ fun BoxScope.HomeSheetHost(kit: HomeKit, sheet: HomeSheet, close: () -> Unit) {
                 is HomeSheet.Slot -> SlotSheet(kit, sheet.i, close)
                 is HomeSheet.Card -> CardSheet(kit, sheet.i, close)
                 is HomeSheet.Face -> FaceSheet(kit, sheet.home, close)
-                is HomeSheet.Widgets -> WidgetSheet(kit, sheet, close)
+                is HomeSheet.Widgets -> Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) { WidgetSheet(kit, sheet, close) }
                 is HomeSheet.Apps -> AppSheet(kit, sheet, close)
             }
         }
@@ -189,6 +195,18 @@ private fun FaceSheet(kit: HomeKit, home: HomeStyle, close: () -> Unit) {
             }
         }
     }
+    // TWO ZONES: which city the second clock shows
+    if (now == StyleFace.TWO_ZONES) {
+        HudText("SECOND CLOCK", Modifier.padding(top = 10.dp), size = 8.sp, color = t.dim, spacing = 0.16.em)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+            (listOf("UTC") + kit.s.worldTimes.map { it.zone } + worldZones).distinct().forEach { z ->
+                val on = kit.s.secondZone == z
+                HudButton({ kit.update { it.copy(secondZone = z) } }, Modifier.height(34.dp).clip(RoundedCornerShape(11.dp)).background(if (on) t.fg else t.line(.06f)).testTag("zone_$z"), label = zoneName(z)) {
+                    HudText(zoneName(z), Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em, raw = true)
+                }
+            }
+        }
+    }
 }
 
 /** A card's icon on its sheet. */
@@ -267,6 +285,26 @@ private fun WidgetSheet(kit: HomeKit, sheet: HomeSheet.Widgets, close: () -> Uni
                 LitIcon(widgetIcon(w), 28.dp)
                 HudText(w.title, Modifier.weight(1f), size = 9.sp, spacing = 0.16.em)
                 HudText("${w.cols} × ${w.rows}", size = 7.5.sp, color = t.dim, spacing = 0.12.em, raw = true)
+            }
+        }
+    }
+    // WIDGETS: any Android or app widget, framed in the LOOK
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val providers by androidx.compose.runtime.produceState(emptyList<android.appwidget.AppWidgetProviderInfo>()) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { dev.tachyon.sentinel.system.AppWidgets.providers(ctx) }
+    }
+    if (providers.isNotEmpty()) HudText("FROM YOUR APPS", Modifier.padding(top = 10.dp), size = 8.sp, color = t.dim, spacing = 0.16.em)
+    providers.forEach { info ->
+        val app = remember(info) { runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(info.provider.packageName, 0)).toString() }.getOrDefault(info.provider.packageName) }
+        val (c, r) = dev.tachyon.sentinel.system.AppWidgets.cells(info)
+        HudButton({ dev.tachyon.sentinel.system.AppWidgets.pick(ctx, info, sheet.page, sheet.room); close() },
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(t.line(.06f)), label = info.loadLabel(ctx.packageManager)) {
+            Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    HudText(info.loadLabel(ctx.packageManager).uppercase(), size = 9.sp, spacing = 0.14.em, raw = true)
+                    HudText(app.uppercase(), size = 7.5.sp, color = t.dim, spacing = 0.12.em, raw = true)
+                }
+                HudText("$c × $r", size = 7.5.sp, color = t.dim, spacing = 0.12.em, raw = true)
             }
         }
     }

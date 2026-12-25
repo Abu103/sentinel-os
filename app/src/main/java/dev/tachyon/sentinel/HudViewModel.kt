@@ -118,6 +118,8 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         autoBackups()
+        // TRAVEL MODE: home's time zone is the one the phone first started in
+        viewModelScope.launch { if (store.settings.first().homeZone.isEmpty()) update { it.copy(homeZone = java.time.ZoneId.systemDefault().id) } }
         // the first start after an update says so once; the details wait pinned in SIGNALS
         if (notice.takeToast()) viewModelScope.launch { delay(1500); toast("UPDATED // v${notice.version} · SWIPE DOWN FOR WHAT'S NEW") }
         // the charge alert's level follows settings; the battery listener runs for the whole app
@@ -198,7 +200,14 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Starts the app right away, with its launch sound, and leaves home clean behind it. */
     fun launch(key: String) {
-        repo.launch(key)
+        val s = ui.value.settings
+        // FOCUS MODE: the apps left out stay shut until the timer ends
+        if (dev.tachyon.sentinel.data.focusLocked(s, key, System.currentTimeMillis())) {
+            toast("LOCKED UNTIL ${dev.tachyon.sentinel.system.clockOf(s.focusUntil)} · FOCUS"); return
+        }
+        // OPEN FROM THE ICON: the app grows out of where it was tapped
+        if (s.openFromIcon) repo.launch(key, LastTouch.bounds(), LastTouch.options()) else repo.launch(key)
+        update { it.copy(recentApps = (listOf(key) + it.recentApps.filter { k -> k != key }).take(8)) }
         ui.value.settings.let { if (it.sound && !it.silent) Sounds.play(Cue.LAUNCH) }
         viewModelScope.launch { usage.bump(key) }
         nav.update { Nav() }
@@ -310,6 +319,13 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     val noteOpen = MutableStateFlow(false)
     fun openNote() { noteOpen.value = true }
     fun saveNote(text: String) { text.trim().takeIf { it.isNotEmpty() }?.let { t -> update { it.copy(quickNotes = (listOf(t) + it.quickNotes).take(20)) } }; noteOpen.value = false }
+    /** FOCUS MODE's sheet: pick the apps to keep, then how long. */
+    val focusOpen = MutableStateFlow(false)
+    fun startFocus(keys: List<String>, minutes: Int) {
+        update { it.copy(focusApps = keys, focusUntil = System.currentTimeMillis() + minutes * 60_000L) }; focusOpen.value = false
+    }
+    fun endFocus() = update { it.copy(focusApps = emptyList(), focusUntil = 0) }
+
     fun clearNote(i: Int) = update { it.copy(quickNotes = it.quickNotes.filterIndexed { n, _ -> n != i }) }
 
     /**
@@ -401,6 +417,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         Action.SILENT -> update { it.copy(silent = !it.silent) }
         Action.SEARCH -> open(View.SEARCH)
         Action.NOTE -> openNote()
+        Action.FOCUS -> focusOpen.value = true
         // side pages slide in on home itself
         Action.NONE, Action.WEATHER, Action.MONTH -> Unit
     }

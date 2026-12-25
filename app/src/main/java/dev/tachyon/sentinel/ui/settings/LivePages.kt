@@ -321,6 +321,7 @@ fun ColumnScope.DisplayPage(s: Settings, onUpdate: Update) {
         OptionGroup("TEXT SIZE", choices(s.textSize, 100 to "100%", 115 to "115%", 130 to "130%") { v -> onUpdate { it.copy(textSize = v) } }, 3, hint = "EVERY LABEL, NOT JUST THE CLOCK")
         ToggleRow("HIGH CONTRAST", s.highContrast, hint = "SOLID LINES INSTEAD OF DIM GREYS AND SOFT FILLS") { v -> onUpdate { it.copy(highContrast = v) } }
     }
+    LaterDisplay(s, onUpdate)
 }
 
 /** A tap moves the hour on by one, round its range. */
@@ -493,6 +494,7 @@ fun ColumnScope.ChronoPage(s: Settings, onUpdate: Update) {
         ToggleRow("UNDER THE CLOCK", s.showWorld) { v -> onUpdate { it.copy(showWorld = v) } }
         if (s.showWorld) SettingRow { CityChips(s, onUpdate) }
     }
+    LaterChrono(s, onUpdate)
 }
 
 /** The places as chips (× takes one off), and ADD CITY opening the search. */
@@ -806,6 +808,7 @@ fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
         OptionGroup("HOW OFTEN", choices(s.autoBackup, AutoBackup.OFF to "OFF", AutoBackup.DAILY to "DAILY", AutoBackup.WEEKLY to "WEEKLY") { v -> onUpdate { it.copy(autoBackup = v) } }, 3,
             hint = if (b.folder == null) "PICK A FOLDER FIRST · IT SAVES THERE" else "INTO THE FOLDER ABOVE · KEEPS ITS NEWEST 5 · SKIPPED ON LOW BATTERY")
     }
+    LoadoutGroup(s, onUpdate)
     if (b.files.isNotEmpty()) Group("IN THE FOLDER") {
         var open by remember { mutableStateOf<Int?>(null) }
         b.files.take(6).forEachIndexed { i, (name, uri) ->
@@ -900,6 +903,7 @@ fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update)
     }
     Group("QUIET APPS") { SettingRow("THEY STAY OFF SIGNALS AND LOSE THEIR BADGE") { QuietApps(s, apps, onUpdate) } }
     Group("PEOPLE FIRST") { SettingRow("STARRED PEOPLE STAY ON TOP, EVEN WHEN GROUPED · THE NAME AS IT SHOWS ON THE SIGNAL") { People(s, onUpdate) } }
+    LaterSignals(s, onUpdate)
 }
 
 /** A few made-up signals with a dock under them, following the switches; silent run or quiet hours dims them. */

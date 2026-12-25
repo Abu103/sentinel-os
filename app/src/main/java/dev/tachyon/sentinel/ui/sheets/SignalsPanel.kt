@@ -598,6 +598,8 @@ private fun ParcelSteps(step: Int, soft: Boolean = false) {
 class UpdateCard(
     val version: String, val updated: String, val lines: List<String>, val onChangelog: () -> Unit, val onRead: () -> Unit,
     val note: String = "PINNED UNTIL YOU MARK IT READ", val primary: String = "FULL CHANGELOG", val secondary: String = "MARK READ",
+    /** Its own heading in place of the version line (the WEEKLY REPORT uses it). */
+    val title: String? = null,
 )
 
 @Composable
@@ -609,7 +611,7 @@ private fun PinnedUpdate(u: UpdateCard) {
         Row(horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.Top) {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, t.line(.2f), RoundedCornerShape(8.dp)), Alignment.Center) { LineIcon(Icons.UPDATE, size = 18.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                HudText("SENTINEL OS · v${u.version}", size = 10.sp, display = true, spacing = 0.08.em)
+                HudText(u.title ?: "SENTINEL OS · v${u.version}", size = 10.sp, display = true, spacing = 0.08.em)
                 HudText("${u.updated} · ${u.note}", size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
             }
         }
