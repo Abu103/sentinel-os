@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.layout.heightIn
 import dev.tachyon.sentinel.ui.LitIcon
@@ -56,17 +58,19 @@ import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier = Modifier, labels: Map<Readout, String> = emptyMap(), power: Power? = null,
     heading: State<Float?>? = null, sun: Float? = null, dataUsed: Float? = null, onOpen: ((Readout) -> Unit)? = null, icons: Boolean = false, sky: String? = null,
-    soft: Boolean = false,
+    soft: Boolean = false, onHold: ((Int) -> Unit)? = null,
 ) {
-    if (soft) return SoftReadouts(slots, values, notifAlert, modifier, labels, power, heading, sun, dataUsed, onOpen, icons, sky)
+    if (soft) return SoftReadouts(slots, values, notifAlert, modifier, labels, power, heading, sun, dataUsed, onOpen, icons, sky, onHold)
     val line = LocalTokens.current.line(.3f); val accent = LocalAccent.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) {
-        for (r in slots) Box(
-            // a tap opens the readout's details
-            Modifier.weight(1f).then(if (onOpen != null) Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "${r.name} details", role = Role.Button) { onOpen(r) } else Modifier)
+        for ((i, r) in slots.withIndex()) Box(
+            // a tap opens the readout's details, a hold changes it
+            Modifier.weight(1f).then(if (onOpen != null) Modifier.combinedClickable(remember { MutableInteractionSource() }, null, onClickLabel = "${r.name} details", role = Role.Button,
+                onLongClickLabel = "Change ${r.name}", onLongClick = onHold?.let { { it(i) } }) { onOpen(r) } else Modifier)
                 .testTag("readout_${r.name}"),
         ) {
         val alert = r == Readout.NOTIF && notifAlert || r == Readout.PWR && power?.charging == true
@@ -91,15 +95,17 @@ fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boo
 }
 
 /** The 1.3 look: each readout a soft tile, its icon lit on a tile filled with the accent, the value big and its code under it. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
-    heading: State<Float?>?, sun: Float?, dataUsed: Float?, onOpen: ((Readout) -> Unit)?, icons: Boolean, sky: String?) {
+    heading: State<Float?>?, sun: Float?, dataUsed: Float?, onOpen: ((Readout) -> Unit)?, icons: Boolean, sky: String?, onHold: ((Int) -> Unit)?) {
     val t = LocalTokens.current; val accent = readableAccent()
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-        for (r in slots) {
+        for ((i, r) in slots.withIndex()) {
             val alert = r == Readout.NOTIF && notifAlert || r == Readout.PWR && power?.charging == true
             Column(Modifier.weight(1f).heightIn(min = 78.dp).softPanel()
-                .then(if (onOpen != null) Modifier.clickable(onClickLabel = "${r.name} details", role = Role.Button) { onOpen(r) } else Modifier)
+                .then(if (onOpen != null) Modifier.combinedClickable(onClickLabel = "${r.name} details", role = Role.Button,
+                    onLongClickLabel = "Change ${r.name}", onLongClick = onHold?.let { { it(i) } }) { onOpen(r) } else Modifier)
                 .testTag("readout_${r.name}").padding(11.dp), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 if (icons) LitIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), 26.dp, alert, Modifier.testTag("badge_${r.name}"))
                 if (icons) Box(Modifier.heightIn(min = Gap.Xs))

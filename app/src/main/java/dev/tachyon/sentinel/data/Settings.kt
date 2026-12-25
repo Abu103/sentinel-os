@@ -259,6 +259,8 @@ data class Settings(
     val homeSlots: Map<HomeStyle, List<Readout?>> = emptyMap(),
     /** What SIGNAL's hourly card shows; hold it to change. */
     val hourChart: HourChart = HourChart.SCREEN,
+    /** Each home's bigger cards, changed by holding one ([cardsOf]). */
+    val homeCards: Map<HomeStyle, List<HomeCard>> = emptyMap(),
     /** CLASSIC's pages, each a list of app keys and widgets ([Tile]); empty until the first edit, then it keeps what you made. */
     val classicPages: List<List<String>> = emptyList(),
     /** Units behind the fingerprint: out of the INDEX, search, the dock and home, in PRIVATE at the end of the INDEX. */
@@ -345,7 +347,7 @@ fun Settings.movedPalettes(): Settings {
 
 /** Readouts that come from the forecast, so weather is fetched for them even with ATMOS off. */
 private val skyReadouts = setOf(Readout.WX, Readout.RAIN, Readout.UV, Readout.AIR, Readout.SUN)
-val Settings.needsWeather get() = weather != WxMode.OFF || (slots + slotsOf(homeStyle)).any { it in skyReadouts } || homeStyle == HomeStyle.SIGNAL && hourChart == HourChart.TEMP
+val Settings.needsWeather get() = weather != WxMode.OFF || (slots + slotsOf(homeStyle)).any { it in skyReadouts } || usesCard(HomeCard.CHART) && hourChart == HourChart.TEMP
 
 /** Starring a starred palette unstars it; a new star goes first. */
 fun starred(favs: List<String>, key: String) = if (key in favs) favs - key else listOf(key) + favs

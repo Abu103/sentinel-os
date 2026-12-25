@@ -1,4 +1,6 @@
 package dev.tachyon.sentinel.ui.index
+import dev.tachyon.sentinel.data.AlphaMode
+import androidx.compose.foundation.lazy.rememberLazyListState
 import dev.tachyon.sentinel.ui.softEdge
 import dev.tachyon.sentinel.data.hueOf
 import dev.tachyon.sentinel.data.IconHue
@@ -503,6 +505,9 @@ private fun ColumnsIndex(kit: IndexKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     // a letter heads each run of apps, two columns under it; a run never shares a row with the next letter's
     val groups = remember(kit.list, kit.s.labels) { kit.list.groupBy { letterOf(it.label(kit.s)) } }
+    // where each letter's header sits in the list, for the A–Z strip: a header, then its rows of two
+    val letters = remember(groups) { var at = 0; groups.mapValues { (_, apps) -> at.also { at += 1 + (apps.size + 1) / 2 } } }
+    val listState = rememberLazyListState()
     kit.Page({
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             HudText("UNITS", Modifier.weight(1f), size = 52.sp, display = true, spacing = (-0.03).em)
@@ -515,7 +520,8 @@ private fun ColumnsIndex(kit: IndexKit) {
         kit.Field("SEARCH", deco = Modifier.drawBehind { drawRect(line, Offset(0f, size.height - 1.5.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 1.5.dp.toPx())) },
             trail = { HudText("${kit.list.size}", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true) })
     }) {
-        LazyColumn(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize().padding(end = if (kit.s.alphabet != AlphaMode.OFF) StripWidth else 0.dp), listState) {
             groups.forEach { (letter, apps) ->
                 item(key = "letter_$letter") {
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -539,6 +545,8 @@ private fun ColumnsIndex(kit: IndexKit) {
                 }
             }
             if (kit.list.isEmpty()) item { NoMatch(kit) }
+        }
+        if (kit.s.alphabet != AlphaMode.OFF && kit.list.size > 12) AlphabetBar(letters, listState, kit.s.alphabet)
         }
     }
 }

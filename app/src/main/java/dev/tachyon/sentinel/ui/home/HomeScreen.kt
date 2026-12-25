@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.data.usesCard
+import dev.tachyon.sentinel.data.HomeCard
 import androidx.compose.foundation.layout.size
 import dev.tachyon.sentinel.data.HomeSearch
 import dev.tachyon.sentinel.data.HomeStyle
@@ -177,6 +179,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val sun = ui.atmos?.weather?.takeIf { it.sunrise > 0 }?.let { remember(minute, it) { sunState(System.currentTimeMillis(), it.sunrise, it.sunset) } }
     val dataBytes by produceState<Long?>(null, Readout.DATA in shown, minute) { if (Readout.DATA in shown) value = withContext(Dispatchers.IO) { mobileData(ctx, monthStart()) } }
     var detail by remember { mutableStateOf<Readout?>(null) }
+    var homeSheet by remember { mutableStateOf<HomeSheet?>(null) }
     // tap the clock for this month, hold it to switch faces
     var peek by remember { mutableStateOf(false) }
     var faces by remember { mutableStateOf(false) }
@@ -198,14 +201,15 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // the APPEARANCE styles show the next event, today's plans (CLASSIC, BRIEF) and screen time by the hour (SIGNAL) on their own
     val styled = s.homeStyle != HomeStyle.SENTINEL
     val next by produceState<NextEvent?>(null, s.nextLine, styled, minute) { if (s.nextLine || styled) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
-    val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, minute) {
-        if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
+    val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, s.homeCards, minute) {
+        if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.usesCard(HomeCard.DAY) || s.usesCard(HomeCard.TIME)) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
     }
-    val hours by produceState<List<Long>?>(null, s.homeStyle, minute) { if (s.homeStyle == HomeStyle.SIGNAL) value = withContext(Dispatchers.IO) { screenTime(ctx) } }
+    val charts = s.usesCard(HomeCard.CHART)
+    val hours by produceState<List<Long>?>(null, charts, minute) { if (charts) value = withContext(Dispatchers.IO) { screenTime(ctx) } }
     // SIGNAL's hourly card: what each chart shows today, hour by hour; a chart missing its access is left out
-    val unlocked by produceState<List<Int>?>(null, s.homeStyle, minute) { if (s.homeStyle == HomeStyle.SIGNAL) value = withContext(Dispatchers.IO) { unlocks(ctx) } }
+    val unlocked by produceState<List<Int>?>(null, charts, minute) { if (charts) value = withContext(Dispatchers.IO) { unlocks(ctx) } }
     val stepLog by dev.tachyon.sentinel.system.Steps.log.collectAsState()
-    val hourly = if (s.homeStyle != HomeStyle.SIGNAL) emptyMap() else listOfNotNull(
+    val hourly = if (!charts) emptyMap() else listOfNotNull(
         hours?.let { HourChart.SCREEN to it.map { ms -> (ms / 60_000).toInt() } },
         stepLog?.takeIf { it.day == today.toString() }?.let { HourChart.STEPS to it.hours },
         HourChart.POWER to remember(minute, power?.level) { Battery.powerHours() },
@@ -292,7 +296,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
                 power = power, heading = heading, sun = sun?.day, dataUsed = dataBytes?.takeIf { s.dataLimit > 0 }?.let { it / (s.dataLimit * 1e9f) }, onOpen = { if (it == Readout.WX) tapWeather() else { detail = it } },
-                    icons = s.readoutIcons, sky = ui.atmos?.weather?.cond, soft = s.soft)
+                    icons = s.readoutIcons, sky = ui.atmos?.weather?.cond, soft = s.soft, onHold = { homeSheet = HomeSheet.Slot(it) })
             // 1.3: the newest signal under the readouts, one tap to the panel; not when NOTIF already counts them
             if (s.soft && ui.access.notifications && !(s.showSlots && Readout.NOTIF in s.slots)) ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } }.maxByOrNull { it.time }?.let { SignalsGlance(it, ui.signals.sumOf { n -> n.count }) { vm.act(dev.tachyon.sentinel.data.Action.SIGNALS) } }
             if (s.weather == WxMode.PANEL) ui.atmos?.let { WeatherPanel(it, s.wxUnit, vm::openWeather) }
@@ -334,13 +338,15 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     onSwap = if (s.layoutLock) null else { a, b -> vm.update { it.swapDock(a, b) } })
             }
         }
-        if (styled) StyledHome(HomeKit(
+        // SENTINEL's readouts open the same sheet as the other homes' when held
+        fun homeKit() = HomeKit(
             s, clock, ui.apps, dock, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } },
             track, ui.atmos, power, ui.uses, next, dayPlans, hours, unitCount(ui.apps, s),
             launch = vm::launch, hold = vm::openMenu, index = { search -> vm.open(if (search) View.SEARCH else View.INDEX) }, openSignals = { vm.act(Action.SIGNALS) },
             media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather, act = ::act,
             readings = readings() + listOfNotNull(heading.value?.let { Readout.HDG to "%.0f°".format(it) }), hourly = hourly, update = vm::update, config = { vm.openSettings(it) },
-        ))
+        )
+        if (styled) StyledHome(homeKit())
         else BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
             if (maxWidth > maxHeight) Row(Modifier.fillMaxSize().testTag("homeWide"), Arrangement.spacedBy(Gap.Xl)) {
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Center) { top() }
@@ -367,6 +373,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString()
         }
         if (link) power?.let { PowerLink(it.level, it.minutes) { link = false } }
+        if (!styled) homeSheet?.let { HomeSheetHost(homeKit(), it) { homeSheet = null } }
         if (peek) {
             var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
             var full by remember { mutableStateOf(false) }
