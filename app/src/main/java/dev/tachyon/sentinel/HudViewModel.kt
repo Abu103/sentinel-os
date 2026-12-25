@@ -23,6 +23,7 @@ import dev.tachyon.sentinel.data.writeBackup
 import java.time.LocalDate
 import android.app.Notification
 import android.os.Build
+import android.os.Bundle
 import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.relevant
 import dev.tachyon.sentinel.system.Access
@@ -50,6 +51,7 @@ import android.os.Looper
 import kotlinx.coroutines.delay
 import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.freshIndex
+import dev.tachyon.sentinel.data.launchSpot
 import dev.tachyon.sentinel.data.needsWeather
 import dev.tachyon.sentinel.system.Atmos
 import dev.tachyon.sentinel.system.WeatherSource
@@ -82,6 +84,9 @@ import kotlinx.coroutines.launch
 
 enum class View { HOME, INDEX, SETTINGS, SEARCH }
 enum class QuickTab { CHRONO, VIEW, SLOTS, DOCK }
+
+/** Where the last tap landed in the root view, for OPEN FROM THE ICON. */
+class LaunchTap(val view: android.view.View, val x: Int? = null, val y: Int? = null)
 
 /** Where the user is: the screen plus whatever sheet sits on top of it. */
 data class Nav(
@@ -206,12 +211,28 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     fun update(change: (Settings) -> Settings) { viewModelScope.launch { store.update(change) } }
     fun saveNote(text: String) { viewModelScope.launch { notes.set(text) } }
 
+    /** Set by HudApp while it draws: the root view and the last tap's spot in it. */
+    var launchTap: (() -> LaunchTap?)? = null
+
     /** Starts the app right away, with its launch sound, and leaves home clean behind it. */
     fun launch(key: String) {
-        repo.launch(key)
-        ui.value.settings.let { if (it.sound && !it.silent) Sounds.play(Cue.LAUNCH) }
+        val s = ui.value.settings
+        val opts = if (s.openFromIcon) runCatching { iconOptions() }.getOrNull() else null
+        repo.launch(key, opts = opts)
+        if (s.sound && !s.silent) Sounds.play(Cue.LAUNCH)
         viewModelScope.launch { usage.bump(key) }
         nav.update { Nav() }
+    }
+
+    /** OPEN FROM THE ICON: a reveal that grows from the last tap in the root view, or null for the usual launch. */
+    private fun iconOptions(): Bundle? {
+        val tap = launchTap?.invoke() ?: return null
+        val w = tap.view.width; val h = tap.view.height
+        if (w <= 0 || h <= 0) return null
+        val spot = launchSpot(tap.x, tap.y, w, h)
+        val anim = if (Build.VERSION.SDK_INT >= 23) ActivityOptions.makeClipRevealAnimation(tap.view, spot.x, spot.y, spot.size, spot.size)
+            else ActivityOptions.makeScaleUpAnimation(tap.view, spot.x, spot.y, spot.size, spot.size)
+        return anim.toBundle()
     }
 
     /** Opens one of an app's shortcuts from its hold menu, counted as a use of the app. */

@@ -20,6 +20,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -54,6 +57,7 @@ import dev.tachyon.sentinel.data.Readout
 import dev.tachyon.sentinel.data.HeaderStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tachyon.sentinel.HudViewModel
+import dev.tachyon.sentinel.LaunchTap
 import dev.tachyon.sentinel.Nav
 import dev.tachyon.sentinel.View
 import dev.tachyon.sentinel.ui.faces.clockState
@@ -232,6 +236,9 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     HudTheme(shown, hour, customFont, artAccent) {
         // each move between screens has its own sound, and a light tick into and out of the INDEX
         val host = LocalView.current
+        // OPEN FROM THE ICON: the last tap's spot, in plain fields so tapping never recomposes the HUD
+        val tap = remember { TapSpot() }
+        SideEffect { vm.launchTap = { LaunchTap(host, tap.x, tap.y) } }
         // SHARE MY SETUP: back to a clean home, let it settle, then picture it
         val share by ShareSetup.wanted.collectAsState()
         val look = LocalTokens.current; val accent = LocalAccent.current
@@ -249,7 +256,16 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             if (s.haptics && !s.silent && View.INDEX in listOf(now, seen)) host.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
             seen = now
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitEachGesture {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val down = event.changes.firstOrNull { it.pressed && !it.previousPressed }
+                    if (down != null) { tap.x = down.position.x.toInt(); tap.y = down.position.y.toInt() }
+                    if (event.changes.none { it.pressed }) break
+                }
+            }
+        }) {
             Backdrop(shown, wallpaper, version, playing = ui.track?.playing == true, art = ui.track?.art)
             if (shown.grain) GrainOverlay()
             SyncSystemWallpaper(shown, wallpaper)
@@ -362,3 +378,6 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
         }
     }
 }
+
+/** Where the last tap landed in the root view, for OPEN FROM THE ICON; plain fields so a tap never recomposes the HUD. */
+private class TapSpot { var x: Int? = null; var y: Int? = null }

@@ -121,6 +121,11 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
                     ToggleRow("HIGH CONTRAST", s.highContrast, hint = if (s.highContrast) "BRIGHTER TEXT AND CLEARER LINES" else "OFF · THE USUAL CONTRAST") { v -> onUpdate { it.copy(highContrast = v) } }
                 }
             }
+            Box(Modifier.padding(horizontal = Gap.Page)) {
+                Group("OPENING APPS") {
+                    ToggleRow("OPEN FROM THE ICON", s.openFromIcon, hint = if (s.openFromIcon) "APPS GROW OUT OF THE SPOT YOU TAPPED" else "OFF · THE USUAL LAUNCH TRANSITION") { v -> onUpdate { it.copy(openFromIcon = v) } }
+                }
+            }
             Box(Modifier.padding(horizontal = Gap.Page)) { ScheduledLooksSection(s, onUpdate) }
             Box(Modifier.padding(horizontal = Gap.Page)) {
                 Group("ALBUM ART") {

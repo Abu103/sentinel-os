@@ -294,6 +294,8 @@ data class Settings(
     val look: AppLook = AppLook.SOFT,
     /** A fine film grain over the backdrop and home, the way old stock has. */
     val grain: Boolean = false,
+    /** OPEN FROM THE ICON: apps grow out of the spot they were tapped instead of the default launch transition. */
+    val openFromIcon: Boolean = false,
     /** APPEARANCE (07): the home's layout, the INDEX's, and whether the INDEX follows the home (see [indexNow]). */
     val homeStyle: HomeStyle = HomeStyle.SENTINEL,
     val indexStyle: IndexStyle = IndexStyle.SENTINEL,

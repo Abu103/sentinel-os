@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.UserHandle
@@ -136,9 +137,9 @@ class AppsRepository(private val context: Context, private val settings: Setting
         runCatching { launcher.startShortcut(c.packageName, id, null, null, user) }
     }
 
-    fun launch(key: String, bounds: Rect? = null) {
+    fun launch(key: String, bounds: Rect? = null, opts: Bundle? = null) {
         val (c, user) = targets[key] ?: return
-        try { launcher.startMainActivity(c, user, bounds, null) } catch (_: ActivityNotFoundException) { refresh() } catch (_: SecurityException) { refresh() }
+        try { launcher.startMainActivity(c, user, bounds, opts) } catch (_: ActivityNotFoundException) { refresh() } catch (_: SecurityException) { refresh() }
     }
 
     fun openInfo(key: String) {
