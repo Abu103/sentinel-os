@@ -74,6 +74,8 @@ class HomeKit(
     val uses: Map<String, Int>, val next: NextEvent?, val plans: List<DayPlan>?, val hours: List<Long>?, val units: Int,
     val launch: (String) -> Unit = {}, val hold: (String) -> Unit = {}, val index: (search: Boolean) -> Unit = {}, val openSignals: () -> Unit = {},
     val media: (MediaAction) -> Unit = {}, val player: () -> Unit = {}, val tapClock: () -> Unit = {}, val tapWeather: () -> Unit = {},
+    /** A double tap or a hold on the style's own empty space (CLASSIC's pages), passed on to GESTURES. */
+    val act: (Gesture) -> Unit = {},
 ) {
     val notif get() = signals.sumOf { it.count }
     val temp get() = atmos?.let { "${it.weather.temp}°" } ?: "--"
