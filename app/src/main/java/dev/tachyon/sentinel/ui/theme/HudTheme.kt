@@ -15,9 +15,12 @@ import androidx.compose.ui.text.font.FontFamily
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.silentAt
+import dev.tachyon.sentinel.data.saverOn
 import dev.tachyon.sentinel.data.IconStyle
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.collectAsState
 import java.io.File
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +28,7 @@ import dev.tachyon.sentinel.ui.LocalIconLook
 import dev.tachyon.sentinel.ui.IconPack
 import dev.tachyon.sentinel.ui.IconLook
 import dev.tachyon.sentinel.data.UiIcons
+import dev.tachyon.sentinel.system.Battery
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 
@@ -77,8 +81,10 @@ private fun loads(f: File) = f.exists() && runCatching { Typeface.Builder(f).bui
 
 @Composable
 fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () -> Unit) {
-    val night = isNight(s, hour)
-    val light = !night && isLight(s, hour, isSystemInDarkTheme())
+    val battery by Battery.state.collectAsState()
+    val saver = saverOn(s, battery?.level ?: 100)
+    val night = !saver && isNight(s, hour)
+    val light = !saver && !night && isLight(s, hour, isSystemInDarkTheme())
     val ctx = LocalContext.current; val you = s.palette == MATERIAL_YOU
     val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
     val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
@@ -86,18 +92,28 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         if (s.uiIcons != UiIcons.SENTINEL) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() }
     }
     val picked = if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else effectiveAccent(s, light)
-    // a dark accent fine on a palette's navy or charcoal can vanish on OLED black
-    val accent = if (s.oled && !light && !night) liftOnBlack(picked) else picked
+    // saver dims the accent; a dark accent fine on a palette's navy or charcoal can vanish on OLED black
+    val accent = when {
+        saver -> lerp(picked, Color.Black, .45f)
+        s.oled && !light && !night -> liftOnBlack(picked)
+        else -> picked
+    }
+    val baseTokens = if (night) NightTokens else if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)
+    val tokens = when {
+        saver -> baseTokens.oled(accent).copy(bg = Color.Black)
+        s.oled && !light -> baseTokens.oled(accent)
+        else -> baseTokens
+    }
     val pt = s.language.isPt(LocalConfiguration.current.locales[0]).also { Lingo.pt = it }
     CompositionLocalProvider(
         LocalPt provides pt,
         LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
-        LocalTokens provides if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled(accent) else it },
+        LocalTokens provides tokens,
         LocalAccent provides accent,
-        LocalAccent2 provides if (night) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
+        LocalAccent2 provides if (night || saver) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
         LocalDisplayFont provides display,
         LocalTextFont provides text,
-        LocalMotion provides s.motion,
+        LocalMotion provides (s.motion && !saver),
         LocalLight provides light,
         LocalNight provides night,
         LocalFeedback provides Feedback(s.haptics && !s.silentAt(hour), s.sound && !s.silentAt(hour)),
