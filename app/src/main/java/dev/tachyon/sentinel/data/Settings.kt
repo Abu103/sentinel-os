@@ -165,6 +165,8 @@ data class Settings(
     val showDock: Boolean = true,
     val showHint: Boolean = true,
     val showSlots: Boolean = true,
+    /** Widgets on DECK: the next event, power and weather cards under the readout pills. */
+    val deckWidgets: Boolean = true,
     /** COUNT: days to [countDate] (yyyy-mm-dd), under the name [countName]. */
     val countName: String = "T-MINUS",
     val countDate: String = "",

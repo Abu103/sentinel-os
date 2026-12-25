@@ -92,6 +92,9 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
                     HudText("OFF · ${s.homeStyle.name} HAS NO DOCK · THE UNITS HANDLE STAYS", size = 7.5.sp, color = t.dim, spacing = 0.14.em)
                 }
             }
+            Box(Modifier.padding(horizontal = Gap.Page)) {
+                ToggleRow("DECK WIDGETS", s.deckWidgets, hint = if (s.deckWidgets) "NEXT EVENT, POWER AND WEATHER CARDS ON THE DECK HOME" else "OFF · DECK SHOWS ITS READOUT PILLS ALONE") { v -> onUpdate { it.copy(deckWidgets = v) } }
+            }
             SoftLabel("INDEX STYLE", Modifier.padding(start = Gap.Page, end = Gap.Page, top = Gap.S), end = s.indexNow.name)
             Box(Modifier.padding(horizontal = Gap.Page)) {
                 ToggleRow("MATCH THE HOME", s.matchIndex, Modifier.testTag("matchHome"), hint = if (s.matchIndex) "THE INDEX CHANGES WITH THE HOME STYLE" else "YOUR PICK STAYS WHEN THE HOME CHANGES") { v -> onUpdate { it.matchHome(v) } }

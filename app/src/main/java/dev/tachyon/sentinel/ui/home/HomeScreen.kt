@@ -194,7 +194,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val styled = s.homeStyle != HomeStyle.SENTINEL
     val next by produceState<NextEvent?>(null, s.nextLine, styled, minute) { if (s.nextLine || styled) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
     val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, minute) {
-        if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
+        if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.homeStyle == HomeStyle.DECK) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
     }
     val hours by produceState<List<Long>?>(null, s.homeStyle, minute) { if (s.homeStyle == HomeStyle.SIGNAL) value = withContext(Dispatchers.IO) { screenTime(ctx) } }
     val dock = remember(ui.apps, s) { dockApps(ui.apps, s) }

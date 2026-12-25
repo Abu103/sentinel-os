@@ -192,7 +192,7 @@ private fun AppGrid(kit: HomeKit, apps: List<AppEntry>, columns: Int) = Column(v
 @Composable
 private fun ClockWidget(kit: HomeKit) {
     val t = LocalTokens.current; val wx = kit.atmos?.weather
-    Column(Modifier.fillMaxWidth().height(156.dp).softPanel(22.dp).padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+    Column(Modifier.fillMaxWidth().height(156.dp).softPanel(22.dp).padding(14.dp).testTag("widgetClock"), verticalArrangement = Arrangement.SpaceBetween) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
             HudButton(kit.tapClock, label = "The clock") { Ticking(kit.clock, size = 52.sp, color = t.fg, display = true, spacing = 0.01.em) { it.time } }
             HudButton(kit.tapWeather, label = "The weather") {
@@ -220,10 +220,11 @@ private fun Chip(text: String, icon: String? = null, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun NextWidget(kit: HomeKit, modifier: Modifier) {
+private fun NextWidget(kit: HomeKit, modifier: Modifier, dark: Boolean = false) {
     val t = LocalTokens.current; val accent = LocalAccent.current
+    val card = if (dark) Modifier.clip(RoundedCornerShape(22.dp)).background(t.bg) else Modifier.softPanel(22.dp)
     val plans = kit.plans.orEmpty().filter { it.at >= System.currentTimeMillis() }.take(2)
-    Column(modifier.softPanel(22.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier.then(card).padding(14.dp).testTag("widgetNext"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LitIcon(Lucide.CALENDAR, 26.dp)
         val shown = plans.map { clockOf(it.at) to it.title }.ifEmpty { listOfNotNull(kit.next?.let { clockOf(it.begin) to it.title }) }
         if (shown.isEmpty()) HudText("NOTHING NEXT", size = 8.sp, color = t.dim, spacing = 0.14.em)
@@ -237,9 +238,10 @@ private fun NextWidget(kit: HomeKit, modifier: Modifier) {
 }
 
 @Composable
-private fun PowerWidget(kit: HomeKit, modifier: Modifier) {
+private fun PowerWidget(kit: HomeKit, modifier: Modifier, dark: Boolean = false) {
     val t = LocalTokens.current; val level = kit.power?.level ?: 0
-    Column(modifier.softPanel(22.dp).padding(14.dp), Arrangement.Center, Alignment.Start) {
+    val card = if (dark) Modifier.clip(RoundedCornerShape(22.dp)).background(t.bg) else Modifier.softPanel(22.dp)
+    Column(modifier.then(card).padding(14.dp).testTag("widgetPower"), Arrangement.Center, Alignment.Start) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             HudText(if (kit.power?.charging == true) "CHARGING" else "PWR", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
             HudText(kit.pwr, size = 15.sp, display = true, spacing = 0.02.em, raw = true)
@@ -251,9 +253,10 @@ private fun PowerWidget(kit: HomeKit, modifier: Modifier) {
 }
 
 @Composable
-private fun WeatherWidget(kit: HomeKit, modifier: Modifier) {
+private fun WeatherWidget(kit: HomeKit, modifier: Modifier, dark: Boolean = false) {
     val wx = kit.atmos?.weather
-    HudButton(kit.tapWeather, modifier.softPanel(22.dp), label = "The weather") {
+    val card = if (dark) Modifier.clip(RoundedCornerShape(22.dp)).background(LocalTokens.current.bg) else Modifier.softPanel(22.dp)
+    HudButton(kit.tapWeather, modifier.then(card).testTag("widgetWeather"), label = "The weather") {
         Row(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             LitIcon(Lucide.CLOUD_SUN, 26.dp)
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -405,6 +408,14 @@ private fun ColumnScope.DeckHome(kit: HomeKit) {
             HudButton({ flipped = if (on) flipped - k else flipped + k }, Modifier.weight(1f).height(38.dp).clip(CircleShape).background(if (on) accent else t.bg), label = k) {
                 HudText(if (on) k else v, size = 9.sp, color = if (on) onColor(accent) else t.fg, spacing = 0.1.em, raw = !on)
             }
+        }
+    }
+    // widgets: the next event, the battery and the sky in DECK's own dark cards; away or empty, the cards say so
+    if (kit.s.deckWidgets) Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(132.dp), Arrangement.spacedBy(8.dp)) {
+        NextWidget(kit, Modifier.weight(1f).fillMaxHeight(), dark = true)
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PowerWidget(kit, Modifier.weight(1f).fillMaxWidth(), dark = true)
+            WeatherWidget(kit, Modifier.weight(1f).fillMaxWidth(), dark = true)
         }
     }
     // the media card: cover, song and a switch that plays and pauses
