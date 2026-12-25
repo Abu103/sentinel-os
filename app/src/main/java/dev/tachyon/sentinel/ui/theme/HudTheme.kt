@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Settings
+import dev.tachyon.sentinel.data.Feel
 import dev.tachyon.sentinel.data.silentAt
 import dev.tachyon.sentinel.data.saverOn
 import dev.tachyon.sentinel.data.IconStyle
@@ -39,6 +40,8 @@ val LocalAccent2 = staticCompositionLocalOf<Color?> { null }
 val LocalDisplayFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
 val LocalMotion = staticCompositionLocalOf { true }
+/** How fast animations run; SMOOTH is the original pace. */
+val LocalFeel = staticCompositionLocalOf { Feel.SMOOTH }
 val LocalLight = staticCompositionLocalOf { false }
 val LocalNight = staticCompositionLocalOf { false }
 /** True when the HUD speaks Portuguese; reading it redraws text when the language changes. */
@@ -114,6 +117,7 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         LocalDisplayFont provides display,
         LocalTextFont provides text,
         LocalMotion provides (s.motion && !saver),
+        LocalFeel provides s.feel,
         LocalLight provides light,
         LocalNight provides night,
         LocalFeedback provides Feedback(s.haptics && !s.silentAt(hour), s.sound && !s.silentAt(hour)),

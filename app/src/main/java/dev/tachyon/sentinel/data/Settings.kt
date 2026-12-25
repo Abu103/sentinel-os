@@ -33,6 +33,8 @@ enum class BlockLayout { STACK, ROW }
 enum class WordsStyle { PHRASE, POSTER, EXACT }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
+/** How fast the HUD moves: SNAPPY faster, SMOOTH as before, or CALM slower. */
+enum class Feel { SNAPPY, SMOOTH, CALM }
 
 /** How the SIGNALS panel lays its signals out. */
 enum class PanelStyle { ORIGINAL, CARDS, TIMELINE, STACKS }
@@ -98,6 +100,8 @@ data class Settings(
     val secs: Boolean = false,
     val date: DateFmt = DateFmt.DMY,
     val motion: Boolean = true,
+    /** How fast the HUD moves: SNAPPY, SMOOTH as before, or CALM. */
+    val feel: Feel = Feel.SMOOTH,
     // look
     val theme: Theme = Theme.DARK,
     val autoBy: AutoBy = AutoBy.SYSTEM,

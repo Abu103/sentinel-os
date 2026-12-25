@@ -123,6 +123,7 @@ import dev.tachyon.sentinel.data.AutoBy
 import dev.tachyon.sentinel.data.BarStyle
 import dev.tachyon.sentinel.data.BlockLayout
 import dev.tachyon.sentinel.data.Face
+import dev.tachyon.sentinel.data.Feel
 import dev.tachyon.sentinel.data.MAX_CITIES
 import dev.tachyon.sentinel.data.MediaMode
 import dev.tachyon.sentinel.data.Night
@@ -308,6 +309,13 @@ fun ColumnScope.DisplayPage(s: Settings, onUpdate: Update) {
                 rotate(a) { drawCircle(t.fg, 3.dp.toPx(), Offset(center.x, 0f)) }
             }
         }
+        OptionGroup("FEEL", choices(s.feel, Feel.SNAPPY to "SNAPPY", Feel.SMOOTH to "SMOOTH", Feel.CALM to "CALM") { v -> onUpdate { it.copy(feel = v) } }, 3,
+            hint = when {
+                !s.motion -> "MOTION IS OFF · FEEL APPLIES WHEN MOTION IS ON"
+                s.feel == Feel.SNAPPY -> "FASTER · QUICK TRANSITIONS"
+                s.feel == Feel.SMOOTH -> "THE USUAL PACE"
+                else -> "SLOWER · CALMER TRANSITIONS"
+            })
     }
 }
 
