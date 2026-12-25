@@ -259,6 +259,10 @@ data class Settings(
     val homeSlots: Map<HomeStyle, List<Readout?>> = emptyMap(),
     /** What SIGNAL's hourly card shows; hold it to change. */
     val hourChart: HourChart = HourChart.SCREEN,
+    /** Each APPEARANCE home's clock face ([faceOf]); a home not in the map wears its first. */
+    val homeFaces: Map<HomeStyle, StyleFace> = emptyMap(),
+    /** How SENTINEL's readouts row is drawn. */
+    val readoutStyle: ReadoutStyle = ReadoutStyle.TILES,
     /** Each home's bigger cards, changed by holding one ([cardsOf]). */
     val homeCards: Map<HomeStyle, List<HomeCard>> = emptyMap(),
     /** CLASSIC's pages, each a list of app keys and widgets ([Tile]); empty until the first edit, then it keeps what you made. */

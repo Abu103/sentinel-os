@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.ReadoutStyle
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -239,6 +240,8 @@ fun SystemConfig(
                 Section("10", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
                     ReadoutPicker(s, access, grants, onUpdate)
                     Group("LOOK") {
+                        OptionGroup("STYLE", choices(s.readoutStyle, ReadoutStyle.TILES to "TILES", ReadoutStyle.LINES to "LINES", ReadoutStyle.PILLS to "PILLS", ReadoutStyle.RINGS to "RINGS") { v -> onUpdate { it.copy(readoutStyle = v) } },
+                            4, hint = "TILES AS BEFORE · LINES ARE QUIET TEXT · PILLS ARE COMPACT · RINGS FILL AS THE VALUE GROWS")
                         ToggleRow("ICONS", s.readoutIcons, hint = "A SMALL BADGE ON EACH READOUT'S LINE · TAP A READOUT ON HOME FOR ITS DETAILS") { v -> onUpdate { it.copy(readoutIcons = v) } }
                     }
                     if (Readout.COUNT in s.slots) Group("COUNTDOWN") {

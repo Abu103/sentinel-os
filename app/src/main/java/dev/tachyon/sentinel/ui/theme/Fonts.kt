@@ -62,3 +62,6 @@ private fun res(id: Int) = FontFamily(Font(id))
 
 /** The heavy grotesk that TAPE, TERMINAL and SLAB always use, whatever typeface the rest of the HUD has. */
 val ArchivoBlack = FontFamily(Font(R.font.archivo_black))
+
+/** The soft serif a few APPEARANCE clocks (BRIEF's SENTENCE, SERIF and NEXT UP, POSTER's MASTHEAD) are set in. */
+val InstrumentSerif = FontFamily(Font(R.font.instrument_serif), Font(R.font.instrument_serif_italic, style = androidx.compose.ui.text.font.FontStyle.Italic))

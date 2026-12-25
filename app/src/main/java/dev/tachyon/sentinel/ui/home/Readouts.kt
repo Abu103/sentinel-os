@@ -1,5 +1,11 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.foundation.shape.CircleShape
+import dev.tachyon.sentinel.ui.softEdge
+import dev.tachyon.sentinel.ui.softFill
+import dev.tachyon.sentinel.data.ringLevel
+import dev.tachyon.sentinel.data.ReadoutStyle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import dev.tachyon.sentinel.ui.readableAccent
@@ -62,8 +68,9 @@ import dev.tachyon.sentinel.ui.theme.Gap
 @Composable
 fun Readouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier = Modifier, labels: Map<Readout, String> = emptyMap(), power: Power? = null,
     heading: State<Float?>? = null, sun: Float? = null, dataUsed: Float? = null, onOpen: ((Readout) -> Unit)? = null, icons: Boolean = false, sky: String? = null,
-    soft: Boolean = false, onHold: ((Int) -> Unit)? = null,
+    soft: Boolean = false, onHold: ((Int) -> Unit)? = null, style: ReadoutStyle = ReadoutStyle.TILES,
 ) {
+    if (style != ReadoutStyle.TILES) return StyledReadouts(slots, values, notifAlert, modifier, labels, power, onOpen, onHold, style, sky)
     if (soft) return SoftReadouts(slots, values, notifAlert, modifier, labels, power, heading, sun, dataUsed, onOpen, icons, sky, onHold)
     val line = LocalTokens.current.line(.3f); val accent = LocalAccent.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M)) {
@@ -116,6 +123,58 @@ private fun SoftReadouts(slots: List<Readout>, values: Map<Readout, String>, not
                 if (r == Readout.SUN) SunArc(sun)
                 if (r == Readout.DATA) dataUsed?.let { Meter(it) }
                 if (r == Readout.HDG && heading != null) HeadingTape(heading)
+            }
+        }
+    }
+}
+
+/** A tap opens the readout's details, a hold changes it. */
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.readoutTap(r: Readout, i: Int, onOpen: ((Readout) -> Unit)?, onHold: ((Int) -> Unit)?) = if (onOpen == null) this else
+    combinedClickable(onClickLabel = "${r.name} details", role = Role.Button, onLongClickLabel = "Change ${r.name}", onLongClick = onHold?.let { { it(i) } }) { onOpen(r) }
+
+/** READOUTS › STYLE's other three looks: quiet LINES, compact PILLS, and RINGS that fill as the value grows. */
+@Composable
+private fun StyledReadouts(slots: List<Readout>, values: Map<Readout, String>, notifAlert: Boolean, modifier: Modifier, labels: Map<Readout, String>, power: Power?,
+    onOpen: ((Readout) -> Unit)?, onHold: ((Int) -> Unit)?, style: ReadoutStyle, sky: String?) {
+    val t = LocalTokens.current; val accent = readableAccent()
+    val label = { r: Readout -> if (r == Readout.PWR && power?.charging == true) "CHARGING" else labels[r] ?: r.name }
+    val ink = { r: Readout -> if (r == Readout.NOTIF && notifAlert) accent else t.fg }
+    when (style) {
+        ReadoutStyle.LINES -> Column(modifier.fillMaxWidth()) {
+            slots.forEachIndexed { i, r ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(softEdge()))
+                Row(Modifier.fillMaxWidth().readoutTap(r, i, onOpen, onHold).testTag("readout_${r.name}").padding(horizontal = 2.dp, vertical = 11.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    HudText(label(r), size = 8.sp, color = t.dim, spacing = 0.2.em)
+                    HudText(values[r] ?: "--", size = 15.sp, display = true, spacing = 0.em, color = ink(r), raw = true)
+                }
+            }
+        }
+        ReadoutStyle.PILLS -> Row(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+            slots.forEachIndexed { i, r ->
+                Row(Modifier.weight(1f, fill = false).clip(CircleShape).background(softFill()).readoutTap(r, i, onOpen, onHold).testTag("readout_${r.name}")
+                    .padding(start = 9.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    LineIcon(readoutIcon(r, power?.charging == true, r == Readout.NOTIF && notifAlert, sky), size = 13.dp, color = accent, stroke = 2f)
+                    HudText(values[r] ?: "--", size = 12.sp, display = true, spacing = 0.em, color = ink(r), raw = true)
+                    HudText(label(r), size = 7.sp, color = t.dim, spacing = 0.16.em, scroll = false)
+                }
+            }
+        }
+        else -> Row(modifier.fillMaxWidth(), Arrangement.SpaceAround) {
+            val track = t.fg.copy(alpha = .1f); val fill = LocalAccent.current
+            slots.forEachIndexed { i, r ->
+                val v = values[r] ?: "--"; val k = if (r == Readout.PWR) (power?.level ?: 0) / 100f else ringLevel(r, v)
+                Column(Modifier.readoutTap(r, i, onOpen, onHold).testTag("readout_${r.name}"), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(74.dp), Alignment.Center) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val w = 5.dp.toPx(); val at = Offset(w / 2, w / 2); val sz = Size(size.width - w, size.height - w)
+                            drawArc(track, 0f, 360f, false, at, sz, style = Stroke(w))
+                            drawArc(fill, -90f, 360f * k, false, at, sz, style = Stroke(w, cap = StrokeCap.Round))
+                        }
+                        HudText(v, Modifier.padding(horizontal = 8.dp), size = 13.sp, display = true, spacing = 0.em, color = ink(r), raw = true, scroll = false)
+                    }
+                    HudText(label(r), Modifier.padding(top = 8.dp), size = 7.sp, color = t.dim, spacing = 0.18.em)
+                }
             }
         }
     }
