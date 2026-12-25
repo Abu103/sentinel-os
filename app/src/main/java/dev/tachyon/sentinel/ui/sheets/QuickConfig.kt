@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -157,10 +160,10 @@ private val tabIcons = mapOf(QuickTab.CHRONO to Lucide.CLOCK, QuickTab.VIEW to L
 private fun TabTile(tab: QuickTab, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
     val lift by animateDpAsState(if (on) (-2).dp else 0.dp, motion(220), label = "lift")
-    HudButton(onClick, modifier.offset(y = lift).height(58.dp).clip(RoundedCornerShape(16.dp)).background(if (on) t.fg else t.line(.05f)).testTag("qtab_${tab.name}"), label = tab.name) {
+    HudButton(onClick, modifier.offset(y = lift).height(58.dp).clip(RoundedCornerShape(16.dp)).background(if (on) picked() else t.line(.05f)).testTag("qtab_${tab.name}"), label = tab.name) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            LineIcon(tabIcons.getValue(tab), size = 17.dp, color = if (on) t.bg else accent, stroke = 2f)
-            HudText(tab.name, size = 7.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+            LineIcon(tabIcons.getValue(tab), size = 17.dp, color = if (on) onPicked() else accent, stroke = 2f)
+            HudText(tab.name, size = 7.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
         }
     }
 }
@@ -176,10 +179,10 @@ private fun Lit(icon: String, size: androidx.compose.ui.unit.Dp) {
 @Composable
 private fun Pick(label: String, on: Boolean, modifier: Modifier, tag: String? = null, height: androidx.compose.ui.unit.Dp = 62.dp, onClick: () -> Unit, top: @Composable (Color) -> Unit) {
     val t = LocalTokens.current
-    HudButton(onClick, modifier.height(height).clip(RoundedCornerShape(16.dp)).background(if (on) t.fg else t.line(.05f)).then(if (tag != null) Modifier.testTag(tag) else Modifier), label = label) {
+    HudButton(onClick, modifier.height(height).clip(RoundedCornerShape(16.dp)).background(if (on) picked() else t.line(.05f)).then(if (tag != null) Modifier.testTag(tag) else Modifier), label = label) {
         Column(Modifier.fillMaxSize().padding(10.dp), Arrangement.SpaceBetween) {
-            top(if (on) t.bg else t.fg)
-            HudText(label, size = 7.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em, maxLines = 1)
+            top(if (on) onPicked() else t.fg)
+            HudText(label, size = 7.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em, maxLines = 1)
         }
     }
 }
@@ -340,8 +343,8 @@ private fun <T : Enum<T>> Chips(options: List<T>, picked: T, tag: String, onPick
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { v ->
             val on = v == picked
-            HudButton({ onPick(v) }, Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(if (on) t.fg else t.line(.05f)).testTag("${tag}_${v.name}"), label = v.name) {
-                HudText(v.name, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+            HudButton({ onPick(v) }, Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(if (on) picked() else t.line(.05f)).testTag("${tag}_${v.name}"), label = v.name) {
+                HudText(v.name, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
             }
         }
     }

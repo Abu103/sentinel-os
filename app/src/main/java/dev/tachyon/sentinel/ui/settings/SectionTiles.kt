@@ -145,6 +145,8 @@ import dev.tachyon.sentinel.ui.sheets.CitySearch
 import dev.tachyon.sentinel.ui.sheets.Update
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.readableAccent
+import dev.tachyon.sentinel.ui.LitIcon
 import dev.tachyon.sentinel.ui.theme.LocalMotion
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.delay
@@ -191,15 +193,13 @@ private fun SectionTile(num: String, title: String, s: Settings, modifier: Modif
     HudButton(onOpen, modifier.height(118.dp).clip(shape).background(t.panel).border(1.dp, t.line(.12f), shape).testTag("section_$title"), label = "Open $title") {
         Column(Modifier.fillMaxSize().padding(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(ink.copy(alpha = .14f)), Alignment.Center) {
-                    sectionIcons[title]?.let { LineIcon(it, size = 20.dp, color = ink, stroke = 2f) }
-                }
+                sectionIcons[title]?.let { LitIcon(it, 40.dp) }
                 Spacer(Modifier.weight(1f))
                 Box(Modifier.padding(start = Gap.S), Alignment.TopEnd) { value() }
             }
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                HudText(num, size = 8.sp, color = t.mute)
+                HudText(num, size = 8.sp, color = readableAccent(t.panel))
                 HudText(title, size = 11.sp, display = true, spacing = 0.05.em, maxLines = 1)
             }
             HudText(tileLines[title].orEmpty(), Modifier.padding(top = 4.dp), size = 7.sp, color = t.dim, spacing = 0.12.em, maxLines = 2)
@@ -211,7 +211,8 @@ private fun SectionTile(num: String, title: String, s: Settings, modifier: Modif
 @Composable
 private fun LiveValue(title: String, s: Settings, apps: List<AppEntry>, access: Access, g: Grants, backups: List<String>) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val ink = if (s.accentIcons) accent else t.fg
-    @Composable fun Word(text: String) = HudText(text, size = 8.sp, color = t.dim, spacing = 0.14.em, maxLines = 1)
+    // a count reads in the accent, any other word stays quiet
+    @Composable fun Word(text: String) = HudText(text, size = 8.sp, color = if (text.firstOrNull()?.isDigit() == true) readableAccent(t.panel) else t.dim, spacing = 0.14.em, maxLines = 1)
     when (title) {
         "DISPLAY" -> Word(if (s.look == dev.tachyon.sentinel.data.AppLook.SOFT) s.theme.name else "${s.theme.name} · CLASSIC")
         "PALETTE" -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

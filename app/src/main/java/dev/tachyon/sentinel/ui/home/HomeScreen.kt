@@ -94,6 +94,7 @@ import dev.tachyon.sentinel.data.briefingDue
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.background
 import java.time.LocalDate
 import java.time.LocalTime
@@ -248,7 +249,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             // without the header, the clock and everything under it move up into its room
             if (s.showHeader) {
                 Header(s, { clock.value.ss })
-                Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.hatch) t.fg else t.bg.copy(alpha = 0f), height = 6.dp)
+                Hatch(Modifier.padding(top = Gap.L).width(90.dp), color = if (s.hatch) LocalAccent.current else t.bg.copy(alpha = 0f), height = 6.dp)
             }
             if (track != null && s.media == MediaMode.TAB && vm.mediaTab)
                 MediaFace(track, vm::media, expand, dismiss, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.Xl), s)
@@ -285,12 +286,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             val pill = (if (s.soft) Modifier.background(softFill(), CircleShape).softBorder(CircleShape) else Modifier.border(1.dp, t.edgeOr(t.fg.copy(alpha = .18f)), CircleShape))
             @Composable fun Units(modifier: Modifier) = HudButton({ vm.open(View.INDEX) }, modifier.height(36.dp).testTag("unitsHandle"), label = "Open the INDEX") {
                 Row(Modifier.padding(horizontal = Gap.M, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(Gap.S), verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon(Icons.UP, size = 10.dp, color = t.soft)
-                    HudText("${unitCount(ui.apps, s)} UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
+                    LineIcon(Icons.UP, size = 10.dp, color = readableAccent(t.bg))
+                    HudText("${unitCount(ui.apps, s)}", size = 9.sp, color = readableAccent(t.bg), spacing = 0.35.em, raw = true)
+                    HudText("UNITS", size = 9.sp, color = t.soft, spacing = 0.35.em)
                 }
             }
             @Composable fun Search(modifier: Modifier) = HudButton({ vm.open(View.SEARCH) }, modifier.size(36.dp).testTag("homeSearch"), label = "Search") {
-                LineIcon(Lucide.SEARCH, size = 13.dp, color = t.soft)
+                LineIcon(Lucide.SEARCH, size = 13.dp, color = readableAccent(t.bg))
             }
             val back = Modifier.background(t.bg.copy(alpha = .78f), CircleShape).then(pill)
             when (s.homeSearch) {

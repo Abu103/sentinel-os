@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import dev.tachyon.sentinel.data.IconShape
 import dev.tachyon.sentinel.ui.FavMark
 import dev.tachyon.sentinel.ui.theme.FreshPalettes
@@ -418,7 +421,7 @@ private fun Segments(modifier: Modifier = Modifier, content: @Composable RowScop
 @Composable
 private fun Segment(on: Boolean, modifier: Modifier, tag: String, label: String, enabled: Boolean = true, onClick: () -> Unit, content: @Composable (Color) -> Unit) {
     val t = LocalTokens.current
-    HudButton({ if (enabled) onClick() }, modifier.height(34.dp).clip(RoundedCornerShape(10.dp)).background(if (on) t.fg else Color.Transparent).testTag(tag), label = label) { content(if (on) t.bg else t.fg) }
+    HudButton({ if (enabled) onClick() }, modifier.height(34.dp).clip(RoundedCornerShape(10.dp)).background(if (on) picked() else Color.Transparent).testTag(tag), label = label) { content(if (on) onPicked() else t.fg) }
 }
 
 private val sampleIcons = listOf(Lucide.PALETTE, Lucide.HOME, Lucide.CALENDAR, Lucide.ATMOS, Lucide.COMPASS, Lucide.GAUGE, Lucide.BELL_DOT, Lucide.SEARCH)
@@ -429,8 +432,8 @@ private fun StyleCards(s: Settings, onUpdate: Update) {
     val t = LocalTokens.current; val look = LocalIconLook.current; val ctx = LocalContext.current
     val pack by produceState(look.pack ?: IconPack.loaded) { if (value == null) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() } }
     @Composable fun Card(style: UiIcons, modifier: Modifier, icons: List<String>) {
-        val on = s.uiIcons == style; val shape = RoundedCornerShape(18.dp); val ink = if (on) t.bg else t.fg
-        HudButton({ onUpdate { it.copy(uiIcons = style) } }, modifier.clip(shape).background(if (on) t.fg else t.line(.06f)).testTag("icons_${style.name}"), label = "${style.label} icons") {
+        val on = s.uiIcons == style; val shape = RoundedCornerShape(18.dp); val ink = if (on) onPicked() else t.fg
+        HudButton({ onUpdate { it.copy(uiIcons = style) } }, modifier.clip(shape).background(if (on) picked() else t.line(.06f)).testTag("icons_${style.name}"), label = "${style.label} icons") {
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 CompositionLocalProvider(LocalIconLook provides look.copy(style = style, pack = pack, sharp = look.sharp && style != UiIcons.SENTINEL && !style.core)) {
                     Row(Modifier.fillMaxWidth(), if (icons.size > 4) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp)) { icons.forEach { LineIcon(it, size = 20.dp, color = ink, stroke = 2f) } }
@@ -570,10 +573,10 @@ private fun PaletteCard(p: Palette, s: Settings, light: Boolean, modifier: Modif
 @Composable
 private fun Chip(text: String, on: Boolean, tag: String, fav: Boolean = false, onClick: () -> Unit) {
     val t = LocalTokens.current
-    HudButton(onClick, Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(if (on) t.fg else t.line(.08f)).testTag(tag), label = text) {
+    HudButton(onClick, Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(if (on) picked() else t.line(.08f)).testTag(tag), label = text) {
         Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            if (fav) FavMark(true, size = 11.dp, color = if (on) t.bg else LocalAccent.current)
-            HudText(text, size = 9.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em)
+            if (fav) FavMark(true, size = 11.dp, color = if (on) onPicked() else LocalAccent.current)
+            HudText(text, size = 9.sp, color = if (on) onPicked() else t.fg, spacing = 0.14.em)
         }
     }
 }

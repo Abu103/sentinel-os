@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import dev.tachyon.sentinel.ui.theme.LocalPt
 import dev.tachyon.sentinel.data.tr
 import dev.tachyon.sentinel.data.sentence
@@ -219,7 +222,7 @@ fun HudSwitch(on: Boolean, modifier: Modifier = Modifier) {
     val t = LocalTokens.current
     // an unhurried slide, so the knob is seen travelling across
     val x by animateFloatAsState(if (on) 1f else 0f, motion(380), label = "switch")
-    val track by animateColorAsState(if (on) t.fg else t.line(.16f).compositeOver(t.bg), motion(380), label = "track")
+    val track by animateColorAsState(if (on) picked() else t.line(.16f).compositeOver(t.bg), motion(380), label = "track")
     Canvas(modifier.size(50.dp, 28.dp)) {
         val pad = 3.dp.toPx(); val knob = size.height - 2 * pad
         drawRoundRect(track, cornerRadius = CornerRadius(6.dp.toPx()))

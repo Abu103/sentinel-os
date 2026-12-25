@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -89,8 +92,8 @@ fun GestureCards(gestures: List<GestureSpec>, names: Map<Action, String>, onUpda
                     FlowRow(Modifier.fillMaxWidth().padding(start = 58.dp, top = Gap.M), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         g.options.forEach { a ->
                             val on = a == g.current; val chip = RoundedCornerShape(12.dp)
-                            HudButton({ onUpdate { g.set(it, a) } }, Modifier.height(36.dp).clip(chip).background(if (on) t.fg else t.fg.copy(alpha = .07f), chip).testTag("gesture${i}_$a")) {
-                                HudText(names.getValue(a), Modifier.padding(horizontal = 13.dp), size = 9.sp, color = if (on) t.bg else t.fg, spacing = 0.2.em)
+                            HudButton({ onUpdate { g.set(it, a) } }, Modifier.height(36.dp).clip(chip).background(if (on) picked() else t.fg.copy(alpha = .07f), chip).testTag("gesture${i}_$a")) {
+                                HudText(names.getValue(a), Modifier.padding(horizontal = 13.dp), size = 9.sp, color = if (on) onPicked() else t.fg, spacing = 0.2.em)
                             }
                         }
                     }

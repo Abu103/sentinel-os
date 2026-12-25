@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import dev.tachyon.sentinel.data.HomeSearch
 import dev.tachyon.sentinel.data.Action
 import dev.tachyon.sentinel.data.TapTo
@@ -187,8 +190,8 @@ fun LiftTile(name: String, on: Boolean, onClick: () -> Unit, modifier: Modifier 
 @Composable
 fun SwitchTile(name: String, on: Boolean, modifier: Modifier = Modifier, icon: String? = null, height: Dp = 54.dp, onClick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(14.dp)
-    val fill by animateColorAsState(if (on) t.fg else t.line(.06f), label = "tile")
-    val ink = if (on) t.bg else t.fg
+    val fill by animateColorAsState(if (on) picked() else t.line(.06f), label = "tile")
+    val ink = if (on) onPicked() else t.fg
     HudButton(onClick, modifier.height(height).clip(shape).background(fill).semantics { stateDescription = if (on) "On" else "Off" }.testTag("tile_$name"), label = name) {
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.spacedBy(Gap.M, if (icon == null) Alignment.CenterHorizontally else Alignment.Start), Alignment.CenterVertically) {
             icon?.let { LineIcon(it, size = 15.dp, color = ink) }
@@ -692,8 +695,8 @@ private fun minutesAgo(at: Long): String = ((System.currentTimeMillis() - at) / 
 @Composable
 private fun FeelTile(name: String, icon: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val t = LocalTokens.current; val shape = RoundedCornerShape(20.dp)
-    val fill by animateColorAsState(if (on) t.fg else t.line(.06f), label = "feel")
-    val ink = if (on) t.bg else t.fg
+    val fill by animateColorAsState(if (on) picked() else t.line(.06f), label = "feel")
+    val ink = if (on) onPicked() else t.fg
     val shake = remember { Animatable(0f) }
     LaunchedEffect(on) { if (on) { for (x in listOf(-2f, 2f, -1f, 1f, 0f)) shake.animateTo(x, tween(50)) } }
     HudButton(onClick, modifier.height(96.dp).clip(shape).background(fill).semantics { stateDescription = if (on) "On" else "Off" }.testTag("toggle_$name"), label = name) {

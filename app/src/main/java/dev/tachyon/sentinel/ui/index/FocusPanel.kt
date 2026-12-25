@@ -117,7 +117,7 @@ fun BoxScope.FocusPanel(letter: Char, apps: List<AppEntry>, s: Settings, held: B
     // a wide gap before the strip, so a thumb sliding down the letters doesn't land on an app
     Column(Modifier.matchParentSize().padding(start = Gap.Page, end = StripWidth + 56.dp, bottom = if (held) 0.dp else 64.dp).pointerInput(Unit) { detectTapGestures { } }.testTag("focusPanel")) {
         Row(Modifier.padding(bottom = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.Bottom) {
-            HudText("$letter", size = 84.sp, display = true, spacing = (-0.02).em)
+            HudText("$letter", size = 84.sp, display = true, spacing = (-0.02).em, color = LocalAccent.current)
             Column(Modifier.padding(bottom = Gap.S), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 HudText(if (apps.isEmpty()) "EMPTY" else "${apps.size} UNIT${if (apps.size > 1) "S" else ""}", size = 8.sp, color = t.dim, spacing = 0.2.em)
                 HudText(if (held) "SLIDE OFF THE STRIP TO PICK" else "TAP ONE TO OPEN", size = 8.sp, color = t.dim, spacing = 0.2.em)

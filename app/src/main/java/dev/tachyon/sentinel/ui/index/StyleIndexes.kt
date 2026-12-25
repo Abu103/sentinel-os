@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.picked
+import dev.tachyon.sentinel.ui.onPicked
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -398,8 +401,8 @@ private fun DeckIndex(kit: IndexKit) {
             Row(Modifier.padding(start = 64.dp), Arrangement.spacedBy(6.dp)) {
                 listOf("A–Z" to false, "MOST" to true).forEach { (word, pick) ->
                     val on = most == pick
-                    HudButton({ most = pick }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) t.fg else t.bg), label = word) {
-                        HudText(word, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+                    HudButton({ most = pick }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg), label = word) {
+                        HudText(word, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
                     }
                 }
             }
@@ -465,8 +468,8 @@ private fun BriefIndex(kit: IndexKit) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp)) {
             (listOf<AppCategory?>(null) + kinds).forEach { k ->
                 val on = kind == k
-                HudButton({ kind = k }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) t.fg else t.bg), label = k?.title ?: "ALL") {
-                    HudText(k?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 11.dp), size = 7.5.sp, color = if (on) t.bg else t.fg, spacing = 0.16.em)
+                HudButton({ kind = k }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg), label = k?.title ?: "ALL") {
+                    HudText(k?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 11.dp), size = 7.5.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
                 }
             }
         }
