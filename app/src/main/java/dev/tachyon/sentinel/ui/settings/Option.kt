@@ -242,10 +242,10 @@ fun switchRing(track: Color, light: Color, dark: Color): Color = if (contrast(li
 
 /** A setting that is either on or off: its name, and a switch at the end of the row. */
 @Composable
-fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, hint: String? = null, onChange: (Boolean) -> Unit) {
+fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, hint: String? = null, tag: String? = null, onChange: (Boolean) -> Unit) {
     val t = LocalTokens.current; val rows = LocalSeat.current != Seat.ALONE
     HudButton({ onChange(!on) }, modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { stateDescription = if (on) "On" else "Off" }
-        .testTag("toggle_" + label.substringBefore(" ·")), label = label) {
+        .testTag(tag ?: ("toggle_" + label.substringBefore(" ·"))), label = label) {
         SettingRow(hint) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
@@ -368,7 +368,7 @@ private val sectionWords = mapOf(
     "READOUTS" to "direction north percent battery level slots battery power pwr charging net network wifi speed notif notifications steps wx weather storage alarm next calendar heading compass hdg rain uv sunscreen air quality pollution aqi moon phase day passed temp temperature hot ram memory screen time usage style lines pills rings",
     "DOCK" to "favorites favourites dock style brackets rail minimal tray slots icon size labels names swipe action gesture",
     "GESTURES" to "shortcut shortcuts actions swipe up down double tap hold lock signals quick swipe left swipe right side page weather page month agenda page system page checkup page dock swipe across the dock base",
-    "INDEX" to "app list all apps find folders folder group app icons list apps drawer half sheet sheet bottom pull handle over home search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip focus search letter auto launch open automatically unique match smart recent recents latest launched history focus mode allowed work profile work apps tab",
+    "INDEX" to "app list all apps find folders folder group app icons list apps drawer half sheet sheet bottom pull handle over home search sort packages keyboard focus enter launch filters remember alphabet letters scroll strip focus search letter auto launch open automatically unique match pause immediate anywhere smart recent recents latest launched history focus mode allowed work profile work apps tab",
     "HIDDEN UNITS" to "hide hidden apps unhide",
     "SIGNALS" to "dont disturb focus silence stealth unread messages alerts notifications badges dots preview text silent run do not disturb dnd mute quiet glow edge light flash new signal arrive",
     "SYSTEM" to "vibrate click beep noise noises audio intro splash upgrade newer download update updates check github new version beta haptics vibration sound sounds ui tap animation status bar navigation nav bar boot sequence start startup",

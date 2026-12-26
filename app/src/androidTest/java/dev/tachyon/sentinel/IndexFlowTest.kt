@@ -141,6 +141,20 @@ class IndexFlowTest {
         assertEquals("pkg.gmail/.Main#0", launched)
     }
 
+    @Test fun autoLaunchOpensForASubstringAnywhere() {
+        host(Settings(autoLaunch = true))
+        rule.onNodeWithTag("query").performTextInput("il")
+        rule.waitUntil(2_000) { launched == "pkg.gmail/.Main#0" }
+        assertEquals("pkg.gmail/.Main#0", launched)
+    }
+
+    @Test fun autoLaunchWithoutPauseOpensImmediately() {
+        host(Settings(autoLaunch = true, autoLaunchPause = false))
+        rule.onNodeWithTag("query").performTextInput("gm")
+        rule.waitUntil(2_000) { launched == "pkg.gmail/.Main#0" }
+        assertEquals("pkg.gmail/.Main#0", launched)
+    }
+
     @Test fun autoLaunchNeverOpensAnAmbiguousQuery() {
         host(Settings(autoLaunch = true))
         rule.onNodeWithTag("query").performTextInput("cal")

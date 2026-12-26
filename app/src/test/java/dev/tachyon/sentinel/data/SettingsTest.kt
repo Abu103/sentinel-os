@@ -210,6 +210,12 @@ class SettingsTest {
         assertEquals(1234L, kept.focusUntil)
     }
 
+    @Test fun autoLaunchPauseDefaultsOnAndKeepsItsChoice() {
+        assertEquals(true, Settings().autoLaunchPause)
+        assertEquals(Settings(autoLaunchPause = false), decodeSettings(encodeSettings(Settings(autoLaunchPause = false))))
+        assertEquals(true, decodeSettings("""{"autoLaunch":true}""").autoLaunchPause)
+    }
+
     @Test fun oldDayNightLooksLoadAsHourSlots() {
         val s = decodeSettings("""{"palette":"BASE","theme":"DARK","nightFrom":22,"nightTo":7,"dayPalette":"DAY","nightPalette":"NIGHT","dayWallpaper":"RINGS","nightWallpaper":"STARS"}""")
         assertEquals(listOf(LookSlot(7, "DAY", Theme.DARK, Wallpaper.RINGS), LookSlot(22, "NIGHT", Theme.DARK, Wallpaper.STARS)), s.lookSlots.sortedBy { it.hour })

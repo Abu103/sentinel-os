@@ -1266,10 +1266,13 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
             }
         }
         ToggleRow("AUTO LAUNCH", s.autoLaunch, hint = when {
-            s.autoLaunch -> "TYPING A UNIQUE APP NAME OPENS IT AFTER A SHORT PAUSE"
+            s.autoLaunch -> "TYPE ANY PART OF A UNIQUE APP NAME TO OPEN IT"
             s.enterLaunch -> "OFF · PRESS GO TO OPEN THE FIRST MATCH"
             else -> "OFF"
         }) { v -> onUpdate { it.copy(autoLaunch = v) } }
+        if (s.autoLaunch) ToggleRow("PAUSE BEFORE OPENING", s.autoLaunchPause, hint = if (s.autoLaunchPause) "WAIT A MOMENT BEFORE OPENING A UNIQUE MATCH" else "OPEN THE UNIQUE MATCH AT ONCE", tag = "autoLaunchPause") { v ->
+            onUpdate { it.copy(autoLaunchPause = v) }
+        }
     }
 }
 

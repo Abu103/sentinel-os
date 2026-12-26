@@ -407,6 +407,16 @@ class SettingsFlowTest {
         rule.onNode(hasTestTag("palette_NORD") and hasText("NEW")).assertDoesNotExist()
     }
 
+    @Test fun searchPauseFindsIndexAndAutoLaunchPauseToggleUpdates() {
+        host(Settings(autoLaunch = true)) { s, update -> SystemConfig(s, apps, update, {}) }
+        rule.onNodeWithTag("settingsSearch").performTextInput("pause")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("section_INDEX"))
+        rule.onNodeWithTag("section_INDEX").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("autoLaunchPause"))
+        rule.onNodeWithTag("autoLaunchPause").assertExists().performClick()
+        rule.runOnIdle { assertFalse(current.autoLaunchPause) }
+    }
+
     @Test fun hiddenAppsHideFromTheLittleIndexAndComeBackFromTheirTile() {
         host(Settings(hidden = listOf(apps[0].key))) { s, update -> SystemConfig(s, apps, update, {}) }
         open("HIDDEN UNITS")

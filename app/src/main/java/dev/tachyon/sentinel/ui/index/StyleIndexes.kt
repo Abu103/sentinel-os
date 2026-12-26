@@ -163,11 +163,13 @@ fun StyledIndex(
     val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
     fun dismiss() { keyboard?.hide(); focusManager.clearFocus() }
     val launch = { key: String -> armed = false; dismiss(); onLaunch(key) }
-    // AUTO LAUNCH: a typed name only one app starts with opens it after a short pause
-    LaunchedEffect(armed, s.autoLaunch, query, list) {
+    // AUTO LAUNCH: a typed name naming one app opens it, after the pause when that setting is on
+    LaunchedEffect(armed, s.autoLaunch, s.autoLaunchPause, query, list) {
         if (!armed || !s.autoLaunch) return@LaunchedEffect
         val target = autoLaunchTarget(list, s, query) ?: return@LaunchedEffect
-        delay(AUTO_LAUNCH_DELAY_MS); armed = false; launch(target.key)
+        if (s.autoLaunchPause) delay(AUTO_LAUNCH_DELAY_MS)
+        armed = false
+        launch(target.key)
     }
     val kit = IndexKit(apps, list, s, uses, lasts, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus)
     Box(Modifier.fillMaxSize().imePadding().background(t.bg.copy(alpha = .95f)).testTag("index_${style.name}")) {

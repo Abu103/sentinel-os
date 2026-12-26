@@ -65,7 +65,7 @@ import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.calc
 import dev.tachyon.sentinel.data.calcText
 import dev.tachyon.sentinel.data.label
-import dev.tachyon.sentinel.data.visibleApps
+import dev.tachyon.sentinel.data.searchUnits
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -102,9 +102,8 @@ fun find(q: String, apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, c
     val privatePkgs = apps.filter { it.key in s.privateApps }.map { it.pkg }.toSet()
     return Found(
         calc(t)?.let(::calcText),
-        // the best match first: names starting with the words, then the rest, most used first within each
-        visibleApps(shown, s.copy(favFilter = false, catFilter = null), t, unlocked = true, uses)
-            .sortedWith(compareBy<AppEntry> { !it.label(s).startsWith(t, ignoreCase = true) }.thenByDescending { uses[it.key] ?: 0 }),
+        // the best fuzzy match first, most used first within each rank
+        searchUnits(shown, s, t, uses),
         cuts.filter { (a, c) -> a.key !in s.privateApps && (c.label.contains(t, true) || "${a.label(s)} ${c.label}".contains(t, true)) }.take(6),
         signals.filter { it.pkg !in privatePkgs && (it.title.contains(t, true) || (s.previews && it.text.contains(t, true))) }.take(4),
         sectionGroups.values.flatten().filter { it.contains(t, true) || (tileLines[it] ?: "").contains(t, true) },
@@ -152,12 +151,12 @@ fun GlobalSearch(
     fun keep() { val q = query.trim(); if (q.isNotEmpty()) onUpdate { it.copy(recentSearches = (listOf(q) + it.recentSearches.filter { r -> !r.equals(q, true) }).take(6)) } }
     fun go(intent: Intent) { keep(); runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     fun launch(key: String) { keep(); onLaunch(key) }
-    // AUTO LAUNCH, as in the INDEX: after a pause, open the one app the typed query names; only once you've typed here
+    // AUTO LAUNCH, as in the INDEX: after the pause (unless off), open the one app the typed query names; only once you've typed here
     var armed by remember { mutableStateOf(false) }
-    LaunchedEffect(armed, s.autoLaunch, query, apps) {
+    LaunchedEffect(armed, s.autoLaunch, s.autoLaunchPause, query, apps) {
         if (!armed || !s.autoLaunch) return@LaunchedEffect
         val target = autoLaunchTarget(apps, s, query) ?: return@LaunchedEffect
-        delay(AUTO_LAUNCH_DELAY_MS)
+        if (s.autoLaunchPause) delay(AUTO_LAUNCH_DELAY_MS)
         armed = false
         launch(target.key)
     }
