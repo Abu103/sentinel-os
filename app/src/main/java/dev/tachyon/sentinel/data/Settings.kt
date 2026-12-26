@@ -363,16 +363,25 @@ fun decodeSettings(text: String?): Settings =
     if (text == null) Settings(toured = false)
     // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one;
     // double-tap no longer locks (1.3), so a double-tap that did opens SIGNALS
-    else try { json.decodeFromString<Settings>(withoutDash(text)).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
+    else try { json.decodeFromString<Settings>(withoutGone(text)).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
         doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
         // the weather page's own switch (1.3 betas) became the swipe right in GESTURES
         swipeRight = if ("\"weatherPage\":false" in text) Action.NONE else it.swipeRight,
         slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
 
-/** DASH left in 1.3: its entries in the per-home maps go before loading, since a home that no longer exists can't be read and would reset everything. */
-private fun withoutDash(text: String): String = if ("\"DASH\"" !in text) text else runCatching {
+/**
+ * Homes and clocks that left in 1.3 (DASH, BRIEF's old faces) go from the per-home maps before loading, since a name that no
+ * longer exists can't be read and would reset everything.
+ */
+private val gone = listOf("DASH", "SENTENCE", "DAY_BAR", "SUN_ARC", "NEXT_UP", "SERIF", "GREETING", "DAY_RING", "WORK_HOURS", "UP_NEXT", "WEEK", "TWO_ZONES").map { "\"$it\"" }
+
+private fun withoutGone(text: String): String = if (gone.none { it in text }) text else runCatching {
+    val faces = StyleFace.entries.map { it.name }.toSet()
     val o = json.parseToJsonElement(text).jsonObject
-    JsonObject(o.mapValues { (k, v) -> if (k in listOf("homeSlots", "homeFaces", "homeCards") && v is JsonObject) JsonObject(v - "DASH") else v }).toString()
+    JsonObject(o.mapValues { (k, v) ->
+        if (k !in listOf("homeSlots", "homeFaces", "homeCards") || v !is JsonObject) v
+        else JsonObject((v - "DASH").filterValues { k != "homeFaces" || (it as? kotlinx.serialization.json.JsonPrimitive)?.content in faces })
+    }).toString()
 }.getOrDefault(text)
 
 /** A font kept where it may not go (Major Mono as labels from before 1.1, say) falls back to that slot's default. */

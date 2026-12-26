@@ -173,7 +173,7 @@ private fun ColumnScope.CardSheet(kit: HomeKit, i: Int, close: () -> Unit) {
     }
 }
 
-/** [home]'s six clocks as live thumbnails, the one it wears ringed; a tap puts it on. */
+/** [home]'s clocks as live thumbnails, the one it wears ringed; a tap puts it on. */
 @Composable
 private fun FaceSheet(kit: HomeKit, home: HomeStyle, close: () -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val now = kit.s.faceOf(home)
@@ -192,6 +192,7 @@ private fun FaceSheet(kit: HomeKit, home: HomeStyle, close: () -> Unit) {
                     }
                 }
             }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }

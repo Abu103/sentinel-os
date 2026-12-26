@@ -8,7 +8,8 @@ import kotlin.test.assertTrue
 class StyleFaceTest {
     @Test fun everyHomeButSentinelHasSixFacesOfItsOwn() {
         HomeStyle.entries.filter { it != HomeStyle.SENTINEL }.forEach { h ->
-            assertEquals(6, facesFor(h).size, "$h")
+            // BRIEF has its plain time plus six off the desk
+            assertEquals(if (h == HomeStyle.BRIEF) 7 else 6, facesFor(h).size, "$h")
             assertTrue(facesFor(h).all { it.home == h })
         }
         assertTrue(facesFor(HomeStyle.SENTINEL).isEmpty())
@@ -24,6 +25,11 @@ class StyleFaceTest {
         assertEquals(StyleFace.SWEEP, picked.faceOf(HomeStyle.SIGNAL))
         // a face saved under the wrong home (an edited code) falls back to that home's first
         assertEquals(StyleFace.LINE, Settings(homeFaces = mapOf(HomeStyle.BRIEF to StyleFace.LCD)).faceOf(HomeStyle.BRIEF))
+    }
+
+    @Test fun aClockThatLeftFallsBackWithoutLosingTheRest() {
+        val s = decodeSettings("""{"homeFaces":{"BRIEF":"SERIF","DECK":"FLIP"},"accent":4294198070}""")
+        assertEquals(StyleFace.LINE, s.faceOf(HomeStyle.BRIEF)); assertEquals(StyleFace.FLIP, s.faceOf(HomeStyle.DECK)); assertEquals(4294198070, s.accent)
     }
 
     @Test fun ringsFillFromTheShownValue() {

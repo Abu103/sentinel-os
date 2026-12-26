@@ -10,9 +10,9 @@ enum class StyleFace(val home: HomeStyle, val title: String, val seconds: Boolea
     LAYERED(HomeStyle.DECK, "LAYERED"), TICKET(HomeStyle.DECK, "TICKET", true), LCD(HomeStyle.DECK, "LCD", true),
     STACK(HomeStyle.POSTER, "STACK"), HEADLINE(HomeStyle.POSTER, "HEADLINE"), WORDS(HomeStyle.POSTER, "WORDS"),
     OUTLINE(HomeStyle.POSTER, "OUTLINE"), GRID(HomeStyle.POSTER, "GRID"), MASTHEAD(HomeStyle.POSTER, "MASTHEAD"),
-    LINE(HomeStyle.BRIEF, "LINE"), SENTENCE(HomeStyle.BRIEF, "SENTENCE"), DAY_BAR(HomeStyle.BRIEF, "DAY BAR"),
-    SUN_ARC(HomeStyle.BRIEF, "SUN ARC"), NEXT_UP(HomeStyle.BRIEF, "NEXT UP"), SERIF(HomeStyle.BRIEF, "SERIF"),
-    BAND_STACK(HomeStyle.BANDS, "STACKED"), DAY_FILL(HomeStyle.BANDS, "DAY FILL"), BLOCKS(HomeStyle.BANDS, "BLOCKS"),
+    LINE(HomeStyle.BRIEF, "TIME"), DATE_PAGE(HomeStyle.BRIEF, "DATE PAGE"), RECEIPT(HomeStyle.BRIEF, "RECEIPT"), TAG(HomeStyle.BRIEF, "TAG"),
+    NOTE(HomeStyle.BRIEF, "NOTE"), WATCH(HomeStyle.BRIEF, "WATCH"), ODOMETER(HomeStyle.BRIEF, "ODOMETER"),
+    BAND_STACK(HomeStyle.BANDS, "BIG"), DAY_FILL(HomeStyle.BANDS, "DAY FILL"), BLOCKS(HomeStyle.BANDS, "BLOCKS"),
     ROWS(HomeStyle.BANDS, "ROWS", true), TIMELINE(HomeStyle.BANDS, "TIMELINE"), ACCENT_BAND(HomeStyle.BANDS, "ACCENT", true),
 }
 

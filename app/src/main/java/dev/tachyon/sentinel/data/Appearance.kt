@@ -14,15 +14,15 @@ val HomeStyle.index get() = IndexStyle.entries[ordinal]
 
 /**
  * The readouts a home shows, each one changed by holding it. SENTINEL's are the three of READOUTS (10); POSTER's
- * table can also show the seconds, saved as null. BANDS' are blocks as tall as their values.
+ * table can also show the seconds, saved as null. BANDS' are the lines of its white sheet.
  */
 fun defaultSlots(h: HomeStyle): List<Readout?> = when (h) {
     HomeStyle.CLASSIC -> listOf(Readout.WX, Readout.RAIN)
     HomeStyle.SIGNAL -> listOf(Readout.PWR, Readout.NET, Readout.ALARM)
     HomeStyle.DECK -> listOf(Readout.PWR, Readout.NOTIF, Readout.STEPS, Readout.NEXT, Readout.WX, Readout.SUN)
     HomeStyle.POSTER -> listOf(Readout.PWR, Readout.WX, Readout.NOTIF, Readout.NEXT, Readout.RAIN, null)
-    HomeStyle.BRIEF -> listOf(Readout.WX, Readout.NEXT, Readout.PWR)
-    HomeStyle.BANDS -> listOf(Readout.DAY, Readout.PWR)
+    HomeStyle.BRIEF -> listOf(Readout.WX, Readout.PWR, Readout.NOTIF)
+    HomeStyle.BANDS -> listOf(Readout.DAY, Readout.PWR, Readout.WX, Readout.NEXT, Readout.STEPS, Readout.NOTIF)
     HomeStyle.SENTINEL -> emptyList()
 }
 
@@ -46,8 +46,7 @@ enum class HomeCard(val title: String) {
 fun defaultCards(h: HomeStyle): List<HomeCard> = when (h) {
     HomeStyle.SIGNAL -> listOf(HomeCard.ORB, HomeCard.CHART)
     HomeStyle.DECK -> listOf(HomeCard.PLAYER, HomeCard.WEATHER)
-    HomeStyle.BRIEF -> listOf(HomeCard.WEATHER, HomeCard.PLAYER)
-    HomeStyle.BANDS -> listOf(HomeCard.WEATHER, HomeCard.PLAYER)
+    HomeStyle.BRIEF, HomeStyle.BANDS -> listOf(HomeCard.PLAYER)
     HomeStyle.SENTINEL, HomeStyle.CLASSIC, HomeStyle.POSTER -> emptyList()
 }
 
