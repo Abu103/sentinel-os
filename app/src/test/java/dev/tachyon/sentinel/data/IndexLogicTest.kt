@@ -301,25 +301,11 @@ class IndexLogicTest {
         assertEquals(true, chipKeeps(personal, "ALL", Settings()))
     }
 
-    @Test fun focusModeShowsOnlyAllowedAppsAndKeepsPrivateOut() {
-        val s = Settings(focus = true, focusAllow = listOf(maps.key, gmail.key))
-        assertEquals(listOf("Gmail", "Maps"), names(visibleApps(all, s, "", true, emptyMap())))
-        assertEquals(listOf("Gmail", "Maps"), names(visibleApps(all, s, "a", true, emptyMap())))
-        assertEquals(emptyList(), names(visibleApps(all, Settings(focus = true), "", true, emptyMap())))
-        // other screens can ask for the full list while FOCUS MODE is on
-        assertEquals(listOf("Calculator", "Gmail", "Maps", "Phone"), names(visibleApps(all, s, "", true, emptyMap(), focus = false)))
-        // private or hidden units never come back through the allow list
-        val denied = s.copy(privateApps = listOf(maps.key), hidden = listOf(gmail.key))
-        assertEquals(emptyList(), names(visibleApps(all, denied, "", true, emptyMap())))
-    }
-
-    @Test fun focusModeNarrowsRecentAndPrunesAllowList() {
-        val s = Settings(focus = true, focusAllow = listOf(maps.key))
+    @Test fun timedFocusLeavesTheIndexWholeAndPrunesSavedApps() {
+        val s = Settings(focusApps = listOf(maps.key, "gone/.Main#0"), focusUntil = Long.MAX_VALUE)
+        assertEquals(listOf("Calculator", "Gmail", "Maps", "Phone"), names(visibleApps(all, s, "", true, emptyMap())))
         val lasts = mapOf(maps.key to 10L, gmail.key to 20L)
-        assertEquals(listOf(maps.key), recentKeys(lasts, s, setOf(maps.key, gmail.key)))
-        val picked = Settings().toggleFocusAllow(maps.key).toggleFocusAllow(calc.key)
-        assertEquals(listOf(maps.key, calc.key), picked.focusAllow)
-        assertEquals(listOf(maps.key), picked.toggleFocusAllow(calc.key).focusAllow)
-        assertEquals(listOf(maps.key), picked.pruned(setOf(maps.key)).focusAllow)
+        assertEquals(listOf(gmail.key, maps.key), recentKeys(lasts, s, setOf(maps.key, gmail.key)))
+        assertEquals(listOf(maps.key), s.pruned(setOf(maps.key)).focusApps)
     }
 }

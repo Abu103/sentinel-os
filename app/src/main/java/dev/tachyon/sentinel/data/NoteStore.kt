@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.map
 
 private val Context.notes by preferencesDataStore("note")
 
-/** The quick note: one line of anything, under the clock until it is cleared. */
+/** The home note: one line of anything, under the clock until it is cleared. */
 class NoteStore(private val context: Context) {
     val note: Flow<String> = context.notes.data.map { it[KEY] ?: "" }
 

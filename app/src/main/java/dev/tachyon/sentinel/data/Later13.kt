@@ -23,7 +23,9 @@ fun saverActive(mode: SaverLook, level: Int?, charging: Boolean, androidSaver: B
 /** The settings as shown right now: a scheduled look, BEDTIME and the battery saver look laid over what's saved. */
 fun Settings.shownAt(hour: Int, saver: Boolean): Settings {
     var s = this
-    lookAt(lookSlots, hour)?.let { s = s.copy(palette = it.palette, theme = it.theme) }
+    lookAt(lookSlots, hour)?.let { slot ->
+        s = s.copy(palette = slot.palette, theme = slot.theme, wallpaper = if (slot.wallpaper == Wallpaper.NONE) s.wallpaper else slot.wallpaper)
+    }
     if (bedtime && inWindow(hour, bedFrom, bedTo)) s = s.copy(silent = s.silent || bedSilent, night = if (bedRed) Night.ON else s.night)
     if (saver) s = s.copy(oled = true, wallpaper = Wallpaper.NONE, motion = false, viz = false)
     return s

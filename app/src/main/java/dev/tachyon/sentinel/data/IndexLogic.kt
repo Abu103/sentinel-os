@@ -7,7 +7,7 @@ const val AUTO_LAUNCH_MIN = 2
 const val AUTO_LAUNCH_DELAY_MS = 400L
 
 fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Boolean, uses: Map<String, Int>,
-                lasts: Map<String, Long> = emptyMap(), focus: Boolean = true): List<AppEntry> {
+                lasts: Map<String, Long> = emptyMap()): List<AppEntry> {
     val q = query.trim()
     val byLabel = compareBy<AppEntry> { it.label(s) }
     val order = when (s.sort) {
@@ -21,7 +21,7 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
     }
     return apps.filter { a ->
         val shown = a.key !in s.privateApps && (a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch))))
-        shown && (!focus || !s.focus || a.key in s.focusAllow) && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
+        shown && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
             (q.isEmpty() || a.label(s).contains(q, ignoreCase = true) || a.name.contains(q, ignoreCase = true))
     }.sortedWith(order)
 }
@@ -51,9 +51,9 @@ fun autoLaunchTarget(apps: List<AppEntry>, s: Settings, query: String): AppEntry
     return exact.singleOrNull() ?: matches.singleOrNull()
 }
 
-/** The four apps launched last, newest first, for the INDEX's recent row; keys that are gone, hidden, private or outside FOCUS MODE stay out. */
+/** The four apps launched last, newest first, for the INDEX's recent row; keys that are gone, hidden or private stay out. */
 fun recentKeys(lasts: Map<String, Long>, s: Settings, installed: Set<String>, n: Int = 4): List<String> =
-    lasts.entries.filter { it.key in installed && it.key !in s.hidden && it.key !in s.privateApps && (!s.focus || it.key in s.focusAllow) }
+    lasts.entries.filter { it.key in installed && it.key !in s.hidden && it.key !in s.privateApps }
         .sortedByDescending { it.value }.take(n).map { it.key }
 
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
@@ -71,7 +71,7 @@ fun Settings.pruned(existing: Set<String>): Settings = copy(
     customIcons = customIcons.filterKeys { it in existing },
     hidden = hidden.filter { it in existing },
     privateApps = privateApps.filter { it in existing },
-    focusAllow = focusAllow.filter { it in existing },
+    focusApps = focusApps.filter { it in existing },
     order = order.filter { it in existing },
     labels = labels.filterKeys { it in existing },
     categories = categories.filterKeys { it in existing },
@@ -119,9 +119,6 @@ fun letterIndex(labels: List<String>): Map<Char, Int> = buildMap { labels.forEac
 
 /** Moves a unit into PRIVATE or back out. */
 fun Settings.togglePrivate(key: String) = copy(privateApps = if (key in privateApps) privateApps - key else privateApps + key)
-
-/** Adds a unit to FOCUS MODE's allowed set or takes it out. */
-fun Settings.toggleFocusAllow(key: String) = copy(focusAllow = if (key in focusAllow) focusAllow - key else focusAllow + key)
 
 /** The private units, in name order. */
 fun privateUnits(apps: List<AppEntry>, s: Settings) = apps.filter { it.key in s.privateApps }.sortedBy { it.label(s) }

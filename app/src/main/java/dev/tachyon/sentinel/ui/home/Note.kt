@@ -61,8 +61,8 @@ fun NoteSheet(note: String, onSave: (String) -> Unit, onClear: () -> Unit, onClo
     Sheet(onClose, edge = softEdge()) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                HudText("QUICK NOTE", size = 16.sp, display = true, spacing = 0.06.em)
-                Caption("ONE LINE UNDER THE CLOCK · MAX 60")
+                HudText("HOME NOTE", size = 16.sp, display = true, spacing = 0.06.em)
+                Caption("ONE LINE UNDER THE CLOCK ON HOME · MAX 60")
             }
             SoftSquare(Icons.CLOSE, "Close", onClose, Modifier.testTag("noteClose"))
         }

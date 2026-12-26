@@ -157,7 +157,7 @@ import dev.tachyon.sentinel.ui.sheets.DockLook
 import dev.tachyon.sentinel.ui.sheets.DockApps
 import dev.tachyon.sentinel.data.indexNow
 
-private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.NOTE to "QUICK NOTE", Action.FOCUS to "FOCUS MODE", Action.WEATHER to "WEATHER PAGE", Action.MONTH to "MONTH", Action.AGENDA to "AGENDA", Action.SYSTEM to "SYSTEM", Action.CHECKUP to "CHECKUP", Action.NONE to "NONE")
+private val actions = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "QUICK CFG", Action.FULL to "FULL CFG", Action.SILENT to "SILENT RUN", Action.SEARCH to "SEARCH", Action.NOTE to "SIGNALS NOTE", Action.FOCUS to "FOCUS MODE", Action.WEATHER to "WEATHER PAGE", Action.MONTH to "MONTH", Action.AGENDA to "AGENDA", Action.SYSTEM to "SYSTEM", Action.CHECKUP to "CHECKUP", Action.NONE to "NONE")
 
 /** The full SYSTEM CONFIG page: sections 01–21 in four groups, each opening on its own page. */
 @Composable
@@ -305,12 +305,12 @@ fun SystemConfig(
             item {
                 Section("17", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · FOCUS MODE") {
                     // CHECKUP: a health check for the phone, on a page of its own
-                    HudButton(onCheckup, Modifier.fillMaxWidth().testTag("openCheckup"), label = "Open CHECKUP") {
+                    HudButton(onCheckup, Modifier.fillMaxWidth().testTag("openCheckupFromSettings"), label = "Open CHECKUP") {
                         Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                             LitIcon(Lucide.SHIELD, 30.dp)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 HudText("CHECKUP", size = 11.sp, spacing = 0.16.em)
-                                HudText("BATTERY, STORAGE, TEMPERATURE AND UPDATES", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
+                                HudText("BATTERY, STORAGE, TEMPERATURE AND SYSTEM", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
                             }
                             LineIcon(Icons.RIGHT, size = 14.dp, color = LocalTokens.current.dim)
                         }

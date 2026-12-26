@@ -29,10 +29,11 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.BuildConfig
 import dev.tachyon.sentinel.data.Action
+import dev.tachyon.sentinel.data.CheckState
 import dev.tachyon.sentinel.data.Release
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.UpdateChannel
-import dev.tachyon.sentinel.data.checkupRows
+import dev.tachyon.sentinel.data.checkupSummary
 import dev.tachyon.sentinel.data.dataText
 import dev.tachyon.sentinel.data.fuelText
 import dev.tachyon.sentinel.data.spanText
@@ -52,6 +53,7 @@ import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.LitIcon
 import dev.tachyon.sentinel.ui.Lucide
+import dev.tachyon.sentinel.ui.rememberCheckup
 import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
@@ -93,8 +95,8 @@ fun SystemPage(s: Settings, onClose: () -> Unit, onPage: (Action) -> Unit) {
     val battery by Battery.state.collectAsState()
     BackHandler(onBack = onClose)
     val updateLine = updateTip(snap.update?.tag, !snap.updateOff)
-    val checks = checkupRows(battery?.level, battery?.charging == true, battery?.tempC, snap.storage.usedPct, snap.version, snap.update?.tag, !snap.updateOff)
-    val warnCount = checks.count { it.warn }
+    val checks by rememberCheckup()
+    val warnCount = checks?.count { it.state == CheckState.WATCH } ?: 0
     Column(Modifier.fillMaxSize().background(t.bg).testTag("systemPage")) {
         SidePageHeader(Action.SYSTEM, "SYSTEM", onClose, onPage)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gap.Page).padding(bottom = Gap.Xl), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -117,8 +119,8 @@ fun SystemPage(s: Settings, onClose: () -> Unit, onPage: (Action) -> Unit) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
                     LitIcon(Lucide.SHIELD, 30.dp, hot = warnCount > 0)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        HudText(if (warnCount == 0) "ALL CLEAR" else "$warnCount TO CHECK", size = 9.sp, color = if (warnCount > 0) accent else t.fg, spacing = 0.16.em)
-                        HudText("BATTERY · STORAGE · UPDATES · TEMPERATURE", size = 7.sp, color = t.dim, spacing = 0.14.em)
+                        HudText(checks?.let(::checkupSummary) ?: "CHECKING…", size = 9.sp, color = if (warnCount > 0) accent else t.fg, spacing = 0.16.em)
+                        HudText("BATTERY · STORAGE · TEMPERATURE · SYSTEM", size = 7.sp, color = t.dim, spacing = 0.14.em)
                     }
                 }
                 HudButton({ onPage(Action.CHECKUP) }, Modifier.fillMaxWidth().height(42.dp).clip(RoundedCornerShape(13.dp)).background(t.fg).testTag("openCheckup"), label = "Open the checkup") {

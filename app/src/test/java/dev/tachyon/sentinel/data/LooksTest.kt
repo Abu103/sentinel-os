@@ -2,72 +2,19 @@ package dev.tachyon.sentinel.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class LooksTest {
-    @Test fun nightWindowWrapsAndHoldsItsHours() {
-        val wrap = Settings(nightFrom = 22, nightTo = 7, dayPalette = "DAY", nightPalette = "NIGHT")
-        assertEquals("NIGHT", scheduledPalette(wrap, 22))
-        assertEquals("NIGHT", scheduledPalette(wrap, 23))
-        assertEquals("NIGHT", scheduledPalette(wrap, 0))
-        assertEquals("NIGHT", scheduledPalette(wrap, 6))
-        assertEquals("DAY", scheduledPalette(wrap, 7))
-        assertEquals("DAY", scheduledPalette(wrap, 12))
-        assertEquals("DAY", scheduledPalette(wrap, 21))
-        val daytime = Settings(nightFrom = 13, nightTo = 18, dayPalette = "DAY", nightPalette = "NIGHT")
-        assertEquals("NIGHT", scheduledPalette(daytime, 13))
-        assertEquals("DAY", scheduledPalette(daytime, 12))
-        assertEquals("DAY", scheduledPalette(daytime, 18))
-    }
-
-    @Test fun scheduledPaletteFallsBackToTheHandPickedOne() {
-        val s = Settings(palette = "BASE")
-        assertEquals("BASE", scheduledPalette(s, 12))
-        assertEquals("BASE", scheduledPalette(s, 23))
-        assertEquals("DAY", scheduledPalette(s.copy(dayPalette = "DAY"), 12))
-        assertEquals("NIGHT", scheduledPalette(s.copy(nightPalette = "NIGHT"), 23))
-    }
-
-    @Test fun scheduledWallpaperFallsBackToTheHandPickedOne() {
-        val s = Settings(wallpaper = Wallpaper.LANES, dayWallpaper = Wallpaper.NONE, nightWallpaper = Wallpaper.NONE)
-        assertEquals(Wallpaper.LANES, scheduledWallpaper(s, 12))
-        assertEquals(Wallpaper.LANES, scheduledWallpaper(s, 23))
-        val both = s.copy(dayWallpaper = Wallpaper.RINGS, nightWallpaper = Wallpaper.STARS)
-        assertEquals(Wallpaper.RINGS, scheduledWallpaper(both, 12))
-        assertEquals(Wallpaper.STARS, scheduledWallpaper(both, 23))
-        assertEquals(Wallpaper.STARS, scheduledWallpaper(both, 2))
-        assertEquals(Wallpaper.LANES, scheduledWallpaper(s.copy(dayWallpaper = Wallpaper.RINGS), 23))
-    }
-
-    @Test fun schedulesLooksKnowsWhenAnySlotIsSet() {
-        assertFalse(Settings().schedulesLooks())
-        assertTrue(Settings(dayPalette = "DAY").schedulesLooks())
-        assertTrue(Settings(nightPalette = "NIGHT").schedulesLooks())
-        assertTrue(Settings(dayWallpaper = Wallpaper.RINGS).schedulesLooks())
-        assertTrue(Settings(nightWallpaper = Wallpaper.STARS).schedulesLooks())
-    }
-
-    @Test fun scheduledLookSwapsPaletteAndWallpaperByHour() {
-        val s = Settings(palette = "BASE", wallpaper = Wallpaper.LANES, dayPalette = "DAY", nightPalette = "NIGHT",
-            dayWallpaper = Wallpaper.RINGS, nightWallpaper = Wallpaper.STARS, nightFrom = 22, nightTo = 7)
-        val day = scheduledLook(s, 12)
-        assertEquals("DAY", day.palette); assertEquals(Wallpaper.RINGS, day.wallpaper)
-        val night = scheduledLook(s, 23)
-        assertEquals("NIGHT", night.palette); assertEquals(Wallpaper.STARS, night.wallpaper)
-        val fallback = scheduledLook(Settings(palette = "BASE", wallpaper = Wallpaper.LANES), 12)
-        assertEquals("BASE", fallback.palette); assertEquals(Wallpaper.LANES, fallback.wallpaper)
-    }
-
-    @Test fun glowRisesHoldsAndFades() {
-        assertEquals(0f, glowAlpha(-1))
-        assertEquals(0f, glowAlpha(0))
-        assertEquals(.225f, glowAlpha(60), .001f)
-        assertEquals(.45f, glowAlpha(120))
-        assertEquals(.45f, glowAlpha(499))
-        assertEquals(.225f, glowAlpha(950), .001f)
-        assertEquals(0f, glowAlpha(1400))
-        assertEquals(0f, glowAlpha(1401))
+    @Test fun scheduledSlotsTakeOverPaletteThemeAndWallpaperByHour() {
+        val slots = listOf(LookSlot(7, "DAY", Theme.LIGHT, Wallpaper.RINGS), LookSlot(22, "NIGHT", Theme.DARK, Wallpaper.NONE))
+        val s = Settings(palette = "BASE", theme = Theme.DARK, wallpaper = Wallpaper.LANES, lookSlots = slots)
+        val day = s.shownAt(12, saver = false)
+        assertEquals("DAY", day.palette); assertEquals(Theme.LIGHT, day.theme); assertEquals(Wallpaper.RINGS, day.wallpaper)
+        val night = s.shownAt(23, saver = false)
+        assertEquals("NIGHT", night.palette); assertEquals(Theme.DARK, night.theme); assertEquals(Wallpaper.LANES, night.wallpaper)
+        val beforeFirst = s.shownAt(3, saver = false)
+        assertEquals("NIGHT", beforeFirst.palette); assertEquals(Theme.DARK, beforeFirst.theme); assertEquals(Wallpaper.LANES, beforeFirst.wallpaper)
+        val hand = Settings(palette = "BASE", theme = Theme.LIGHT, wallpaper = Wallpaper.LANES).shownAt(12, saver = false)
+        assertEquals("BASE", hand.palette); assertEquals(Theme.LIGHT, hand.theme); assertEquals(Wallpaper.LANES, hand.wallpaper)
     }
 
     @Test fun byDayGroupsFromTheStart() {

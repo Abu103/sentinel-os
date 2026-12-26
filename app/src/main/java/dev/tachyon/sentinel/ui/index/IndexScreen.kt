@@ -38,6 +38,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animate
 import kotlin.math.roundToInt
 import dev.tachyon.sentinel.ui.home.warmIcons
+import dev.tachyon.sentinel.ui.home.greyed
+import dev.tachyon.sentinel.data.focusLocked
 import dev.tachyon.sentinel.ui.LineIcon
 import dev.tachyon.sentinel.ui.Icons
 import androidx.compose.animation.core.tween
@@ -140,8 +142,13 @@ fun IndexScreen(
         IndexSheet(onClose) { IndexScreen(apps, s.copy(indexAsSheet = false), uses, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, unlock, style, preview, lasts) }
         return
     }
+    // FOCUS MODE: locked apps stay listed, their icons greyed until the session ends
+    val focusNow = remember(s.focusUntil) { System.currentTimeMillis() }
+    val appIcon: (String) -> ImageBitmap? = { key ->
+        icon(key)?.let { if (!preview && focusLocked(s, key, focusNow)) greyed(it) else it }
+    }
     // APPEARANCE (07): the other styles draw the INDEX their own way
-    if (style != IndexStyle.SENTINEL) return StyledIndex(style, apps, s, uses, lasts, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, preview)
+    if (style != IndexStyle.SENTINEL) return StyledIndex(style, apps, s, uses, lasts, appIcon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, preview)
     // PRIVATE opens with the fingerprint and closes again whenever the INDEX does
     var unlocked by remember { mutableStateOf(false) }
     val t = LocalTokens.current
@@ -153,8 +160,8 @@ fun IndexScreen(
     var work by rememberSaveable { mutableStateOf(false) }
     val hasWork = apps.any { it.userId != 0 }
     val list = remember(all, work, hasWork) { all.filter { !hasWork || (it.userId != 0) == work } }
-    val counts = remember(apps, s.hidden, s.categories, s.focus, s.focusAllow) {
-        apps.filter { it.key !in s.hidden && (!s.focus || it.key in s.focusAllow) }.groupingBy { it.type(s) }.eachCount()
+    val counts = remember(apps, s.hidden, s.categories) {
+        apps.filter { it.key !in s.hidden }.groupingBy { it.type(s) }.eachCount()
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (s.autoFocus && !preview) focus.requestFocus() }
@@ -256,19 +263,19 @@ fun IndexScreen(
         // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
         LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
             val recent = s.recentApps.mapNotNull { k -> apps.firstOrNull { it.key == k } }.take(5)
-            if (s.recentRow && query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, icon, launch) { dismiss(); onHold(it) } }
+            if (s.recentRow && query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, appIcon, launch) { dismiss(); onHold(it) } }
             folders.forEach { (name, inside) ->
-                item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
+                item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, appIcon.takeIf { s.indexIcons }) }
             }
             itemsIndexed(loose, key = { _, a -> a.key }, contentType = { _, _ -> "unit" }) { i, a ->
                 if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
-                IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, icon.takeIf { s.indexIcons })
+                IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, appIcon.takeIf { s.indexIcons })
             }
-            // PRIVATE waits at the end, behind the fingerprint; FOCUS MODE and the WORK chip keep it out
+            // PRIVATE waits at the end, behind the fingerprint; the WORK chip keeps it out
             val secret = privateUnits(apps, s)
-            if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null && !work && !s.focus) item(key = "private") {
+            if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null && !work) item(key = "private") {
                 PrivateCard(secret, unlocked, { unlock { unlocked = true } }, { unlocked = false }) { inside ->
-                    inside.forEachIndexed { i, a -> IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, null, icon.takeIf { s.indexIcons }) }
+                    inside.forEachIndexed { i, a -> IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, null, appIcon.takeIf { s.indexIcons }) }
                 }
             }
             // settings live at the very end of the list, after the last app
@@ -291,15 +298,11 @@ fun IndexScreen(
                 }
             }
             if (list.isEmpty()) item {
-                val note = when {
-                    s.focus && s.focusAllow.isEmpty() -> "FOCUS MODE // PICK APPS IN SETTINGS"
-                    s.favFilter && query.isBlank() -> "NO FAVORITES // HOLD A UNIT TO ADD"
-                    else -> "NO MATCH // REFINE QUERY"
-                }
-                HudText(note, Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
+                HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
+                    Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
             }
         }
-        if (s.focusSearch) FocusLayer(focusState, list, s, icon, launch) { dismiss(); onHold(it) }
+        if (s.focusSearch) FocusLayer(focusState, list, s, appIcon, launch) { dismiss(); onHold(it) }
         // made once, reading the newest list and launcher when used, so the strip never restarts its gesture
         val latest by rememberUpdatedState(Triple(list, s, launch))
         val hooks = remember(focusState) { focusState.hooks({ latest.first }, { latest.second }) { latest.third(it) } }.takeIf { s.focusSearch }

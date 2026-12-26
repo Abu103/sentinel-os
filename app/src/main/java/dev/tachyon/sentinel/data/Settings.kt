@@ -7,9 +7,11 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonNames
+import kotlinx.serialization.json.jsonObject
 
 /** Faces removed in 1.1 load as their closest replacement: ARCS and RADAR as DIAL, MIN and SPLIT as SLAB. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -79,9 +81,9 @@ enum class MotionFeel(val k: Float) { SNAPPY(.7f), SMOOTH(1f), CALM(1.45f) }
 enum class AutoBackup(val days: Int) { OFF(0), DAILY(1), WEEKLY(7) }
 /** When the battery saver look takes over: never, below 20%, or whenever Android's own saver is on. */
 enum class SaverLook { OFF, AT_20, WITH_ANDROID }
-/** One SCHEDULED LOOKS slot: from [hour], this palette and side. */
+/** One SCHEDULED LOOKS slot: from [hour], this palette and side; a wallpaper other than NONE replaces the hand-picked one. */
 @kotlinx.serialization.Serializable
-data class LookSlot(val hour: Int, val palette: String, val theme: Theme)
+data class LookSlot(val hour: Int, val palette: String, val theme: Theme, val wallpaper: Wallpaper = Wallpaper.NONE)
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }
 /** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
@@ -121,11 +123,6 @@ data class Settings(
     val night: Night = Night.OFF,
     val nightFrom: Int = 22,
     val nightTo: Int = 7,
-    /** Scheduled looks: a palette and wallpaper for the day and for the night, on the night clock. */
-    val dayPalette: String = "",
-    val nightPalette: String = "",
-    val dayWallpaper: Wallpaper = Wallpaper.NONE,
-    val nightWallpaper: Wallpaper = Wallpaper.NONE,
     val accent: Long = SENTINEL_RED,
     /** A second accent for markers and bars that fill up; off, everything wears [accent]. Null picks the palette's pair. */
     val twoAccents: Boolean = false,
@@ -159,7 +156,7 @@ data class Settings(
     /** When APPLY was last tapped: Android's home screen takes the wallpaper, with its accent and dim, only then. */
     val wpApplied: Long = 0,
     // home
-    /** The quick note under the clock, when there is one; editing it opens from its own tap. */
+    /** HOME NOTE: the line under the clock, when there is one; editing it opens from its own tap. */
     val showNote: Boolean = true,
     val slots: List<Readout> = listOf(Readout.PWR, Readout.NOTIF, Readout.NET),
     /** The header's cut: FULL as before, MINIMAL for the unit and status line only, or OFF. An old showHeader off wears OFF. */
@@ -237,9 +234,6 @@ data class Settings(
     val autoLaunch: Boolean = false,
     /** The INDEX opens as a half-sheet drawer over home instead of taking the whole screen. */
     val indexAsSheet: Boolean = false,
-    /** FOCUS MODE: the INDEX shows only the apps in [focusAllow]. */
-    val focus: Boolean = false,
-    val focusAllow: List<String> = emptyList(),
     val listHidden: Boolean = false,
     val hiddenSearch: Boolean = true,
     /** Keep TYPE and ★ filters between visits to the INDEX; off resets them each time it opens. */
@@ -248,7 +242,7 @@ data class Settings(
     val backupFolder: String = "",
     /** BACKUP runs by itself this often into [backupFolder], keeping the newest 5 of its own. */
     val autoBackup: AutoBackup = AutoBackup.OFF,
-    /** QUICK NOTE: short notes pinned at the top of SIGNALS until cleared, newest first. */
+    /** SIGNALS QUICK NOTE: short notes pinned at the top of SIGNALS until cleared, newest first. */
     val quickNotes: List<String> = emptyList(),
     /** RECENT ROW: the last apps opened, newest first, shown at the top of the INDEX while [recentRow] is on. */
     val recentApps: List<String> = emptyList(), val recentRow: Boolean = true,
@@ -391,7 +385,36 @@ fun decodeSettings(text: String?): Settings =
         doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
         // the weather page's own switch (1.3 betas) became the swipe right in GESTURES
         swipeRight = if ("\"weatherPage\":false" in text) Action.NONE else it.swipeRight,
-        slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes().headerCut(text) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+        slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes().headerCut(text).migratedFocus(text).migratedLooks(text) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+
+private const val LEGACY_FOCUS_MS = 90L * 60_000L
+/** 1.3 beta: FOCUS MODE was a persistent switch with an allow list; it now runs as a timed session with [focusApps]. */
+private fun Settings.migratedFocus(text: String): Settings {
+    if ("\"focus\"" !in text && "\"focusAllow\"" !in text) return this
+    val o = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return this
+    if (o.containsKey("focusApps") || o.containsKey("focusUntil")) return this
+    val allow = (o["focusAllow"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList()
+    val wasOn = (o["focus"] as? JsonPrimitive)?.content == "true"
+    return copy(focusApps = allow, focusUntil = if (wasOn && allow.isNotEmpty()) System.currentTimeMillis() + LEGACY_FOCUS_MS else 0)
+}
+
+/** 1.3 beta: scheduled looks keyed on the night clock become the hour-based [lookSlots], carrying their wallpaper along. */
+private fun Settings.migratedLooks(text: String): Settings {
+    if (lookSlots.isNotEmpty()) return this
+    if ("\"dayPalette\"" !in text && "\"nightPalette\"" !in text && "\"dayWallpaper\"" !in text && "\"nightWallpaper\"" !in text) return this
+    val o = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return this
+    fun s(k: String) = (o[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    fun w(k: String) = s(k)?.let { name -> Wallpaper.entries.firstOrNull { it.name == name } } ?: Wallpaper.NONE
+    fun p(name: String) = name.takeIf { it.isNotBlank() }?.let { movedTo[it]?.ifEmpty { "SENTINEL" } ?: it } ?: palette
+    val day = s("dayPalette").orEmpty()
+    val night = s("nightPalette").orEmpty()
+    val dayWall = w("dayWallpaper")
+    val nightWall = w("nightWallpaper")
+    if (day.isBlank() && night.isBlank() && dayWall == Wallpaper.NONE && nightWall == Wallpaper.NONE) return this
+    val daySlot = LookSlot(nightTo, p(day), theme, dayWall)
+    val slots = if (nightFrom == nightTo) listOf(daySlot) else listOf(daySlot, LookSlot(nightFrom, p(night), theme, nightWall))
+    return copy(lookSlots = slots)
+}
 
 /**
  * Homes and clocks that left in 1.3 (DASH, BRIEF's old faces) go from the per-home maps before loading, since a name that no

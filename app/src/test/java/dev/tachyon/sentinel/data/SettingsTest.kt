@@ -2,6 +2,7 @@ package dev.tachyon.sentinel.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SettingsTest {
     @Test fun defaultsMatchMockup() {
@@ -191,5 +192,33 @@ class SettingsTest {
         assertEquals(false, Settings().accentFromArt)
         assertEquals(Settings(dayLine = true), decodeSettings(encodeSettings(Settings(dayLine = true))))
         assertEquals(Settings(accentFromArt = true), decodeSettings(encodeSettings(Settings(accentFromArt = true))))
+    }
+
+    @Test fun oldFocusSwitchLoadsAsTimedFocusApps() {
+        val now = System.currentTimeMillis()
+        val on = decodeSettings("""{"focus":true,"focusAllow":["a/b#0","c/d#0"]}""")
+        assertEquals(listOf("a/b#0", "c/d#0"), on.focusApps)
+        assertTrue(on.focusUntil >= now + 89 * 60_000L)
+        val off = decodeSettings("""{"focus":false,"focusAllow":["a/b#0"]}""")
+        assertEquals(listOf("a/b#0"), off.focusApps)
+        assertEquals(0L, off.focusUntil)
+        val empty = decodeSettings("""{"focus":true,"focusAllow":[]}""")
+        assertEquals(emptyList(), empty.focusApps)
+        assertEquals(0L, empty.focusUntil)
+        val kept = decodeSettings("""{"focus":true,"focusAllow":["old"],"focusApps":["new"],"focusUntil":1234}""")
+        assertEquals(listOf("new"), kept.focusApps)
+        assertEquals(1234L, kept.focusUntil)
+    }
+
+    @Test fun oldDayNightLooksLoadAsHourSlots() {
+        val s = decodeSettings("""{"palette":"BASE","theme":"DARK","nightFrom":22,"nightTo":7,"dayPalette":"DAY","nightPalette":"NIGHT","dayWallpaper":"RINGS","nightWallpaper":"STARS"}""")
+        assertEquals(listOf(LookSlot(7, "DAY", Theme.DARK, Wallpaper.RINGS), LookSlot(22, "NIGHT", Theme.DARK, Wallpaper.STARS)), s.lookSlots.sortedBy { it.hour })
+        val partial = decodeSettings("""{"palette":"BASE","wallpaper":"LANES","nightFrom":22,"nightTo":7,"dayWallpaper":"RINGS"}""")
+        assertEquals(LookSlot(7, "BASE", Theme.DARK, Wallpaper.RINGS), lookAt(partial.lookSlots, 12))
+        assertEquals(LookSlot(22, "BASE", Theme.DARK, Wallpaper.NONE), lookAt(partial.lookSlots, 23))
+        val kept = decodeSettings("""{"lookSlots":[{"hour":5,"palette":"X","theme":"LIGHT"}],"dayPalette":"DAY"}""")
+        assertEquals("X", lookAt(kept.lookSlots, 12)?.palette)
+        val noon = Settings(lookSlots = listOf(LookSlot(12, "L", Theme.LIGHT, Wallpaper.RINGS)), wallpaper = Wallpaper.LANES)
+        assertEquals(noon, decodeSettings(encodeSettings(noon)))
     }
 }

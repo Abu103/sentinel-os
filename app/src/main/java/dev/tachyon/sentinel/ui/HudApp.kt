@@ -74,7 +74,6 @@ import dev.tachyon.sentinel.data.AppEntry
 import dev.tachyon.sentinel.data.AppShortcut
 import dev.tachyon.sentinel.data.WhatsNew
 import dev.tachyon.sentinel.data.needsWeather
-import dev.tachyon.sentinel.data.scheduledLook
 import dev.tachyon.sentinel.data.updatedText
 import dev.tachyon.sentinel.ui.sheets.UpdateCard
 import androidx.compose.runtime.produceState
@@ -159,14 +158,17 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
     val ctx0 = LocalContext.current
     val androidSaver by produceState(false) { while (true) { value = ctx0.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true; delay(60_000) } }
     val saving = saverActive(state.settings.saverLook, battery0?.level, battery0?.charging == true, androidSaver)
-    val shown = remember(state.settings, clockHour, saving) { scheduledLook(state.settings.shownAt(clockHour, saving), clockHour) }
+    val shown = remember(state.settings, clockHour, saving) { state.settings.shownAt(clockHour, saving) }
     // FOCUS MODE: the locked apps' signals wait until it ends
     val focusOn = shown.focusUntil > System.currentTimeMillis()
     LaunchedEffect(shown.focusUntil) { val left = shown.focusUntil - System.currentTimeMillis(); if (left > 0) { delay(left); vm.endFocus() } }
     val ui = state.copy(settings = shown).let { if (it.settings.silentAt(clockHour)) it.copy(signals = emptyList()) else it.copy(signals = it.signals.heard(it.settings)) }
         .let { u -> if (!focusOn) u else u.copy(signals = u.signals.filter { sg -> u.apps.any { it.pkg == sg.pkg && it.key in shown.focusApps } }) }
     val s = ui.settings
-    val iconOf: (String) -> ImageBitmap? = { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key])?.let { if (focusOn && key !in s.focusApps) dev.tachyon.sentinel.ui.home.greyed(it) else it } }
+    val rawIcon: (String) -> ImageBitmap? = { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }
+    val iconOf: (String) -> ImageBitmap? = { key: String ->
+        rawIcon(key)?.let { if (dev.tachyon.sentinel.data.focusLocked(s, key, System.currentTimeMillis())) dev.tachyon.sentinel.ui.home.greyed(it) else it }
+    }
     val needsSeconds by androidx.compose.runtime.rememberUpdatedState(s.secs || s.headerStyle == HeaderStyle.FULL || s.face == dev.tachyon.sentinel.data.Face.BLOCK || s.homeStyle != dev.tachyon.sentinel.data.HomeStyle.SENTINEL)
     val now = remember { tickerFlow { needsSeconds } }.collectAsStateWithLifecycle(LocalDateTime.now())
     // only the views that show the time read these, so the rest of the screen does not redraw every second
@@ -353,7 +355,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                 // round while it rises, square once it's open
                 shape = RoundedCornerShape((28f * ((1f - p) * 6f).coerceAtMost(1f)).dp); clip = true
             }) {
-                IndexScreen(ui.apps, s, ui.uses, iconOf, vm::launch, vm::openMenu, vm::update, vm::close,
+                IndexScreen(ui.apps, s, ui.uses, rawIcon, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) },
                     unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) }, lasts = ui.lasts)
             }
@@ -423,7 +425,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             // FOCUS MODE's sheet, from its gesture or SYSTEM CONFIG
             val focusing by vm.focusOpen.collectAsState()
             if (focusing) dev.tachyon.sentinel.ui.home.FocusSheet(ui.apps, s, iconOf, vm::startFocus) { vm.focusOpen.value = false }
-            // QUICK NOTE, from a gesture or SIGNALS' pencil, over everything
+            // SIGNALS QUICK NOTE, from a gesture or SIGNALS' pencil, over everything
             val noting by vm.noteOpen.collectAsState()
             if (noting) dev.tachyon.sentinel.ui.sheets.NoteComposer(vm::saveNote) { vm.noteOpen.value = false }
             // sheets slide up on their own; leaving, they fade instead of vanishing

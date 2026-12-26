@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** The quick note: the line under the clock and its edit sheet. */
+/** The home note: the line under the clock and its edit sheet. */
 class NoteFlowTest {
     @get:Rule val rule = createComposeRule()
 

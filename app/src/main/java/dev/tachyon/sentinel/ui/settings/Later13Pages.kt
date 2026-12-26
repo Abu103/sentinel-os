@@ -38,6 +38,7 @@ import dev.tachyon.sentinel.data.LookSlot
 import dev.tachyon.sentinel.data.SaverLook
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.Theme
+import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.data.fromLoadout
 import dev.tachyon.sentinel.data.loadoutCode
 import dev.tachyon.sentinel.ui.HudButton
@@ -60,23 +61,29 @@ private fun LaterChip(text: String, modifier: Modifier = Modifier, on: Boolean =
 @Composable
 fun ColumnScope.LaterDisplay(s: Settings, onUpdate: Update) {
     val names = Palettes.map { it.name }
+    val walls = remember { listOf(Wallpaper.NONE) + Wallpaper.entries.filter { it != Wallpaper.NONE && it != Wallpaper.CUSTOM } }
     Group("SCHEDULE") {
         SettingRow("THE LOOK CHANGES ON ITS OWN THROUGH THE DAY · UP TO 4 · TAP A VALUE TO CHANGE IT") {
             s.lookSlots.sortedBy { it.hour }.forEach { slot ->
                 fun swap(next: LookSlot) = onUpdate { st -> st.copy(lookSlots = st.lookSlots.map { if (it == slot) next else it }) }
-                Row(Modifier.fillMaxWidth().testTag("slot_${slot.hour}"), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
-                    LaterChip("%02d:00".format(slot.hour)) { swap(slot.copy(hour = (slot.hour + 1) % 24)) }
-                    LaterChip(slot.palette.ifEmpty { names.first() }, Modifier.weight(1f)) {
-                        swap(slot.copy(palette = names[(names.indexOf(slot.palette) + 1).mod(names.size)]))
+                Column(Modifier.fillMaxWidth().testTag("slot_${slot.hour}"), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
+                        LaterChip("%02d:00".format(slot.hour)) { swap(slot.copy(hour = (slot.hour + 1) % 24)) }
+                        LaterChip(slot.palette.ifEmpty { names.first() }, Modifier.weight(1f)) {
+                            swap(slot.copy(palette = names[(names.indexOf(slot.palette) + 1).mod(names.size)]))
+                        }
+                        LaterChip(if (slot.theme == Theme.LIGHT) "LIGHT" else "DARK") { swap(slot.copy(theme = if (slot.theme == Theme.LIGHT) Theme.DARK else Theme.LIGHT)) }
+                        LaterChip("×") { onUpdate { st -> st.copy(lookSlots = st.lookSlots - slot) } }
                     }
-                    LaterChip(if (slot.theme == Theme.LIGHT) "LIGHT" else "DARK") { swap(slot.copy(theme = if (slot.theme == Theme.LIGHT) Theme.DARK else Theme.LIGHT)) }
-                    LaterChip("×") { onUpdate { st -> st.copy(lookSlots = st.lookSlots - slot) } }
+                    LaterChip("WALLPAPER · ${if (slot.wallpaper == Wallpaper.NONE) "KEPT" else slot.wallpaper.name}", Modifier.fillMaxWidth().testTag("slotWall_${slot.hour}")) {
+                        swap(slot.copy(wallpaper = walls[(walls.indexOf(slot.wallpaper) + 1).mod(walls.size)]))
+                    }
                 }
             }
             if (s.lookSlots.size < 4) LaterChip("ADD THE CURRENT LOOK", Modifier.fillMaxWidth().testTag("addSlot")) {
                 onUpdate { st ->
                     val hour = (st.lookSlots.maxOfOrNull { it.hour }?.plus(3) ?: java.time.LocalTime.now().hour) % 24
-                    st.copy(lookSlots = st.lookSlots + LookSlot(hour, st.palette, if (st.theme == Theme.LIGHT) Theme.LIGHT else Theme.DARK))
+                    st.copy(lookSlots = st.lookSlots + LookSlot(hour, st.palette, if (st.theme == Theme.LIGHT) Theme.LIGHT else Theme.DARK, st.wallpaper))
                 }
             }
         }

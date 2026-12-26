@@ -224,7 +224,7 @@ fun SignalsPanel(
                 HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("${signals.size.toString().padStart(2, '0')} ACTIVE" + if (s.pins.isEmpty()) "" else " · ${s.pins.size.toString().padStart(2, '0')} PINNED", color = accent)
             }
-            // QUICK NOTE's pencil sits by the count; the 1.3 title carries it, the other headers get it on a line of their own
+            // SIGNALS QUICK NOTE's pencil sits by the count; the 1.3 title carries it, the other headers get it on a line of their own
             if (fresh || !s.soft) Row(Modifier.fillMaxWidth().padding(horizontal = Gap.Page, vertical = 4.dp), Arrangement.End) { NotePencil(onNote) }
             if (tiles) CountTiles(pinned + rest, picked) { k -> picked = if (k == picked) SignalKind.ALL else k }
             if (chips.size > 1) { if (fresh) AppBubbles(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) else Chips(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) }
@@ -629,7 +629,7 @@ private fun PinnedUpdate(u: UpdateCard) {
     }
 }
 
-/** QUICK NOTE's pencil in the SIGNALS header. */
+/** SIGNALS QUICK NOTE's pencil in the SIGNALS header. */
 @Composable
 private fun NotePencil(onNote: () -> Unit) {
     val t = LocalTokens.current

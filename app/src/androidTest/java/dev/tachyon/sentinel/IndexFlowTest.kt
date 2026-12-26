@@ -200,17 +200,11 @@ class IndexFlowTest {
         rule.onAllNodesWithText("CALCULATOR").assertCountEquals(1)
     }
 
-    @Test fun focusModeKeepsOnlyAllowedApps() {
-        val s = Settings(focus = true, focusAllow = listOf(apps[3].key))
+    @Test fun timedFocusKeepsTheIndexListed() {
+        val s = Settings(focusApps = listOf(apps[3].key), focusUntil = Long.MAX_VALUE)
         rule.setContent { HudTheme(s, 12, null) { IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = {}) } }
         rule.onNodeWithText("MAPS").assertExists()
-        rule.onAllNodesWithText("GMAIL").assertCountEquals(0)
-    }
-
-    @Test fun focusModeWithNoAllowedAppsShowsTheHint() {
-        val s = Settings(focus = true)
-        rule.setContent { HudTheme(s, 12, null) { IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = {}) } }
-        rule.onNodeWithText("FOCUS MODE // PICK APPS IN SETTINGS").assertExists()
+        rule.onNodeWithText("GMAIL").assertExists()
     }
 
     @Test fun smartSortOrdersByLastLaunchFromTheSortTab() {

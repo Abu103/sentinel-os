@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class NoteTest {
-    @Test fun trimsTheNote() {
+    @Test fun trimsTheHomeNote() {
         assertEquals("buy milk", homeNote("  buy milk  "))
     }
 

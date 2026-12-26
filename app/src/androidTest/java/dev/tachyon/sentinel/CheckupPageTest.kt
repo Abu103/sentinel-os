@@ -1,6 +1,7 @@
 package dev.tachyon.sentinel
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,20 +16,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** CHECKUP: the four lines with their tips and the page switch. */
+/** CHECKUP: the side page reuses the CHECKUP cards and keeps the page switch. */
 class CheckupPageTest {
     @get:Rule val rule = createComposeRule()
     private val s = Settings(language = Language.ENGLISH, updates = UpdateChannel.OFF)
 
-    @Test fun showsTheFourAreasWithTips() {
+    @Test fun showsTheFourCardsAndSwitchesPages() {
         var closed = 0; var page: Action? = null
-        rule.setContent { HudTheme(s, 12, null) { CheckupPage(s, { closed++ }, { page = it }) } }
+        rule.setContent { HudTheme(s, 12, null) { CheckupPage({ closed++ }, { page = it }) } }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("check_BATTERY").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("checkupPage").assertExists()
-        rule.onNodeWithTag("checkup_BATTERY").assertExists()
-        rule.onNodeWithTag("checkup_STORAGE").assertExists()
-        rule.onNodeWithTag("checkup_UPDATES").assertExists()
-        rule.onNodeWithTag("checkup_TEMPERATURE").performScrollTo().assertExists()
-        rule.onNodeWithText("UPDATE CHECK IS OFF · TURN IT ON IN SYSTEM").performScrollTo().assertExists()
+        rule.onNodeWithText("YOUR PHONE").assertExists()
+        rule.onNodeWithTag("check_BATTERY").assertExists()
+        rule.onNodeWithTag("check_STORAGE").assertExists()
+        rule.onNodeWithTag("check_TEMPERATURE").performScrollTo().assertExists()
+        rule.onNodeWithTag("check_SYSTEM").performScrollTo().assertExists()
         rule.onNodeWithTag("sidePrev").performClick()
         rule.onNodeWithTag("sideClose").performClick()
         rule.runOnIdle { assertEquals(Action.SYSTEM, page); assertEquals(1, closed) }

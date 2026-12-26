@@ -328,7 +328,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
         listBackups()
     }
 
-    /** QUICK NOTE's composer, over everything; notes are kept pinned at the top of SIGNALS. */
+    /** SIGNALS QUICK NOTE's composer, over everything; notes are kept pinned at the top of SIGNALS. */
     val noteOpen = MutableStateFlow(false)
     fun openNote() { noteOpen.value = true }
     fun saveNote(text: String) { text.trim().takeIf { it.isNotEmpty() }?.let { t -> update { it.copy(quickNotes = (listOf(t) + it.quickNotes).take(20)) } }; noteOpen.value = false }

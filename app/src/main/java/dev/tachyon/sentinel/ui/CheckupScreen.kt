@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -41,26 +42,42 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Checks the phone off the main thread once for every CHECKUP surface. */
+@Composable
+internal fun rememberCheckup(): State<List<CheckCard>?> {
+    val ctx = LocalContext.current
+    return produceState<List<CheckCard>?>(null, ctx) {
+        value = withContext(Dispatchers.IO) { runCatching { readCheckup(ctx) }.getOrDefault(emptyList()) }
+    }
+}
+
+/** The summary and the four CHECKUP cards shared by the full screen and the side page. */
+@Composable
+internal fun CheckupCards(cards: List<CheckCard>?) {
+    val t = LocalTokens.current
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val list = cards
+    Column(Modifier.fillMaxWidth().softPanel(24.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Caption("YOUR PHONE")
+        HudText(list?.let(::checkupSummary) ?: "CHECKING…", size = 26.sp, display = true, spacing = 0.02.em)
+        HudText(list?.let { "${it.count { c -> c.state == CheckState.GOOD }} OF ${it.size} LOOK FINE · TAP A CARD FOR ITS TIP" } ?: "", size = 9.sp, color = t.dim, spacing = 0.14.em)
+    }
+    list?.forEach { c -> Card(c, open == c.code) { open = if (open == c.code) null else c.code } }
+}
+
 /** CHECKUP: a health check for the phone, a summary on top and four cards that each open to a tip. */
 @Composable
 fun CheckupScreen(onClose: () -> Unit) {
     BackHandler(onBack = onClose)
-    val t = LocalTokens.current; val ctx = LocalContext.current
-    val cards by produceState<List<CheckCard>?>(null) { value = withContext(Dispatchers.IO) { runCatching { readCheckup(ctx) }.getOrDefault(emptyList()) } }
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val t = LocalTokens.current
+    val cards by rememberCheckup()
     Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding().testTag("checkup")) {
         Row(Modifier.fillMaxWidth().padding(horizontal = Gap.Page, vertical = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             SoftSquare(Icons.LEFT, "Back", onClose)
             SoftTitle("CHECKUP", Modifier.weight(1f))
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gap.Page).padding(bottom = Gap.Xl), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val list = cards
-            Column(Modifier.fillMaxWidth().softPanel(24.dp).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Caption("YOUR PHONE")
-                HudText(list?.let(::checkupSummary) ?: "CHECKING…", size = 26.sp, display = true, spacing = 0.02.em)
-                HudText(list?.let { "${it.count { c -> c.state == CheckState.GOOD }} OF ${it.size} LOOK FINE · TAP A CARD FOR ITS TIP" } ?: "", size = 9.sp, color = t.dim, spacing = 0.14.em)
-            }
-            list?.forEach { c -> Card(c, open == c.code) { open = if (open == c.code) null else c.code } }
+            CheckupCards(cards)
         }
     }
 }

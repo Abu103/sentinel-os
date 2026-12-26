@@ -162,7 +162,7 @@ fun FocusSheet(apps: List<AppEntry>, s: Settings, icon: (String) -> ImageBitmap?
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
             items(list, key = { it.key }) { a ->
                 val on = a.key in keep
-                HudButton({ keep = if (on) keep - a.key else keep + a.key }, Modifier.fillMaxWidth().testTag("focus_${a.key}"), label = a.label(s)) {
+                HudButton({ keep = if (on) keep - a.key else keep + a.key }, Modifier.fillMaxWidth().testTag("focusPick_${a.key}"), label = a.label(s)) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         AppIcon(a.key, s, icon, 30.dp)
                         HudText(a.label(s), Modifier.weight(1f), size = 9.sp, spacing = 0.12.em, raw = true)

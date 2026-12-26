@@ -43,7 +43,7 @@ import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
-/** QUICK NOTE: one box over everything, the keyboard up; SAVE pins the note at the top of SIGNALS. */
+/** SIGNALS QUICK NOTE: one box over everything, the keyboard up; SAVE pins the note at the top of SIGNALS. */
 @Composable
 fun NoteComposer(onSave: (String) -> Unit, onCancel: () -> Unit) {
     BackHandler(onBack = onCancel)
@@ -54,10 +54,10 @@ fun NoteComposer(onSave: (String) -> Unit, onCancel: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .6f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Cancel the note", onClick = onCancel), Alignment.BottomCenter) {
         Column(Modifier.fillMaxWidth().imePadding().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(t.panel)
             .clickable(remember { MutableInteractionSource() }, null) {}.navigationBarsPadding().padding(20.dp).testTag("noteComposer"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SoftTitle("QUICK NOTE")
+            SoftTitle("SIGNALS QUICK NOTE")
             Box(Modifier.fillMaxWidth().heightIn(min = 96.dp).clip(RoundedCornerShape(16.dp)).background(t.bg).padding(14.dp)) {
                 if (text.isEmpty()) HudText("WRITE IT DOWN", size = 13.sp, color = t.dim, spacing = 0.1.em)
-                BasicTextField(text, { text = it.take(240) }, Modifier.fillMaxWidth().focusRequester(focus).testTag("noteField"),
+                BasicTextField(text, { text = it.take(240) }, Modifier.fillMaxWidth().focusRequester(focus).testTag("quickNoteField"),
                     textStyle = TextStyle(color = t.fg, fontSize = 15.sp, fontFamily = LocalTextFont.current, lineHeight = 21.sp), cursorBrush = SolidColor(accent))
             }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
