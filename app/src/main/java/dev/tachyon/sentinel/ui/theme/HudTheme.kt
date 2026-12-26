@@ -102,7 +102,8 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
         LocalTokens provides (if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled(accent) else it }).let { if (s.highContrast) it.contrast() else it },
         LocalHighContrast provides s.highContrast,
         LocalAccent provides accent,
-        LocalAccent2 provides if (night) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
+        // the second accent is lifted on OLED black like the first, or a dark one vanishes and only one accent shows
+        LocalAccent2 provides (if (night) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light))?.let { if (s.oled && !light) liftOnBlack(it) else it },
         LocalDisplayFont provides display,
         LocalTextFont provides text,
         LocalMotion provides s.motion,
