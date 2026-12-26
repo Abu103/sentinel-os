@@ -560,7 +560,7 @@ private fun ColumnScope.PosterPlayer(kit: HomeKit, track: dev.tachyon.sentinel.d
 private fun ColumnScope.BriefHome(kit: HomeKit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val pt = LocalPt.current; val open = LocalSheet.current
     val hour = kit.clock.value.hour24
-    Column(Modifier.fillMaxWidth().weight(1f).padding(top = 12.dp).clip(RoundedCornerShape(44.dp)).background(softFill()).padding(horizontal = 24.dp, vertical = 26.dp),
+    Column(Modifier.fillMaxWidth().weight(1f).padding(top = 12.dp).pebble(44.dp).padding(horizontal = 24.dp, vertical = 26.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
         val hi = when (hour) { in 5..11 -> if (pt) "Bom dia." else "Good morning."; in 12..17 -> if (pt) "Boa tarde." else "Good afternoon."; else -> if (pt) "Boa noite." else "Good evening." }
         androidx.compose.material3.Text(hi, style = TextStyle(fontFamily = dev.tachyon.sentinel.ui.theme.InstrumentSerif, fontSize = 26.sp, color = t.fg))
@@ -577,7 +577,7 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
     // three round readouts, each changed by holding it
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
         kit.s.slotsOf(HomeStyle.BRIEF).forEachIndexed { i, r ->
-            HudButton({ r?.let(kit.tapReadout) }, Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(softFill()).testTag("slot_$i"), label = r?.name, onLongClick = { open(HomeSheet.Slot(i)) }) {
+            HudButton({ r?.let(kit.tapReadout) }, Modifier.weight(1f).pebble(26.dp).testTag("slot_$i"), label = r?.name, onLongClick = { open(HomeSheet.Slot(i)) }) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     HudText(kit.value(r), size = 18.sp, display = true, spacing = 0.em, raw = true)
                     HudText(r?.let(::lineName) ?: "--", size = 7.5.sp, color = t.dim, spacing = 0.2.em, scroll = false)
@@ -585,9 +585,13 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
             }
         }
     }
-    SongSpot(kit, Modifier.padding(top = 10.dp).clip(RoundedCornerShape(30.dp)).background(softFill()).padding(start = 20.dp, end = 10.dp))
+    SongSpot(kit, Modifier.padding(top = 10.dp).pebble(30.dp).padding(start = 20.dp, end = 10.dp))
     HomeFoot(kit)
 }
+
+/** PEBBLE's soft shape: the soft fill, edged so it stands out from the wallpaper and from its neighbours. */
+@Composable
+private fun Modifier.pebble(r: Dp) = RoundedCornerShape(r).let { clip(it).background(softFill()).softBorder(it) }
 
 /**
  * BRIEF's and BANDS' one card: the song as a plain bar while it's the player (a hold picks another card), else that card as it is.
