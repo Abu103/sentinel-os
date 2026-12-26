@@ -15,7 +15,7 @@ class GrainTest {
         assertTrue("both light and dark specks", light > px.size / 4 && dark > px.size / 4)
         // covers the backdrop without becoming solid noise
         val share = visible.size.toFloat() / px.size
-        assertTrue("density $share", share in .5f...9f)
+        assertTrue("density $share", share in .5f..0.9f)
     }
 
     @Test fun specksAreClearlyVisibleButStillSubtle() {
