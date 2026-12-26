@@ -88,6 +88,28 @@ class SignalsFlowTest {
         rule.onNodeWithText("Ana", substring = true).assertExists()
     }
 
+    @Test fun sameAppInTwoSectionsKeepsDistinctGroupKeys() {
+        val s = Settings()
+        val list = listOf(
+            sig("r1", "com.chat", "Chat", 2), sig("r2", "com.chat", "Chat", 4),
+            sig("o1", "com.chat", "Chat", 70), sig("o2", "com.chat", "Chat", 90),
+        )
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(list, emptyList(), s, { _, _ -> null }, {}, {}, {}, now = now) } }
+        rule.onNodeWithTag("signals").assertExists()
+        rule.onNodeWithText("LAST HOUR").assertExists()
+        rule.onNodeWithText("EARLIER").assertExists()
+    }
+
+    @Test fun sameAppInTwoStacksKeepsDistinctStackKeys() {
+        val s = Settings(panelStyle = PanelStyle.STACKS)
+        val list = listOf(
+            sig("r1", "com.chat", "Chat", 2), sig("r2", "com.chat", "Chat", 4),
+            sig("o1", "com.chat", "Chat", 70), sig("o2", "com.chat", "Chat", 90),
+        )
+        rule.setContent { HudTheme(s, 12, null) { SignalsPanel(list, emptyList(), s, { _, _ -> null }, {}, {}, {}, now = now) } }
+        rule.onNodeWithTag("signals").assertExists()
+    }
+
     @Test fun everyPanelStyleHasOneTitle() {
         var s by mutableStateOf(Settings(panelStyle = PanelStyle.CARDS))
         rule.setContent { HudTheme(s, 12, null) { SignalsPanel(emptyList(), emptyList(), s, { _, _ -> null }, {}, {}, {}, now = now) } }

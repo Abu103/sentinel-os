@@ -12,6 +12,28 @@ class SignalsTest {
         assertEquals(listOf("d", "a"), relevant(list).map { it.key })
     }
 
+    @Test fun relevantCollapsesDuplicateKeysKeepingTheNewest() {
+        val older = sig("x", "chat", time = 1).copy(title = "OLD")
+        val newer = sig("x", "chat", time = 5).copy(title = "NEW")
+        val out = relevant(listOf(older, sig("y", "mail", time = 3), newer))
+        assertEquals(listOf("x", "y"), out.map { it.key })
+        assertEquals("NEW", out.first().title)
+    }
+
+    @Test fun signalRowsScopesKeysBySectionSoTheSameAppCanHeadTwoSections() {
+        val recent = listOf(sig("r1", "chat", time = 2), sig("r2", "chat", time = 1))
+        val older = listOf(sig("o1", "chat", time = 20), sig("o2", "chat", time = 10))
+        val a = signalRows(recent, emptySet(), true, "recent")
+        val b = signalRows(older, emptySet(), true, "older")
+        assertEquals(listOf("recent:group:chat/0"), a.map { it.key })
+        assertEquals(listOf("older:group:chat/0"), b.map { it.key })
+        assertEquals(2, (a + b).map { it.key }.distinct().size)
+        // default callers keep the original unscoped keys
+        assertEquals(listOf("group:chat/0"), signalRows(recent, emptySet(), true).map { it.key })
+        // open groups scope their child rows too
+        assertEquals(listOf("recent:r1", "recent:r2"), signalRows(recent, setOf("chat/0"), true, "recent").map { it.key })
+    }
+
     @Test fun mediaIsShownAsThePlayerNotAsASignal() {
         assertEquals(listOf("a"), relevant(listOf(sig("a", "p"), sig("m", "music", media = true))).map { it.key })
     }
