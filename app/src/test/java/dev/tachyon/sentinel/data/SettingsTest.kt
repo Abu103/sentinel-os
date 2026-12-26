@@ -137,7 +137,7 @@ class SettingsTest {
     }
 
     @Test fun dockIconsStartBiggerAndResize() {
-        assertEquals(IconSize.M, Settings().iconSize)
+        assertEquals(IconSize.L, Settings().iconSize)
         assertEquals(listOf(32, 40, 48, 60), IconSize.entries.map { it.dp })
     }
 
