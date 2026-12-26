@@ -206,7 +206,8 @@ class WideLayoutTest {
         hostAt(900f) { _, _ -> StyledHome(previewKit(s, apps, { null })) }
         rule.onNodeWithTag("home_DECK").assertExists()
         val pane = rule.onNodeWithTag("styledWide").getUnclippedBoundsInRoot()
-        assertTrue("styled home should stay readable", pane.width.value <= 561f)
+        val paneW = pane.right.value - pane.left.value
+        assertTrue("styled home should stay readable", paneW <= 561f)
         assertTrue("styled home should be centered with margins", pane.left.value > 0f)
     }
 
@@ -217,34 +218,36 @@ class WideLayoutTest {
         }
         rule.onNodeWithTag("index_DECK").assertExists()
         val pane = rule.onNodeWithTag("styledIndexWide").getUnclippedBoundsInRoot()
-        assertTrue("styled index should stay readable", pane.width.value <= 641f)
+        assertTrue("styled index should stay readable", pane.right.value - pane.left.value <= 641f)
         assertTrue("styled index should be centered with margins", pane.left.value > 0f)
     }
+
+    private fun paneWidth(tag: String) = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot().let { it.right.value - it.left.value }
 
     @Test fun dedicatedSettingsPagesAreCenteredOnWideScreens() {
         hostAt(900f) { s, _ -> AppearancePage(s, apps, {}, {}) }
         rule.onNodeWithTag("appearance").assertExists()
-        assertTrue(rule.onNodeWithTag("appearancePane").getUnclippedBoundsInRoot().width.value <= 721f)
+        assertTrue(paneWidth("appearancePane") <= 721f)
     }
 
     @Test fun fontPickerIsCenteredOnWideScreens() {
         hostAt(900f) { s, _ -> FontPicker(s, {}, {}, null) {} }
-        assertTrue(rule.onNodeWithTag("fontPane").getUnclippedBoundsInRoot().width.value <= 721f)
+        assertTrue(paneWidth("fontPane") <= 721f)
     }
 
     @Test fun wallpaperPickerIsCenteredOnWideScreens() {
         hostAt(900f) { s, _ -> WallpaperPicker(s, {}, {}, null, null) {} }
-        assertTrue(rule.onNodeWithTag("wallpaperPane").getUnclippedBoundsInRoot().width.value <= 721f)
+        assertTrue(paneWidth("wallpaperPane") <= 721f)
     }
 
     @Test fun visualizerPickerIsCenteredOnWideScreens() {
         hostAt(900f) { s, _ -> VisualizerPicker(s, {}, true, {}, {}) }
-        assertTrue(rule.onNodeWithTag("visualizerPane").getUnclippedBoundsInRoot().width.value <= 721f)
+        assertTrue(paneWidth("visualizerPane") <= 721f)
     }
 
     @Test fun paletteEditorUsesTwoPanesOnWideScreens() {
         hostAt(900f) { _, _ -> PaletteEditor(NewPalette, true, {}) {} }
-        assertTrue(rule.onNodeWithTag("palettePane").getUnclippedBoundsInRoot().width.value <= 721f)
+        assertTrue(paneWidth("palettePane") <= 721f)
         val name = rule.onNodeWithTag("paletteName").getUnclippedBoundsInRoot()
         val hex = rule.onNodeWithTag("paletteHex").getUnclippedBoundsInRoot()
         assertTrue("hex field should be in the right column", hex.left.value > name.left.value + 100f)

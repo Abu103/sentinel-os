@@ -28,8 +28,6 @@ import dev.tachyon.sentinel.data.HeaderStyle
 import dev.tachyon.sentinel.data.MediaMode
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.WxMode
-import dev.tachyon.sentinel.ui.HudViewModel
-import dev.tachyon.sentinel.ui.UiState
 import dev.tachyon.sentinel.ui.faces.clockState
 import dev.tachyon.sentinel.ui.home.HomeScreen
 import dev.tachyon.sentinel.ui.theme.HudTheme
@@ -90,7 +88,9 @@ class WideHomeSidePageTest {
         rule.onNodeWithTag("sidePageScrim").assertExists()
         val root = rule.onNodeWithTag("homeStage").getUnclippedBoundsInRoot()
         val panel = rule.onNodeWithTag("sidePagePanel").getUnclippedBoundsInRoot()
-        assertTrue("medium side page fills the window", panel.width.value >= root.width.value * .95f)
+        val rootW = root.right.value - root.left.value
+        val panelW = panel.right.value - panel.left.value
+        assertTrue("medium side page fills the window", panelW >= rootW * .95f)
         rule.onNodeWithContentDescription("Back to home").performClick()
         weatherGone()
         rule.onNodeWithTag("weatherPage").assertDoesNotExist()
@@ -112,7 +112,7 @@ class WideHomeSidePageTest {
         val scrim = rule.onNodeWithTag("sidePageScrim")
         scrim.assertExists()
         val panel = rule.onNodeWithTag("sidePagePanel").getUnclippedBoundsInRoot()
-        val widthDp = panel.width.value * scale
+        val widthDp = (panel.right.value - panel.left.value) * scale
         assertTrue("expanded side column should be wider than 300dp, was $widthDp", widthDp in 300f..400f)
         // the scrim covers the uncovered home and takes the tap, closing the page instead of hitting home
         scrim.performClick()
