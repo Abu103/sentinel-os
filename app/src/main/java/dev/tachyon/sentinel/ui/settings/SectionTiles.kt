@@ -173,7 +173,7 @@ internal val tileLines = mapOf(
  * at the top right, then its number, name and a short line. The settings search still lists the matching sections as rows.
  */
 @Composable
-fun SectionTiles(s: Settings, apps: List<AppEntry>, access: Access, grants: Grants, backups: List<String>, onOpen: (String) -> Unit, columns: Int = 2) {
+fun SectionTiles(s: Settings, apps: List<AppEntry>, access: Access, grants: Grants, backups: List<String>, columns: Int = 2, onOpen: (String) -> Unit) {
     val numbers = remember { sectionGroups.values.flatten().withIndex().associate { (i, title) -> title to (i + 1).toString().padStart(2, '0') } }
     Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
         sectionGroups.forEach { (group, titles) ->
