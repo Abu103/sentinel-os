@@ -262,14 +262,14 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     onDragStart = { dragged.value = 0f; speed.resetTracking(); pulls = s.swipeUp == Action.INDEX && fromLeft.value == 0f && fromRight.value == 0f },
                     onVerticalDrag = { change, dy ->
                         dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position)
-                        if (pulls && dragged.value < 0f) swipeScope.launch { IndexPull.p.snapTo((-dragged.value / size.height * 1.2f).coerceIn(0f, 1f)) }
+                        if (pulls && dragged.value < 0f) IndexPull.follow(swipeScope, -dragged.value / size.height * 1.2f)
                     },
                     onDragEnd = {
                         val vy = speed.calculateVelocity().y / density
-                        if (pulls && dragged.value < 0f) { if (IndexPull.p.value > .33f || vy < -700f) { buzz(false); vm.act(Action.INDEX) } else swipeScope.launch { IndexPull.p.animateTo(0f, tween(Feel.ms(240), easing = Ease)) } }
+                        if (pulls && dragged.value < 0f) { if (IndexPull.p.value > .33f || vy < -700f) { buzz(false); vm.act(Action.INDEX) } else swipeScope.launch { IndexPull.settle(0f, tween(Feel.ms(240), easing = Ease)) } }
                         else swipeOn(dragged.value / density, vy, s)?.let(::act)
                     },
-                    onDragCancel = { if (pulls) swipeScope.launch { IndexPull.p.animateTo(0f, tween(Feel.ms(240), easing = Ease)) } },
+                    onDragCancel = { if (pulls) swipeScope.launch { IndexPull.settle(0f, tween(Feel.ms(240), easing = Ease)) } },
                 )
             }.then(if (s.swipeRight != Action.NONE || s.swipeLeft != Action.NONE) Modifier.pointerInput(s.swipeRight, s.swipeLeft) {
                 // the side page follows the finger; past a third it opens, short of that it springs back

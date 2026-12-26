@@ -299,7 +299,7 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             val indexOpen = ui.nav.view == View.INDEX
             val pulling by remember { derivedStateOf { IndexPull.p.value > 0f } }
             val covered by remember { derivedStateOf { IndexPull.p.value >= 1f } }
-            LaunchedEffect(indexOpen) { IndexPull.p.animateTo(if (indexOpen) 1f else 0f, if (s.motion) tween(Feel.ms(if (indexOpen) 380 else 260), easing = Ease) else snap()) }
+            LaunchedEffect(indexOpen) { IndexPull.settle(if (indexOpen) 1f else 0f, if (s.motion) tween(Feel.ms(if (indexOpen) 380 else 260), easing = Ease) else snap()) }
             if (ui.nav.view == View.HOME || (indexOpen || pulling) && !covered && ui.nav.view != View.SETTINGS && ui.nav.view != View.SEARCH) Box(Modifier.fillMaxSize().graphicsLayer {
                 val p = IndexPull.p.value; scaleX = 1f - .06f * p; scaleY = 1f - .06f * p; alpha = 1f - .85f * p
             }.blur(blur)) {
@@ -318,16 +318,16 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     // at the top of the list, a pull down drags the whole INDEX down with the finger
                     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                         if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
-                        pullScope.launch { IndexPull.p.snapTo((IndexPull.p.value - available.y / tall).coerceIn(0f, 1f)) }; return available
+                        IndexPull.follow(pullScope, IndexPull.p.value - available.y / tall); return available
                     }
                     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                         if (available.y >= 0f || IndexPull.p.value >= 1f) return Offset.Zero
-                        pullScope.launch { IndexPull.p.snapTo((IndexPull.p.value - available.y / tall).coerceIn(0f, 1f)) }; return available
+                        IndexPull.follow(pullScope, IndexPull.p.value - available.y / tall); return available
                     }
                     override suspend fun onPreFling(available: Velocity): Velocity {
                         val p = IndexPull.p.value
                         if (p >= 1f) return Velocity.Zero
-                        if (p < .72f || available.y > 1500f) vm.close() else IndexPull.p.animateTo(1f, tween(Feel.ms(220)))
+                        if (p < .72f || available.y > 1500f) vm.close() else IndexPull.settle(1f, tween(Feel.ms(220)))
                         return available
                     }
                 }
