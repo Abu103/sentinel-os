@@ -698,12 +698,13 @@ private fun BandStack(c: ClockState) = Column {
 @Composable
 private fun DayFill(c: ClockState) {
     val t = LocalTokens.current; val fill = fill2(); val k = c.dayFraction.coerceAtLeast(.02f)
-    BoxWithConstraints(Modifier.fillMaxWidth().height(132.dp).background(t.fg)) {
+    val block = dev.tachyon.sentinel.ui.sheetColor()
+    BoxWithConstraints(Modifier.fillMaxWidth().height(132.dp).background(block)) {
         val full = maxWidth
         @Composable fun Layer(ink: Color) = Box(Modifier.requiredWidth(full).fillMaxHeight().padding(horizontal = 16.dp, vertical = 14.dp)) {
             Lbl("${(c.dayFraction * 100).toInt()}% ${c.dateLine}", color = ink.copy(alpha = .65f), raw = true); Big(c.time, 72.sp, Modifier.align(Alignment.BottomStart), ink)
         }
-        Layer(t.bg)
+        Layer(onColor(block))
         // the filled part repeats the text in the fill's ink, so it flips color exactly where the day has reached
         Box(Modifier.fillMaxHeight().fillMaxWidth(k).clipToBounds().background(fill)) { Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) { Layer(onColor(fill)) } }
     }
@@ -714,7 +715,7 @@ private fun Blocks(c: ClockState) = Column(verticalArrangement = Arrangement.spa
     val t = LocalTokens.current
     Row(Modifier.fillMaxWidth().height(124.dp), Arrangement.spacedBy(3.dp)) {
         Slab(LocalAccent.current, Modifier.weight(1f).fillMaxHeight()) { ink -> Lbl("HOUR", color = ink.copy(alpha = .65f)); Big(c.hh, 76.sp, Modifier.padding(top = 8.dp), ink) }
-        Slab(t.fg, Modifier.weight(1f).fillMaxHeight()) { ink -> Lbl("MIN", color = ink.copy(alpha = .65f)); Big(c.mm, 76.sp, Modifier.padding(top = 8.dp), ink) }
+        Slab(dev.tachyon.sentinel.ui.sheetColor(), Modifier.weight(1f).fillMaxHeight()) { ink -> Lbl("MIN", color = ink.copy(alpha = .65f)); Big(c.mm, 76.sp, Modifier.padding(top = 8.dp), ink) }
     }
     Slab(deckGround(), Modifier.height(44.dp)) { ink -> Row(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Lbl(c.dateLine, color = ink, raw = true); Lbl(c.day3, color = ink.copy(alpha = .6f), raw = true) } }
 }
@@ -723,7 +724,7 @@ private fun Blocks(c: ClockState) = Column(verticalArrangement = Arrangement.spa
 @Composable
 private fun Rows(c: ClockState) = Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
     val t = LocalTokens.current
-    listOf(Triple(t.fg, "HOUR", c.hh) to 64.sp, Triple(LocalAccent.current, "MINUTE", c.mm) to 42.sp, Triple(fill2(), "SECOND", c.ss) to 22.sp).forEach { (row, size) ->
+    listOf(Triple(dev.tachyon.sentinel.ui.sheetColor(), "HOUR", c.hh) to 64.sp, Triple(LocalAccent.current, "MINUTE", c.mm) to 42.sp, Triple(fill2(), "SECOND", c.ss) to 22.sp).forEach { (row, size) ->
         val (color, name, v) = row
         Slab(color) { ink -> Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Lbl(name, color = ink.copy(alpha = .65f)); Big(v, size, color = ink) } }
     }
@@ -731,7 +732,7 @@ private fun Rows(c: ClockState) = Column(verticalArrangement = Arrangement.space
 
 /** The time over the day as 24 ticks, the hours gone solid and the ones with plans taller. */
 @Composable
-private fun Timeline(kit: HomeKit, c: ClockState) = Slab(LocalTokens.current.fg) { ink ->
+private fun Timeline(kit: HomeKit, c: ClockState) = Slab(dev.tachyon.sentinel.ui.sheetColor()) { ink ->
     val plans = kit.plans.orEmpty().flatMap { p -> (p.from.toInt()..p.to.toInt().coerceAtMost(23)) }.toSet()
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Big(c.time, 64.sp, Modifier.weight(1f, fill = false), ink); Lbl("${c.day3} ${c.dateShort}", Modifier.padding(bottom = 6.dp), ink.copy(alpha = .6f), raw = true) }
     Row(Modifier.fillMaxWidth().padding(top = 14.dp).height(18.dp), Arrangement.spacedBy(3.dp), Alignment.Bottom) {

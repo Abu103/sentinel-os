@@ -1,4 +1,6 @@
 package dev.tachyon.sentinel.ui.index
+import dev.tachyon.sentinel.data.letterIndex
+import dev.tachyon.sentinel.ui.sheetColor
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -603,14 +605,14 @@ private fun BriefIndex(kit: IndexKit) {
     }
 }
 
-// ---------- BANDS: the search on black, your apps on a white sheet under it, like its home
+// ---------- BANDS: the search on the background, your apps A to Z on a sheet under it, like its home
 
 @Composable
 private fun BandsIndex(kit: IndexKit) {
     val t = LocalTokens.current
     var kind by rememberSaveable { mutableStateOf<AppCategory?>(null) }
     val kinds = remember(kit.apps, kit.s) { kit.apps.filter { it.key !in kit.s.hidden }.map { it.type(kit.s) }.distinct().sortedBy { it.ordinal } }
-    val shown = kit.list.filter { kind == null || it.type(kit.s) == kind }
+    val shown = kit.list.filter { kind == null || it.type(kit.s) == kind }.sortedBy { it.label(kit.s).lowercase() }
     val fold = remember { FilterFold() }
     val field = @Composable { kit.Field("SEARCH", deco = Modifier.clip(RoundedCornerShape(14.dp)).background(LocalTokens.current.line(.08f)), height = 48.dp) }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
@@ -625,9 +627,10 @@ private fun BandsIndex(kit: IndexKit) {
             }
             if (!kit.s.searchBottom) Box(Modifier.padding(top = 18.dp, end = 10.dp)) { field() }
         }
-        OnBlock(t.fg) {
+        val sheet = sheetColor()
+        OnBlock(sheet) {
             val ink = LocalTokens.current
-            Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(t.fg).windowInsetsPadding(WindowInsets.navigationBars)) {
+            Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(sheet).windowInsetsPadding(WindowInsets.navigationBars)) {
                 val sideways = rememberScrollState()
                 Row(Modifier.fillMaxWidth().foldAway(fold).sidewaysFade(sideways).horizontalScroll(sideways).padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
                     (listOf<AppCategory?>(null) + kinds).forEach { k ->
@@ -637,9 +640,16 @@ private fun BandsIndex(kit: IndexKit) {
                         }
                     }
                 }
-                LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).fadeEdges(bottom = 26.dp).padding(horizontal = 22.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
-                    items(shown, key = { it.key }) { NameRow(kit, it) }
-                    if (shown.isEmpty()) item { NoMatch(kit) }
+                // A to Z, with the strip down the edge to jump to a letter
+                val listState = rememberLazyListState()
+                val letters = remember(shown, kit.s.labels) { letterIndex(shown.map { it.label(kit.s) }) }
+                val strip = kit.s.alphabet != AlphaMode.OFF && shown.size > 12
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    LazyColumn(Modifier.fillMaxSize().nestedScroll(fold).fadeEdges(bottom = 26.dp).padding(start = 22.dp, end = if (strip) StripWidth else 22.dp), listState, contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
+                        items(shown, key = { it.key }) { NameRow(kit, it) }
+                        if (shown.isEmpty()) item { NoMatch(kit) }
+                    }
+                    if (strip) AlphabetBar(letters, listState, kit.s.alphabet)
                 }
                 if (kit.s.searchBottom) Box(Modifier.imePadding().padding(start = 18.dp, end = 18.dp, bottom = 12.dp)) { field() }
             }

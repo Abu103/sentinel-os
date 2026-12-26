@@ -667,16 +667,17 @@ private fun DayLine(kit: HomeKit, modifier: Modifier) {
     }
 }
 
-// ---------- BANDS: the clock on black, your readouts on a white sheet under it
+// ---------- BANDS: the clock on the background, your readouts on a sheet under it (white on a light theme)
 
 @Composable
 private fun ColumnScope.BandsHome(kit: HomeKit) {
     val t = LocalTokens.current
     ClockSpot(kit, HomeStyle.BANDS, Modifier.padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 22.dp))
     // the sheet runs to the screen's edges and bottom; StyledHome leaves BANDS' bottom inset to it
-    dev.tachyon.sentinel.ui.OnBlock(t.fg) {
+    val sheet = dev.tachyon.sentinel.ui.sheetColor()
+    dev.tachyon.sentinel.ui.OnBlock(sheet) {
         val ink = LocalTokens.current
-        Column(Modifier.fillMaxWidth().weight(1f).bleed(14.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(t.fg)
+        Column(Modifier.fillMaxWidth().weight(1f).bleed(14.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(sheet)
             .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 22.dp, end = 22.dp, top = 8.dp)) {
             kit.s.slotsOf(HomeStyle.BANDS).forEachIndexed { i, r ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(ink.line(.1f)))
