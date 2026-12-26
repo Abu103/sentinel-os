@@ -220,10 +220,12 @@ class IndexLogicTest {
         assertEquals(false, Settings().focusSearch); assertEquals(FocusLook.TILES, Settings().focusLook)
     }
 
-    @Test fun autoLaunchMatchesUniquePrefixAndDefaultsOff() {
+    @Test fun autoLaunchMatchesUniquePartAndDefaultsOffWithPauseOn() {
         assertEquals(calc, autoLaunchTarget(all, Settings(), "cal"))
         assertEquals(calc, autoLaunchTarget(all, Settings(), "  cal  "))
         assertEquals(false, Settings().autoLaunch)
+        assertEquals(true, Settings().autoLaunchPause)
+        assertEquals(false, Settings(autoLaunchPause = false).autoLaunchPause)
     }
 
     @Test fun autoLaunchRejectsAmbiguousPrefix() {
@@ -258,11 +260,32 @@ class IndexLogicTest {
         assertEquals(null, autoLaunchTarget(all, secret, "gm"))
     }
 
-    @Test fun autoLaunchMatchesCustomLabelNotSubstringAndIgnoresCase() {
+    @Test fun autoLaunchMatchesCustomLabelAnywhereAndIgnoresCase() {
         val s = Settings(labels = mapOf(gmail.key to "WORK MAIL"))
         assertEquals(gmail, autoLaunchTarget(all, s, "wor"))
         assertEquals(gmail, autoLaunchTarget(all, s, "WoRk"))
-        assertEquals(null, autoLaunchTarget(all, s, "mail"))
+        assertEquals(gmail, autoLaunchTarget(all, s, "mail"))
+        assertEquals(gmail, autoLaunchTarget(all, s, "AIL"))
+    }
+
+    @Test fun autoLaunchOpensForSubstringAnywhere() {
+        val chat = app("ChatGPT")
+        assertEquals(chat, autoLaunchTarget(listOf(app("Maps"), chat), Settings(), "Gpt"))
+        assertEquals(chat, autoLaunchTarget(listOf(app("Maps"), chat), Settings(), "gpt"))
+        assertEquals(null, autoLaunchTarget(listOf(chat, app("GptTools")), Settings(), "gpt"))
+    }
+
+    @Test fun autoLaunchAllowsUniqueFuzzyMatchButRejectsAmbiguous() {
+        val chat = app("ChatGPT")
+        assertEquals(chat, autoLaunchTarget(listOf(app("Maps"), chat), Settings(), "chatgtp"))
+        assertEquals(chat, autoLaunchTarget(listOf(app("Maps"), chat), Settings(), "chatgpts"))
+        val insta = app("Instagram"); val lite = app("Instagram Lite")
+        assertEquals(null, autoLaunchTarget(listOf(insta, lite), Settings(), "instgram"))
+        // a real substring match wins over a looser fuzzy match
+        assertEquals(chat, autoLaunchTarget(listOf(chat, app("Gp Toolkit")), Settings(), "gpt"))
+        // hidden and private fuzzy matches are excluded
+        assertEquals(null, autoLaunchTarget(listOf(chat), Settings(hidden = listOf(chat.key)), "chatgtp"))
+        assertEquals(null, autoLaunchTarget(listOf(chat), Settings(privateApps = listOf(chat.key)), "chatgtp"))
     }
 
     @Test fun autoLaunchOnEmptyListIsNull() {

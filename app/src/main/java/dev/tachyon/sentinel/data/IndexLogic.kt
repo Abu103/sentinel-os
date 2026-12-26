@@ -16,23 +16,32 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
         Sort.TYPE -> compareBy<AppEntry> { it.type(s).ordinal }.then(byLabel)
         Sort.CUSTOM -> compareBy<AppEntry> { s.order.indexOf(it.key).let { i -> if (i < 0) Int.MAX_VALUE else i } }.then(byLabel)
     }
-    return apps.filter { a ->
-        val shown = a.key !in s.privateApps && (a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch))))
-        shown && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter) &&
-            (q.isEmpty() || a.label(s).contains(q, ignoreCase = true) || a.name.contains(q, ignoreCase = true))
-    }.sortedWith(order)
+    val shown = apps.filter { a ->
+        val visible = a.key !in s.privateApps && (a.key !in s.hidden || (unlocked && (s.listHidden || (q.isNotEmpty() && s.hiddenSearch))))
+        visible && (!s.favFilter || a.key in s.favs) && (s.catFilter == null || a.type(s) == s.catFilter)
+    }
+    if (q.isEmpty()) return shown.sortedWith(order)
+    // fuzzy matches rank close before loose, with the active sort breaking ties
+    return shown.mapNotNull { a -> unitMatchCost(q, a, s)?.let { a to it } }
+        .sortedWith { (a, ca), (b, cb) -> val rank = ca.compareTo(cb); if (rank != 0) rank else order.compare(a, b) }
+        .map { it.first }
 }
 
 /**
- * The app a typed query opens by itself: a prefix match on its label, never a private or hidden one, and only when the
- * match is unique. A unique exact label match beats longer prefix matches, so "chrome" picks Chrome over Chrome Beta.
+ * The app a typed query opens by itself: any part of its displayed label, case-insensitively, never a private or
+ * hidden one. An exact label match wins and only opens when unique; otherwise a unique substring match wins; if there
+ * is none, a unique fuzzy match (subsequence or one small typo) may open. Two matches at the same step stay closed.
  */
 fun autoLaunchTarget(apps: List<AppEntry>, s: Settings, query: String): AppEntry? {
     val q = query.trim()
     if (q.length < AUTO_LAUNCH_MIN) return null
-    val matches = apps.filter { it.key !in s.hidden && it.key !in s.privateApps && it.label(s).startsWith(q, ignoreCase = true) }
-    val exact = matches.filter { it.label(s).equals(q, ignoreCase = true) }
-    return exact.singleOrNull() ?: matches.singleOrNull()
+    val candidates = apps.filter { it.key !in s.hidden && it.key !in s.privateApps }
+        .mapNotNull { a -> fuzzyMatch(q, a.label(s))?.let { a to it.kind } }
+    val exact = candidates.filter { it.second == FuzzyKind.EXACT }.map { it.first }
+    if (exact.isNotEmpty()) return exact.singleOrNull()
+    val inside = candidates.filter { it.second == FuzzyKind.PREFIX || it.second == FuzzyKind.CONTAINS }.map { it.first }
+    if (inside.isNotEmpty()) return inside.singleOrNull()
+    return candidates.map { it.first }.singleOrNull()
 }
 
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */

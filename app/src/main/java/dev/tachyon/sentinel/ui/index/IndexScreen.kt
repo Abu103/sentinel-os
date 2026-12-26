@@ -157,11 +157,11 @@ fun IndexScreen(
     // with icons on, every icon loads once as the INDEX opens, not row by row while scrolling
     LaunchedEffect(s.indexIcons, apps, s.iconPack, s.customIcons) { if (s.indexIcons) warmIcons(list.map { it.key } + apps.map { it.key }, s, icon) }
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) dismiss() }
-    // AUTO LAUNCH: after a pause, open the one app the typed query prefixes; never while FOCUS SEARCH is held
-    LaunchedEffect(autoArmed, s.autoLaunch, query, list) {
+    // AUTO LAUNCH: after a pause (unless off), open the one app the typed query names; never while FOCUS SEARCH is held
+    LaunchedEffect(autoArmed, s.autoLaunch, s.autoLaunchPause, query, list) {
         if (!autoArmed || !s.autoLaunch) return@LaunchedEffect
         val target = autoLaunchTarget(list, s, query) ?: return@LaunchedEffect
-        delay(AUTO_LAUNCH_DELAY_MS)
+        if (s.autoLaunchPause) delay(AUTO_LAUNCH_DELAY_MS)
         if (focusState.held) return@LaunchedEffect
         autoArmed = false
         launch(target.key)

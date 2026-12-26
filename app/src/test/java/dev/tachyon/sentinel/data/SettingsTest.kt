@@ -166,4 +166,10 @@ class SettingsTest {
         assertEquals(listOf("VOLT", "NORD"), favs)
         assertEquals(listOf("NORD"), starred(favs, "VOLT"))
     }
+
+    @Test fun autoLaunchPauseDefaultsOnAndKeepsItsChoice() {
+        assertEquals(true, Settings().autoLaunchPause)
+        assertEquals(Settings(autoLaunchPause = false), decodeSettings(encodeSettings(Settings(autoLaunchPause = false))))
+        assertEquals(true, decodeSettings("""{"autoLaunch":true}""").autoLaunchPause)
+    }
 }
