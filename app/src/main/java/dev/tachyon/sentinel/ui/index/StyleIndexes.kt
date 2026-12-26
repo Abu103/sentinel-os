@@ -229,7 +229,8 @@ private fun IndexKit.Page(title: @Composable ColumnScope.() -> Unit, field: @Com
         IndexHud(s)
         title()
         if (!s.searchBottom) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { field(); filters?.invoke() }
-        Column(Modifier.weight(1f).fillMaxWidth()) { body() }
+        // with the bar at the bottom the list fades out above it instead of being cut through its icons
+        Column(Modifier.weight(1f).fillMaxWidth().fadeEdges(bottom = if (s.searchBottom) 24.dp else 0.dp)) { body() }
         if (s.searchBottom) Column(Modifier.imePadding().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { filters?.invoke(); field() }
     }
 
@@ -464,7 +465,7 @@ private fun DeckIndex(kit: IndexKit) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // the order and the colors on one line; it scrolls sideways when the colors run past the edge, fading at the edge it can still go to
             val sideways = rememberScrollState()
-            Row(Modifier.fillMaxWidth().fadeEdges(start = if (sideways.canScrollBackward) 24.dp else 0.dp, end = if (sideways.canScrollForward) 24.dp else 0.dp)
+            Row(Modifier.fillMaxWidth().sidewaysFade(sideways)
                 .horizontalScroll(sideways), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 listOf("A–Z" to false, "MOST" to true).forEach { (word, pick) ->
                     val on = most == pick
@@ -507,7 +508,7 @@ internal fun rememberHues(apps: List<AppEntry>, icon: (String) -> ImageBitmap?):
 internal fun HueRow(counts: Map<IconHue, Int>, hue: IconHue?, modifier: Modifier = Modifier, pick: (IconHue?) -> Unit) {
     if (counts.size < 2) return
     val sideways = rememberScrollState()
-    Row(modifier.fillMaxWidth().fadeEdges(start = if (sideways.canScrollBackward) 24.dp else 0.dp, end = if (sideways.canScrollForward) 24.dp else 0.dp).horizontalScroll(sideways),
+    Row(modifier.fillMaxWidth().sidewaysFade(sideways).horizontalScroll(sideways),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         IconHue.entries.filter { (counts[it] ?: 0) > 0 }.forEach { h -> Swatch(h, counts[h] ?: 0, hue == h) { pick(if (hue == h) null else h) } }
     }
@@ -586,7 +587,8 @@ private fun BriefIndex(kit: IndexKit) {
         kit.Field("SEARCH OR LAUNCH", deco = Modifier.clip(RoundedCornerShape(16.dp)).background(t.bg).softBorder(RoundedCornerShape(16.dp)), lead = { HudText("›", size = 14.sp, color = accent, display = true, raw = true) })
     }
     val chips = @Composable {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp)) {
+        val sideways = rememberScrollState()
+        Row(Modifier.fillMaxWidth().sidewaysFade(sideways).horizontalScroll(sideways), Arrangement.spacedBy(5.dp)) {
             (listOf<AppCategory?>(null) + kinds).forEach { k ->
                 val on = kind == k
                 HudButton({ kind = k }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg), label = k?.title ?: "ALL") {
@@ -606,7 +608,7 @@ private fun BriefIndex(kit: IndexKit) {
                 SoftSquare(Icons.CLOSE, "Close the INDEX", kit.close)
             }
             if (!kit.s.searchBottom) Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { bar(); chips() }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().fadeEdges(bottom = if (kit.s.searchBottom) 24.dp else 0.dp).padding(top = 4.dp)) {
                 if (most.isNotEmpty()) {
                     item(key = "mostLabel") { SoftLabel("MOST USED", Modifier.padding(top = 12.dp, bottom = 8.dp)) }
                     grid(kit, most, 4, 58.dp, tag = "most")
@@ -658,3 +660,6 @@ else graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.Composit
     if (end > 0.dp) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(solid, clear), size.width - end.toPx(), size.width), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
     if (bottom > 0.dp) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(solid, clear), size.height - bottom.toPx(), size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
 }
+
+/** A row that scrolls sideways fades at each edge it can still scroll to, so nothing looks cut off. */
+internal fun Modifier.sidewaysFade(state: androidx.compose.foundation.ScrollState) = fadeEdges(start = if (state.canScrollBackward) 24.dp else 0.dp, end = if (state.canScrollForward) 24.dp else 0.dp)
