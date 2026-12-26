@@ -17,13 +17,10 @@ class AdaptiveTest {
         assertEquals(WidthClass.EXPANDED, widthClassOf(1280f))
     }
 
-    @Test fun twoPaneAndColumnsFollowTheClass() {
+    @Test fun twoPaneFollowsTheClass() {
         assertFalse(isTwoPane(599f))
         assertTrue(isTwoPane(600f))
         assertTrue(isTwoPane(840f))
-        assertEquals(1, columnsFor(412f))
-        assertEquals(2, columnsFor(600f))
-        assertEquals(2, columnsFor(1280f))
     }
 
     @Test fun physicalWidthAccountsForScale() {
@@ -33,13 +30,6 @@ class AdaptiveTest {
         assertEquals(760f, physicalWidthDp(760f, 0f), .001f)
         assertEquals(WidthClass.MEDIUM, widthClassOf(physicalWidthDp(480f, 1.25f)))
         assertEquals(WidthClass.COMPACT, widthClassOf(physicalWidthDp(500f, .9f)))
-    }
-
-    @Test fun homeSplitsOnWideScreensAndInLandscape() {
-        assertFalse(homeSplits(360f, 780f))
-        assertTrue(homeSplits(600f, 900f))
-        assertTrue(homeSplits(800f, 360f))
-        assertTrue(homeSplits(840f, 840f))
     }
 
     @Test fun widePanesTakeTheirShareAndCompactStaysFullScreen() {

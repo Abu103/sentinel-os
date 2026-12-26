@@ -32,9 +32,29 @@ class Later13Test {
     @Test fun focusLocksTheRestAndTravelSeesAnotherZone() {
         val s = Settings(focusApps = listOf("a"), focusUntil = 1_000)
         assertFalse(focusLocked(s, "a", 500)); assertTrue(focusLocked(s, "b", 500)); assertFalse(focusLocked(s, "b", 2_000))
+        assertEquals(setOf("a"), focusSheetKeep(s))
+        assertEquals(setOf("d1", "d2"), focusSheetKeep(Settings(dock = listOf("d1", "d2"))))
+        assertEquals(setOf("d1"), focusSheetKeep(Settings(dock = listOf("d1"))))
+        val ended = s.endedFocus()
+        assertEquals(listOf("a"), ended.focusApps); assertEquals(0L, ended.focusUntil)
         val lisbon = ZonedDateTime.of(2026, 12, 25, 12, 0, 0, 0, ZoneId.of("Europe/Lisbon"))
         assertTrue(awayFrom("America/Sao_Paulo", lisbon)); assertFalse(awayFrom("Europe/Lisbon", lisbon)); assertFalse(awayFrom("", lisbon))
         assertEquals("SAO PAULO", zoneCity("America/Sao_Paulo"))
+    }
+
+    @Test fun scheduledLookChoicesKeepCustomMaterialYouAndCustomWallpaper() {
+        val names = lookPaletteChoices(listOf("SENTINEL", "NORD"), listOf("MY · MINE"), "MATERIAL YOU")
+        assertEquals(listOf("SENTINEL", "MATERIAL YOU", "MY · MINE", "NORD"), names)
+        assertEquals("MATERIAL YOU", nextLookPalette("", names))
+        assertEquals("MY · MINE", nextLookPalette("MATERIAL YOU", names))
+        assertEquals("NORD", nextLookPalette("MY · MINE", names))
+        assertEquals("SENTINEL", nextLookPalette("NORD", names))
+        assertEquals("MATERIAL YOU", nextLookPalette("UNKNOWN OLD", names))
+        val walls = lookWallpaperChoices()
+        assertEquals(listOf(Wallpaper.NONE, Wallpaper.CUSTOM, Wallpaper.NEBULA), walls.take(3))
+        assertEquals(Wallpaper.NEBULA, nextLookWallpaper(Wallpaper.CUSTOM))
+        assertEquals(Wallpaper.CUSTOM, nextLookWallpaper(Wallpaper.NONE))
+        assertEquals(Wallpaper.NONE, nextLookWallpaper(walls.last()))
     }
 
     @Test fun aLoadoutCarriesTheSetupButNotThisPhonesOwn() {

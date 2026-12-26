@@ -63,6 +63,18 @@ class ThemeCodeTest {
         assertEquals(listOf(mine), worn?.myPalettes); assertEquals(0xFF67017A, worn?.accent2); assertEquals(UiIcons.DUOTONE, worn?.uiIcons)
     }
 
+    @Test fun aCodeCarriesScheduledLooksAndTheirCustomPalettes() {
+        val mine = MyPalette("VIOLET", Colors5(0xFF020208, 0xFF070C18, 0xFFEEF0FF, 0xFF8C93E0, 0xFF5864FF))
+        val slots = listOf(LookSlot(7, mine.key, Theme.LIGHT, Wallpaper.RINGS), LookSlot(22, "MATERIAL YOU", Theme.DARK, Wallpaper.CUSTOM))
+        val s = look.copy(myPalettes = listOf(mine), lookSlots = slots)
+        val code = themeCode(s)
+        assertTrue(code.startsWith("SN3-") && code.length < 260, code)
+        val worn = applyThemeCode(Settings(), code)!!
+        assertEquals(listOf(LookSlot(7, mine.key, Theme.LIGHT, Wallpaper.RINGS), LookSlot(22, "MATERIAL YOU", Theme.DARK, Wallpaper.NONE)), worn.lookSlots)
+        assertEquals(listOf(mine), worn.myPalettes)
+        assertEquals(applyThemeCode(Settings(), code), applyThemeCode(Settings(), themeCodeV2(s)))
+    }
+
     @Test fun anythingElseIsNotACode() {
         assertNull(applyThemeCode(Settings(), "hello"))
         assertNull(applyThemeCode(Settings(), "SNTL1-!!!"))

@@ -2,7 +2,6 @@ package dev.tachyon.sentinel.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class SettingsTest {
     @Test fun defaultsMatchMockup() {
@@ -195,13 +194,15 @@ class SettingsTest {
     }
 
     @Test fun oldFocusSwitchLoadsAsTimedFocusApps() {
-        val now = System.currentTimeMillis()
         val on = decodeSettings("""{"focus":true,"focusAllow":["a/b#0","c/d#0"]}""")
         assertEquals(listOf("a/b#0", "c/d#0"), on.focusApps)
-        assertTrue(on.focusUntil >= now + 89 * 60_000L)
+        assertEquals(0L, on.focusUntil)
+        assertEquals(on, decodeSettings(encodeSettings(on)))
+        assertEquals(on, decodeSettings(encodeSettings(decodeSettings(encodeSettings(on)))))
         val off = decodeSettings("""{"focus":false,"focusAllow":["a/b#0"]}""")
         assertEquals(listOf("a/b#0"), off.focusApps)
         assertEquals(0L, off.focusUntil)
+        assertEquals(off, decodeSettings(encodeSettings(off)))
         val empty = decodeSettings("""{"focus":true,"focusAllow":[]}""")
         assertEquals(emptyList(), empty.focusApps)
         assertEquals(0L, empty.focusUntil)

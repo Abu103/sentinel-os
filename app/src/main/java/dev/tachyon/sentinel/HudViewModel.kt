@@ -3,6 +3,7 @@ package dev.tachyon.sentinel
 import dev.tachyon.sentinel.data.autoBackupsToDelete
 import dev.tachyon.sentinel.data.autoBackupDue
 import dev.tachyon.sentinel.data.autoBackupName
+import dev.tachyon.sentinel.data.endedFocus
 import dev.tachyon.sentinel.data.Lingo
 import dev.tachyon.sentinel.system.Cue
 import dev.tachyon.sentinel.system.Sounds
@@ -337,7 +338,7 @@ class HudViewModel(app: Application) : AndroidViewModel(app) {
     fun startFocus(keys: List<String>, minutes: Int) {
         update { it.copy(focusApps = keys, focusUntil = System.currentTimeMillis() + minutes * 60_000L) }; focusOpen.value = false
     }
-    fun endFocus() = update { it.copy(focusApps = emptyList(), focusUntil = 0) }
+    fun endFocus() = update { it.endedFocus() }
 
     fun clearNote(i: Int) = update { it.copy(quickNotes = it.quickNotes.filterIndexed { n, _ -> n != i }) }
 

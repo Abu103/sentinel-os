@@ -33,16 +33,6 @@ fun visibleApps(apps: List<AppEntry>, s: Settings, query: String, unlocked: Bool
 /** A unit from the work profile: another user on the phone, never the personal one. */
 val AppEntry.work get() = userId != 0
 
-/** Whether the work profile has a unit the INDEX may show: installed, not hidden and not private. */
-fun hasWork(apps: List<AppEntry>, s: Settings) = apps.any { it.work && it.key !in s.hidden && it.key !in s.privateApps }
-
-/** The chips of the INDEX filter row: ALL, plus WORK when a work-profile unit is there to show. */
-fun chipsFor(apps: List<AppEntry>, s: Settings): List<String> = if (hasWork(apps, s)) listOf("ALL", "WORK") else listOf("ALL")
-
-/** Whether [a] passes the picked INDEX chip: WORK keeps only the work profile's units; hidden and private units never pass. */
-fun chipKeeps(a: AppEntry, chip: String, s: Settings): Boolean =
-    a.key !in s.hidden && a.key !in s.privateApps && (chip != "WORK" || a.work)
-
 /**
  * The app a typed query opens by itself: any part of its displayed label, case-insensitively, never a private or
  * hidden one. An exact label match wins and only opens when unique; otherwise a unique substring match wins; if there
@@ -59,11 +49,6 @@ fun autoLaunchTarget(apps: List<AppEntry>, s: Settings, query: String): AppEntry
     if (inside.isNotEmpty()) return inside.singleOrNull()
     return candidates.map { it.first }.singleOrNull()
 }
-
-/** The four apps launched last, newest first, for the INDEX's recent row; keys that are gone, hidden or private stay out. */
-fun recentKeys(lasts: Map<String, Long>, s: Settings, installed: Set<String>, n: Int = 4): List<String> =
-    lasts.entries.filter { it.key in installed && it.key !in s.hidden && it.key !in s.privateApps }
-        .sortedByDescending { it.value }.take(n).map { it.key }
 
 /** How many apps the launcher admits to: hidden ones are left out of every count, so nothing hints they exist. */
 fun unitCount(apps: List<AppEntry>, s: Settings) = apps.count { it.key !in s.hidden && it.key !in s.privateApps }

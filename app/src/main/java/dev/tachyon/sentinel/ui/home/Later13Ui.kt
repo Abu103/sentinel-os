@@ -54,6 +54,7 @@ import dev.tachyon.sentinel.data.DayPlan
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.dayPos
 import dev.tachyon.sentinel.data.label
+import dev.tachyon.sentinel.data.focusSheetKeep
 import dev.tachyon.sentinel.data.zoneCity
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -145,9 +146,9 @@ fun FocusBar(until: Long, onEnd: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun FocusSheet(apps: List<AppEntry>, s: Settings, icon: (String) -> ImageBitmap?, onStart: (List<String>, Int) -> Unit, onClose: () -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    var keep by remember { mutableStateOf(s.dock.orEmpty().toSet()) }
+    val list = remember(apps, s) { apps.filter { it.key !in s.hidden && it.key !in s.privateApps }.sortedBy { it.label(s) } }
+    var keep by remember { mutableStateOf(focusSheetKeep(s).filter { key -> list.any { it.key == key } }.toSet()) }
     var minutes by remember { mutableStateOf(25) }
-    val list = remember(apps) { apps.filter { it.key !in s.hidden && it.key !in s.privateApps }.sortedBy { it.label(s) } }
     dev.tachyon.sentinel.ui.sheets.Sheet(onClose) {
         HudText("FOCUS MODE", size = 14.sp, display = true, spacing = 0.08.em)
         HudText("PICK THE APPS YOU NEED · THE REST LOCK UNTIL IT ENDS", size = 7.5.sp, color = t.dim, spacing = 0.14.em, maxLines = 2)

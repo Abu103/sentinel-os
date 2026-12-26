@@ -389,15 +389,13 @@ fun decodeSettings(text: String?): Settings =
         swipeRight = if ("\"weatherPage\":false" in text) Action.NONE else it.swipeRight,
         slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes().headerCut(text).migratedFocus(text).migratedLooks(text) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
 
-private const val LEGACY_FOCUS_MS = 90L * 60_000L
-/** 1.3 beta: FOCUS MODE was a persistent switch with an allow list; it now runs as a timed session with [focusApps]. */
+/** 1.3 beta: FOCUS MODE was a persistent switch with an allow list; it now keeps [focusApps] for the next timed session. */
 private fun Settings.migratedFocus(text: String): Settings {
     if ("\"focus\"" !in text && "\"focusAllow\"" !in text) return this
     val o = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return this
     if (o.containsKey("focusApps") || o.containsKey("focusUntil")) return this
     val allow = (o["focusAllow"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content } ?: emptyList()
-    val wasOn = (o["focus"] as? JsonPrimitive)?.content == "true"
-    return copy(focusApps = allow, focusUntil = if (wasOn && allow.isNotEmpty()) System.currentTimeMillis() + LEGACY_FOCUS_MS else 0)
+    return copy(focusApps = allow, focusUntil = 0)
 }
 
 /** 1.3 beta: scheduled looks keyed on the night clock become the hour-based [lookSlots], carrying their wallpaper along. */

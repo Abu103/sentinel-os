@@ -41,11 +41,16 @@ import dev.tachyon.sentinel.data.Theme
 import dev.tachyon.sentinel.data.Wallpaper
 import dev.tachyon.sentinel.data.fromLoadout
 import dev.tachyon.sentinel.data.loadoutCode
+import dev.tachyon.sentinel.data.lookPaletteChoices
+import dev.tachyon.sentinel.data.lookWallpaperChoices
+import dev.tachyon.sentinel.data.nextLookPalette
+import dev.tachyon.sentinel.data.nextLookWallpaper
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.MATERIAL_YOU
 import dev.tachyon.sentinel.ui.theme.Palettes
 
 /** A small chip that moves its value on with each tap. */
@@ -60,8 +65,8 @@ private fun LaterChip(text: String, modifier: Modifier = Modifier, on: Boolean =
 /** DISPLAY's later groups: SCHEDULED LOOKS, the BATTERY SAVER LOOK, how sheets sit over what's behind, and apps growing out of their icons. */
 @Composable
 fun ColumnScope.LaterDisplay(s: Settings, onUpdate: Update) {
-    val names = Palettes.map { it.name }
-    val walls = remember { listOf(Wallpaper.NONE) + Wallpaper.entries.filter { it != Wallpaper.NONE && it != Wallpaper.CUSTOM } }
+    val names = lookPaletteChoices(Palettes.map { it.name }, s.myPalettes.map { it.key }, MATERIAL_YOU)
+    val walls = lookWallpaperChoices()
     Group("SCHEDULE") {
         SettingRow("THE LOOK CHANGES ON ITS OWN THROUGH THE DAY · UP TO 4 · TAP A VALUE TO CHANGE IT") {
             s.lookSlots.sortedBy { it.hour }.forEach { slot ->
@@ -69,14 +74,14 @@ fun ColumnScope.LaterDisplay(s: Settings, onUpdate: Update) {
                 Column(Modifier.fillMaxWidth().testTag("slot_${slot.hour}"), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
                         LaterChip("%02d:00".format(slot.hour)) { swap(slot.copy(hour = (slot.hour + 1) % 24)) }
-                        LaterChip(slot.palette.ifEmpty { names.first() }, Modifier.weight(1f)) {
-                            swap(slot.copy(palette = names[(names.indexOf(slot.palette) + 1).mod(names.size)]))
+                        LaterChip(slot.palette.ifEmpty { "SENTINEL" }, Modifier.weight(1f)) {
+                            swap(slot.copy(palette = nextLookPalette(slot.palette, names)))
                         }
                         LaterChip(if (slot.theme == Theme.LIGHT) "LIGHT" else "DARK") { swap(slot.copy(theme = if (slot.theme == Theme.LIGHT) Theme.DARK else Theme.LIGHT)) }
                         LaterChip("×") { onUpdate { st -> st.copy(lookSlots = st.lookSlots - slot) } }
                     }
                     LaterChip("WALLPAPER · ${if (slot.wallpaper == Wallpaper.NONE) "KEPT" else slot.wallpaper.name}", Modifier.fillMaxWidth().testTag("slotWall_${slot.hour}")) {
-                        swap(slot.copy(wallpaper = walls[(walls.indexOf(slot.wallpaper) + 1).mod(walls.size)]))
+                        swap(slot.copy(wallpaper = nextLookWallpaper(slot.wallpaper, walls)))
                     }
                 }
             }

@@ -349,8 +349,9 @@ fun SystemConfig(
                     SearchBox()
                     CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(null) { open = it }) {
                         LazyColumn(Modifier.weight(1f), list, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
-                            if (search.isBlank()) item {
-                                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> openTitle(title) }
+                            if (search.isBlank()) {
+                                item { SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> openTitle(title) } }
+                                item { CreatorCard() }
                             } else sectionItems.invoke(this)
                         }
                     }

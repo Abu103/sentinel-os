@@ -23,12 +23,12 @@ import dev.tachyon.sentinel.ui.theme.LocalTokens
 @Composable
 fun CheckupPage(onClose: () -> Unit, onPage: (Action) -> Unit) {
     val t = LocalTokens.current
-    val cards by rememberCheckup()
+    val state by rememberCheckup()
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize().background(t.bg).testTag("checkupPage")) {
         SidePageHeader(Action.CHECKUP, "CHECKUP", onClose, onPage)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gap.Page).padding(bottom = Gap.Xl), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CheckupCards(cards)
+            CheckupCards(state)
         }
     }
 }

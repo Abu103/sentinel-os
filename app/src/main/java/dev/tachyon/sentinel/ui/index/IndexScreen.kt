@@ -105,9 +105,6 @@ import dev.tachyon.sentinel.data.move
 import dev.tachyon.sentinel.data.visibleApps
 import dev.tachyon.sentinel.data.autoLaunchTarget
 import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
-import dev.tachyon.sentinel.data.chipKeeps
-import dev.tachyon.sentinel.data.chipsFor
-import dev.tachyon.sentinel.data.work
 import dev.tachyon.sentinel.data.AlphaMode
 import dev.tachyon.sentinel.data.IndexStyle
 import dev.tachyon.sentinel.data.indexNow

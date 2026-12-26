@@ -36,6 +36,35 @@ fun Settings.inBedtime(hour: Int) = bedtime && inWindow(hour, bedFrom, bedTo)
 /** FOCUS MODE: an app outside the picked ones stays shut until the timer ends. */
 fun focusLocked(s: Settings, key: String, now: Long) = s.focusUntil > now && key !in s.focusApps
 
+/** FOCUS MODE's sheet starts from the saved allow list when there is one, else the dock. */
+fun focusSheetKeep(s: Settings): Set<String> = s.focusApps.ifEmpty { s.dock.orEmpty() }.toSet()
+
+/** Ends a FOCUS MODE session, keeping [focusApps] for the next one. */
+fun Settings.endedFocus() = copy(focusUntil = 0)
+
+/** Palette choices for a scheduled look row: Sentinel, MATERIAL YOU, custom palettes, then built-ins. */
+fun lookPaletteChoices(builtin: List<String>, custom: List<String>, materialYou: String): List<String> =
+    (listOf("SENTINEL", materialYou) + custom + builtin.filter { it != "SENTINEL" }).distinct()
+
+/** The next palette in [choices]; blank is Sentinel and an unknown value moves past Sentinel instead of resetting to it. */
+fun nextLookPalette(current: String, choices: List<String>): String {
+    val names = choices.distinct()
+    if (names.isEmpty()) return current
+    val at = names.indexOf(current.ifEmpty { "SENTINEL" })
+    return if (at < 0) names.getOrElse(1) { names.first() } else names[(at + 1) % names.size]
+}
+
+/** Wallpaper choices for a scheduled look row: keep the hand-picked one, custom photo, then the drawn ones. */
+fun lookWallpaperChoices(): List<Wallpaper> =
+    listOf(Wallpaper.NONE, Wallpaper.CUSTOM) + Wallpaper.entries.filter { it != Wallpaper.NONE && it != Wallpaper.CUSTOM }
+
+/** The next wallpaper in [choices]; NONE keeps the hand-picked one and CUSTOM advances to the next drawn one. */
+fun nextLookWallpaper(current: Wallpaper, choices: List<Wallpaper> = lookWallpaperChoices()): Wallpaper {
+    if (choices.isEmpty()) return current
+    val at = choices.indexOf(current)
+    return if (at < 0) choices.first() else choices[(at + 1) % choices.size]
+}
+
 /** TRAVEL MODE: away when home's zone is set and its offset differs from the phone's now. */
 fun awayFrom(homeZone: String, now: ZonedDateTime): Boolean =
     homeZone.isNotEmpty() && runCatching { ZoneId.of(homeZone).rules.getOffset(now.toInstant()) != now.offset }.getOrDefault(false)

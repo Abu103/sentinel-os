@@ -91,6 +91,12 @@ class WideLayoutTest {
         rule.onNodeWithTag("section_PALETTE").assertDoesNotExist()
     }
 
+    @Test fun settingsWideKeepsCreatorCardInTheRail() {
+        host(Settings()) { s, update -> SystemConfig(s, apps, update, {}) }
+        rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasTestTag("creator"))
+        rule.onNodeWithTag("creator").assertExists()
+    }
+
     @Test fun indexWideHasAControlRailAndAFilterableListPane() {
         host(Settings(favs = listOf(apps[0].key), autoFocus = false)) { s, update ->
             IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = update, onClose = {})

@@ -45,6 +45,14 @@ class LingoTest {
         assertEquals("9 ATÉ 5", pt("9 TO 5"))
     }
 
+    @Test fun checkupTipsAndUnavailableMessagesTranslate() {
+        val tip = "HEALTHY. KEEPING IT BETWEEN 20% AND 80% WHEN YOU CAN, AND OFF THE CHARGER ONCE FULL, KEEPS IT THAT WAY LONGER."
+        assertTrue(pt(tip) != tip)
+        assertEquals("SAUDÁVEL. MANTER ENTRE 20% E 80% QUANDO PUDER, E FORA DO CARREGADOR QUANDO CHEIO, CONSERVA ISSO POR MAIS TEMPO.", pt(tip))
+        assertEquals("CHECKUP INDISPONÍVEL", pt("CHECKUP UNAVAILABLE"))
+        assertEquals("NÃO FOI POSSÍVEL LER O CELULAR · TENTE DE NOVO", pt("COULD NOT READ THE PHONE · TRY AGAIN"))
+    }
+
     @Test fun englishStaysEnglish() = assertEquals("GOOD MORNING", Lingo.tr("GOOD MORNING"))
 
     @Test fun daysAndMonthsFollowTheLanguage() {

@@ -15,6 +15,20 @@ enum class CheckState { GOOD, WATCH }
 /** One CHECKUP card: what it read, a line under it, whether it needs a look, and the tip it opens to. */
 data class CheckCard(val code: String, val value: String, val note: String, val state: CheckState, val tip: String)
 
+/** What CHECKUP shows now: reading, unavailable when the phone could not be read, or the four cards. */
+data class CheckupState(val cards: List<CheckCard>? = null, val unavailable: Boolean = false) {
+    val headline: String get() = when {
+        unavailable || (cards != null && cards.isEmpty()) -> "CHECKUP UNAVAILABLE"
+        cards == null -> "CHECKING…"
+        else -> checkupSummary(cards)
+    }
+    val subtitle: String get() = when {
+        unavailable || (cards != null && cards.isEmpty()) -> "COULD NOT READ THE PHONE · TRY AGAIN"
+        cards == null -> ""
+        else -> "${cards.count { it.state == CheckState.GOOD }} OF ${cards.size} LOOK FINE · TAP A CARD FOR ITS TIP"
+    }
+}
+
 /**
  * CHECKUP from what Android already gives a launcher: the battery's health and charge cycles, free storage,
  * the battery's temperature, and how old the security patch is.
@@ -22,22 +36,22 @@ data class CheckCard(val code: String, val value: String, val note: String, val 
 fun checkup(health: String, cycles: Int?, freeBytes: Long, totalBytes: Long, tempC: Float?, android: String, patch: LocalDate?, today: LocalDate): List<CheckCard> {
     val worn = health != "GOOD" && health != "--" || (cycles ?: 0) >= 800
     val battery = CheckCard("BATTERY", if (health == "--") "UNKNOWN" else health, cycles?.let { "$it CHARGE CYCLES" } ?: "HEALTH", if (worn) CheckState.WATCH else CheckState.GOOD,
-        if (worn) "It reports wear. Charging to about 80% and keeping it out of the heat slows it down; a repair shop can test how much is left."
-        else "Healthy. Keeping it between 20% and 80% when you can, and off the charger once full, keeps it that way longer.")
+        if (worn) "IT REPORTS WEAR. CHARGING TO ABOUT 80% AND KEEPING IT OUT OF THE HEAT SLOWS IT DOWN; A REPAIR SHOP CAN TEST HOW MUCH IS LEFT."
+        else "HEALTHY. KEEPING IT BETWEEN 20% AND 80% WHEN YOU CAN, AND OFF THE CHARGER ONCE FULL, KEEPS IT THAT WAY LONGER.")
     val free = freeBytes.coerceAtLeast(0); val part = if (totalBytes > 0) free.toFloat() / totalBytes else 1f
     val tight = part < .1f || free < 5L * 1024 * 1024 * 1024
     val storage = CheckCard("STORAGE", "${dataText(free)} FREE", "${((1 - part) * 100).toInt()}% USED", if (tight) CheckState.WATCH else CheckState.GOOD,
-        if (tight) "Running low. Clearing downloads, old videos and the cache of your biggest apps frees the most; the phone slows down when it's nearly full."
-        else "Plenty of room. Below a tenth free the phone starts to slow down, so it's worth a tidy before then.")
+        if (tight) "RUNNING LOW. CLEARING DOWNLOADS, OLD VIDEOS AND THE CACHE OF YOUR BIGGEST APPS FREES THE MOST; THE PHONE SLOWS DOWN WHEN IT'S NEARLY FULL."
+        else "PLENTY OF ROOM. BELOW A TENTH FREE THE PHONE STARTS TO SLOW DOWN, SO IT'S WORTH A TIDY BEFORE THEN.")
     val hot = (tempC ?: 0f) >= 40f
     val warmth = CheckCard("TEMPERATURE", tempC?.let { "%.0f°C".format(it) } ?: "--", if (hot) "WARM" else "NORMAL", if (hot) CheckState.WATCH else CheckState.GOOD,
-        if (hot) "Warm. Take it off the charger, close games and the camera, and keep it out of the sun until it cools down."
-        else "Cool enough. Heat is what ages a battery fastest, so charging in a cool spot helps.")
+        if (hot) "WARM. TAKE IT OFF THE CHARGER, CLOSE GAMES AND THE CAMERA, AND KEEP IT OUT OF THE SUN UNTIL IT COOLS DOWN."
+        else "COOL ENOUGH. HEAT IS WHAT AGES A BATTERY FASTEST, SO CHARGING IN A COOL SPOT HELPS.")
     val months = patch?.let { ChronoUnit.MONTHS.between(it, today) }
     val old = months == null || months >= 6
     val system = CheckCard("SYSTEM", "ANDROID $android", months?.let { if (it < 1) "PATCH THIS MONTH" else "PATCH $it MONTHS OLD" } ?: "PATCH UNKNOWN", if (old) CheckState.WATCH else CheckState.GOOD,
-        if (old) "The security patch is getting old. Look in Settings › System › Software update; if nothing comes, the phone may be past its updates."
-        else "Up to date enough. Security patches usually come monthly or quarterly from your phone's maker.")
+        if (old) "THE SECURITY PATCH IS GETTING OLD. LOOK IN SETTINGS › SYSTEM › SOFTWARE UPDATE; IF NOTHING COMES, THE PHONE MAY BE PAST ITS UPDATES."
+        else "UP TO DATE ENOUGH. SECURITY PATCHES USUALLY COME MONTHLY OR QUARTERLY FROM YOUR PHONE'S MAKER.")
     return listOf(battery, storage, warmth, system)
 }
 

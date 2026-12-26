@@ -298,7 +298,6 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             ) else Modifier)) {
         val scale = LocalScale.current
         val screenWidthDp = physicalWidthDp(maxWidth.value, scale)
-        val screenHeightDp = physicalWidthDp(maxHeight.value, scale)
         val wide = isTwoPane(screenWidthDp)
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
             detectTapGestures(

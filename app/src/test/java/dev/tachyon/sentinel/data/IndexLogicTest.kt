@@ -27,14 +27,6 @@ class IndexLogicTest {
         assertEquals(listOf("Gmail", "Maps", "Phone", "Calculator"), names(visibleApps(all, smart, "", true, uses, lasts)))
     }
 
-    @Test fun recentKeysSkipsHiddenPrivateAndMissing() {
-        val s = Settings(hidden = listOf("h"), privateApps = listOf("p"))
-        val lasts = mapOf("a" to 1L, "b" to 5L, "h" to 9L, "p" to 8L, "gone" to 10L, "c" to 2L, "d" to 3L, "e" to 4L)
-        val installed = setOf("a", "b", "c", "d", "e", "h", "p")
-        assertEquals(listOf("b", "e", "d", "c"), recentKeys(lasts, s, installed))
-        assertEquals(listOf("b", "e"), recentKeys(lasts, s, installed, n = 2))
-    }
-
     @Test fun queryMatchesLabelAndName() {
         val s = Settings(labels = mapOf(gmail.key to "WORK MAIL"))
         assertEquals(listOf("Gmail"), names(visibleApps(all, s, "mail", true, emptyMap())))
@@ -308,27 +300,15 @@ class IndexLogicTest {
         assertEquals(null, autoLaunchTarget(emptyList(), Settings(), "cal"))
     }
 
-    @Test fun workProfileFlagAndChipsRespectHiddenAndPrivate() {
+    @Test fun workProfileFlagReadsUserId() {
         val personal = app("Maps")
         val work = app("Work Mail", user = 10)
         assertEquals(false, personal.work); assertEquals(true, work.work)
-        assertEquals(listOf("ALL", "WORK"), chipsFor(listOf(personal, work), Settings()))
-        assertEquals(listOf("ALL"), chipsFor(listOf(personal), Settings()))
-        assertEquals(listOf("ALL"), chipsFor(listOf(work), Settings(hidden = listOf(work.key))))
-        assertEquals(listOf("ALL"), chipsFor(listOf(work), Settings(privateApps = listOf(work.key))))
-        val s = Settings(hidden = listOf(work.key), privateApps = listOf(personal.key))
-        assertEquals(false, chipKeeps(work, "WORK", s))
-        assertEquals(false, chipKeeps(personal, "WORK", Settings()))
-        assertEquals(true, chipKeeps(work, "WORK", Settings()))
-        assertEquals(false, chipKeeps(work, "WORK", Settings(privateApps = listOf(work.key))))
-        assertEquals(true, chipKeeps(personal, "ALL", Settings()))
     }
 
     @Test fun timedFocusLeavesTheIndexWholeAndPrunesSavedApps() {
         val s = Settings(focusApps = listOf(maps.key, "gone/.Main#0"), focusUntil = Long.MAX_VALUE)
         assertEquals(listOf("Calculator", "Gmail", "Maps", "Phone"), names(visibleApps(all, s, "", true, emptyMap())))
-        val lasts = mapOf(maps.key to 10L, gmail.key to 20L)
-        assertEquals(listOf(gmail.key, maps.key), recentKeys(lasts, s, setOf(maps.key, gmail.key)))
         assertEquals(listOf(maps.key), s.pruned(setOf(maps.key)).focusApps)
     }
 }
