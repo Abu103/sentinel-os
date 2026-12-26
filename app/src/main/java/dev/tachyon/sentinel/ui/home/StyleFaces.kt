@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -720,96 +722,72 @@ private fun SerifFace(c: ClockState) = Row(Modifier.fillMaxWidth(), Arrangement.
     Serif("${c.day3.lowercase().replaceFirstChar { it.uppercase() }} ${c.dateShort}", 16.sp, Modifier.padding(bottom = 10.dp), LocalTokens.current.dim, italic = true)
 }
 
-// ---------- BANDS
+// ---------- BANDS: flat square blocks in bold colors, like the home's own
 
+/** A flat block of [color], [content] drawn in its ink. */
 @Composable
-private fun Band(name: String, value: String, fillColor: Color, ink: Color, height: Dp = 92.dp, size: TextUnit = 70.sp) =
-    Row(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(18.dp)).background(fillColor).padding(horizontal = 18.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Lbl(name, color = ink.copy(alpha = .65f)); Big(value, size, color = ink)
-    }
-
-@Composable
-private fun ThinBand(left: String, right: String) = Row(Modifier.fillMaxWidth().height(36.dp).well(12.dp).padding(horizontal = 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-    Lbl(left, color = LocalTokens.current.fg, raw = true); Lbl(right, raw = true)
+private fun Slab(color: Color, modifier: Modifier = Modifier, content: @Composable ColumnScope.(ink: Color) -> Unit) {
+    val ink = onColor(color)
+    Column(modifier.fillMaxWidth().background(color).padding(horizontal = 16.dp, vertical = 14.dp)) { content(ink) }
 }
 
 @Composable
-private fun BandStack(c: ClockState) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    Band("HOUR", c.hh, t.bg, t.fg); Band("MINUTE", c.mm, accent, onColor(accent))
-    ThinBand(c.day3, c.dateShort)
+private fun BandStack(c: ClockState) = Slab(LocalTokens.current.fg) { ink ->
+    Big(c.time, 88.sp, color = ink)
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.SpaceBetween) { Lbl(c.dateLine, color = ink.copy(alpha = .6f), raw = true); Lbl("WEEK ${c.week}", color = ink.copy(alpha = .6f), raw = true) }
 }
 
 @Composable
-private fun DayFill(c: ClockState) = Column {
-    val t = LocalTokens.current; val accent = fill2(); val on = onColor(accent); val k = c.dayFraction.coerceAtLeast(.02f)
-    BoxWithConstraints(Modifier.fillMaxWidth().height(124.dp).well(20.dp)) {
+private fun DayFill(c: ClockState) {
+    val t = LocalTokens.current; val fill = fill2(); val k = c.dayFraction.coerceAtLeast(.02f)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(132.dp).background(t.fg)) {
         val full = maxWidth
-        @Composable fun Layer(ink: Color) = Box(Modifier.requiredWidth(full).fillMaxHeight().padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Lbl("TODAY", color = ink.copy(alpha = .65f)); Big(c.time, 64.sp, Modifier.align(Alignment.BottomStart), ink)
+        @Composable fun Layer(ink: Color) = Box(Modifier.requiredWidth(full).fillMaxHeight().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Lbl("${(c.dayFraction * 100).toInt()}% ${c.dateLine}", color = ink.copy(alpha = .65f), raw = true); Big(c.time, 72.sp, Modifier.align(Alignment.BottomStart), ink)
         }
-        Layer(t.fg)
-        Lbl("${(c.dayFraction * 100).toInt()}%", Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 18.dp), t.fg, raw = true)
-        // the filled part repeats the text in the accent's ink, so it flips color exactly where the fill reaches
-        Box(Modifier.fillMaxHeight().fillMaxWidth(k).clipToBounds().background(accent)) { Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) { Layer(on) } }
-    }
-    Scale("00:00", c.dateLine, "24:00")
-}
-
-@Composable
-private fun Blocks(c: ClockState) = Column {
-    val t = LocalTokens.current; val accent = fill2(); val on = onColor(accent)
-    val cur = c.hour24 / 4; val k = (c.hour24 % 4 + c.minute / 60f) / 4f
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Alignment.Bottom) { Big(c.time, 48.sp, Modifier.weight(1f, fill = false)); Lbl("BLOCK ${cur + 1} OF 6", Modifier.padding(bottom = 6.dp)) }
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        repeat(6) { i ->
-            Box(Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(10.dp)).background(if (i < cur) t.fg.copy(alpha = .2f) else t.bg), Alignment.CenterStart) {
-                if (i == cur) Box(Modifier.fillMaxHeight().fillMaxWidth(k).background(accent))
-                Lbl("${(i * 4).pad()}—${(i * 4 + 4).pad()}", Modifier.padding(start = 12.dp), if (i == cur && k > .2f) on else if (i < cur) t.fg else t.dim, raw = true)
-            }
-        }
+        Layer(t.bg)
+        // the filled part repeats the text in the fill's ink, so it flips color exactly where the day has reached
+        Box(Modifier.fillMaxHeight().fillMaxWidth(k).clipToBounds().background(fill)) { Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true)) { Layer(onColor(fill)) } }
     }
 }
 
 @Composable
-private fun Rows(c: ClockState) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    listOf(Triple("H", "HOUR", c.hh), Triple("M", "MINUTE", c.mm), Triple("S", "SECOND", c.ss), Triple("D", "DATE", c.dateShort)).forEachIndexed { i, (code, name, v) ->
-        Row(Modifier.fillMaxWidth().height(54.dp).well(16.dp).padding(start = 10.dp, end = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(if (i < 2) accent else t.fg.copy(alpha = .08f)), Alignment.Center) { Mono(code, 12.sp, color = if (i < 2) onColor(accent) else t.fg) }
-            HudText(name, Modifier.weight(1f), size = 9.5.sp, spacing = 0.2.em)
-            Big(v, if (i < 2) 30.sp else 20.sp)
-        }
+private fun Blocks(c: ClockState) = Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(3.dp)) {
+        Slab(LocalAccent.current, Modifier.weight(1f).fillMaxHeight()) { ink -> Lbl("HOUR", color = ink.copy(alpha = .65f)); Big(c.hh, 76.sp, Modifier.padding(top = 8.dp), ink) }
+        Slab(t.fg, Modifier.weight(1f).fillMaxHeight()) { ink -> Lbl("MIN", color = ink.copy(alpha = .65f)); Big(c.mm, 76.sp, Modifier.padding(top = 8.dp), ink) }
+    }
+    Slab(deckGround(), Modifier.height(44.dp)) { ink -> Row(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Lbl(c.dateLine, color = ink, raw = true); Lbl(c.day3, color = ink.copy(alpha = .6f), raw = true) } }
+}
+
+/** Hours, minutes and seconds as three blocks, each smaller than the last. */
+@Composable
+private fun Rows(c: ClockState) = Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    val t = LocalTokens.current
+    listOf(Triple(t.fg, "HOUR", c.hh) to 64.sp, Triple(LocalAccent.current, "MINUTE", c.mm) to 42.sp, Triple(fill2(), "SECOND", c.ss) to 22.sp).forEach { (row, size) ->
+        val (color, name, v) = row
+        Slab(color) { ink -> Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Lbl(name, color = ink.copy(alpha = .65f)); Big(v, size, color = ink) } }
     }
 }
 
+/** The time over the day as 24 ticks, the hours gone solid and the ones with plans taller. */
 @Composable
-private fun Timeline(kit: HomeKit, c: ClockState) = Column {
-    val t = LocalTokens.current; val accent = fill2(); val now = c.hour24 + c.minute / 60f; val x = dayPos(now)
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Big(c.time, 52.sp, Modifier.weight(1f, fill = false)); Lbl("${c.day3} ${c.dateShort}", Modifier.padding(bottom = 6.dp), t.fg, raw = true) }
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp).height(70.dp).well(16.dp)) {
-        val w = maxWidth
-        Box(Modifier.fillMaxHeight().width(w * x).background(t.fg.copy(alpha = .07f)))
-        kit.plans.orEmpty().forEach { p ->
-            val a = dayPos(p.from); val b = dayPos(p.to).coerceAtLeast(a + .02f)
-            Box(Modifier.offset(x = w * a).padding(vertical = 12.dp).width(w * (b - a)).fillMaxHeight().clip(RoundedCornerShape(8.dp))
-                .background(t.fg.copy(alpha = if (p.to < now) .16f else .3f)).padding(6.dp)) { HudText(p.title.uppercase(), size = 6.5.sp, spacing = 0.12.em, raw = true, scroll = false) }
-        }
-        Box(Modifier.offset(x = w * x - 1.5.dp).width(3.dp).fillMaxHeight().background(accent))
-        Box(Modifier.offset(x = w * x - 5.dp, y = 4.dp).size(10.dp).clip(CircleShape).background(accent))
+private fun Timeline(kit: HomeKit, c: ClockState) = Slab(LocalTokens.current.fg) { ink ->
+    val plans = kit.plans.orEmpty().flatMap { p -> (p.from.toInt()..p.to.toInt().coerceAtMost(23)) }.toSet()
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Big(c.time, 64.sp, Modifier.weight(1f, fill = false), ink); Lbl("${c.day3} ${c.dateShort}", Modifier.padding(bottom = 6.dp), ink.copy(alpha = .6f), raw = true) }
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp).height(18.dp), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
+        repeat(24) { h -> Box(Modifier.weight(1f).fillMaxHeight(if (h in plans) 1f else if (h % 6 == 0) .7f else .4f).background(ink.copy(alpha = if (h <= c.hour24) 1f else .25f))) }
     }
-    Scale("06", "12", "18", "24")
+    Row(Modifier.fillMaxWidth().padding(top = 7.dp), Arrangement.SpaceBetween) { listOf("00", "06", "12", "18", "24").forEach { Lbl(it, color = ink.copy(alpha = .6f), raw = true) } }
 }
 
 @Composable
-private fun AccentBand(kit: HomeKit, c: ClockState) = Column {
-    val accent = LocalAccent.current; val on = onColor(accent)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(accent).padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 18.dp)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Lbl("TIME", color = on.copy(alpha = .65f)); Lbl("${c.ss}S", color = on.copy(alpha = .65f), raw = true) }
-        Big(c.time, 76.sp, Modifier.padding(top = 14.dp), on)
-    }
-    Spacer(Modifier.height(6.dp))
-    ThinBand(c.dateLine, "WEEK ${c.week}")
+private fun AccentBand(kit: HomeKit, c: ClockState) = Slab(LocalAccent.current) { ink ->
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Lbl(c.dateLine, color = ink.copy(alpha = .65f), raw = true); Lbl("${c.ss}S", color = ink.copy(alpha = .65f), raw = true) }
+    Big(c.time, 84.sp, Modifier.padding(top = 10.dp), ink)
+    // the minute so far, as a bar that fills with the seconds
+    Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(4.dp).background(ink.copy(alpha = .25f))) { Box(Modifier.fillMaxHeight().fillMaxWidth(c.second / 60f).background(ink)) }
 }
 
 /** A time zone's name as a city: from the CHRONO cities when it's one of them, else from the zone id. */

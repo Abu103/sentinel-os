@@ -4,6 +4,7 @@ import dev.tachyon.sentinel.ui.theme.fill2
 import dev.tachyon.sentinel.data.faceOf
 import dev.tachyon.sentinel.data.StyleFace
 import dev.tachyon.sentinel.data.cardsOf
+import dev.tachyon.sentinel.data.slotsOf
 import dev.tachyon.sentinel.data.HomeCard
 import dev.tachyon.sentinel.ui.softBorder
 
@@ -16,6 +17,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -172,8 +174,8 @@ private fun ColumnScope.CardSpot(kit: HomeKit, i: Int, fill: Boolean, modifier: 
     Column(modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier).then(if (what == HomeCard.MODE) Modifier else Modifier.holdToEdit(80, hold)).testTag("card_$i")) {
         val grow = if (fill) Modifier.weight(1f) else Modifier
         when (what) {
-            HomeCard.WEATHER -> DeckWeather(kit, fill && (kit.track == null || HomeCard.PLAYER !in kit.s.cardsOf(kit.s.homeStyle)), Modifier.fillMaxWidth().then(grow), fill)
-            HomeCard.PLAYER -> DeckPlayer(kit)
+            HomeCard.WEATHER -> if (kit.s.homeStyle == HomeStyle.BRIEF) BriefWeather(kit) else DeckWeather(kit, fill && (kit.track == null || HomeCard.PLAYER !in kit.s.cardsOf(kit.s.homeStyle)), Modifier.fillMaxWidth().then(grow), fill)
+            HomeCard.PLAYER -> if (kit.s.homeStyle == HomeStyle.BRIEF) BriefPlayer(kit) else DeckPlayer(kit)
             HomeCard.DAY -> DayLine(kit, Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier.height(230.dp)))
             HomeCard.CHART -> HourCard(kit, Modifier)
             HomeCard.SIGNALS -> Column(Modifier.fillMaxWidth().then(grow).card(kit).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SignalsStrip(kit) }
@@ -746,31 +748,39 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
     HudLine(kit)
     Column(Modifier.fillMaxWidth().weight(1f).padding(top = 14.dp).clip(RoundedCornerShape(28.dp)).background(softFill()).padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)) {
         val hour = remember { LocalTime.now().hour }
-        HudText(when (hour) { in 5..11 -> "GOOD MORNING."; in 12..17 -> "GOOD AFTERNOON."; else -> "GOOD EVENING." }, size = 14.sp, spacing = 0.12.em)
-        HudText("HERE'S YOUR DAY.", size = 14.sp, color = t.dim, spacing = 0.12.em)
-        ClockSpot(kit, HomeStyle.BRIEF, Modifier.padding(top = 12.dp))
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(6.dp)) {
-            repeat(3) { i -> SlotTile(kit, i, Modifier.weight(1f), icon = true) }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
+            Column {
+                HudText(when (hour) { in 5..11 -> "GOOD MORNING."; in 12..17 -> "GOOD AFTERNOON."; else -> "GOOD EVENING." }, size = 14.sp, spacing = 0.12.em)
+                HudText("HERE'S YOUR DAY.", size = 14.sp, color = t.dim, spacing = 0.12.em)
+            }
+            Ticking(kit.clock, Modifier.padding(top = 3.dp), size = 8.sp, spacing = 0.16.em) { "${it.dayName.take(3).uppercase()} ${it.dateShort}" }
         }
-        CardSpot(kit, 0, true, Modifier.padding(top = 8.dp))
-        if (items.isNotEmpty()) SoftLabel("TODAY · ${items.count { it.key !in done }} LEFT", Modifier.padding(top = 12.dp, bottom = 8.dp))
-        else Spacer(Modifier.height(8.dp))
-        items.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), Arrangement.spacedBy(6.dp)) {
-                row.forEach { b ->
-                    val off = b.key in done
-                    HudButton({ done = if (off) done - b.key else done + b.key }, Modifier.weight(1f).aspectRatio(1.15f).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .4f)).softBorder(RoundedCornerShape(16.dp)).alpha(if (off) .45f else 1f), label = b.text) {
-                        Column(Modifier.fillMaxSize().padding(10.dp), Arrangement.SpaceBetween) {
-                            if (off) Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(accent), Alignment.Center) { LineIcon(Icons.CHECK, size = 13.dp, color = onColor(accent), stroke = 3f) }
-                            else LitIcon(b.icon, 26.dp)
-                            HudText(b.text, size = 7.5.sp, spacing = 0.1.em, maxLines = 3, raw = true, style = TextStyle(textDecoration = if (off) TextDecoration.LineThrough else null, lineHeight = 10.sp))
+        ClockSpot(kit, HomeStyle.BRIEF, Modifier.padding(top = 10.dp))
+        BriefStrip(kit, Modifier.padding(top = 12.dp))
+        CardSpot(kit, 0, false, Modifier.padding(top = 8.dp))
+        CardSpot(kit, 1, false, Modifier.padding(top = 8.dp))
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            if (items.isNotEmpty()) {
+                SoftLabel("TODAY · ${items.count { it.key !in done }} LEFT", Modifier.padding(top = 12.dp, bottom = 8.dp))
+                // a checklist: a tap ticks a row off and strikes it through, a second tap brings it back
+                Column(Modifier.fillMaxWidth().weight(1f, fill = false).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .4f)).softBorder(RoundedCornerShape(16.dp)).verticalScroll(rememberScrollState())) {
+                    items.forEachIndexed { n, b ->
+                        val off = b.key in done
+                        if (n > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(t.line(.06f)))
+                        HudButton({ done = if (off) done - b.key else done + b.key }, Modifier.fillMaxWidth().alpha(if (off) .5f else 1f), label = b.text) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                                Box(Modifier.size(20.dp).clip(RoundedCornerShape(7.dp)).then(if (off) Modifier.background(accent) else Modifier.border(1.5.dp, t.line(.3f), RoundedCornerShape(7.dp))), Alignment.Center) {
+                                    if (off) LineIcon(Icons.CHECK, size = 12.dp, color = onColor(accent), stroke = 3f)
+                                }
+                                LineIcon(b.icon, size = 14.dp, color = t.dim, stroke = 2f)
+                                HudText(b.text, Modifier.weight(1f), size = 8.5.sp, spacing = 0.12.em, raw = true, style = TextStyle(textDecoration = if (off) TextDecoration.LineThrough else null))
+                            }
                         }
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        HudButton({ kit.index(true) }, Modifier.fillMaxWidth().padding(top = 2.dp).height(46.dp).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .4f)).softBorder(RoundedCornerShape(16.dp)).testTag("briefSearch"), label = "Search or launch") {
+        HudButton({ kit.index(true) }, Modifier.fillMaxWidth().padding(top = 8.dp).height(46.dp).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .4f)).softBorder(RoundedCornerShape(16.dp)).testTag("briefSearch"), label = "Search or launch") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 HudText("›", size = 14.sp, color = accent, display = true, raw = true)
                 HudText("SEARCH OR LAUNCH", size = 10.sp, color = t.dim, spacing = 0.14.em)
@@ -778,6 +788,75 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
         }
     }
     HomeFoot(kit)
+}
+
+/** BRIEF's readouts as one strip split three ways: icon, value, name. A tap opens one's detail, a hold picks another. */
+@Composable
+private fun BriefStrip(kit: HomeKit, modifier: Modifier) {
+    val t = LocalTokens.current; val open = LocalSheet.current
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(18.dp)).background(t.bg.copy(alpha = .4f)).softBorder(RoundedCornerShape(18.dp)).padding(vertical = 4.dp)) {
+        kit.s.slotsOf(HomeStyle.BRIEF).forEachIndexed { i, r ->
+            if (i > 0) Box(Modifier.padding(vertical = 8.dp).width(1.dp).fillMaxHeight().background(t.line(.08f)))
+            HudButton({ r?.let(kit.tapReadout) }, Modifier.weight(1f).testTag("slot_$i"), label = r?.name, onLongClick = { open(HomeSheet.Slot(i)) }) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    r?.let { LineIcon(readoutIcon(it), size = 17.dp, color = fill2(), stroke = 2f) }
+                    HudText(kit.value(r), size = 15.sp, display = true, spacing = 0.em, raw = true)
+                    HudText(r?.name ?: "--", size = 7.sp, color = t.dim, spacing = 0.2.em)
+                }
+            }
+        }
+    }
+}
+
+/** BRIEF's weather: now and the day's range, when it rains next, and eight hours as bars, the hours gone dimmed. */
+@Composable
+private fun BriefWeather(kit: HomeKit) {
+    val t = LocalTokens.current; val wx = kit.atmos?.weather; val pt = LocalPt.current
+    HudButton(kit.tapWeather, Modifier.fillMaxWidth().card(kit, 18.dp).testTag("deckWeather"), label = "The weather") {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+            if (wx == null) return@Column HudText("TURN ATMOS ON FOR THE WEATHER (08)", size = 8.sp, color = t.dim, spacing = 0.14.em)
+            val now = LocalTime.now().hour
+            val rain = wx.hourRain.withIndex().drop(now + 1).filter { it.value >= 30 }.maxByOrNull { it.value }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Top) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    HudText("${wx.temp}°", size = 40.sp, display = true, spacing = 0.em, raw = true)
+                    HudText("${wx.cond} · H ${wx.hi}° L ${wx.lo}°", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    HudText(if (pt) "PRÓXIMA CHUVA" else "NEXT RAIN", size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
+                    HudText(rain?.let { "${it.value}% ${if (pt) "ÀS" else "AT"} ${"%02d".format(it.index)}:00" } ?: "${wx.rain}%", size = 10.sp, color = fill2(), spacing = 0.08.em, raw = true)
+                }
+            }
+            HourTemps(wx.hourTemps, now, Modifier.fillMaxWidth().padding(top = 12.dp).height(84.dp), fill2())
+        }
+    }
+}
+
+/** BRIEF's now playing: the cover, the song, a visualizer and a play button in one row over the song's progress. */
+@Composable
+private fun BriefPlayer(kit: HomeKit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current; val track = kit.track
+    HudButton(kit.player, Modifier.fillMaxWidth().card(kit, 18.dp).testTag("deckPlayer"), label = "Open the player") {
+        if (track == null) return@HudButton Row(Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            LineIcon(Lucide.MUSIC, size = 16.dp, color = t.dim, stroke = 2f)
+            HudText("NOTHING PLAYING", size = 8.sp, color = t.dim, spacing = 0.16.em)
+        }
+        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TrackCover(track, 44.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    HudText(track.title, size = 11.sp, display = true, spacing = 0.em, raw = true)
+                    HudText("${track.artist.uppercase()} · ${if (track.playing) "NOW PLAYING" else "PAUSED"}", size = 7.sp, color = t.dim, spacing = 0.14.em, raw = true)
+                }
+                if (kit.s.viz) Viz(kit.s, track.playing, Modifier.width(48.dp).height(28.dp), bands = 8)
+                HudButton({ kit.media(MediaAction.TOGGLE) }, Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(accent), label = if (track.playing) "Pause" else "Play") {
+                    LineIcon(if (track.playing) Icons.PAUSE else Icons.PLAY, size = 16.dp, color = onColor(accent), stroke = 2.4f, fill = true)
+                }
+            }
+            val k = if (track.duration > 0) (track.position.toFloat() / track.duration).coerceIn(0f, 1f) else 0f
+            Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(t.line(.12f))) { Box(Modifier.fillMaxWidth(k).fillMaxHeight().background(fill2())) }
+        }
+    }
 }
 
 /** One moment on BRIEF's day: when, what, its icon. */
@@ -832,49 +911,143 @@ private fun DayLine(kit: HomeKit, modifier: Modifier) {
     }
 }
 
-// ---------- BANDS: strips that open
+// ---------- BANDS: flat blocks in bold colors, each as tall as its number
 
 @Composable
 private fun ColumnScope.BandsHome(kit: HomeKit) {
-    val t = LocalTokens.current; val sheet = LocalSheet.current
-    var open by rememberSaveable { mutableIntStateOf(0) }
+    val t = LocalTokens.current
+    var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    val slots = kit.s.slotsOf(HomeStyle.BANDS); val cards = kit.s.cardsOf(HomeStyle.BANDS)
+    // readouts and cards take turns down the screen (the day, the weather, the charge, the player), each held to change it
+    val parts = remember(slots, cards) { (0 until maxOf(slots.size, cards.size)).flatMap { i -> listOfNotNull((false to i).takeIf { i < slots.size }, (true to i).takeIf { i < cards.size }) } }
+    val colors = listOf(fill2(), LocalAccent.current, t.fg, deckGround())
+    val weights = parts.mapIndexed { n, (card, i) ->
+        when {
+            open != null -> if (open == n) 1f else 0f
+            card -> when (cards[i]) { HomeCard.PLAYER -> if (kit.track == null) .3f else .6f; else -> 1.1f }
+            else -> slots[i]?.let { 2.2f * dev.tachyon.sentinel.data.ringLevel(it, kit.value(it)) } ?: .6f
+        }
+    }
     HudLine(kit)
-    Column(Modifier.fillMaxWidth().weight(1f).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        kit.s.cardsOf(HomeStyle.BANDS).forEachIndexed { i, card ->
-            val on = open == i
-            // hold a strip to put another card in it
-            Column(Modifier.fillMaxWidth().then(if (on) Modifier.weight(1f) else Modifier.height(52.dp)).softPanel(20.dp).holdToEdit(80) { sheet(HomeSheet.Card(i)) }.testTag("strip_${card.name}")) {
-                HudButton({ open = i }, Modifier.fillMaxWidth().height(52.dp), label = card.title) {
-                    Row(Modifier.fillMaxWidth().padding(start = 11.dp, end = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                        LitIcon(cardIcon(card), 28.dp)
-                        HudText(card.title, Modifier.weight(1f), size = 9.5.sp, spacing = 0.2.em)
-                        if (!on) HudText(stripSum(kit, card), Modifier.weight(1f, fill = false), size = 7.5.sp, color = t.dim, spacing = 0.14.em, raw = true)
-                        HudText("%02d".format(i + 1), size = 7.5.sp, color = t.dim, spacing = 0.12.em, raw = true)
-                    }
-                }
-                // the day line spreads over the strip and the chart has its own taps, so only lists scroll
-                val scrolls = card != HomeCard.DAY && card != HomeCard.CHART
-                if (on) Column(Modifier.fillMaxWidth().weight(1f).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    when (card) {
-                        HomeCard.TIME -> TimeStrip(kit); HomeCard.WEATHER -> WeatherStrip(kit); HomeCard.PLAYER -> PlayerStrip(kit); HomeCard.SIGNALS -> SignalsStrip(kit)
-                        HomeCard.DAY -> DayLine(kit, Modifier.fillMaxSize()); HomeCard.CHART -> HourCard(kit, Modifier)
-                        HomeCard.ORB, HomeCard.MODE -> {}
-                    }
-                }
+    ClockSpot(kit, HomeStyle.BANDS, Modifier.padding(top = 12.dp, bottom = 3.dp))
+    dev.tachyon.sentinel.ui.RatioColumn(parts, weights, parts.map { if (open != null) 40.dp else 58.dp }, Modifier.fillMaxWidth().weight(1f)) { n, m ->
+        val (card, i) = parts[n]; val color = colors[n % colors.size]
+        Box(m.background(color)) {
+            dev.tachyon.sentinel.ui.OnBlock(color) {
+                if (card) CardBlock(kit, cards[i], i, open == n, open != null && open != n) { open = if (open == n) null else n }
+                else ReadoutBlock(kit, slots[i], i, open != null)
             }
         }
     }
     HomeFoot(kit)
 }
 
-/** What a closed strip says about its card. */
-private fun stripSum(kit: HomeKit, c: HomeCard): String = when (c) {
+/** A readout's block: its value big, what it is beside it. A tap opens its detail, a hold picks another readout. */
+@Composable
+private fun ReadoutBlock(kit: HomeKit, r: Readout?, i: Int, shut: Boolean) {
+    val sheet = LocalSheet.current
+    val sub = if (r == Readout.DAY) kit.next?.let { "NEXT · ${it.title.uppercase()} ${clockOf(it.begin)}" } else null
+    HudButton({ r?.let(kit.tapReadout) }, Modifier.fillMaxSize().testTag("slot_$i"), label = r?.name, onLongClick = { sheet(HomeSheet.Slot(i)) }) {
+        BlockHead(kit.value(r), r?.let(::blockName) ?: "--", sub, shut)
+    }
+}
+
+/** A readout's name on its block, in a word or two. */
+private fun blockName(r: Readout) = when (r) {
+    Readout.PWR -> "CHARGE"
+    Readout.TEMP -> "BATTERY HEAT"
+    Readout.RAM -> "MEMORY"
+    Readout.STOR -> "STORAGE"
+    Readout.NET -> "NETWORK"
+    Readout.DEVS -> "DEVICES"
+    Readout.DATA -> "MOBILE DATA"
+    Readout.NOTIF -> "WAITING"
+    Readout.STEPS -> "STEPS"
+    Readout.ALARM -> "ALARM"
+    Readout.NEXT -> "NEXT EVENT"
+    Readout.COUNT -> "COUNTDOWN"
+    Readout.SCREEN -> "SCREEN TIME"
+    Readout.DAY -> "OF THE DAY GONE"
+    Readout.WX -> "OUTSIDE"
+    Readout.RAIN -> "RAIN TODAY"
+    Readout.UV -> "UV INDEX"
+    Readout.AIR -> "AIR QUALITY"
+    Readout.MOON -> "MOON LIT"
+    Readout.SUN -> "SUN"
+    Readout.HDG -> "HEADING"
+}
+
+/** A card's block: a summary while closed, the whole card once tapped open; a hold puts another card there. */
+@Composable
+private fun CardBlock(kit: HomeKit, card: HomeCard, i: Int, open: Boolean, shut: Boolean, toggle: () -> Unit) {
+    val sheet = LocalSheet.current; val track = kit.track
+    Column(Modifier.fillMaxSize().holdToEdit(80) { sheet(HomeSheet.Card(i)) }.testTag("strip_${card.name}")) {
+        HudButton(toggle, Modifier.fillMaxWidth(), label = card.title) {
+            if (card == HomeCard.PLAYER && track != null) BlockPlayer(kit, track, shut) else BlockHead(cardValue(kit, card), card.title, cardSub(kit, card), shut)
+        }
+        // the day line spreads over the block and the chart has its own taps, so only lists scroll
+        val scrolls = card != HomeCard.DAY && card != HomeCard.CHART
+        if (open) Column(Modifier.fillMaxWidth().weight(1f).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            when (card) {
+                HomeCard.TIME -> TimeStrip(kit); HomeCard.WEATHER -> WeatherStrip(kit); HomeCard.SIGNALS -> SignalsStrip(kit)
+                HomeCard.PLAYER -> { PlayerStrip(kit); if (kit.s.viz && track != null) Viz(kit.s, track.playing, Modifier.fillMaxWidth().height(90.dp)) }
+                HomeCard.DAY -> DayLine(kit, Modifier.fillMaxSize()); HomeCard.CHART -> HourCard(kit, Modifier)
+                HomeCard.ORB, HomeCard.MODE -> {}
+            }
+        }
+    }
+}
+
+/** A block's top line: the number as big as the block allows, its name and a detail at the other end. */
+@Composable
+private fun BlockHead(value: String, name: String, sub: String?, shut: Boolean) {
+    val t = LocalTokens.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (shut) 10.dp else 13.dp), Arrangement.spacedBy(12.dp), Alignment.Top) {
+        HudText(value, Modifier.weight(1f, fill = false), size = if (shut) 16.sp else 44.sp, display = true, spacing = (-0.02).em, raw = true,
+            style = TextStyle(lineHeight = if (shut) 16.sp else 40.sp))
+        Spacer(Modifier.weight(.01f))
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            HudText(name, size = 7.5.sp, spacing = 0.2.em, scroll = false)
+            if (sub != null && !shut) HudText(sub, size = 7.5.sp, color = t.dim, spacing = 0.18.em, raw = true, scroll = false)
+        }
+    }
+}
+
+/** BANDS' now playing: the song big, the artist, a play button, and the song's progress in the second accent. */
+@Composable
+private fun BlockPlayer(kit: HomeKit, track: dev.tachyon.sentinel.data.Track, shut: Boolean) {
+    val t = LocalTokens.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (shut) 10.dp else 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                HudText(track.title, size = if (shut) 13.sp else 20.sp, display = true, spacing = 0.em, raw = true)
+                if (!shut) HudText("${track.artist.uppercase()} · ${if (track.playing) "NOW PLAYING" else "PAUSED"}", size = 7.5.sp, color = t.dim, spacing = 0.18.em, raw = true)
+            }
+            if (!shut) PlayButton(kit, track.playing, 44.dp)
+        }
+        val k = if (track.duration > 0) (track.position.toFloat() / track.duration).coerceIn(0f, 1f) else 0f
+        if (!shut) Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(3.dp).background(t.line(.22f))) { Box(Modifier.fillMaxWidth(k).fillMaxHeight().background(fill2())) }
+    }
+}
+
+/** What a closed card block shows big. */
+private fun cardValue(kit: HomeKit, c: HomeCard): String = when (c) {
+    HomeCard.WEATHER -> kit.temp
+    HomeCard.TIME -> kit.nextAt
+    HomeCard.DAY -> "${dayGone()}%"
+    HomeCard.SIGNALS -> "%02d".format(kit.notif)
+    HomeCard.CHART -> kit.s.hourChart.let { h -> kit.hourly[h]?.let { h.dayText(it) } } ?: "--"
+    HomeCard.PLAYER, HomeCard.ORB, HomeCard.MODE -> "--"
+}
+
+/** The detail beside it. */
+private fun cardSub(kit: HomeKit, c: HomeCard): String = when (c) {
+    HomeCard.WEATHER -> kit.atmos?.weather?.let { "${it.cond} · RAIN ${it.rain}%" } ?: "TURN ATMOS ON (08)"
     HomeCard.TIME, HomeCard.DAY -> kit.next?.let { "${it.title.uppercase()} ${clockOf(it.begin)}" } ?: "NOTHING NEXT"
-    HomeCard.WEATHER -> kit.atmos?.let { "${it.weather.temp}° ${it.weather.cond}" } ?: "OFF"
-    HomeCard.PLAYER -> kit.track?.title?.uppercase() ?: "NOTHING PLAYING"
-    HomeCard.SIGNALS -> "${kit.notif} NEW"
-    HomeCard.CHART -> kit.s.hourChart.let { c -> kit.hourly[c]?.let { "${c.title} ${c.dayText(it)}" } ?: c.title }
+    HomeCard.SIGNALS -> kit.signals.maxByOrNull { it.time }?.title?.uppercase()?.ifBlank { null } ?: "ALL CLEAR"
+    HomeCard.CHART -> kit.s.hourChart.title
+    HomeCard.PLAYER -> "NOTHING PLAYING"
     HomeCard.ORB, HomeCard.MODE -> ""
 }
 

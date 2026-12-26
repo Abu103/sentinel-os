@@ -27,7 +27,7 @@ fun modeApps(apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, mode: Da
 
 /**
  * The readouts a home shows, each one changed by holding it. SENTINEL's are the three of READOUTS (10); POSTER's
- * table can also show the seconds, saved as null. DASH's are REST's evening rows; BANDS has none.
+ * table can also show the seconds, saved as null. DASH's are REST's evening rows; BANDS' are blocks as tall as their values.
  */
 fun defaultSlots(h: HomeStyle): List<Readout?> = when (h) {
     HomeStyle.CLASSIC -> listOf(Readout.WX, Readout.RAIN)
@@ -36,7 +36,8 @@ fun defaultSlots(h: HomeStyle): List<Readout?> = when (h) {
     HomeStyle.POSTER -> listOf(Readout.PWR, Readout.WX, Readout.NOTIF, Readout.NEXT, Readout.RAIN, null)
     HomeStyle.BRIEF -> listOf(Readout.WX, Readout.NEXT, Readout.PWR)
     HomeStyle.DASH -> listOf(Readout.ALARM, Readout.SUN, Readout.SCREEN)
-    HomeStyle.SENTINEL, HomeStyle.BANDS -> emptyList()
+    HomeStyle.BANDS -> listOf(Readout.DAY, Readout.PWR)
+    HomeStyle.SENTINEL -> emptyList()
 }
 
 /** What [h]'s readouts show now; a saved list of the wrong length (an older version) falls back to the default. */
@@ -60,8 +61,8 @@ fun defaultCards(h: HomeStyle): List<HomeCard> = when (h) {
     HomeStyle.SIGNAL -> listOf(HomeCard.ORB, HomeCard.CHART)
     HomeStyle.DASH -> listOf(HomeCard.MODE)
     HomeStyle.DECK -> listOf(HomeCard.PLAYER, HomeCard.WEATHER)
-    HomeStyle.BRIEF -> listOf(HomeCard.DAY)
-    HomeStyle.BANDS -> listOf(HomeCard.TIME, HomeCard.WEATHER, HomeCard.PLAYER, HomeCard.SIGNALS)
+    HomeStyle.BRIEF -> listOf(HomeCard.WEATHER, HomeCard.PLAYER)
+    HomeStyle.BANDS -> listOf(HomeCard.WEATHER, HomeCard.PLAYER)
     HomeStyle.SENTINEL, HomeStyle.CLASSIC, HomeStyle.POSTER -> emptyList()
 }
 

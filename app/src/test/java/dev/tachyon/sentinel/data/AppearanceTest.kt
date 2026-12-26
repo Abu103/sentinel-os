@@ -54,7 +54,7 @@ class AppearanceTest {
         val s = Settings()
         assertEquals(s.slots, s.slotsOf(HomeStyle.SENTINEL))
         assertEquals(listOf(Readout.PWR, Readout.NET, Readout.ALARM), s.slotsOf(HomeStyle.SIGNAL))
-        assertTrue(s.slotsOf(HomeStyle.BANDS).isEmpty())
+        assertEquals(listOf(Readout.DAY, Readout.PWR), s.slotsOf(HomeStyle.BANDS))
         // one already on the home swaps places instead of showing twice
         val swapped = s.pickHomeSlot(HomeStyle.SIGNAL, 0, Readout.ALARM)
         assertEquals(listOf(Readout.ALARM, Readout.NET, Readout.PWR), swapped.slotsOf(HomeStyle.SIGNAL))
@@ -75,10 +75,10 @@ class AppearanceTest {
     @Test fun eachHomeKeepsItsOwnCards() {
         val s = Settings()
         assertEquals(listOf(HomeCard.ORB, HomeCard.CHART), s.cardsOf(HomeStyle.SIGNAL))
-        assertEquals(listOf(HomeCard.TIME, HomeCard.WEATHER, HomeCard.PLAYER, HomeCard.SIGNALS), s.cardsOf(HomeStyle.BANDS))
+        assertEquals(listOf(HomeCard.WEATHER, HomeCard.PLAYER), s.cardsOf(HomeStyle.BANDS))
         // one already on the home swaps places instead of showing twice
         val swapped = s.pickHomeCard(HomeStyle.BANDS, 0, HomeCard.PLAYER)
-        assertEquals(listOf(HomeCard.PLAYER, HomeCard.WEATHER, HomeCard.TIME, HomeCard.SIGNALS), swapped.cardsOf(HomeStyle.BANDS))
+        assertEquals(listOf(HomeCard.PLAYER, HomeCard.WEATHER), swapped.cardsOf(HomeStyle.BANDS))
         assertEquals(s.cardsOf(HomeStyle.DECK), swapped.cardsOf(HomeStyle.DECK))
         // a saved list of the wrong length (an older version) falls back to the default
         assertEquals(s.cardsOf(HomeStyle.DECK), Settings(homeCards = mapOf(HomeStyle.DECK to listOf(HomeCard.DAY))).cardsOf(HomeStyle.DECK))
