@@ -1,4 +1,26 @@
 package dev.tachyon.sentinel.ui.index
+import dev.tachyon.sentinel.data.letterIndex
+import dev.tachyon.sentinel.ui.sheetColor
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.PaddingValues
+import dev.tachyon.sentinel.ui.theme.motion
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.animation.core.animateDpAsState
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.runtime.mutableStateMapOf
+import dev.tachyon.sentinel.ui.theme.fill2
+import androidx.compose.ui.graphics.compositeOver
+import dev.tachyon.sentinel.ui.OnBlock
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import dev.tachyon.sentinel.data.AlphaMode
 import androidx.compose.foundation.lazy.rememberLazyListState
 import dev.tachyon.sentinel.ui.softEdge
@@ -79,7 +101,6 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
 import dev.tachyon.sentinel.data.AppCategory
 import dev.tachyon.sentinel.data.AppEntry
-import dev.tachyon.sentinel.data.DashMode
 import dev.tachyon.sentinel.data.HeaderStyle
 import dev.tachyon.sentinel.data.IndexStyle
 import dev.tachyon.sentinel.data.MAX_DOCK
@@ -89,7 +110,6 @@ import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.letterOf
 import dev.tachyon.sentinel.data.lettersOf
-import dev.tachyon.sentinel.data.modeApps
 import dev.tachyon.sentinel.data.mostUsed
 import dev.tachyon.sentinel.data.toggleDock
 import dev.tachyon.sentinel.data.type
@@ -104,11 +124,8 @@ import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.ui.SoftSquare
 import dev.tachyon.sentinel.ui.SoftTitle
 import dev.tachyon.sentinel.ui.home.AppIcon
-import dev.tachyon.sentinel.ui.home.ModeTiles
 import dev.tachyon.sentinel.ui.home.SoftLabel
 import dev.tachyon.sentinel.ui.home.deckGround
-import dev.tachyon.sentinel.ui.home.modeIcon
-import dev.tachyon.sentinel.ui.home.modeName
 import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.softFill
 import dev.tachyon.sentinel.ui.softPanel
@@ -123,7 +140,7 @@ import kotlin.math.sin
 /** What every INDEX style of APPEARANCE (07) works from: the apps the search leaves, the search itself, and what a tap or a hold does. */
 class IndexKit(
     val apps: List<AppEntry>, val list: List<AppEntry>, val s: Settings, val uses: Map<String, Int>, val lasts: Map<String, Long>,
-    val recent: List<AppEntry>, val alerts: Map<String, Int>,
+    val alerts: Map<String, Int>,
     val icon: (String) -> ImageBitmap?, val query: String, val onQuery: (String) -> Unit, val launch: (String) -> Unit, val hold: (String) -> Unit,
     val close: () -> Unit, val settings: () -> Unit, val update: ((Settings) -> Settings) -> Unit, val focus: FocusRequester,
 )
@@ -152,13 +169,11 @@ fun StyledIndex(
         val target = autoLaunchTarget(list, s, query) ?: return@LaunchedEffect
         delay(AUTO_LAUNCH_DELAY_MS); armed = false; launch(target.key)
     }
-    val recent = remember(lasts, s, apps) { recentApps(lasts, s, apps) }
-    val kit = IndexKit(apps, list, s, uses, lasts, recent, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus)
+    val kit = IndexKit(apps, list, s, uses, lasts, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus)
     Box(Modifier.fillMaxSize().imePadding().background(t.bg.copy(alpha = .95f)).testTag("index_${style.name}")) {
         when (style) {
             IndexStyle.CLASSIC -> ClassicIndex(kit)
             IndexStyle.SIGNAL -> SignalIndex(kit)
-            IndexStyle.DASH -> DashIndex(kit)
             IndexStyle.DECK -> DeckIndex(kit)
             IndexStyle.COLUMNS -> ColumnsIndex(kit)
             IndexStyle.BRIEF -> BriefIndex(kit)
@@ -228,17 +243,19 @@ private fun IndexKit.Title(text: String, sub: String, rawSub: Boolean = false) =
 @Composable
 private fun IndexKit.Page(title: @Composable ColumnScope.() -> Unit, field: @Composable () -> Unit, filters: (@Composable () -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 10.dp)) {
+        // the filters slide away with the finger as the list scrolls and come back on the way up, as on SENTINEL's INDEX
+        val fold = remember { FilterFold() }
         IndexHud(s)
         title()
-        if (!s.searchBottom) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { field(); filters?.invoke() }
-        if (query.isBlank() && recent.isNotEmpty()) RecentRow(recent, s, icon, launch, Modifier.padding(bottom = 10.dp))
-        Column(Modifier.weight(1f).fillMaxWidth()) { body() }
-        if (s.searchBottom) Column(Modifier.imePadding().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { filters?.invoke(); field() }
+        if (!s.searchBottom) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { field(); filters?.let { Box(Modifier.foldAway(fold)) { it() } } }
+        // with the bar at the bottom the list fades out above it instead of being cut through its icons
+        Column(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).fadeEdges(bottom = if (s.searchBottom) 24.dp else 0.dp)) { body() }
+        if (s.searchBottom) Column(Modifier.imePadding().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { filters?.let { Box(Modifier.foldAway(fold)) { it() } }; field() }
     }
 
 /** An app as its icon with the name under it. */
 @Composable
-private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, label: Float = 7f) {
+private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, label: Float = 8.5f) {
     val t = LocalTokens.current
     HudButton({ launch(a.key) }, modifier, label = a.label(s), onLongClick = { hold(a.key) }) {
         Column(Modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -246,14 +263,15 @@ private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, 
                 AppIcon(a.key, s, icon, size)
                 alerts[a.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp)) }
             }
-            HudText(a.label(s), size = label.sp, color = t.fg, spacing = 0.1.em, raw = true, scroll = false)
+            // a little room either side, so two long names never run into each other
+            HudText(a.label(s), Modifier.padding(horizontal = 4.dp), size = label.sp, color = t.fg, spacing = 0.1.em, raw = true, scroll = false)
         }
     }
 }
 
 /** An app as one rounded row: icon, name, waiting signals, and [end]. */
 @Composable
-private fun IndexKit.Line(a: AppEntry, size: Dp = 40.dp, end: @Composable RowScope.() -> Unit = {}) {
+private fun IndexKit.Line(a: AppEntry, size: Dp = s.iconSize.dp.dp, end: @Composable RowScope.() -> Unit = {}) {
     HudButton({ launch(a.key) }, Modifier.fillMaxWidth().height(size + 14.dp), label = a.label(s), onLongClick = { hold(a.key) }) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             AppIcon(a.key, s, icon, size)
@@ -265,7 +283,7 @@ private fun IndexKit.Line(a: AppEntry, size: Dp = 40.dp, end: @Composable RowSco
 }
 
 /** Apps [columns] across in rows, for a lazy list. */
-private fun androidx.compose.foundation.lazy.LazyListScope.grid(kit: IndexKit, apps: List<AppEntry>, columns: Int, size: Dp, label: Float = 7f, tag: String = "all") =
+private fun androidx.compose.foundation.lazy.LazyListScope.grid(kit: IndexKit, apps: List<AppEntry>, columns: Int, size: Dp, label: Float = 8.5f, tag: String = "all") =
     items(apps.chunked(columns), key = { row -> "$tag:${row.first().key}" }) { row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
             row.forEach { with(kit) { Cell(it, size, Modifier.weight(1f), label) } }
@@ -296,7 +314,7 @@ private fun ClassicIndex(kit: IndexKit) {
     kit.Page({ kit.Title("UNITS", "${kit.list.size} APPS") }, { kit.Field("SEARCH") }) {
         LazyColumn(Modifier.fillMaxSize()) {
             if (kit.query.isBlank() && fresh.isNotEmpty()) item(key = "new") { NewUnits(kit, fresh) }
-            grid(kit, kit.list, 4, 58.dp)
+            grid(kit, kit.list, 4, kit.s.iconSize.dp.dp)
             if (kit.list.isEmpty()) item { NoMatch(kit) }
         }
     }
@@ -309,7 +327,7 @@ private fun NewUnits(kit: IndexKit, fresh: List<AppEntry>) {
         SoftLabel("NEW UNITS", Modifier.padding(bottom = 4.dp))
         fresh.forEach { a ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                AppIcon(a.key, kit.s, kit.icon, 40.dp)
+                AppIcon(a.key, kit.s, kit.icon, kit.s.iconSize.dp.dp)
                 HudText(a.label(kit.s), Modifier.weight(1f), size = 10.sp, spacing = 0.16.em, raw = true, scroll = false)
                 HudButton({ kit.update { it.toggleDock(a.key) } }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (full) t.line(.08f) else t.fg), label = "Add ${a.label(kit.s)} to the dock") {
                     HudText(if (full) "DOCK FULL" else "ADD TO DOCK", Modifier.padding(horizontal = 11.dp), size = 7.5.sp, color = if (full) t.dim else t.bg, spacing = 0.16.em)
@@ -334,7 +352,7 @@ private fun SignalIndex(kit: IndexKit) {
     }, { kit.Field("SEARCH") }) {
         LazyColumn(Modifier.fillMaxSize()) {
             items(shown, key = { it.key }) { a ->
-                kit.Line(a, 44.dp) {
+                kit.Line(a) {
                     Column(Modifier.width(64.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         HudText("${kit.uses[a.key] ?: 0}×", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true)
                         Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(t.line(.1f))) {
@@ -377,42 +395,6 @@ private fun LetterWheel(kit: IndexKit, letter: Char?, count: Int, onPick: (Char)
     }
 }
 
-// ---------- DASH: the modes, their four apps on cards, then everything else
-
-@Composable
-private fun DashIndex(kit: IndexKit) {
-    val accent = LocalAccent.current
-    var mode by rememberSaveable { mutableStateOf(DashMode.WORK) }
-    val cards = remember(kit.apps, kit.s, kit.uses, mode) { modeApps(kit.apps, kit.s, kit.uses, mode) }
-    val rest = if (kit.query.isBlank()) kit.list.filter { a -> cards.none { it.key == a.key } } else kit.list
-    val modeLine = if (dev.tachyon.sentinel.ui.theme.LocalPt.current) "MODO ${modeName(mode)}" else "$mode MODE"
-    kit.Page({ kit.Title("YOUR APPS", modeLine, rawSub = true) }, { kit.Field("SEARCH UNITS") }, { ModeTiles(mode) { mode = it } }) {
-        LazyColumn(Modifier.fillMaxSize()) {
-            if (kit.query.isBlank() && cards.isNotEmpty()) item(key = "cards") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    cards.chunked(2).forEach { pair ->
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { a ->
-                                HudButton({ kit.launch(a.key) }, Modifier.weight(1f).softPanel(20.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
-                                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        AppIcon(a.key, kit.s, kit.icon, 44.dp)
-                                        HudText(a.label(kit.s), size = 9.5.sp, spacing = 0.16.em, raw = true, scroll = false)
-                                        HudText(kit.alerts[a.key]?.let { "$it NEW" } ?: a.type(kit.s).title.substringBefore(' '), size = 7.sp, color = accent, spacing = 0.16.em)
-                                    }
-                                }
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                    SoftLabel("EVERYTHING ELSE", Modifier.padding(top = 6.dp, bottom = 4.dp))
-                }
-            }
-            items(rest, key = { it.key }) { kit.Line(it) }
-            if (rest.isEmpty() && cards.isEmpty()) item { NoMatch(kit) }
-        }
-    }
-}
-
 // ---------- DECK: a dark header card on the lighter ground, its round button and search pill at the bottom
 
 @Composable
@@ -433,44 +415,48 @@ private fun DeckIndex(kit: IndexKit) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).background(t.bg).softBorder(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 SoftSquare(Icons.LEFT, "Back", kit.close)
-                HudText("UNIT // ${kit.s.unitId} · SEC_INDEX", Modifier.weight(1f), size = 7.5.sp, color = t.dim, spacing = 0.16.em, raw = true)
+                HudText("UNIT // ${kit.s.unitId} · SEC_INDEX", Modifier.weight(1f), size = 9.sp, color = t.dim, spacing = 0.16.em, raw = true)
                 SoftSquare(Icons.GEAR, "System settings", kit.settings, Modifier.testTag("indexSettings"))
             }
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     HudText("INDEX", size = 38.sp, display = true, spacing = 0.em)
-                    HudText(listOfNotNull("${kit.list.size} UNITS", if (most) "MOST USED FIRST" else "A–Z", hue?.name).joinToString(" · "), size = 7.5.sp, color = t.dim, spacing = 0.16.em)
+                    HudText(listOfNotNull("${kit.list.size} UNITS", if (most) "MOST USED FIRST" else "A–Z", hue?.name).joinToString(" · "), size = 9.sp, color = t.dim, spacing = 0.16.em)
                 }
                 topApp?.let { a ->
                     Column(Modifier.softPanel(16.dp).padding(horizontal = 12.dp, vertical = 9.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        HudText("MOST USED", size = 7.sp, color = t.dim, spacing = 0.16.em)
-                        HudText("${a.label(kit.s)} · ${kit.uses[a.key] ?: 0}×", size = 8.5.sp, spacing = 0.14.em, raw = true)
+                        HudText("MOST USED", size = 8.5.sp, color = t.dim, spacing = 0.16.em)
+                        HudText("${a.label(kit.s)} · ${kit.uses[a.key] ?: 0}×", size = 10.sp, spacing = 0.14.em, raw = true)
                     }
                 }
             }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp)) {
+        // the grid fades out above the bar instead of being cut through its icons
+        val fold = remember { FilterFold() }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).fadeEdges(bottom = 28.dp).padding(horizontal = 14.dp)) {
             if (kit.query.isBlank() && hue == null && pinned.isNotEmpty()) item(key = "pinned") {
                 Column {
                     SoftLabel("PINNED", Modifier.padding(top = 14.dp, bottom = 8.dp))
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                        pinned.forEach { a -> Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(t.bg).softBorder(RoundedCornerShape(20.dp)).padding(vertical = 8.dp), Alignment.Center) { kit.Cell(a, 52.dp, label = 7.5f) } }
+                        pinned.forEach { a -> Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(t.bg).softBorder(RoundedCornerShape(20.dp)).padding(vertical = 8.dp), Alignment.Center) { kit.Cell(a, kit.s.iconSize.dp.dp, label = 9f) } }
                         repeat(3 - pinned.size) { Spacer(Modifier.weight(1f)) }
                     }
                     SoftLabel("ALL UNITS", Modifier.padding(top = 14.dp, bottom = 8.dp))
                 }
             }
             else item(key = "gap") { Spacer(Modifier.height(14.dp)) }
-            grid(kit, shown, 5, 50.dp, 6.5f)
+            grid(kit, shown, 5, kit.s.iconSize.dp.dp, 8f)
             if (shown.isEmpty()) item { NoMatch(kit) }
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // the order and the colors on one line; it scrolls sideways when the colors run past the edge
-            Row(Modifier.fillMaxWidth().padding(start = 64.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            // the order and the colors on one line; it scrolls sideways when the colors run past the edge, fading at the edge it can still go to
+            val sideways = rememberScrollState()
+            Row(Modifier.fillMaxWidth().foldAway(fold).sidewaysFade(sideways)
+                .horizontalScroll(sideways), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 listOf("A–Z" to false, "MOST" to true).forEach { (word, pick) ->
                     val on = most == pick
                     HudButton({ most = pick }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg), label = word) {
-                        HudText(word, Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
+                        HudText(word, Modifier.padding(horizontal = 12.dp), size = 9.5.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
                     }
                 }
                 if (counts.isNotEmpty()) Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 18.dp).background(softEdge()))
@@ -486,22 +472,36 @@ private fun DeckIndex(kit: IndexKit) {
 
 /** A color in the filter: its dot, ringed in the accent while it's on; tap again to show every color. */
 @Composable
-private fun Swatch(h: IconHue, count: Int, on: Boolean, onClick: () -> Unit) {
+internal fun Swatch(h: IconHue, count: Int, on: Boolean, onClick: () -> Unit) {
     val ring = if (on) LocalAccent.current else Color.Transparent
     HudButton(onClick, Modifier.size(30.dp).border(2.dp, ring, CircleShape).padding(5.dp).clip(CircleShape).background(Color(h.swatch)).testTag("hue_${h.name}"), label = "${h.name} · $count") {}
 }
 
 /** Each app's [IconHue], worked out from its icon off the main thread, again as more icons load. */
 @Composable
-private fun rememberHues(kit: IndexKit): Map<String, IconHue> {
-    val loaded = kit.apps.count { kit.icon(it.key) != null }
-    return produceState(emptyMap(), kit.apps, loaded) {
-        value = withContext(Dispatchers.Default) { kit.apps.associate { a -> a.key to (kit.icon(a.key)?.let(::iconHue) ?: IconHue.MONO) } }
+private fun rememberHues(kit: IndexKit) = rememberHues(kit.apps, kit.icon)
+
+@Composable
+internal fun rememberHues(apps: List<AppEntry>, icon: (String) -> ImageBitmap?): Map<String, IconHue> {
+    val loaded = apps.count { icon(it.key) != null }
+    return produceState(emptyMap(), apps, loaded) {
+        value = withContext(Dispatchers.Default) { apps.associate { a -> a.key to (icon(a.key)?.let(::iconHue) ?: IconHue.MONO) } }
     }.value
 }
 
+/** The color filter as its own row: a dot per color the apps have, tap one to show only it, again for all. */
+@Composable
+internal fun HueRow(counts: Map<IconHue, Int>, hue: IconHue?, modifier: Modifier = Modifier, pick: (IconHue?) -> Unit) {
+    if (counts.size < 2) return
+    val sideways = rememberScrollState()
+    Row(modifier.fillMaxWidth().sidewaysFade(sideways).horizontalScroll(sideways),
+        Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        IconHue.entries.filter { (counts[it] ?: 0) > 0 }.forEach { h -> Swatch(h, counts[h] ?: 0, hue == h) { pick(if (hue == h) null else h) } }
+    }
+}
+
 // a small copy is plenty to tell the main color, and fast
-private fun iconHue(img: ImageBitmap): IconHue = runCatching {
+internal fun iconHue(img: ImageBitmap): IconHue = runCatching {
     val bmp = img.asAndroidBitmap().let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
     val small = Bitmap.createScaledBitmap(bmp, 24, 24, true)
     hueOf(IntArray(24 * 24).also { small.getPixels(it, 0, 24, 0, 0, 24, 24) })
@@ -543,7 +543,7 @@ private fun ColumnsIndex(kit: IndexKit) {
                         pair.forEach { a ->
                             HudButton({ kit.launch(a.key) }, Modifier.weight(1f).height(56.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                                    Box { AppIcon(a.key, kit.s, kit.icon, 40.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(accent)) } }
+                                    Box { AppIcon(a.key, kit.s, kit.icon, kit.s.iconSize.dp.dp); kit.alerts[a.key]?.let { Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(accent)) } }
                                     // long names wrap to a second line instead of scrolling
                                     HudText(a.label(kit.s), Modifier.weight(1f), size = 10.5.sp, display = true, spacing = 0.02.em, maxLines = 2, raw = true, style = TextStyle(lineHeight = 13.sp))
                                 }
@@ -560,78 +560,132 @@ private fun ColumnsIndex(kit: IndexKit) {
     }
 }
 
-// ---------- BRIEF: one floating panel
+// ---------- BRIEF: soft and round, like its home
 
 @Composable
 private fun BriefIndex(kit: IndexKit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val pt = dev.tachyon.sentinel.ui.theme.LocalPt.current
     var kind by rememberSaveable { mutableStateOf<AppCategory?>(null) }
     val kinds = remember(kit.apps, kit.s) { kit.apps.filter { it.key !in kit.s.hidden }.map { it.type(kit.s) }.distinct().sortedBy { it.ordinal } }
     val shown = kit.list.filter { kind == null || it.type(kit.s) == kind }
     val most = if (kit.query.isBlank() && kind == null) mostUsed(kit.apps, kit.s, kit.uses, 4) else emptyList()
-    val bar = @Composable {
-        kit.Field("SEARCH OR LAUNCH", deco = Modifier.clip(RoundedCornerShape(16.dp)).background(t.bg).softBorder(RoundedCornerShape(16.dp)), lead = { HudText("›", size = 14.sp, color = accent, display = true, raw = true) })
-    }
+    val bar = @Composable { kit.Field(if (pt) "Buscar ou abrir" else "Search or launch", deco = Modifier.clip(RoundedCornerShape(26.dp)).background(softFill()), height = 52.dp) }
+    val fold = remember { FilterFold() }
+    // where each filter sits in its row, so the picked one's pill can slide over to the next pick
+    val spots = remember { mutableStateMapOf<AppCategory?, Pair<Int, Int>>() }
     val chips = @Composable {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(5.dp)) {
-            (listOf<AppCategory?>(null) + kinds).forEach { k ->
-                val on = kind == k
-                HudButton({ kind = k }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg), label = k?.title ?: "ALL") {
-                    HudText(k?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 11.dp), size = 7.5.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
+        val sideways = rememberScrollState(); val density = LocalDensity.current; val at = spots[kind]
+        val x by animateDpAsState(with(density) { (at?.first ?: 0).toDp() }, motion(320), label = "pill")
+        val w by animateDpAsState(with(density) { (at?.second ?: 0).toDp() }, motion(320), label = "pill")
+        Box(Modifier.fillMaxWidth().foldAway(fold).padding(top = 10.dp).clip(RoundedCornerShape(24.dp)).background(softFill()).sidewaysFade(sideways).horizontalScroll(sideways).padding(4.dp)) {
+            if (at != null) Box(Modifier.offset(x = x).width(w).height(36.dp).clip(RoundedCornerShape(18.dp)).background(t.fg))
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                (listOf<AppCategory?>(null) + kinds).forEach { k ->
+                    val on = kind == k; val name = k?.title?.substringBefore(' ')?.lowercase()?.replaceFirstChar { it.uppercase() } ?: if (pt) "Todos" else "All"
+                    HudButton({ kind = k }, Modifier.height(36.dp).onPlaced { spots[k] = it.positionInParent().x.roundToInt() to it.size.width }, label = k?.title ?: "ALL") {
+                        HudText(name, Modifier.padding(horizontal = 14.dp), size = 11.sp, color = if (on) t.bg else t.dim, spacing = 0.02.em, raw = true)
+                    }
                 }
             }
         }
     }
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(softFill()).padding(start = 14.dp, end = 14.dp, top = 18.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    HudText("YOUR UNITS.", size = 14.sp, spacing = 0.12.em)
-                    HudText("${shown.size} APPS", size = 14.sp, color = t.dim, spacing = 0.12.em)
-                }
-                SoftSquare(Icons.GEAR, "System settings", kit.settings, Modifier.testTag("indexSettings"))
-                SoftSquare(Icons.CLOSE, "Close the INDEX", kit.close)
-            }
-            if (!kit.s.searchBottom) Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { bar(); chips() }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp)) {
-                if (most.isNotEmpty()) {
-                    item(key = "mostLabel") { SoftLabel("MOST USED", Modifier.padding(top = 12.dp, bottom = 8.dp)) }
-                    grid(kit, most, 4, 58.dp, tag = "most")
-                    item(key = "allLabel") { SoftLabel("EVERYTHING", Modifier.padding(top = 6.dp, bottom = 8.dp)) }
-                } else item(key = "gap") { Spacer(Modifier.height(10.dp)) }
-                grid(kit, shown, 4, 54.dp)
-                if (shown.isEmpty()) item { NoMatch(kit) }
-            }
-            if (kit.s.searchBottom) Column(Modifier.imePadding().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { chips(); bar() }
-            else Spacer(Modifier.height(12.dp))
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 18.dp, end = 18.dp, top = 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            androidx.compose.material3.Text(if (pt) "Seus apps." else "Your apps.", Modifier.weight(1f), style = TextStyle(fontFamily = dev.tachyon.sentinel.ui.theme.InstrumentSerif, fontSize = 30.sp, color = t.fg))
+            HudText("${kit.list.size} UNITS", size = 8.sp, color = t.dim, spacing = 0.2.em)
+            SoftSquare(Icons.GEAR, "System settings", kit.settings, Modifier.testTag("indexSettings"))
+            SoftSquare(Icons.CLOSE, "Close the INDEX", kit.close)
         }
+        if (!kit.s.searchBottom) { bar(); chips() }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).fadeEdges(bottom = 28.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
+            // the four used most in one pebble on top
+            if (most.isNotEmpty()) item(key = "most") {
+                Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(32.dp)).background(softFill()).padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 4.dp)) {
+                    SoftLabel("MOST USED", Modifier.padding(start = 10.dp, bottom = 10.dp))
+                    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) { most.forEach { with(kit) { Cell(it, kit.s.iconSize.dp.dp, Modifier.weight(1f)) } }; repeat(4 - most.size) { Spacer(Modifier.weight(1f)) } }
+                }
+            }
+            grid(kit, shown, 4, kit.s.iconSize.dp.dp)
+            if (shown.isEmpty()) item { NoMatch(kit) }
+        }
+        if (kit.s.searchBottom) Column(Modifier.imePadding().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { chips(); bar() }
     }
 }
 
-// ---------- BANDS: a strip for each kind of app
+// ---------- BANDS: the search on the background, your apps A to Z on a sheet under it, like its home
 
 @Composable
 private fun BandsIndex(kit: IndexKit) {
     val t = LocalTokens.current
-    val groups = remember(kit.list, kit.s) { kit.list.groupBy { it.type(kit.s) }.toList().sortedBy { it.first.ordinal } }
-    var open by rememberSaveable { mutableStateOf<AppCategory?>(null) }
-    val opened = open ?: groups.firstOrNull()?.first
-    kit.Page({ kit.Title("INDEX", "${kit.list.size} UNITS") }, { kit.Field("SEARCH") }) {
-        if (groups.isEmpty()) NoMatch(kit)
-        // searching opens every strip with a match
-        groups.forEachIndexed { i, (kind, apps) ->
-            val on = kit.query.isNotBlank() || kind == opened
-            Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).then(if (on) Modifier.weight(1f) else Modifier.height(50.dp)).softPanel(20.dp).testTag("band_${kind.name}")) {
-                HudButton({ open = kind }, Modifier.fillMaxWidth().height(50.dp), label = kind.title) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                        HudText("%02d".format(i + 1), size = 7.5.sp, color = t.dim, spacing = 0.12.em, raw = true)
-                        HudText(kind.title, Modifier.weight(1f), size = 9.sp, spacing = 0.2.em)
-                        if (!on) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { apps.take(4).forEach { AppIcon(it.key, kit.s, kit.icon, 26.dp) } }
-                        HudText("${apps.size}", size = 7.5.sp, color = t.dim, spacing = 0.1.em, raw = true)
+    var kind by rememberSaveable { mutableStateOf<AppCategory?>(null) }
+    val kinds = remember(kit.apps, kit.s) { kit.apps.filter { it.key !in kit.s.hidden }.map { it.type(kit.s) }.distinct().sortedBy { it.ordinal } }
+    val shown = kit.list.filter { kind == null || it.type(kit.s) == kind }.sortedBy { it.label(kit.s).lowercase() }
+    val fold = remember { FilterFold() }
+    val field = @Composable { kit.Field("SEARCH", deco = Modifier.clip(RoundedCornerShape(14.dp)).background(LocalTokens.current.line(.08f)), height = 48.dp) }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+        Column(Modifier.padding(start = 22.dp, end = 12.dp, top = 12.dp, bottom = 18.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    HudText("${kit.list.size} UNITS", size = 8.sp, color = t.dim, spacing = 0.2.em)
+                    HudText("INDEX", Modifier.padding(top = 10.dp), size = 52.sp, display = true, spacing = (-0.02).em)
+                }
+                HudButton(kit.settings, Modifier.testTag("indexSettings"), label = "System settings") { LineIcon(Icons.GEAR, size = 18.dp, color = t.dim, stroke = 2f) }
+                HudButton(kit.close, label = "Close the INDEX") { LineIcon(Icons.CLOSE, size = 18.dp, color = t.dim, stroke = 2f) }
+            }
+            if (!kit.s.searchBottom) Box(Modifier.padding(top = 18.dp, end = 10.dp)) { field() }
+        }
+        val sheet = sheetColor()
+        OnBlock(sheet) {
+            val ink = LocalTokens.current
+            Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(sheet).windowInsetsPadding(WindowInsets.navigationBars)) {
+                val sideways = rememberScrollState()
+                Row(Modifier.fillMaxWidth().foldAway(fold).sidewaysFade(sideways).horizontalScroll(sideways).padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp), Arrangement.spacedBy(4.dp)) {
+                    (listOf<AppCategory?>(null) + kinds).forEach { k ->
+                        val on = kind == k
+                        HudButton({ kind = k }, Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(if (on) ink.fg else Color.Transparent), label = k?.title ?: "ALL") {
+                            HudText(k?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) ink.bg else ink.dim, spacing = 0.18.em)
+                        }
                     }
                 }
-                if (on) LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp)) { items(apps, key = { it.key }) { kit.Line(it) } }
+                // A to Z, with the strip down the edge to jump to a letter
+                val listState = rememberLazyListState()
+                val letters = remember(shown, kit.s.labels) { letterIndex(shown.map { it.label(kit.s) }) }
+                val strip = kit.s.alphabet != AlphaMode.OFF && shown.size > 12
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    LazyColumn(Modifier.fillMaxSize().nestedScroll(fold).fadeEdges(bottom = 26.dp).padding(start = 22.dp, end = if (strip) StripWidth else 22.dp), listState, contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
+                        items(shown, key = { it.key }) { NameRow(kit, it) }
+                        if (shown.isEmpty()) item { NoMatch(kit) }
+                    }
+                    if (strip) AlphabetBar(letters, listState, kit.s.alphabet)
+                }
+                if (kit.s.searchBottom) Box(Modifier.imePadding().padding(start = 18.dp, end = 18.dp, bottom = 12.dp)) { field() }
             }
         }
     }
 }
+
+/** An app as its name in big type, BANDS' way, its kind at the end: a tap opens it, a hold its menu. */
+@Composable
+private fun NameRow(kit: IndexKit, a: AppEntry) {
+    val t = LocalTokens.current
+    HudButton({ kit.launch(a.key) }, Modifier.fillMaxWidth(), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            HudText(a.label(kit.s), Modifier.weight(1f), size = 22.sp, display = true, spacing = 0.em, raw = true, scroll = false)
+            kit.alerts[a.key]?.takeIf { it > 0 }?.let { HudText("%02d".format(it), size = 9.sp, color = LocalAccent.current, spacing = 0.1.em, raw = true) }
+            HudText(a.type(kit.s).title.substringBefore(' '), size = 7.5.sp, color = t.dim, spacing = 0.18.em, scroll = false)
+        }
+    }
+}
+
+/** Fades content out over [start], [end] and [bottom] dp at those edges instead of cutting it off there. */
+internal fun Modifier.fadeEdges(start: Dp = 0.dp, end: Dp = 0.dp, bottom: Dp = 0.dp) = if (start == 0.dp && end == 0.dp && bottom == 0.dp) this
+else graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val clear = Color.Transparent; val solid = Color.Black
+    if (start > 0.dp) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(clear, solid), 0f, start.toPx()), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    if (end > 0.dp) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(solid, clear), size.width - end.toPx(), size.width), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    if (bottom > 0.dp) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(solid, clear), size.height - bottom.toPx(), size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+}
+
+/** A row that scrolls sideways fades at each edge it can still scroll to, so nothing looks cut off. */
+internal fun Modifier.sidewaysFade(state: androidx.compose.foundation.ScrollState) = fadeEdges(start = if (state.canScrollBackward) 24.dp else 0.dp, end = if (state.canScrollForward) 24.dp else 0.dp)

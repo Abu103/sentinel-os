@@ -2,11 +2,11 @@ package dev.tachyon.sentinel.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class LaunchRevealTest {
-    @Test fun openFromIconStartsOff() {
-        assertFalse(Settings().openFromIcon)
+    @Test fun openFromIconStartsOn() {
+        assertTrue(Settings().openFromIcon)
     }
 
     @Test fun revealGrowsFromTheTapInsideTheView() {

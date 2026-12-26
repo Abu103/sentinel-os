@@ -7,6 +7,8 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonNames
 
 /** Faces removed in 1.1 load as their closest replacement: ARCS and RADAR as DIAL, MIN and SPLIT as SLAB. */
@@ -33,8 +35,6 @@ enum class BlockLayout { STACK, ROW }
 enum class WordsStyle { PHRASE, POSTER, EXACT }
 enum class DateFmt { DMY, ISO, OFF }
 enum class Theme { DARK, LIGHT, AUTO }
-/** How fast the HUD moves: SNAPPY faster, SMOOTH as before, or CALM slower. */
-enum class Feel { SNAPPY, SMOOTH, CALM }
 
 /** How the SIGNALS panel lays its signals out. */
 enum class PanelStyle { ORIGINAL, CARDS, TIMELINE, STACKS }
@@ -52,7 +52,7 @@ enum class Wallpaper { NONE, NEBULA, AURORA, SCAN, RINGS, HEX, TOPO, CIRCUIT, ST
 /** FUEL left in 1.3: a slot that had it shows PWR, whose details say how long is left. DEV reads the sound gear around the phone. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN, DEV }
+enum class Readout { @JsonNames("FUEL") PWR, NOTIF, NET, STEPS, WX, STOR, ALARM, NEXT, HDG, SUN, COUNT, DATA, RAIN, UV, AIR, MOON, DAY, TEMP, RAM, SCREEN, DEVS }
 enum class DockLabel { BOTH, ICON, NAME }
 /** What a tap on home's clock, its date or the weather tile opens: Sentinel's own page (the month, the weather page), the phone's app, or nothing; PREVIEW (the weather tile only) is the small card the other readouts open. */
 enum class TapTo { SENTINEL, APP, NONE, PREVIEW }
@@ -62,18 +62,26 @@ enum class HomeSearch { OFF, BESIDE, JOINED }
 enum class IconShape { ROUND, SQUIRCLE, SQUARE }
 /** The header over the clock: everything on it, only the unit and status line, or gone. */
 enum class HeaderStyle { FULL, MINIMAL, OFF }
-/** Battery saver look: off, forced on, or on by itself under 20 %. */
-enum class Saver { OFF, ON, AUTO }
 enum class DockStyle { BRACKETS, RAIL, MINIMAL, TRAY }
 /** The A–Z strip on the INDEX edge: off, shown only while touching or scrolling (like Niagara), or always. */
 enum class AlphaMode { OFF, TOUCH, ALWAYS }
 
 /** How FOCUS SEARCH lays out the apps under a letter: three to a row, or big rows. */
 enum class FocusLook { TILES, ROWS }
-enum class IconSize(val dp: Int) { S(32), M(40), L(48), XL(60) }
+/** How big app icons are everywhere: the dock, the INDEX lists and grids, the homes. */
+enum class IconSize(val dp: Int) { S(38), M(46), L(52), XL(56) }
 /** What a home gesture does. Side pages (WEATHER, MONTH, AGENDA, SYSTEM, CHECKUP) are only for the swipes left and right, which pull them in with the finger. */
-enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, AGENDA, SYSTEM, CHECKUP }
+enum class Action { INDEX, SIGNALS, LOCK, QUICK, FULL, SILENT, NONE, SEARCH, WEATHER, MONTH, NOTE, FOCUS, AGENDA, SYSTEM, CHECKUP }
 enum class Sort { AZ, ZA, USAGE, CUSTOM, TYPE, SMART }
+/** How every sheet and page moves: quick and tight, as it was, or slow and calm. */
+enum class MotionFeel(val k: Float) { SNAPPY(.7f), SMOOTH(1f), CALM(1.45f) }
+/** How often BACKUP runs by itself; OFF leaves it to you. */
+enum class AutoBackup(val days: Int) { OFF(0), DAILY(1), WEEKLY(7) }
+/** When the battery saver look takes over: never, below 20%, or whenever Android's own saver is on. */
+enum class SaverLook { OFF, AT_20, WITH_ANDROID }
+/** One SCHEDULED LOOKS slot: from [hour], this palette and side. */
+@kotlinx.serialization.Serializable
+data class LookSlot(val hour: Int, val palette: String, val theme: Theme)
 /** Night mode: the whole HUD in dim red on black, always or between two hours. */
 enum class Night { OFF, SCHEDULE, ON }
 /** How a CUSTOM wallpaper photo is drawn: as it is, or redrawn in dots, lines or a dither in the theme's ink. */
@@ -102,8 +110,11 @@ data class Settings(
     val secs: Boolean = false,
     val date: DateFmt = DateFmt.DMY,
     val motion: Boolean = true,
-    /** How fast the HUD moves: SNAPPY, SMOOTH as before, or CALM. */
-    val feel: Feel = Feel.SMOOTH,
+    /** DISPLAY › MOTION: how sheets and pages move when motion is on. */
+    val motionFeel: MotionFeel = MotionFeel.SMOOTH,
+    /** DISPLAY › READING: every label scaled by this percent (100, 115, 130), and solid lines instead of dim greys and soft fills. */
+    val textSize: Int = 100,
+    val highContrast: Boolean = false,
     // look
     val theme: Theme = Theme.DARK,
     val autoBy: AutoBy = AutoBy.SYSTEM,
@@ -123,12 +134,6 @@ data class Settings(
     val accentFromArt: Boolean = false,
     /** Pure black behind everything on the dark side, whatever the palette. */
     val oled: Boolean = false,
-    /** The battery saver look: pure black, no motion, a dim accent; AUTO turns it on under 20 %. */
-    val saver: Saver = Saver.OFF,
-    /** Bigger text everywhere: 1 NORMAL, 1.15 BIG, 1.3 BIGGER. */
-    val textScale: Float = 1f,
-    /** HIGH CONTRAST: brighter ink, deeper dims, for sun on the screen or tired eyes. */
-    val highContrast: Boolean = false,
     /** The line icons across the HUD: Sentinel's own, or a Keyline style; [iconSharp] squares their corners, [iconWeight] sets the line. */
     val uiIcons: UiIcons = UiIcons.SENTINEL,
     val iconSharp: Boolean = false,
@@ -241,6 +246,31 @@ data class Settings(
     val keepFilters: Boolean = false,
     /** Folder the user picked for backups (a document-tree URI); stays with the phone, never restored from a backup. */
     val backupFolder: String = "",
+    /** BACKUP runs by itself this often into [backupFolder], keeping the newest 5 of its own. */
+    val autoBackup: AutoBackup = AutoBackup.OFF,
+    /** QUICK NOTE: short notes pinned at the top of SIGNALS until cleared, newest first. */
+    val quickNotes: List<String> = emptyList(),
+    /** RECENT ROW: the last apps opened, newest first, shown at the top of the INDEX while [recentRow] is on. */
+    val recentApps: List<String> = emptyList(), val recentRow: Boolean = true,
+    /** SCHEDULED LOOKS: up to 4 saved looks, each taking over from its hour until the next one. */
+    val lookSlots: List<LookSlot> = emptyList(),
+    /** BATTERY SAVER LOOK: when the stripped-down look takes over. */
+    val saverLook: SaverLook = SaverLook.OFF,
+    /** NOTIFICATION GLOW: a soft glow round the screen edge when a signal lands. */
+    val glow: Boolean = false,
+    /** OPEN FROM THE ICON: apps grow out of where you tapped. */
+    val openFromIcon: Boolean = true,
+    /** BLURRED SHEETS: sheets blur what's behind them (Android 12 and later) instead of only dimming it. */
+    val blurSheets: Boolean = false,
+    /** FOCUS MODE: the apps allowed while it runs, and when it ends (0 when off). */
+    val focusApps: List<String> = emptyList(),
+    val focusUntil: Long = 0,
+    /** BEDTIME: from [bedFrom] to [bedTo] home winds down, with SILENT RUN and red at night if picked. */
+    val bedtime: Boolean = false, val bedFrom: Int = 23, val bedTo: Int = 7, val bedSilent: Boolean = true, val bedRed: Boolean = false,
+    /** TRAVEL MODE: home's time zone, set on first start; away from it, home shows both times. */
+    val travel: Boolean = true, val homeZone: String = "",
+    /** WEEKLY REPORT: a card about the week on Sunday evening, waiting in SIGNALS. */
+    val weeklyReport: Boolean = true,
     val alphabet: AlphaMode = AlphaMode.TOUCH,
     /** FOCUS SEARCH: holding the strip shows only the apps under the letter, instead of scrolling the list to it. */
     val focusSearch: Boolean = false,
@@ -248,7 +278,7 @@ data class Settings(
     /** App icons beside the names in the INDEX, drawn like the dock's. */
     val indexIcons: Boolean = false,
     val dockStyle: DockStyle = DockStyle.BRACKETS,
-    val iconSize: IconSize = IconSize.M,
+    val iconSize: IconSize = IconSize.L,
     val iconStyle: IconStyle = IconStyle.MONO,
     /** Package of the icon pack in use; empty means each app uses its own icon. */
     val iconPack: String = "",
@@ -280,8 +310,6 @@ data class Settings(
     val vizColor: VizColor = VizColor.ACCENT,
     // signals
     val badges: Boolean = true,
-    /** A brief glow along the screen's edge when something new comes in while home shows. */
-    val glow: Boolean = true,
     val previews: Boolean = true,
     /** SILENT RUN: no Sentinel sounds, haptics, badges or signals, and Do Not Disturb on, until it is turned off. */
     val silent: Boolean = false,
@@ -290,10 +318,6 @@ data class Settings(
     val look: AppLook = AppLook.SOFT,
     /** A fine film grain over the backdrop and home, the way old stock has. */
     val grain: Boolean = false,
-    /** OPEN FROM THE ICON: apps grow out of the spot they were tapped instead of the default launch transition. */
-    val openFromIcon: Boolean = false,
-    /** BLURRED SHEETS: the screen behind an open sheet blurs and the sheet panel turns slightly translucent. */
-    val blurSheets: Boolean = false,
     /** APPEARANCE (07): the home's layout, the INDEX's, and whether the INDEX follows the home (see [indexNow]). */
     val homeStyle: HomeStyle = HomeStyle.SENTINEL,
     val indexStyle: IndexStyle = IndexStyle.SENTINEL,
@@ -343,10 +367,6 @@ data class Settings(
     // system
     val haptics: Boolean = true,
     val sound: Boolean = true,
-    /** A backup written to the backup folder by itself once a day, after a settings change. */
-    val autoBackup: Boolean = false,
-    /** When the last automatic backup was written, on the wall clock; 0 means never. */
-    val lastBackup: Long = 0L,
     /** A short start-up sequence when Sentinel starts fresh. */
     val boot: Boolean = true,
     /** Looks on GitHub for a newer version: off, stable releases, or betas too. */
@@ -367,11 +387,26 @@ fun decodeSettings(text: String?): Settings =
     if (text == null) Settings(toured = false)
     // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one;
     // double-tap no longer locks (1.3), so a double-tap that did opens SIGNALS
-    else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
+    else try { json.decodeFromString<Settings>(withoutGone(text)).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
         doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
         // the weather page's own switch (1.3 betas) became the swipe right in GESTURES
         swipeRight = if ("\"weatherPage\":false" in text) Action.NONE else it.swipeRight,
         slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes().headerCut(text) } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+
+/**
+ * Homes and clocks that left in 1.3 (DASH, BRIEF's old faces) go from the per-home maps before loading, since a name that no
+ * longer exists can't be read and would reset everything.
+ */
+private val gone = listOf("DASH", "SENTENCE", "DAY_BAR", "SUN_ARC", "NEXT_UP", "SERIF", "GREETING", "DAY_RING", "WORK_HOURS", "UP_NEXT", "WEEK", "TWO_ZONES").map { "\"$it\"" }
+
+private fun withoutGone(text: String): String = if (gone.none { it in text }) text else runCatching {
+    val faces = StyleFace.entries.map { it.name }.toSet()
+    val o = json.parseToJsonElement(text).jsonObject
+    JsonObject(o.mapValues { (k, v) ->
+        if (k !in listOf("homeSlots", "homeFaces", "homeCards") || v !is JsonObject) v
+        else JsonObject((v - "DASH").filterValues { k != "homeFaces" || (it as? kotlinx.serialization.json.JsonPrimitive)?.content in faces })
+    }).toString()
+}.getOrDefault(text)
 
 /** A font kept where it may not go (Major Mono as labels from before 1.1, say) falls back to that slot's default. */
 private fun Settings.fontsInTheirPlace(): Settings {

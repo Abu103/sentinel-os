@@ -57,3 +57,16 @@ fun readBackup(input: InputStream): Backup? = ZipInputStream(input).use { zip ->
     }
     settings?.let { Backup(it, wallpaper, font) }
 }
+
+/** An automatic backup's name: the usual one with "-auto", so it can be told apart and tidied up. */
+fun autoBackupName(number: Int, date: LocalDate): String = backupName(number, date).removeSuffix(".zip") + "-auto.zip"
+
+fun isAutoBackup(name: String) = name.startsWith("Sentinel-") && name.endsWith("-auto.zip")
+
+/** The automatic backups past the newest [keep], oldest last; the ones you made yourself are never in it. */
+fun autoBackupsToDelete(names: List<String>, keep: Int = 5): List<String> =
+    names.filter(::isAutoBackup).sortedByDescending { nextBackupNumber(listOf(it)) }.drop(keep)
+
+/** Whether an automatic backup is due: never made, or [every] days since [lastMs]. */
+fun autoBackupDue(every: AutoBackup, lastMs: Long, nowMs: Long): Boolean =
+    every != AutoBackup.OFF && nowMs - lastMs >= every.days * 86_400_000L - 3_600_000L

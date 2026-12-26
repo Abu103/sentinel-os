@@ -208,10 +208,11 @@ class SwitchTest {
         assertEquals(Color.White, plain.edgeOr(Color.White))
     }
 
-    // every palette on OLED lands where JET STREAM is: the same step for panels and edges, whatever its own surfaces
+    // every palette on OLED lands in the same place: the same step for panels and edges, and dim text readable on the black
     @Test fun oledLooksTheSameOnEveryPalette() = Palettes.filter { it.dark != null }.forEach { p ->
         val t = p.dark!!.oled(Color(p.colors.first().second or 0xFF000000))
-        assertTrue(contrast(t.panel, Color.Black) in 1.04..1.1, "${p.name} panel ${contrast(t.panel, Color.Black)}")
+        assertTrue(contrast(t.panel, Color.Black) in 1.2..1.32, "${p.name} panel ${contrast(t.panel, Color.Black)}")
+        assertTrue(contrast(t.dim, Color.Black) >= 4.5, "${p.name} dim text ${contrast(t.dim, Color.Black)}")
         assertTrue(contrast(t.edge, Color.Black) in 1.5..1.62, "${p.name} edge ${contrast(t.edge, Color.Black)}")
     }
 

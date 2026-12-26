@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.system
 
+import dev.tachyon.sentinel.data.gearText
 import dev.tachyon.sentinel.data.monthDates
 import dev.tachyon.sentinel.data.CalEvent
 import dev.tachyon.sentinel.data.DayPlan
@@ -49,20 +50,15 @@ fun readout(r: Readout, ctx: Context): String = runCatching {
         Readout.STEPS -> Steps.log.value?.takeIf { it.day == java.time.LocalDate.now().toString() }?.today?.let { "%,d".format(it) } ?: if (Steps.allowed(ctx)) "0" else "--"
         Readout.TEMP -> Battery.state.value?.tempC?.let { "%.0f°".format(it) } ?: "--"
         Readout.RAM -> "${memory(ctx).run { 100 - availMem * 100 / totalMem }}%"
-        Readout.DEV -> audioGear(ctx)
         Readout.SCREEN -> screenTime(ctx)?.let { spanText(it.sum() / 60_000) } ?: "--"
         Readout.DAY -> "${dayPassed(System.currentTimeMillis(), dayStart(), dayStart(1))}%"
         Readout.MOON -> "${moonAt(System.currentTimeMillis()).lit}%"
+        Readout.DEVS -> gearText(connectedGear(ctx))
         Readout.NOTIF, Readout.WX, Readout.RAIN, Readout.UV, Readout.AIR, Readout.HDG, Readout.SUN, Readout.COUNT -> "--"
     }
 }.getOrDefault("--")
 
 fun memory(ctx: Context) = ActivityManager.MemoryInfo().also { ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
-
-/** The word for the gear sound plays through: the first output around the phone, "--" when none is attached. */
-fun audioGear(ctx: Context): String = runCatching {
-    gearOf(ctx.getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type })
-}.getOrDefault("--")
 
 /** Milliseconds the screen was on in each hour of today; null without usage access. */
 fun screenTime(ctx: Context): List<Long>? = runCatching {

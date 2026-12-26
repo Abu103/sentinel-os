@@ -111,27 +111,6 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
                 OptionGroup("SEARCH BAR", choices(s.searchBottom, false to "TOP", true to "BOTTOM") { v -> onUpdate { it.copy(searchBottom = v) } }, 2,
                     hint = "AT THE BOTTOM THE SEARCH SITS IN THUMB REACH, AND EACH INDEX'S FILTERS COME WITH IT")
             }
-            Box(Modifier.padding(horizontal = Gap.Page)) {
-                Group("TEXT AND CONTRAST") {
-                    OptionGroup("TEXT SIZE", choices(s.textScale, 1f to "NORMAL", 1.15f to "BIG", 1.3f to "BIGGER") { v -> onUpdate { it.copy(textScale = v) } }, 3,
-                        hint = when (s.textScale) {
-                            1.15f -> "15% BIGGER TEXT EVERYWHERE"
-                            1.3f -> "30% BIGGER TEXT EVERYWHERE"
-                            else -> "THE USUAL TEXT SIZE"
-                        })
-                    ToggleRow("HIGH CONTRAST", s.highContrast, hint = if (s.highContrast) "BRIGHTER TEXT AND CLEARER LINES" else "OFF · THE USUAL CONTRAST") { v -> onUpdate { it.copy(highContrast = v) } }
-                }
-            }
-            Box(Modifier.padding(horizontal = Gap.Page)) {
-                Group("OPENING APPS") {
-                    ToggleRow("OPEN FROM THE ICON", s.openFromIcon, hint = if (s.openFromIcon) "APPS GROW OUT OF THE SPOT YOU TAPPED" else "OFF · THE USUAL LAUNCH TRANSITION") { v -> onUpdate { it.copy(openFromIcon = v) } }
-                }
-            }
-            Box(Modifier.padding(horizontal = Gap.Page)) {
-                Group("SHEETS") {
-                    ToggleRow("BLURRED SHEETS", s.blurSheets, hint = if (s.blurSheets) "SHEETS SIT OVER A FROSTED SCREEN · OFF WITH MOTION OFF" else "OFF · SHEETS SIT OVER A DIM SCREEN") { v -> onUpdate { it.copy(blurSheets = v) } }
-                }
-            }
             Box(Modifier.padding(horizontal = Gap.Page)) { ScheduledLooksSection(s, onUpdate) }
             Box(Modifier.padding(horizontal = Gap.Page)) {
                 Group("ALBUM ART") {
@@ -139,7 +118,6 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
                         else "OFF · YOUR PICKED ACCENT STAYS") { v -> onUpdate { it.copy(accentFromArt = v) } }
                 }
             }
-            Box(Modifier.padding(horizontal = Gap.Page)) { SaverSection(s, onUpdate) }
         }
     }
 }

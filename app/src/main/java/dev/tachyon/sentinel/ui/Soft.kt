@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui
 
+import dev.tachyon.sentinel.ui.theme.LocalHighContrast
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -53,13 +54,14 @@ private fun Color.towards(c: Color, target: Float, from: Float, to: Float): Colo
  * so tiles read the same on every palette, light or dark, and on OLED black, and stay solid over a wallpaper.
  */
 @Composable
-fun softFill(): Color = LocalTokens.current.let { t -> remember(t.bg, t.ink) { softFillFor(t.bg, t.ink) } }
+fun softFill(): Color = LocalTokens.current.let { t -> if (LocalHighContrast.current) t.bg else remember(t.bg, t.ink) { softFillFor(t.bg, t.ink) } }
 
 // light text on a darker background needs a stronger step to be seen than dark text on a lighter one
-internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, if (ink.luminance() > bg.luminance()) 1.2f else 1.11f, .03f, .4f)
+// on OLED black a step that small reads as black, so it takes a bigger one there
+internal fun softFillFor(bg: Color, ink: Color) = bg.towards(ink, when { ink.luminance() < bg.luminance() -> 1.11f; bg.luminance() < .002f -> 1.32f; else -> 1.2f }, .03f, .4f)
 
 /** The hairline round a soft tile: a step past its fill, so the edge carries some of the contrast and the fill can stay light. */
-internal fun softEdgeFor(bg: Color, ink: Color) = bg.towards(ink, if (ink.luminance() > bg.luminance()) 1.55f else 1.3f, .06f, .6f)
+internal fun softEdgeFor(bg: Color, ink: Color) = bg.towards(ink, when { ink.luminance() < bg.luminance() -> 1.3f; bg.luminance() < .002f -> 1.7f; else -> 1.55f }, .06f, .6f)
 
 // the edge leans on the accent so every tile carries the palette; an accent too close to the background falls back to the text color
 internal fun accentEdgeFor(bg: Color, ink: Color, accent: Color): Color {
@@ -104,8 +106,9 @@ fun Modifier.softPanel(radius: Dp = 18.dp): Modifier {
 
 /** An icon lit on a small tile filled with the accent, so the palette shows wherever there's an icon; [hot] adds a ring round it for things that need you. */
 @Composable
-fun LitIcon(path: String, size: Dp = 30.dp, hot: Boolean = false, modifier: Modifier = Modifier) {
-    val accent = LocalAccent.current
+fun LitIcon(path: String, size: Dp = 30.dp, hot: Boolean = false, modifier: Modifier = Modifier, second: Boolean = false) {
+    // a readout's badge is a marker: the second accent, unless it needs you
+    val accent = if (second && !hot) dev.tachyon.sentinel.ui.theme.fill2() else LocalAccent.current
     Box(modifier.size(size).drawBehind {
         if (hot) { val out = 3.5.dp.toPx(); drawRoundRect(accent, Offset(-out, -out), Size(this.size.width + out * 2, this.size.height + out * 2), CornerRadius(this.size.width * .42f), style = Stroke(1.5.dp.toPx())) }
     }.clip(RoundedCornerShape(size * .32f)).background(accent), Alignment.Center) {

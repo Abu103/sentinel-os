@@ -20,7 +20,7 @@ class AppearanceLookTest {
         var base = 0f; var scaled = 0f; var dim = Color.Unspecified; var bg = Color.Unspecified
         rule.setContent {
             base = LocalDensity.current.fontScale
-            HudTheme(Settings(textScale = 1.3f, highContrast = true), 12, null) {
+            HudTheme(Settings(textSize = 130, highContrast = true), 12, null) {
                 scaled = LocalDensity.current.fontScale
                 dim = LocalTokens.current.dim; bg = LocalTokens.current.bg
             }

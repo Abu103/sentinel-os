@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.ui.sheets
 
+import androidx.compose.material3.Text
+import dev.tachyon.sentinel.ui.theme.Feel
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -136,16 +138,17 @@ fun SignalsPanel(
     onPins: ((List<Pin>) -> List<Pin>) -> Unit = {}, now: Long = remember { System.currentTimeMillis() },
     onCopyCode: (Signal) -> Unit = {}, onCallBack: (Signal) -> Unit = {}, onReply: (Signal, String) -> Boolean = { _, _ -> false },
     onMarkRead: (Signal) -> Unit = {},
+    notes: List<String> = emptyList(), onNote: () -> Unit = {}, onClearNote: (Int) -> Unit = {},
 ) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val motion = LocalMotion.current
     val scope = rememberCoroutineScope()
     val drop = remember { Animatable(if (motion) 1f else 0f) }
-    LaunchedEffect(Unit) { drop.animateTo(0f, tween(400, easing = CubicBezierEasing(.32f, .72f, 0f, 1f))) }
+    LaunchedEffect(Unit) { drop.animateTo(0f, tween(Feel.ms(400), easing = CubicBezierEasing(.32f, .72f, 0f, 1f))) }
     // pulled up past a quarter of its height, or flung, it closes; otherwise it settles back
     var pulled by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableFloatStateOf(1f) }
     fun settle(speed: Float) = scope.launch {
-        if (pulled > height / 4 || speed < -1800f) onClose() else animate(pulled, 0f, animationSpec = tween(220)) { v, _ -> pulled = v }
+        if (pulled > height / 4 || speed < -1800f) onClose() else animate(pulled, 0f, animationSpec = tween(Feel.ms(220))) { v, _ -> pulled = v }
     }
     val appFor = remember(apps) { apps.associateBy { it.pkg to it.userId } }
     // a private unit's signals still come in, but nameless and with the text hidden
@@ -215,15 +218,20 @@ fun SignalsPanel(
                 Box(Modifier.heightIn(min = 22.dp).clip(RoundedCornerShape(8.dp)).background(accent).padding(horizontal = 7.dp), Alignment.Center) {
                     HudText("${signals.size}", size = 10.sp, color = onColor(accent), display = true, spacing = 0.em)
                 }
+                NotePencil(onNote)
             }
             else Column(Modifier.padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SIGNALS", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("${signals.size.toString().padStart(2, '0')} ACTIVE" + if (s.pins.isEmpty()) "" else " · ${s.pins.size.toString().padStart(2, '0')} PINNED", color = accent)
             }
+            // QUICK NOTE's pencil sits by the count; the 1.3 title carries it, the other headers get it on a line of their own
+            if (fresh || !s.soft) Row(Modifier.fillMaxWidth().padding(horizontal = Gap.Page, vertical = 4.dp), Arrangement.End) { NotePencil(onNote) }
             if (tiles) CountTiles(pinned + rest, picked) { k -> picked = if (k == picked) SignalKind.ALL else k }
             if (chips.size > 1) { if (fresh) AppBubbles(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) else Chips(chips, filter, { only = it }, ::nameOf, iconOf, appFor, s) }
             else Box(Modifier.height(Gap.M))
             LazyColumn(Modifier.heightIn(max = 470.dp).padding(horizontal = 14.dp)) {
+                // quick notes stay pinned on top until cleared
+                notes.forEachIndexed { i, note -> item("note_$i") { NoteCard(note, Modifier.animateItem()) { onClearNote(i) } } }
                 items(items, key = { it.key }) { item ->
                     when (item) {
                         is Heading -> SectionLabel(item.text)
@@ -247,7 +255,7 @@ fun SignalsPanel(
                         }
                     }
                 }
-                if (items.isEmpty()) item("empty") { Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = Gap.L, horizontal = 4.dp)) }
+                if (items.isEmpty() && notes.isEmpty()) item("empty") { Caption("NO ACTIVE SIGNALS", Modifier.padding(vertical = Gap.L, horizontal = 4.dp)) }
             }
             // the bottom edge is the handle: pull it up to close; CLEAR sits at its right, where the thumb already is, and leaves pins alone
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = Gap.S), Arrangement.spacedBy(Gap.S), Alignment.CenterVertically) {
@@ -591,6 +599,8 @@ private fun ParcelSteps(step: Int, soft: Boolean = false) {
 class UpdateCard(
     val version: String, val updated: String, val lines: List<String>, val onChangelog: () -> Unit, val onRead: () -> Unit,
     val note: String = "PINNED UNTIL YOU MARK IT READ", val primary: String = "FULL CHANGELOG", val secondary: String = "MARK READ",
+    /** Its own heading in place of the version line (the WEEKLY REPORT uses it). */
+    val title: String? = null,
 )
 
 @Composable
@@ -602,7 +612,7 @@ private fun PinnedUpdate(u: UpdateCard) {
         Row(horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.Top) {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, t.line(.2f), RoundedCornerShape(8.dp)), Alignment.Center) { LineIcon(Icons.UPDATE, size = 18.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                HudText("SENTINEL OS · v${u.version}", size = 10.sp, display = true, spacing = 0.08.em)
+                HudText(u.title ?: "SENTINEL OS · v${u.version}", size = 10.sp, display = true, spacing = 0.08.em)
                 HudText("${u.updated} · ${u.note}", size = 11.sp, color = t.soft, spacing = 0.02.em, maxLines = 2)
             }
         }
@@ -616,5 +626,26 @@ private fun PinnedUpdate(u: UpdateCard) {
                 HudButton(u.onRead, Modifier.weight(1f).height(40.dp).clip(small).border(1.dp, t.line(.3f), small).testTag("markRead")) { HudText(u.secondary, size = 9.sp, spacing = 0.2.em) }
             }
         }
+    }
+}
+
+/** QUICK NOTE's pencil in the SIGNALS header. */
+@Composable
+private fun NotePencil(onNote: () -> Unit) {
+    val t = LocalTokens.current
+    HudButton(onNote, Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(t.line(.08f)).testTag("quickNote"), label = "Write a quick note") {
+        Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Lucide.PENCIL, size = 14.dp, color = t.fg, stroke = 2f) }
+    }
+}
+
+/** A quick note pinned at the top of SIGNALS; × clears it. */
+@Composable
+private fun NoteCard(text: String, modifier: Modifier, onClear: () -> Unit) {
+    val t = LocalTokens.current; val accent = LocalAccent.current
+    Row(modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(16.dp)).background(t.line(.06f)).padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+        Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(accent), Alignment.Center) { LineIcon(Lucide.PENCIL, size = 12.dp, color = onColor(accent), stroke = 2f) }
+        Text(text, Modifier.weight(1f), color = t.fg, fontSize = 12.sp, fontFamily = LocalTextFont.current, lineHeight = 16.sp)
+        HudButton(onClear, Modifier.size(32.dp).testTag("clearNote"), label = "Clear this note") { Box(Modifier.fillMaxSize(), Alignment.Center) { LineIcon(Icons.CLOSE, size = 13.dp, color = t.dim, stroke = 2f) } }
     }
 }

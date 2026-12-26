@@ -57,7 +57,16 @@ fun effectiveAccent(s: Settings, light: Boolean): Color = paletteAccent(s, light
  * in the palette's own tone, and outlines a quiet mix of the [accent] and the text, so a loud accent doesn't ring every card.
  * Both are set by contrast, not by a fixed share, so a palette with a light or colorful panel ends up as calm as a dark one.
  */
-fun Tokens.oled(accent: Color) = copy(bg = Color.Black, panel = Color.Black.stepTo(panel, 1.07), edge = Color.Black.stepTo(lerp(accent, fg, .5f), 1.56))
+fun Tokens.oled(accent: Color): Tokens {
+    // pure black, with the palette still showing: lines and soft fills lean to the accent, panels stand clear of the black,
+    // and dim text stays readable on it
+    val tint = lerp(ink, accent, .3f)
+    return copy(bg = Color.Black, panel = Color.Black.stepTo(lerp(panel, accent, .25f), 1.25), ink = tint, dim = dim.readableOnBlack(), mute = mute.readableOnBlack(),
+        edge = Color.Black.stepTo(lerp(accent, fg, .5f), 1.56))
+}
+
+/** Lifted towards white until it reads as text on black (4.5:1). */
+private fun Color.readableOnBlack(): Color { var out = this; var i = 0; while (contrast(out, Color.Black) < 4.5 && i++ < 20) out = lerp(out, Color.White, .08f); return out }
 
 /** An accent that reads on pure black: lifted towards white until it does. */
 fun liftOnBlack(c: Color): Color { var out = c; var i = 0; while (contrast(out, Color.Black) < 3.0 && i++ < 20) out = lerp(out, Color.White, .1f); return out }
@@ -84,3 +93,6 @@ fun contrast(a: Color, b: Color): Double {
 /** "#7b5cff" / "7B5CFF" → 0xFF7B5CFF, anything else → null. */
 fun parseHex(text: String): Long? =
     text.trim().removePrefix("#").takeIf { it.length == 6 && it.all { c -> c.isDigit() || c.uppercaseChar() in 'A'..'F' } }?.toLong(16)?.or(0xFF000000)
+
+/** HIGH CONTRAST: the dim greys pulled most of the way to the text color, and every outline a solid line of it. */
+fun Tokens.contrast() = copy(dim = androidx.compose.ui.graphics.lerp(dim, fg, .6f), mute = androidx.compose.ui.graphics.lerp(mute, fg, .6f), soft = fg, edge = fg.copy(alpha = .55f))

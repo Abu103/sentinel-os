@@ -18,13 +18,6 @@ fun scheduledLook(s: Settings, hour: Int): Settings = s.copy(palette = scheduled
 /** Whether a scheduled look differs from the hand-picked one, so the picker can say "sits by the clock". */
 fun Settings.schedulesLooks() = dayPalette.isNotBlank() || nightPalette.isNotBlank() || dayWallpaper != Wallpaper.NONE || nightWallpaper != Wallpaper.NONE
 
-/** The battery saver look is on: forced, or by itself at 19 % and under. */
-fun saverOn(s: Settings, level: Int): Boolean = when (s.saver) {
-    Saver.OFF -> false
-    Saver.ON -> true
-    Saver.AUTO -> level in 0..19
-}
-
 /** The glow of something new coming in: up in 120 ms, holding, and gone by 1.4 s; 0 before it starts. */
 fun glowAlpha(ms: Long): Float = when {
     ms < 0 || ms > 1400 -> 0f
@@ -32,12 +25,6 @@ fun glowAlpha(ms: Long): Float = when {
     ms < 500 -> .45f
     else -> .45f * (1 - (ms - 500) / 900f)
 }
-
-/** A backup is due when there was never one, or the last is [day] old. */
-fun backupDue(last: Long, now: Long, day: Long = 86_400_000L) = last <= 0 || now - last >= day
-
-/** An automatic backup should run now: on, a folder picked, and none yet today. */
-fun autoBackupDue(s: Settings, now: Long) = s.autoBackup && s.backupFolder.isNotBlank() && backupDue(s.lastBackup, now)
 
 /** Groups events from [start] on by their day, keeping each day's events in order. */
 fun <T> byDay(events: List<Pair<Long, T>>, start: Long, day: Long = 86_400_000L): Map<Long, List<T>> =

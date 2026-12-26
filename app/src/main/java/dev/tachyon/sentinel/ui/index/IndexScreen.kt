@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import dev.tachyon.sentinel.ui.theme.Feel
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -147,10 +148,11 @@ fun IndexScreen(
     var query by rememberSaveable { mutableStateOf("") }
     // only typing arms auto launch, so a restored or prefilled query never opens an app on its own
     var autoArmed by remember { mutableStateOf(false) }
-    // WORK chip: only the work profile's units; the base list already carries FOCUS MODE and the other filters
-    var workOnly by rememberSaveable { mutableStateOf(false) }
-    val base = remember(apps, s, query, uses, lasts) { visibleApps(apps, s, query, unlocked = true, uses, lasts) }
-    val list = remember(base, workOnly, s) { if (workOnly) base.filter { chipKeeps(it, "WORK", s) } else base }
+    // WORK PROFILE TAB: work apps in a tab of their own, with the switch that pauses them
+    val all = remember(apps, s, query, uses, lasts) { visibleApps(apps, s, query, unlocked = true, uses, lasts) }
+    var work by rememberSaveable { mutableStateOf(false) }
+    val hasWork = apps.any { it.userId != 0 }
+    val list = remember(all, work, hasWork) { all.filter { !hasWork || (it.userId != 0) == work } }
     val counts = remember(apps, s.hidden, s.categories, s.focus, s.focusAllow) {
         apps.filter { it.key !in s.hidden && (!s.focus || it.key in s.focusAllow) }.groupingBy { it.type(s) }.eachCount()
     }
@@ -183,8 +185,6 @@ fun IndexScreen(
 
     // TYPE and SORT open as a row of choices under the header; picking one closes it
     val sorts = listOf(Sort.AZ to "A–Z", Sort.ZA to "Z–A", Sort.USAGE to "USAGE", Sort.SMART to "SMART", Sort.TYPE to "TYPE", Sort.CUSTOM to "CUSTOM")
-    // ALL / WORK only when a work-profile unit is there to show
-    val chips = remember(apps, s.hidden, s.privateApps) { chipsFor(apps, s) }
     var tab by rememberSaveable { mutableStateOf<String?>(null) }
     val watch = remember { FilterFold() }
     // the search field with SORT and TYPE beside it
@@ -215,15 +215,12 @@ fun IndexScreen(
         Column(Modifier.foldAway(watch), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             if (s.soft) FavTiles(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
             else Switch2("ALL UNITS", "FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
-            if (chips.size > 1) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) {
-                chips.forEach { name ->
-                    OptionButton(Opt(name, workOnly == (name == "WORK")) { workOnly = name == "WORK" }, Modifier.testTag(if (name == "WORK") "workChip" else "allChip"))
-                }
-            }
+            if (hasWork) WorkTabs(work, apps.firstOrNull { it.userId != 0 }?.userId ?: 0) { work = it }
             listOfNotNull(s.catFilter?.title, sorts.first { it.first == s.sort }.second.takeIf { s.sort != Sort.AZ }).takeIf { it.isNotEmpty() }?.let { Caption(it.joinToString(" · ")) }
             // categories present on this phone, filled in automatically; tap again to clear
             AnimatedVisibility(tab == "TYPE", enter = unfold(), exit = fold()) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Gap.Xs)) {
+                val sideways = rememberScrollState()
+                Row(Modifier.fillMaxWidth().sidewaysFade(sideways).horizontalScroll(sideways), Arrangement.spacedBy(Gap.Xs)) {
                     OptionButton(Opt("ALL", s.catFilter == null) { onUpdate { it.copy(catFilter = null) }; tab = null })
                     AppCategory.entries.filter { (counts[it] ?: 0) > 0 }.forEach { c ->
                         OptionButton(Opt("${c.title} ${counts[c]}", s.catFilter == c) { onUpdate { it.copy(catFilter = if (it.catFilter == c) null else c) }; tab = null })
@@ -257,9 +254,9 @@ fun IndexScreen(
         // the list keeps the same edges in every view, whether or not the strip shows
         Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
         // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
-        val recent = remember(lasts, s, apps, workOnly) { recentApps(lasts, s, apps).let { r -> if (workOnly) r.filter { it.work } else r } }
         LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
-            if (query.isBlank() && recent.isNotEmpty()) item(key = "recent") { RecentRow(recent, s, icon, launch) }
+            val recent = s.recentApps.mapNotNull { k -> apps.firstOrNull { it.key == k } }.take(5)
+            if (s.recentRow && query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, icon, launch) { dismiss(); onHold(it) } }
             folders.forEach { (name, inside) ->
                 item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, icon.takeIf { s.indexIcons }) }
             }
@@ -269,7 +266,7 @@ fun IndexScreen(
             }
             // PRIVATE waits at the end, behind the fingerprint; FOCUS MODE and the WORK chip keep it out
             val secret = privateUnits(apps, s)
-            if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null && !workOnly && !s.focus) item(key = "private") {
+            if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null && !work && !s.focus) item(key = "private") {
                 PrivateCard(secret, unlocked, { unlock { unlocked = true } }, { unlocked = false }) { inside ->
                     inside.forEachIndexed { i, a -> IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, null, icon.takeIf { s.indexIcons }) }
                 }
@@ -413,7 +410,7 @@ private fun Modifier.bleed(edge: Dp) = layout { m, c ->
 }
 
 /** How far the filters have slid away, in pixels, following the list's scroll. */
-private class FilterFold : NestedScrollConnection {
+internal class FilterFold : NestedScrollConnection {
     var full = 0f
     var hidden by mutableFloatStateOf(0f)
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -423,13 +420,13 @@ private class FilterFold : NestedScrollConnection {
         return Offset(0f, hidden - next).also { hidden = next }
     }
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        if (hidden > 0f && hidden < full) animate(hidden, if (hidden > full / 2) full else 0f, animationSpec = tween(220, easing = Ease)) { v, _ -> hidden = v }
+        if (hidden > 0f && hidden < full) animate(hidden, if (hidden > full / 2) full else 0f, animationSpec = tween(Feel.ms(220), easing = Ease)) { v, _ -> hidden = v }
         return Velocity.Zero
     }
 }
 
 /** Lays the filters out as tall as they are still showing, fading as they go; only layout runs while they move. */
-private fun Modifier.foldAway(f: FilterFold) = clipToBounds().layout { m, c ->
+internal fun Modifier.foldAway(f: FilterFold) = clipToBounds().layout { m, c ->
     val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
     f.full = p.height.toFloat()
     val h = (p.height - f.hidden.roundToInt()).coerceIn(0, p.height)

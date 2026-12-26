@@ -1,5 +1,9 @@
 package dev.tachyon.sentinel.ui.home
 
+import androidx.compose.animation.core.tween
+import dev.tachyon.sentinel.ui.theme.Ease
+import dev.tachyon.sentinel.ui.index.IndexPull
+import dev.tachyon.sentinel.ui.theme.Feel
 import dev.tachyon.sentinel.data.faceOf
 import dev.tachyon.sentinel.data.StyleFace
 import dev.tachyon.sentinel.data.usesCard
@@ -149,7 +153,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val minute by remember { derivedStateOf { clock.value.mm } }
     // SENTINEL's three readouts, and the home style's own when one is picked
     val shown = remember(s.slots, s.homeStyle, s.homeSlots) {
-        (s.slots + s.slotsOf(s.homeStyle).filterNotNull() + if (s.homeStyle == HomeStyle.DASH) listOf(Readout.ALARM, Readout.SCREEN) else emptyList()).distinct()
+        (s.slots + s.slotsOf(s.homeStyle).filterNotNull()).distinct()
     }
     val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), shown, minute) {
         value = withContext(Dispatchers.IO) { shown.associateWith { readout(it, ctx) } }
@@ -207,8 +211,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // the APPEARANCE styles show the next event, today's plans (CLASSIC, BRIEF) and screen time by the hour (SIGNAL) on their own
     val styled = s.homeStyle != HomeStyle.SENTINEL
     val next by produceState<NextEvent?>(null, s.nextLine, styled, minute) { if (s.nextLine || styled) value = withContext(Dispatchers.IO) { nextEventInfo(ctx) } }
-    val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, s.homeCards, s.homeFaces, minute) {
-        if (s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.homeStyle == HomeStyle.DECK || s.usesCard(HomeCard.DAY) || s.usesCard(HomeCard.TIME) || s.faceOf(s.homeStyle) == StyleFace.TIMELINE) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
+    val dayPlans by produceState<List<dev.tachyon.sentinel.data.DayPlan>?>(null, s.homeStyle, s.homeCards, s.homeFaces, s.dayLine, minute) {
+        if (s.dayLine || s.homeStyle == HomeStyle.CLASSIC || s.homeStyle == HomeStyle.BRIEF || s.homeStyle == HomeStyle.DECK || s.usesCard(HomeCard.DAY) || s.usesCard(HomeCard.TIME) || s.faceOf(s.homeStyle) == StyleFace.TIMELINE) value = withContext(Dispatchers.IO) { todayPlans(ctx) }
     }
     val charts = s.usesCard(HomeCard.CHART)
     val hours by produceState<List<Long>?>(null, charts, minute) { if (charts) value = withContext(Dispatchers.IO) { screenTime(ctx) } }
@@ -268,10 +272,21 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
     Box(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
                 val speed = VelocityTracker()
+                // INDEX OPENING: when swiping up opens the INDEX, the sheet comes up with the finger; let go past a third (or flick) and it
+                // finishes, short of that it falls back
+                var pulls = false
                 detectVerticalDragGestures(
-                    onDragStart = { dragged.value = 0f; speed.resetTracking() },
-                    onVerticalDrag = { change, dy -> dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position) },
-                    onDragEnd = { swipeOn(dragged.value / density, speed.calculateVelocity().y / density, s)?.let(::act) },
+                    onDragStart = { dragged.value = 0f; speed.resetTracking(); pulls = s.swipeUp == Action.INDEX && fromLeft.value == 0f && fromRight.value == 0f },
+                    onVerticalDrag = { change, dy ->
+                        dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position)
+                        if (pulls && dragged.value < 0f) IndexPull.follow(swipeScope, -dragged.value / size.height * 1.2f)
+                    },
+                    onDragEnd = {
+                        val vy = speed.calculateVelocity().y / density
+                        if (pulls && dragged.value < 0f) { if (IndexPull.p.value > .33f || vy < -700f) { buzz(false); vm.act(Action.INDEX) } else swipeScope.launch { IndexPull.settle(0f, tween(Feel.ms(240), easing = Ease)) } }
+                        else swipeOn(dragged.value / density, vy, s)?.let(::act)
+                    },
+                    onDragCancel = { if (pulls) swipeScope.launch { IndexPull.settle(0f, tween(Feel.ms(240), easing = Ease)) } },
                 )
             }.then(if (s.swipeRight != Action.NONE || s.swipeLeft != Action.NONE) Modifier.homeSideDrag(
                 canLeft = s.swipeRight != Action.NONE, canRight = s.swipeLeft != Action.NONE, left = leftSlide, right = rightSlide,
@@ -313,8 +328,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             wxLine?.let { WeatherLine(it, vm::openWeather, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             next?.let { NextLine(it, Modifier.align(Alignment.CenterHorizontally).padding(top = Gap.S)) }
             val net = netState.value
-            if (s.dayLine) TodayLine(plans, remember(minute) { System.currentTimeMillis() }, { briefOpen = true },
-                Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"))
+            // DAY LINE: today's events on one line in the readouts' place
+            if (s.showSlots && s.dayLine) DayLine(dayPlans.orEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else Gap.L).spot("readouts"))
             else if (s.showSlots) Readouts(s.slots, readings(),
                 ui.signals.isNotEmpty(), Modifier.padding(top = if (wxLine != null || next != null) Gap.M else if (s.soft) Gap.L else 48.dp).spot("readouts"),
                 labels = listOfNotNull(net?.let { Readout.NET to "NET · ${it.first}" }, Readout.COUNT to s.countName.uppercase().ifBlank { "T-MINUS" }).toMap(),
@@ -366,7 +381,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             s, clock, ui.apps, dock, alerts, { vm.repo.icon(it, s.iconPack, s.customIcons[it]) }, ui.signals.filter { sg -> ui.apps.none { it.pkg == sg.pkg && it.key in s.privateApps } },
             track, ui.atmos, power, ui.uses, next, dayPlans, hours, unitCount(ui.apps, s),
             launch = vm::launch, hold = vm::openMenu, index = { search -> vm.open(if (search) View.SEARCH else View.INDEX) }, openSignals = { vm.act(Action.SIGNALS) },
-            media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather, act = ::act,
+            media = vm::media, player = expand, tapClock = ::tapClock, tapWeather = ::tapWeather, tapReadout = { r -> if (r == Readout.WX) tapWeather() else detail = r }, act = ::act,
             readings = readings() + listOfNotNull(heading.value?.let { Readout.HDG to "%.0f°".format(it) }), hourly = hourly, update = vm::update, config = { vm.openSettings(it) },
             action = vm::act,
         )
@@ -410,13 +425,14 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
             else MonthPeek(today, month, plans, flip, { addEvent(ctx, it) }, { peek = false; vm.openQuick(QuickTab.CHRONO) }, { full = true }) { peek = false }
         }
         if (faces) FaceSwitcher(clock, s, { f -> vm.update { it.copy(face = f) }; faces = false }) { faces = false }
-        if (noteEditing) NoteSheet(ui.note, vm::saveNote, { vm.saveNote("") }, { noteEditing = false })
+        if (noteEditing) NoteSheet(ui.note, vm::saveHomeNote, { vm.saveHomeNote("") }, { noteEditing = false })
         detail?.let { r ->
             val battery by Battery.state.collectAsState(); val net = netState.value; val deg = heading.value
             val d by produceState(dev.tachyon.sentinel.data.Detail(r.name, values[r] ?: "--"), r, battery, net, minute, deg?.div(5)?.toInt()) {
                 value = withContext(Dispatchers.IO) { detailFor(r, ctx, s, battery, ui, net, speeds.toList(), today, sun, deg) }
             }
-            ReadoutDetails(if (r == Readout.COUNT) d.copy(title = s.countName.uppercase().ifBlank { "T-MINUS" }) else d) { detail = null }
+            ReadoutDetails(if (r == Readout.COUNT) d.copy(title = s.countName.uppercase().ifBlank { "T-MINUS" }) else d,
+                onCheckup = { detail = null; vm.open(View.CHECKUP) }.takeIf { r == Readout.PWR || r == Readout.TEMP || r == Readout.STOR }) { detail = null }
         }
     }
 }

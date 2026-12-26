@@ -59,18 +59,6 @@ class LooksTest {
         assertEquals("BASE", fallback.palette); assertEquals(Wallpaper.LANES, fallback.wallpaper)
     }
 
-    @Test fun saverTurnsOnOffAndByLevel() {
-        assertFalse(saverOn(Settings(saver = Saver.OFF), 0))
-        assertFalse(saverOn(Settings(saver = Saver.OFF), 15))
-        assertTrue(saverOn(Settings(saver = Saver.ON), 0))
-        assertTrue(saverOn(Settings(saver = Saver.ON), 100))
-        val auto = Settings(saver = Saver.AUTO)
-        assertTrue(saverOn(auto, 0))
-        assertTrue(saverOn(auto, 19))
-        assertFalse(saverOn(auto, 20))
-        assertFalse(saverOn(auto, 100))
-    }
-
     @Test fun glowRisesHoldsAndFades() {
         assertEquals(0f, glowAlpha(-1))
         assertEquals(0f, glowAlpha(0))
@@ -80,25 +68,6 @@ class LooksTest {
         assertEquals(.225f, glowAlpha(950), .001f)
         assertEquals(0f, glowAlpha(1400))
         assertEquals(0f, glowAlpha(1401))
-    }
-
-    @Test fun backupIsDueWhenMissingOrADayOld() {
-        val day = 86_400_000L
-        assertTrue(backupDue(0, day))
-        assertTrue(backupDue(-5, day))
-        assertFalse(backupDue(1000, 1000 + day - 1))
-        assertTrue(backupDue(1000, 1000 + day))
-        assertTrue(backupDue(1000, 1000 + 2 * day))
-    }
-
-    @Test fun autoBackupNeedsOnFolderAndDue() {
-        val day = 86_400_000L
-        val s = Settings(autoBackup = true, backupFolder = "content://tree/backups")
-        assertTrue(autoBackupDue(s, 10L))
-        assertFalse(autoBackupDue(s.copy(autoBackup = false), 10L))
-        assertFalse(autoBackupDue(s.copy(backupFolder = " "), 10L))
-        assertFalse(autoBackupDue(s.copy(lastBackup = 1000L), 1000L + day - 1))
-        assertTrue(autoBackupDue(s.copy(lastBackup = 1000L), 1000L + day))
     }
 
     @Test fun byDayGroupsFromTheStart() {

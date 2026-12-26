@@ -122,8 +122,8 @@ class SettingsTest {
         assertEquals(s, decodeSettings(encodeSettings(s)))
     }
 
-    @Test fun textScaleAndHighContrastDefaults() {
-        assertEquals(1f, Settings().textScale)
+    @Test fun textSizeAndHighContrastDefaults() {
+        assertEquals(100, Settings().textSize)
         assertEquals(false, Settings().highContrast)
     }
 
@@ -156,8 +156,8 @@ class SettingsTest {
     }
 
     @Test fun dockIconsStartBiggerAndResize() {
-        assertEquals(IconSize.M, Settings().iconSize)
-        assertEquals(listOf(32, 40, 48, 60), IconSize.entries.map { it.dp })
+        assertEquals(IconSize.L, Settings().iconSize)
+        assertEquals(listOf(38, 46, 52, 56), IconSize.entries.map { it.dp })
     }
 
     @Test fun dockKeepsItsBracketsByDefault() = assertEquals(DockStyle.BRACKETS, Settings().dockStyle)

@@ -84,6 +84,7 @@ Sentinel asks only for what a feature needs, and only when you turn that feature
 - Typefaces under the SIL Open Font License: Michroma, Orbitron, Chakra Petch, Rajdhani, Audiowide, Oxanium, Google Sans, Archivo Black, Share Tech Mono, Inter, JetBrains Mono, Space Mono, IBM Plex Mono, VT323, Geist, Manrope, Plus Jakarta Sans, Figtree, Onest, Instrument Sans, Hanken Grotesk, DM Sans, Nunito, Quicksand, Comfortaa, Varela Round, M PLUS Rounded 1c, Fredoka, Dosis, Rubik, Zen Maru Gothic, Geist Mono, Martian Mono, DM Mono, Fira Code, Red Hat Mono, Azeret Mono, Kode Mono, Sometype Mono, Major Mono Display, Doto and Instrument Serif. Their licenses ship in `app/src/main/assets/licenses`.
 - The start-up sound, made from [Kenney's Interface Sounds](https://kenney.nl/assets/interface-sounds) (CC0), pitched down and softened
 - The CORE icon styles (line, remix and solid) from [Streamline Core](https://www.streamlinehq.com/icons/core-solid) by Streamline, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the paths are rescaled to Sentinel's 24-point grid
+- LOADOUT's QR codes are drawn with [ZXing](https://github.com/zxing/zxing), under the Apache License 2.0
 - The ICONS styles from [Keyline Icons](https://keylineicons.com) (stroke, two-tone, duotone and fill, rounded and sharp), under the MIT license
 - The Ko-fi logo from [SuperTinyIcons](https://github.com/edent/SuperTinyIcons) and the Buy Me a Coffee logo from [svgl](https://github.com/pheralb/svgl), both under the MIT license (also in `app/src/main/assets/licenses`)
 

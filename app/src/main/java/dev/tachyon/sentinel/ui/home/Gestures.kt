@@ -43,7 +43,7 @@ fun swipeOn(dy: Float, speed: Float, s: Settings): Gesture? =
 fun dockSwipeFor(dx: Float, speed: Float): Boolean = abs(dx) >= 48f || (abs(dx) >= 16f && abs(speed) >= 400f)
 
 private val hintKeys = mapOf(Gesture.SWIPE_UP to "↑", Gesture.SWIPE_DOWN to "↓", Gesture.DOUBLE_TAP to "2×", Gesture.HOLD to "HOLD", Gesture.TWO_DOWN to "2↓", Gesture.PINCH to "PINCH")
-private val hintNames = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "CFG", Action.FULL to "SYS", Action.SILENT to "SILENT", Action.SEARCH to "SEARCH")
+private val hintNames = mapOf(Action.INDEX to "INDEX", Action.SIGNALS to "SIGNALS", Action.LOCK to "LOCK", Action.QUICK to "CFG", Action.FULL to "SYS", Action.SILENT to "SILENT", Action.NOTE to "NOTE", Action.FOCUS to "FOCUS", Action.SEARCH to "SEARCH")
 
 /** The home hint line, built from the current gesture settings. */
 fun hintText(s: Settings): String = Gesture.entries

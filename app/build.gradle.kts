@@ -61,6 +61,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.datastore.preferences)
     implementation(libs.serialization.json)
+    implementation(libs.zxing.core)
     // installs the baseline profile on APKs that don't come from Play (GitHub, Orion), so their first start is quick too
     implementation(libs.profileinstaller)
     // the profile comes from :baselineprofile walking through the app on an emulator (the "profile" workflow)

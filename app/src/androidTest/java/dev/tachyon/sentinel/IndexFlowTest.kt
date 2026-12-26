@@ -158,14 +158,14 @@ class IndexFlowTest {
     }
 
     @Test fun recentRowShowsLastLaunchedAndTappingOpens() {
-        host(Settings(), lasts = mapOf(apps[2].key to 300L, apps[3].key to 200L))
+        host(Settings(recentApps = listOf(apps[2].key, apps[3].key)))
         rule.onNodeWithTag("recentRow").assertExists()
         rule.onNodeWithTag("recent_${apps[2].key}").performClick()
         assertEquals("pkg.gmail/.Main#0", launched)
     }
 
     @Test fun recentRowHidesWhileSearching() {
-        host(Settings(), lasts = mapOf(apps[2].key to 300L))
+        host(Settings(recentApps = listOf(apps[2].key, apps[3].key)))
         rule.onNodeWithTag("recentRow").assertExists()
         rule.onNodeWithTag("query").performTextInput("g")
         rule.onNodeWithTag("recentRow").assertDoesNotExist()
@@ -191,12 +191,12 @@ class IndexFlowTest {
         val work = AppEntry("pkg.workmail/.Main#10", "pkg.workmail", "Work Mail", 10)
         val list = listOf(personal, work)
         rule.setContent { HudTheme(Settings(), 12, null) { IndexScreen(list, Settings(), emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = {}) } }
-        rule.onNodeWithTag("workChip").assertExists()
-        rule.onNodeWithText("WORK MAIL").assertExists()
-        rule.onNodeWithTag("workChip").performClick()
+        rule.onNodeWithTag("tab_WORK").assertExists()
+        rule.onAllNodesWithText("WORK MAIL").assertCountEquals(0)
+        rule.onNodeWithTag("tab_WORK").performClick()
         rule.onAllNodesWithText("CALCULATOR").assertCountEquals(0)
         rule.onNodeWithText("WORK MAIL").assertExists()
-        rule.onNodeWithTag("allChip").performClick()
+        rule.onNodeWithTag("tab_PERSONAL").performClick()
         rule.onAllNodesWithText("CALCULATOR").assertCountEquals(1)
     }
 

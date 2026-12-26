@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.Feel
 import dev.tachyon.sentinel.data.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
@@ -117,7 +118,7 @@ fun BriefingSheet(day: LocalDate, unit: String, plans: List<DayPlan>?, weather: 
     val scope = rememberCoroutineScope()
     val release: (Float) -> Unit = { speed ->
         val away = pulled > height / 4 || speed > 1800f
-        scope.launch { if (motion) animate(pulled, if (away) height * 1.2f else 0f, animationSpec = tween(if (away) 220 else 260)) { v, _ -> pulled = v }; if (away) onAway() }
+        scope.launch { if (motion) animate(pulled, if (away) height * 1.2f else 0f, animationSpec = tween(Feel.ms(if (away) 220 else 260))) { v, _ -> pulled = v }; if (away) onAway() }
     }
     val now = remember { System.currentTimeMillis() }; val hour = remember { LocalTime.now().let { it.hour + it.minute / 60f } }
     Box(Modifier.fillMaxSize()) {

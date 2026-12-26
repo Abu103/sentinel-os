@@ -17,26 +17,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.tachyon.sentinel.data.Feel
-import kotlin.math.roundToInt
-
 /** The app's one easing: quick out, soft landing. */
 val Ease = CubicBezierEasing(.2f, .8f, .2f, 1f)
 
-/** How much [feel] stretches a motion: SNAPPY faster, SMOOTH unchanged, CALM slower. */
-fun feelScale(feel: Feel): Float = when (feel) {
-    Feel.SNAPPY -> .75f
-    Feel.SMOOTH -> 1f
-    Feel.CALM -> 1.35f
+/**
+ * MOTION FEEL: one number every sheet, page and fade is timed by (SNAPPY 0.7, SMOOTH 1, CALM 1.45). [k] is set by the theme,
+ * so code outside composition (a drag letting go, a sheet springing back) reads the same feel.
+ */
+object Feel {
+    @Volatile var k = 1f
+    fun ms(base: Int) = (base * k).toInt()
 }
 
-/** [ms] under [feel], rounded to the nearest millisecond and never below zero. */
-fun feelMs(ms: Int, feel: Feel): Int = (ms * feelScale(feel)).roundToInt().coerceAtLeast(0)
-
-/** A tween of [ms], scaled by FEEL, or no animation at all when MOTION is off. */
+/** A tween of [ms] stretched by MOTION FEEL, or no animation at all when MOTION is off. */
 @Composable
-fun <T> motion(ms: Int = 220): FiniteAnimationSpec<T> =
-    if (LocalMotion.current) tween(feelMs(ms, LocalFeel.current), easing = Ease) else snap()
+fun <T> motion(ms: Int = 220): FiniteAnimationSpec<T> = if (LocalMotion.current) tween(Feel.ms(ms), easing = Ease) else snap()
 
 /** Screens and overlays: fade in while rising a little, fade out. */
 @Composable

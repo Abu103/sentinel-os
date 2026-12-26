@@ -17,9 +17,7 @@ import androidx.compose.ui.text.font.FontFamily
 import dev.tachyon.sentinel.data.FontId
 import dev.tachyon.sentinel.data.Settings
 import dev.tachyon.sentinel.data.AppLook
-import dev.tachyon.sentinel.data.Feel
 import dev.tachyon.sentinel.data.silentAt
-import dev.tachyon.sentinel.data.saverOn
 import dev.tachyon.sentinel.data.IconStyle
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -40,11 +38,15 @@ val LocalTokens = staticCompositionLocalOf { DarkTokens }
 val LocalAccent = staticCompositionLocalOf { Color(SENTINEL_RED) }
 /** The second accent, for markers and bars that fill up; null with TWO ACCENTS off, where each spot keeps its usual color. */
 val LocalAccent2 = staticCompositionLocalOf<Color?> { null }
+
+/** TWO ACCENTS' rule: markers and things that fill up (ticks, now markers, bars, rings, progress, readout badges) wear the second accent; off, the first. */
+@Composable
+fun fill2(): Color = LocalAccent2.current ?: LocalAccent.current
 val LocalDisplayFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 val LocalTextFont = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
 val LocalMotion = staticCompositionLocalOf { true }
-/** How fast animations run; SMOOTH is the original pace. */
-val LocalFeel = staticCompositionLocalOf { Feel.SMOOTH }
+/** READING › HIGH CONTRAST: soft fills drop out and lines go solid. */
+val LocalHighContrast = staticCompositionLocalOf { false }
 val LocalLight = staticCompositionLocalOf { false }
 val LocalNight = staticCompositionLocalOf { false }
 /** True when the HUD speaks Portuguese; reading it redraws text when the language changes. */
@@ -90,48 +92,36 @@ fun HudTheme(s: Settings, hour: Int, customFont: File?, content: @Composable () 
 
 @Composable
 fun HudTheme(s: Settings, hour: Int, customFont: File?, artAccent: Color?, content: @Composable () -> Unit) {
-    val battery by Battery.state.collectAsState()
-    val saver = saverOn(s, battery?.level ?: 100)
-    val night = !saver && isNight(s, hour)
-    val paper = !saver && !night && s.look == AppLook.PAPER
-    val light = paper || (!saver && !night && isLight(s, hour, isSystemInDarkTheme()))
+    val night = isNight(s, hour)
+    val paper = !night && s.look == AppLook.PAPER && !s.oled
+    val light = paper || (!night && isLight(s, hour, isSystemInDarkTheme()))
     val ctx = LocalContext.current; val you = !paper && s.palette == MATERIAL_YOU
     val display = remember(s.font, customFont) { fontFamily(resolveFont(s.font, customFont, ::loads, FontId.MICHROMA), customFont) }
     val text = remember(s.body, customFont) { fontFamily(resolveFont(s.body, customFont, ::loads, FontId.SHARE), customFont) }
     val pack by produceState<IconPack?>(null, s.uiIcons != UiIcons.SENTINEL) {
         if (s.uiIcons != UiIcons.SENTINEL) value = withContext(Dispatchers.IO) { runCatching { IconPack.keyline(ctx) }.getOrNull() }
     }
-    val baseTokens = if (night) NightTokens else if (paper) PaperTokens else if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)
+    val baseTokens = if (night) NightTokens else if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)
     // ALBUM ART: the cover picks the accent while a song plays, kept readable on the palette's ground
-    val art = if (s.accentFromArt && artAccent != null && !night && !saver) readableOnBg(artAccent, baseTokens.bg) else null
+    val art = if (s.accentFromArt && artAccent != null && !night) readableOnBg(artAccent, baseTokens.bg) else null
     val picked = if (night) Color(NIGHT_RED) else if (you) remember(light, ctx) { dynamicAccent(ctx, light) } else art ?: effectiveAccent(s, light)
-    // saver dims the accent; a dark accent fine on a palette's navy or charcoal can vanish on OLED black
-    val accent = when {
-        saver -> lerp(picked, Color.Black, .45f)
-        s.oled && !light && !night -> liftOnBlack(picked)
-        else -> picked
-    }
-    val readableTokens = if (s.highContrast) baseTokens.highContrast() else baseTokens
-    val tokens = when {
-        saver -> readableTokens.oled(accent).copy(bg = Color.Black)
-        s.oled && !light -> readableTokens.oled(accent)
-        else -> readableTokens
-    }
-    val density = LocalDensity.current
+    // a dark accent fine on a palette's navy or charcoal can vanish on OLED black
+    val accent = if (s.oled && !light && !night) liftOnBlack(picked) else picked
     val pt = s.language.isPt(LocalConfiguration.current.locales[0]).also { Lingo.pt = it }
+    Feel.k = s.motionFeel.k
     CompositionLocalProvider(
         LocalPt provides pt,
-        LocalDensity provides Density(density.density, density.fontScale * s.textScale),
         LocalIconLook provides IconLook(s.uiIcons, s.iconSharp, s.iconWeight, pack),
-        LocalTokens provides tokens,
+        LocalTokens provides (if (night) NightTokens else (if (you) remember(light, ctx) { dynamicTokens(ctx, light) } else tokensFor(s, light)).let { if (s.oled && !light) it.oled(accent) else it }).let { if (s.highContrast) it.contrast() else it },
+        LocalHighContrast provides s.highContrast,
         LocalAccent provides accent,
-        LocalAccent2 provides if (night || saver || art != null) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light),
+        // the second accent is lifted on OLED black like the first, or a dark one vanishes and only one accent shows
+        LocalAccent2 provides (if (night || art != null) null else if (you) remember(light, ctx, s.twoAccents) { if (s.twoAccents) dynamicAccent2(ctx, light) else null } else secondAccent(s, light))?.let { if (s.oled && !light) liftOnBlack(it) else it },
         LocalDisplayFont provides display,
         LocalTextFont provides text,
-        LocalMotion provides (s.motion && !saver),
-        LocalFeel provides s.feel,
+        LocalMotion provides s.motion,
         LocalLight provides light,
         LocalNight provides night,
         LocalFeedback provides Feedback(s.haptics && !s.silentAt(hour), s.sound && !s.silentAt(hour)),
-    ) { AdaptiveScale(content) }
+    ) { AdaptiveScale(content, s.textSize / 100f) }
 }

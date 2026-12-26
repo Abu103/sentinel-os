@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.ui.theme.fill2
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -168,7 +169,7 @@ private fun BigSky(w: Weather) {
 
 @Composable
 private fun RainSoon(slots: List<Int>) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
+    val t = LocalTokens.current; val accent = fill2()
     Column(Modifier.fillMaxWidth().softPanel(22.dp).padding(14.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Gap.M), verticalAlignment = Alignment.CenterVertically) {
             LitIcon(Lucide.UMBRELLA); HudText(rainWords(slots), size = 9.5.sp, spacing = 0.16.em)
@@ -189,7 +190,7 @@ private fun RainSoon(slots: List<Int>) {
 /** Today as a temperature line with rain bars under it; drag or tap to read any hour. */
 @Composable
 private fun Hours(w: Weather) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val panel = softFill()
+    val t = LocalTokens.current; val accent = fill2(); val panel = softFill()
     var hour by remember { mutableStateOf(LocalTime.now().hour) }
     val rain = w.hourRain.getOrNull(hour) ?: 0
     Column(Modifier.fillMaxWidth().softPanel(22.dp).padding(12.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -219,7 +220,7 @@ private fun Hours(w: Weather) {
 /** The week: each day's range against the whole week's, today's temperature as a dot. */
 @Composable
 private fun Week(days: List<Day>, now: Int) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val panel = softFill()
+    val t = LocalTokens.current; val accent = fill2(); val panel = softFill()
     val lo = days.minOf { it.lo }; val hi = days.maxOf { it.hi }; val span = (hi - lo).coerceAtLeast(1).toFloat()
     val today = java.time.LocalDate.now()
     Column(Modifier.fillMaxWidth().softPanel(22.dp).padding(12.dp, 6.dp).testTag("week")) {

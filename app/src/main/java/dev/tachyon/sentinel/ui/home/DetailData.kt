@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.home
 
+import dev.tachyon.sentinel.system.connectedGear
 import dev.tachyon.sentinel.data.unitCount
 import android.app.AlarmManager
 import android.content.Context
@@ -19,7 +20,6 @@ import dev.tachyon.sentinel.data.moonAt
 import dev.tachyon.sentinel.data.rainSoon
 import dev.tachyon.sentinel.data.uvWord
 import dev.tachyon.sentinel.system.dayStart
-import dev.tachyon.sentinel.system.audioGear
 import dev.tachyon.sentinel.system.memory
 import dev.tachyon.sentinel.system.screenTime
 import dev.tachyon.sentinel.data.dataText
@@ -110,9 +110,6 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
                 Pic.Days(scaled(days), today.lengthOfMonth(), limit?.let { month.toFloat() / it }),
                 listOfNotNull("TODAY" to dataText(days.last()), "THIS MONTH" to dataText(month), limit?.let { "LIMIT" to "${s.dataLimit} GB" }, limit?.let { "LEFT" to dataText((it - month).coerceAtLeast(0)) }))
         }
-        Readout.DEV -> audioGear(ctx).let { gear ->
-            Detail("DEV", gear, lines = if (gear == "--") "QUIET" to "NOTHING PLAYS OUT LOUD" else "SOUND GOES" to "THROUGH IT", caption = "AROUND THE PHONE")
-        }
         Readout.SUN -> ui.atmos?.weather?.takeIf { it.sunrise > 0 }?.let { w ->
             Detail("SUN", sun?.let { clockOf(it.at) } ?: "--", lines = "NEXT · ${sun?.label ?: "--"}" to (sun?.let { inText(it.at).removePrefix("IN ") + " AWAY" } ?: ""), caption = "SUNRISE TO SUNSET",
                 pic = Pic.Arc(sun?.day, clockOf(w.sunrise), clockOf(w.sunset)),
@@ -167,5 +164,9 @@ fun detailFor(r: Readout, ctx: Context, s: Settings, b: BatteryState?, ui: UiSta
             Detail("HDG", "%03d°".format(deg.toInt()), lines = compassPoint(deg) to "HOLD THE PHONE FLAT", caption = "COMPASS", pic = Pic.Compass(deg),
                 tiles = listOf("HEADING" to "%03d°".format(deg.toInt()), "POINTS" to compassPoint(deg)))
         } ?: Detail("HDG", "--", lines = "NO COMPASS" to "ON THIS PHONE")
+        Readout.DEVS -> connectedGear(ctx)?.let { gear ->
+            Detail("DEVS", "${gear.size}", "ON", (if (gear.isEmpty()) "NOTHING CONNECTED" else "CONNECTED") to "BLUETOOTH", caption = "EACH DEVICE",
+                tiles = gear.map { it.name.uppercase().take(18) to (it.battery?.let { b -> "$b%" } ?: "NO BATTERY INFO") })
+        } ?: Detail("DEVS", "--", lines = "NEEDS" to "BLUETOOTH ACCESS (20)")
     }
 }

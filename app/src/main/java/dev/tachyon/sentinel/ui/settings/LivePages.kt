@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.data.isAutoBackup
+import dev.tachyon.sentinel.data.AutoBackup
+import dev.tachyon.sentinel.data.MotionFeel
 import dev.tachyon.sentinel.ui.picked
 import dev.tachyon.sentinel.ui.onPicked
 
@@ -128,7 +131,6 @@ import dev.tachyon.sentinel.data.AutoBy
 import dev.tachyon.sentinel.data.BarStyle
 import dev.tachyon.sentinel.data.BlockLayout
 import dev.tachyon.sentinel.data.Face
-import dev.tachyon.sentinel.data.Feel
 import dev.tachyon.sentinel.data.MAX_CITIES
 import dev.tachyon.sentinel.data.MediaMode
 import dev.tachyon.sentinel.data.Night
@@ -316,14 +318,14 @@ fun ColumnScope.DisplayPage(s: Settings, onUpdate: Update) {
                 rotate(a) { drawCircle(t.fg, 3.dp.toPx(), Offset(center.x, 0f)) }
             }
         }
-        OptionGroup("FEEL", choices(s.feel, Feel.SNAPPY to "SNAPPY", Feel.SMOOTH to "SMOOTH", Feel.CALM to "CALM") { v -> onUpdate { it.copy(feel = v) } }, 3,
-            hint = when {
-                !s.motion -> "MOTION IS OFF · FEEL APPLIES WHEN MOTION IS ON"
-                s.feel == Feel.SNAPPY -> "FASTER · QUICK TRANSITIONS"
-                s.feel == Feel.SMOOTH -> "THE USUAL PACE"
-                else -> "SLOWER · CALMER TRANSITIONS"
-            })
+        if (s.motion) OptionGroup("FEEL", choices(s.motionFeel, MotionFeel.SNAPPY to "SNAPPY", MotionFeel.SMOOTH to "SMOOTH", MotionFeel.CALM to "CALM") { v -> onUpdate { it.copy(motionFeel = v) } },
+            3, hint = "HOW EVERY SHEET AND PAGE MOVES · SNAPPY IS QUICK AND TIGHT, CALM IS SLOW")
     }
+    Group("READING") {
+        OptionGroup("TEXT SIZE", choices(s.textSize, 100 to "100%", 115 to "115%", 130 to "130%") { v -> onUpdate { it.copy(textSize = v) } }, 3, hint = "EVERY LABEL, NOT JUST THE CLOCK")
+        ToggleRow("HIGH CONTRAST", s.highContrast, hint = "SOLID LINES INSTEAD OF DIM GREYS AND SOFT FILLS") { v -> onUpdate { it.copy(highContrast = v) } }
+    }
+    LaterDisplay(s, onUpdate)
 }
 
 /** A tap moves the hour on by one, round its range. */
@@ -499,6 +501,7 @@ fun ColumnScope.ChronoPage(s: Settings, onUpdate: Update) {
         ToggleRow("UNDER THE CLOCK", s.showWorld) { v -> onUpdate { it.copy(showWorld = v) } }
         if (s.showWorld) SettingRow { CityChips(s, onUpdate) }
     }
+    LaterChrono(s, onUpdate)
 }
 
 /** The places as chips (× takes one off), and ADD CITY opening the search. */
@@ -820,19 +823,11 @@ fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
             }
         }
     }
-    Group("AUTOMATIC") {
-        ToggleRow("AUTO BACKUP", s.autoBackup, hint = when {
-            !s.autoBackup -> "OFF · WRITE ONE BY HAND WITH EXPORT NOW"
-            s.backupFolder.isBlank() -> "PICK A BACKUP FOLDER FIRST"
-            else -> "A BACKUP WRITTEN BY ITSELF ONCE A DAY, AFTER A SETTINGS CHANGE"
-        }) { v -> onUpdate { it.copy(autoBackup = v) } }
-        if (s.lastBackup > 0) SettingRow {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                RowLabel("LAST AUTO BACKUP")
-                HudText(autoBackupTime(s.lastBackup), size = 10.sp, color = t.dim, spacing = 0.1.em)
-            }
-        }
+    Group("AUTO BACKUP") {
+        OptionGroup("HOW OFTEN", choices(s.autoBackup, AutoBackup.OFF to "OFF", AutoBackup.DAILY to "DAILY", AutoBackup.WEEKLY to "WEEKLY") { v -> onUpdate { it.copy(autoBackup = v) } }, 3,
+            hint = if (b.folder == null) "PICK A FOLDER FIRST · IT SAVES THERE" else "INTO THE FOLDER ABOVE · KEEPS ITS NEWEST 5 · SKIPPED ON LOW BATTERY")
     }
+    LoadoutGroup(s, onUpdate)
     if (b.files.isNotEmpty()) Group("IN THE FOLDER") {
         var open by remember { mutableStateOf<Int?>(null) }
         b.files.take(6).forEachIndexed { i, (name, uri) ->
@@ -843,7 +838,7 @@ fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
                         Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(t.line(.09f)), Alignment.Center) { HudText("%02d".format(stamp?.first ?: i + 1), size = 12.sp, display = true) }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             HudText(stamp?.second?.let { "%02d.%02d.%d".format(it.dayOfMonth, it.monthValue, it.year) } ?: name.removeSuffix(".zip"), size = 11.sp, spacing = 0.12.em)
-                            HudText((stamp?.let { daysAgo(it.second, today) } ?: "") + if (i == 0) " · LATEST" else "", size = 9.sp, color = t.dim, spacing = 0.1.em)
+                            HudText((stamp?.let { daysAgo(it.second, today) } ?: "") + (if (isAutoBackup(name)) " · AUTO" else "") + if (i == 0) " · LATEST" else "", size = 9.sp, color = t.dim, spacing = 0.1.em)
                         }
                         LineIcon(if (open == i) Icons.UP else Icons.DOWN, size = 14.dp, color = t.dim)
                     }
@@ -859,9 +854,6 @@ fun ColumnScope.BackupPage(b: BackupUi, s: Settings, onUpdate: Update) {
     HudButton(b.importFile, Modifier.face(t).testTag("restoreFile"), label = "Restore from a file") { HudText("RESTORE FROM ANOTHER FILE", size = 10.sp, spacing = 0.2.em) }
     Group("YOUR LOOK AS A CODE") { LookCode(s, onUpdate) }
 }
-
-private fun autoBackupTime(ms: Long): String =
-    java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
 
 /** The look as a code you can see, copy and paste, and a picture of your home to share with it. */
 @Composable
@@ -932,6 +924,7 @@ fun ColumnScope.SignalsPage(s: Settings, apps: List<AppEntry>, onUpdate: Update)
     }
     Group("QUIET APPS") { SettingRow("THEY STAY OFF SIGNALS AND LOSE THEIR BADGE") { QuietApps(s, apps, onUpdate) } }
     Group("PEOPLE FIRST") { SettingRow("STARRED PEOPLE STAY ON TOP, EVEN WHEN GROUPED · THE NAME AS IT SHOWS ON THE SIGNAL") { People(s, onUpdate) } }
+    LaterSignals(s, onUpdate)
 }
 
 /** A few made-up signals with a dock under them, following the switches; silent run or quiet hours dims them. */
@@ -1210,6 +1203,7 @@ fun ColumnScope.IndexPage(s: Settings, apps: List<AppEntry>, onUpdate: Update) {
     Group("LIST") {
         ToggleRow("HALF-SHEET DRAWER", s.indexAsSheet, hint = if (s.indexAsSheet) "OPENS AS A DRAWER OVER HOME · PULL THE HANDLE DOWN OR TAP OUTSIDE TO CLOSE"
             else "OFF · THE INDEX TAKES THE WHOLE SCREEN") { v -> onUpdate { it.copy(indexAsSheet = v) } }
+        ToggleRow("RECENT ROW", s.recentRow, Modifier.testTag("recentRowSwitch"), hint = "THE APPS YOU OPENED LAST, IN ONE ROW AT THE TOP") { v -> onUpdate { it.copy(recentRow = v) } }
         SettingRow("THEIR PACK AND COLOR ARE SET IN ICONS (05) · HOLD AN APP › ICON TO SWAP ONE") {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.S)) {
                 SwitchTile("APP ICONS", s.indexIcons, Modifier.weight(1f), Lucide.GRID, height = 60.dp) { onUpdate { it.copy(indexIcons = !it.indexIcons) } }
@@ -1410,7 +1404,8 @@ fun ColumnScope.AccessPage(access: Access, g: Grants) {
             Perm("LOCATION", Lucide.PLACE, "WEATHER FOR WHERE YOU ARE", "ATMOS · 24° HERE", "A ROUGH AREA ONLY", "NOT NEEDED IF YOU TYPE A CITY IN ATMOS", access.location, g.location),
             Perm("MOBILE NETWORK", Lucide.PHONE, "5G / LTE IN THE NET READOUT", "NET · 5G", "THE KIND OF SIGNAL", "WITHOUT IT, MOBILE DATA SHOWS AS MOBILE", access.phone, g.phone),
             Perm("USAGE ACCESS", Lucide.DATA, "MOBILE DATA USED, IN THE DATA READOUT", "DATA · 1.2 GB", "HOW MUCH MOBILE DATA WAS USED", "NOTHING ELSE", access.usage, g.usage),
-            Perm("PHYSICAL ACTIVITY", Lucide.STEPS, "THE STEPS READOUT", "STEPS · 6,412", "ANDROID'S STEP COUNTER", "KEPT ON THE PHONE", access.steps, g.steps)),
+            Perm("PHYSICAL ACTIVITY", Lucide.STEPS, "THE STEPS READOUT", "STEPS · 6,412", "ANDROID'S STEP COUNTER", "KEPT ON THE PHONE", access.steps, g.steps),
+            Perm("BLUETOOTH", Lucide.HEADPHONES, "THE DEVS READOUT", "DEVS · 84%", "WHICH PAIRED DEVICES ARE CONNECTED, AND THEIR BATTERY", "NEVER CONNECTS OR CHANGES THEM", access.bluetooth, g.bluetooth)),
         "EXTRAS" to listOf(
             Perm("SCREEN LOCK", Icons.LOCK, "THE LOCK GESTURE", "GESTURE › LOCK", "ONLY THE REQUEST TO LOCK", "AN ACCESSIBILITY SERVICE THAT READS NOTHING", access.lock, g.lock),
             Perm("MICROPHONE", Lucide.VISUALIZER, "THE LIVE VISUALIZER", "VISUALIZER · LIVE", "THE LEVELS OF THE MUSIC PLAYING", "RECORDS NOTHING", access.microphone, g.microphone),
