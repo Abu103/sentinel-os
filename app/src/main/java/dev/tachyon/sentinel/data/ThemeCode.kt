@@ -7,8 +7,10 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.json.Json
@@ -87,6 +89,15 @@ private fun put(out: ByteArrayOutputStream, name: String, v: JsonElement) {
     if (d.isNullable) { out.write(if (v is JsonNull) 0 else 1); if (v is JsonNull) return }
     when {
         name == "faceSizes" -> v.jsonObject.let { m -> out.varint(m.size.toLong()); m.forEach { (k, n) -> out.varint(Face.valueOf(k).ordinal.toLong()); out.varint(n.jsonPrimitive.long) } }
+        name == "lookSlots" -> v.jsonArray.let { a ->
+            out.varint(a.size.toLong())
+            a.forEach { e -> val o = e.jsonObject
+                out.varint(o["hour"]?.jsonPrimitive?.long ?: 0L)
+                out.text(o["palette"]?.jsonPrimitive?.content.orEmpty())
+                out.varint(Theme.valueOf(o["theme"]?.jsonPrimitive?.content ?: "DARK").ordinal.toLong())
+                out.varint(Wallpaper.valueOf(o["wallpaper"]?.jsonPrimitive?.content ?: "NONE").ordinal.toLong())
+            }
+        }
         name in colorNames -> v.jsonPrimitive.long.let { c -> out.write((c shr 16).toInt() and 0xFF); out.write((c shr 8).toInt() and 0xFF); out.write(c.toInt() and 0xFF) }
         d.kind == SerialKind.ENUM -> out.varint(d.getElementIndex(v.jsonPrimitive.content).toLong())
         d.kind == PrimitiveKind.BOOLEAN -> Unit
@@ -119,6 +130,11 @@ private fun take(r: Reader, name: String): JsonElement {
     if (d.isNullable && r.byte() == 0) return JsonNull
     return when {
         name == "faceSizes" -> buildJsonObject { repeat(r.varint().toInt()) { put(Face.entries[r.varint().toInt()].name, r.varint()) } }
+        name == "lookSlots" -> buildJsonArray { repeat(r.varint().toInt()) {
+            val hour = r.varint().toInt(); val palette = r.text()
+            val theme = Theme.entries[r.varint().toInt()].name; val wallpaper = Wallpaper.entries[r.varint().toInt()].name
+            add(buildJsonObject { put("hour", hour); put("palette", palette); put("theme", theme); put("wallpaper", wallpaper) })
+        } }
         name in colorNames -> JsonPrimitive(0xFF000000L or (r.byte().toLong() shl 16) or (r.byte().toLong() shl 8) or r.byte().toLong())
         d.kind == SerialKind.ENUM -> JsonPrimitive(d.getElementName(r.varint().toInt()))
         d.kind == PrimitiveKind.BOOLEAN -> JsonPrimitive(defaults[name]?.jsonPrimitive?.booleanOrNull != true)
