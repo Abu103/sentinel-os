@@ -67,7 +67,7 @@ class WideLayoutTest {
     /** Hosts [screen] in a window whose physical width is exactly [widthDp], regardless of the emulator's own density. */
     private fun hostAt(widthDp: Float, initial: Settings = Settings(), heightDp: Float = 700f, screen: @Composable (Settings, ((Settings) -> Settings) -> Unit) -> Unit) = rule.setContent {
         var s by remember { mutableStateOf(initial) }
-        CompositionLocalProvider(LocalDensity provides Density(1f, 1f)) {
+        CompositionLocalProvider(LocalDensity provides Density(.5f, 1f)) {
             HudTheme(s, 12, null) {
                 val scale = LocalScale.current
                 Box(Modifier.requiredWidth((widthDp / scale).dp).requiredHeight((heightDp / scale).dp)) {
@@ -212,7 +212,7 @@ class WideLayoutTest {
     }
 
     @Test fun styledIndexWideUsesACenteredPane() {
-        val s = Settings(indexStyle = IndexStyle.DECK, autoFocus = false)
+        val s = Settings(indexStyle = IndexStyle.DECK, matchIndex = false, autoFocus = false)
         hostAt(900f, s) { state, update ->
             IndexScreen(apps, state, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = update, onClose = {})
         }
@@ -241,7 +241,9 @@ class WideLayoutTest {
     }
 
     @Test fun visualizerPickerIsCenteredOnWideScreens() {
+        rule.mainClock.autoAdvance = false
         hostAt(900f) { s, _ -> VisualizerPicker(s, {}, true, {}, {}) }
+        rule.mainClock.advanceTimeBy(300)
         assertTrue(paneWidth("visualizerPane") <= 721f)
     }
 

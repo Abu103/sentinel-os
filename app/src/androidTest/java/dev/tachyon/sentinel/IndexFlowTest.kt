@@ -212,7 +212,7 @@ class IndexFlowTest {
                 if (open) IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = { closed++; open = false })
             }
         }
-        rule.onNodeWithTag("indexSheetScrim").performClick()
+        rule.onNodeWithTag("indexSheetScrim").performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, height * .1f)) }
         rule.waitForIdle()
         rule.runOnIdle { assertEquals(1, closed) }
         rule.onNodeWithTag("indexSheet").assertDoesNotExist()

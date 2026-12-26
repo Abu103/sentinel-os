@@ -56,7 +56,7 @@ class WideHomeSidePageTest {
         val vm = HudViewModel(app)
         val s = settings()
         rule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f, 1f)) {
+            CompositionLocalProvider(LocalDensity provides Density(.5f, 1f)) {
                 HudTheme(s, 12, null) {
                     scale = LocalScale.current
                     back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
