@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.index
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -38,10 +39,11 @@ import dev.tachyon.sentinel.ui.sheets.SheetOpen
 fun IndexSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
     val t = LocalTokens.current
     SheetOpen()
+    BackHandler(onBack = onClose)
     var pulled by remember { mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxSize().testTag("indexSheetHost")) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f * (1f - (pulled / 500f)).coerceIn(0f, 1f)))
-            .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = onClose))
+            .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = onClose).testTag("indexSheetScrim"))
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.68f)
             .graphicsLayer { translationY = pulled }
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(if (LocalSheetBlur.current) t.bg.copy(alpha = .9f) else t.bg).testTag("indexSheet")) {

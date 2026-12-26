@@ -63,6 +63,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -118,10 +119,9 @@ import dev.tachyon.sentinel.ui.settings.OptionButton
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
-import dev.tachyon.sentinel.ui.theme.LocalScale
 import dev.tachyon.sentinel.ui.theme.indexRailFraction
 import dev.tachyon.sentinel.ui.theme.isTwoPane
-import dev.tachyon.sentinel.ui.theme.physicalWidthDp
+import dev.tachyon.sentinel.ui.theme.windowWidthDp
 import dev.tachyon.sentinel.ui.theme.fold
 import dev.tachyon.sentinel.ui.theme.unfold
 import androidx.compose.ui.unit.Dp
@@ -140,11 +140,26 @@ fun IndexScreen(
     unlock: (() -> Unit) -> Unit = { it() },
     style: IndexStyle = s.indexNow, preview: Boolean = false, lasts: Map<String, Long> = emptyMap(),
 ) {
-    // HALF-SHEET DRAWER: the INDEX sits in a drawer over home; the content draws the same inside it
-    if (s.indexAsSheet && !preview) {
-        IndexSheet(onClose) { IndexScreen(apps, s.copy(indexAsSheet = false), uses, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, unlock, style, preview, lasts) }
-        return
+    // The root measures the window before any insets or padding so every surface agrees at the breakpoints.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val screenWidthDp = windowWidthDp(maxWidth)
+        val wide = isTwoPane(screenWidthDp)
+        // HALF-SHEET DRAWER: on compact screens the INDEX sits in one drawer over home; wide screens keep the full two-pane INDEX
+        if (s.indexAsSheet && !preview && !wide) {
+            IndexSheet(onClose) { IndexScreen(apps, s.copy(indexAsSheet = false), uses, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, unlock, style, preview, lasts) }
+        } else {
+            IndexContent(apps, s, uses, icon, onLaunch, onHold, onUpdate, onClose, alerts, onSettings, unlock, style, preview, lasts, screenWidthDp, wide)
+        }
     }
+}
+
+@Composable
+private fun IndexContent(
+    apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, icon: (String) -> ImageBitmap?,
+    onLaunch: (String) -> Unit, onHold: (String) -> Unit, onUpdate: ((Settings) -> Settings) -> Unit, onClose: () -> Unit,
+    alerts: Map<String, Int>, onSettings: () -> Unit, unlock: (() -> Unit) -> Unit,
+    style: IndexStyle, preview: Boolean, lasts: Map<String, Long>, screenWidthDp: Float, wide: Boolean,
+) {
     // FOCUS MODE: locked apps stay listed, their icons greyed until the session ends
     val focusNow = remember(s.focusUntil) { System.currentTimeMillis() }
     val appIcon: (String) -> ImageBitmap? = { key ->
@@ -221,7 +236,7 @@ fun IndexScreen(
         }
     }
     // ALL or FAVORITES, what is set, and the open choices; they slide away with the finger as the list scrolls
-    val filters: @Composable (Boolean) -> Unit = { folded ->
+    val filters: @Composable (Boolean, Boolean) -> Unit = { folded, rail ->
         Column(Modifier.then(if (folded) Modifier.foldAway(watch) else Modifier), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             if (s.soft) FavTiles(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
             else Switch2("ALL UNITS", "FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
@@ -238,14 +253,19 @@ fun IndexScreen(
                 }
             }
             AnimatedVisibility(tab == "SORT", enter = unfold(), exit = fold()) {
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) { sorts.forEach { (o, text) -> OptionButton(Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null }, Modifier.weight(1f)) } }
+                if (rail) Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                    sorts.chunked(3).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) {
+                            row.forEach { (o, text) -> OptionButton(Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null }, Modifier.weight(1f)) }
+                            repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                        }
+                    }
+                } else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.Xs)) { sorts.forEach { (o, text) -> OptionButton(Opt(text, s.sort == o) { onUpdate { it.copy(sort = o) }; tab = null }, Modifier.weight(1f)) } }
             }
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().imePadding()) {
-        val screenWidthDp = physicalWidthDp(maxWidth.value, LocalScale.current)
-        val wide = isTwoPane(screenWidthDp)
+    Box(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().imePadding()) {
         @Composable fun IndexHeader() {
             if (s.soft) SoftTitle("INDEX") {
                 Caption("${list.size} OF ${apps.size}", Modifier.testTag("indexCount"), color = readableAccent(t.bg))
@@ -315,18 +335,17 @@ fun IndexScreen(
         }
         if (!wide) Column(Modifier.fillMaxSize().padding(horizontal = Gap.Page, vertical = Gap.M)) {
             IndexHeader()
-            if (!s.searchBottom) Column(Modifier.padding(top = Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.S)) { search(); filters(true) }
+            if (!s.searchBottom) Column(Modifier.padding(top = Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.S)) { search(); filters(true, false) }
             // the list keeps the same edges in every view, whether or not the strip shows
             Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) { listContent.invoke(this) }
             // at the bottom the search sits last, under the thumb and right above the keyboard
-            if (s.searchBottom) Column(Modifier.padding(top = Gap.S).imePadding(), verticalArrangement = Arrangement.spacedBy(Gap.S)) { filters(true); search() }
+            if (s.searchBottom) Column(Modifier.padding(top = Gap.S).imePadding(), verticalArrangement = Arrangement.spacedBy(Gap.S)) { filters(true, false); search() }
         } else Row(Modifier.fillMaxSize().padding(horizontal = Gap.Page, vertical = Gap.M), Arrangement.spacedBy(Gap.L)) {
             val rail = indexRailFraction(screenWidthDp)
-            Column(Modifier.weight(rail).fillMaxHeight()) {
+            Column(Modifier.weight(rail).fillMaxHeight().verticalScroll(rememberScrollState()).testTag("indexRail")) {
                 IndexHeader()
-                Column(Modifier.padding(top = Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.S)) { search(); filters(false) }
-                Box(Modifier.weight(1f))
-                Caption("TWO COLUMNS", Modifier.padding(bottom = Gap.M), color = t.mute)
+                Column(Modifier.padding(top = Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.S)) { search(); filters(false, true) }
+                Caption("TWO COLUMNS", Modifier.padding(top = Gap.L, bottom = Gap.M).testTag("indexRailFoot"), color = t.mute)
             }
             Box(Modifier.weight(1f - rail).fillMaxHeight().padding(top = Gap.S).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) { listContent.invoke(this) }
         }

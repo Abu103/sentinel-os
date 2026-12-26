@@ -1,6 +1,7 @@
 package dev.tachyon.sentinel.ui.index
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,7 +63,7 @@ internal fun WorkTabs(work: Boolean, userId: Int, pick: (Boolean) -> Unit) {
     val t = LocalTokens.current; val accent = LocalAccent.current; val ctx = LocalContext.current
     var paused by remember { mutableStateOf(false) }
     LaunchedEffect(userId) { paused = WorkProfile.paused(ctx, userId) }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         listOf("PERSONAL" to false, "WORK" to true).forEach { (word, on) ->
             val lit = work == on
             HudButton({ pick(on) }, Modifier.height(32.dp).clip(RoundedCornerShape(11.dp)).background(if (lit) t.fg else t.line(.06f)).testTag("tab_$word"), label = word) {

@@ -110,10 +110,9 @@ import dev.tachyon.sentinel.ui.theme.pick
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
-import dev.tachyon.sentinel.ui.theme.LocalScale
 import dev.tachyon.sentinel.ui.theme.isTwoPane
-import dev.tachyon.sentinel.ui.theme.physicalWidthDp
 import dev.tachyon.sentinel.ui.theme.settingsRailFraction
+import dev.tachyon.sentinel.ui.theme.windowWidthDp
 import dev.tachyon.sentinel.ui.home.LocalAppIcon
 import dev.tachyon.sentinel.ui.home.AppIcon
 import androidx.compose.foundation.layout.RowScope
@@ -313,8 +312,9 @@ fun SystemConfig(
         item { Section("21", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
     }
     fun openTitle(title: String) { when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; "APPEARANCE" -> looks = true; "VISUALIZER" -> viz = true; else -> open = title } }
-    BoxWithConstraints(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding().imePadding()) {
-        val screenWidthDp = physicalWidthDp(maxWidth.value, LocalScale.current)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // measured before safe drawing padding so the rail breakpoint matches home and the INDEX
+        val screenWidthDp = windowWidthDp(maxWidth)
         val wide = isTwoPane(screenWidthDp)
         val keyboard = LocalSoftwareKeyboardController.current
         val well = RoundedCornerShape(6.dp)
@@ -336,21 +336,22 @@ fun SystemConfig(
         )
         @Composable fun Header() = Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
-            Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
                 HudText("SYSTEM CONFIG", size = 18.sp, display = true, spacing = 0.08.em)
                 Caption("BUILD ${dev.tachyon.sentinel.BuildConfig.VERSION_NAME} // CHANGES APPLY LIVE")
             }
         }
+        Box(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding().imePadding()) {
         if (wide) {
             val rail = settingsRailFraction(screenWidthDp)
             Row(Modifier.fillMaxSize()) {
-                Column(Modifier.weight(rail).fillMaxHeight()) {
+                Column(Modifier.weight(rail).fillMaxHeight().testTag("settingsRail")) {
                     Header()
                     SearchBox()
                     CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(null) { open = it }) {
                         LazyColumn(Modifier.weight(1f), list, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
                             if (search.isBlank()) {
-                                item { SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> openTitle(title) } }
+                                item { SectionTiles(s, apps, access, grants, backup.files.map { it.first }, columns = 1) { title -> openTitle(title) } }
                                 item { CreatorCard() }
                             } else sectionItems.invoke(this)
                         }
@@ -387,6 +388,7 @@ fun SystemConfig(
                     if (open == null) item { CreatorCard() }
                 }
             }
+        }
         }
     }
 }

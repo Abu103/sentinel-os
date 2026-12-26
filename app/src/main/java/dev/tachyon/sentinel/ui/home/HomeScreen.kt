@@ -110,6 +110,9 @@ import dev.tachyon.sentinel.ui.brackets
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.readableAccent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.Color
 import java.time.LocalDate
 import java.time.LocalTime
 import dev.tachyon.sentinel.data.nextEventText
@@ -146,10 +149,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.tachyon.sentinel.ui.faces.ClockState
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
-import dev.tachyon.sentinel.ui.theme.LocalScale
 import dev.tachyon.sentinel.ui.theme.isTwoPane
-import dev.tachyon.sentinel.ui.theme.physicalWidthDp
 import dev.tachyon.sentinel.ui.theme.sidePageFraction
+import dev.tachyon.sentinel.ui.theme.sidePageInColumn
+import dev.tachyon.sentinel.ui.theme.windowWidthDp
 
 @Composable
 fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
@@ -274,7 +277,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     fun act(g: Gesture) { if (leftSlide.shown || rightSlide.shown) return; actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } } }
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
-    BoxWithConstraints(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
+    BoxWithConstraints(Modifier.fillMaxSize().testTag("homeStage").twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
                 val speed = VelocityTracker()
                 // INDEX OPENING: when swiping up opens the INDEX, the sheet comes up with the finger; let go past a third (or flick) and it
                 // finishes, short of that it falls back
@@ -296,8 +299,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 canLeft = s.swipeRight != Action.NONE, canRight = s.swipeLeft != Action.NONE, left = leftSlide, right = rightSlide,
                 onRelease = { side, open -> settle(side, open) },
             ) else Modifier)) {
-        val scale = LocalScale.current
-        val screenWidthDp = physicalWidthDp(maxWidth.value, scale)
+        val screenWidthDp = windowWidthDp(maxWidth)
         val wide = isTwoPane(screenWidthDp)
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
             detectTapGestures(
@@ -401,7 +403,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         }
         // a side page swiped back the way it came slides out with the finger; a lower threshold and fling close it
         @Composable fun SidePage(page: Action, side: SideSlide, left: Boolean, modifier: Modifier) =
-            Box(modifier.graphicsLayer { translationX = (if (left) side.value - 1f else 1f - side.value) * size.width }.sidePageDrag(
+            Box(modifier.testTag("sidePagePanel").graphicsLayer { translationX = (if (left) side.value - 1f else 1f - side.value) * size.width }.sidePageDrag(
                 left, side, onRelease = { stay -> settle(side, stay) }, onCancel = { settle(side, true) })) {
                 if (page == Action.WEATHER) WeatherPage(ui.atmos, s, { settle(side, false) }, { r -> settle(side, false); detail = r }, vm::wxRefresh)
                 else if (page == Action.MONTH) {
@@ -416,11 +418,17 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 else if (page == Action.SYSTEM) SystemPage(s, { settle(side, false) }, switchPage)
                 else if (page == Action.CHECKUP) CheckupPage({ settle(side, false) }, switchPage)
             }
-        // on wide screens a side page sits in a column beside home instead of covering the whole screen
+        // MEDIUM opens the page full screen (a modal over home); EXPANDED keeps home dimmed behind a blocked scrim and a side column
+        val sideOpen = leftSlide.shown || rightSlide.shown
+        if (sideOpen) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .35f))
+            .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close side page") {
+                if (leftSlide.shown) settle(leftSlide, false) else settle(rightSlide, false)
+            }.testTag("sidePageScrim"))
+        val inColumn = sidePageInColumn(screenWidthDp)
         val sideWidth = maxWidth * sidePageFraction(screenWidthDp)
         val sideBase = Modifier.fillMaxHeight().width(sideWidth).background(t.bg)
-        val leftMod = if (wide) sideBase.align(Alignment.CenterStart) else Modifier.fillMaxSize()
-        val rightMod = if (wide) sideBase.align(Alignment.CenterEnd) else Modifier.fillMaxSize()
+        val leftMod = if (inColumn) sideBase.align(Alignment.CenterStart) else Modifier.fillMaxSize()
+        val rightMod = if (inColumn) sideBase.align(Alignment.CenterEnd) else Modifier.fillMaxSize()
         if (leftSlide.shown) SidePage(leftPage ?: s.swipeRight, leftSlide, left = true, modifier = leftMod)
         if (rightSlide.shown) SidePage(rightPage ?: s.swipeLeft, rightSlide, left = false, modifier = rightMod)
         if (due || briefOpen) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {

@@ -60,6 +60,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -137,6 +138,8 @@ import dev.tachyon.sentinel.ui.sheets.UnitMenu
 import dev.tachyon.sentinel.ui.settings.SystemConfig
 import dev.tachyon.sentinel.ui.theme.HudTheme
 import dev.tachyon.sentinel.ui.theme.LocalMotion
+import dev.tachyon.sentinel.ui.theme.isTwoPane
+import dev.tachyon.sentinel.ui.theme.windowWidthDp
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -303,10 +306,13 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             seen = now
         }
         CompositionLocalProvider(LocalSheetTally provides tally, LocalSheetBlur provides frosted) {
-        Box(Modifier.fillMaxSize().pointerInput(Unit) {
+        BoxWithConstraints(Modifier.fillMaxSize().pointerInput(Unit) {
             // OPEN FROM THE ICON: every finger that comes down is noted, so an app can grow out of where it was tapped
             awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed && !it.previousPressed }?.let { LastTouch.x = it.position.x; LastTouch.y = it.position.y } }
         }) {
+            val screenWidthDp = windowWidthDp(maxWidth)
+            // one INDEX presentation: on compact screens the half-sheet drawer when INDEX AS SHEET is on; wide screens keep the full two-pane INDEX
+            val indexSheetMode = s.indexAsSheet && !isTwoPane(screenWidthDp)
             LaunchedEffect(host) { LastTouch.view = java.lang.ref.WeakReference(host) }
             Backdrop(shown, wallpaper, version, Modifier.frostedBehindSheets(s.blurSheets, tally), playing = ui.track?.playing == true, art = ui.track?.art)
             SyncSystemWallpaper(shown, wallpaper)
@@ -349,15 +355,20 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
                     }
                 }
             }
-            if (indexOpen || pulling) Box(Modifier.fillMaxSize().onSizeChanged { closePull.tall = it.height.toFloat().coerceAtLeast(1f) }.nestedScroll(closePull).graphicsLayer {
-                val p = IndexPull.p.value
-                translationY = (1f - p) * size.height
-                // round while it rises, square once it's open
-                shape = RoundedCornerShape((28f * ((1f - p) * 6f).coerceAtMost(1f)).dp); clip = true
-            }) {
-                IndexScreen(ui.apps, s, ui.uses, rawIcon, vm::launch, vm::openMenu, vm::update, vm::close,
+            if ((indexOpen || pulling) && !(indexSheetMode && pulling && !indexOpen)) {
+                if (indexSheetMode) IndexScreen(ui.apps, s, ui.uses, rawIcon, vm::launch, vm::openMenu, vm::update, vm::close,
                     alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) },
                     unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) }, lasts = ui.lasts)
+                else Box(Modifier.fillMaxSize().onSizeChanged { closePull.tall = it.height.toFloat().coerceAtLeast(1f) }.nestedScroll(closePull).graphicsLayer {
+                    val p = IndexPull.p.value
+                    translationY = (1f - p) * size.height
+                    // round while it rises, square once it's open
+                    shape = RoundedCornerShape((28f * ((1f - p) * 6f).coerceAtMost(1f)).dp); clip = true
+                }) {
+                    IndexScreen(ui.apps, s, ui.uses, rawIcon, vm::launch, vm::openMenu, vm::update, vm::close,
+                        alerts = if (s.badges) dev.tachyon.sentinel.data.alerted(ui.apps, ui.signals) else emptyMap(), onSettings = { vm.open(View.SETTINGS) },
+                        unlock = { ok -> dev.tachyon.sentinel.system.unlockPrivate(ctx, ok) }, lasts = ui.lasts)
+                }
             }
             // the index and settings fade and rise in, and fade out, instead of popping
             Appear(ui.nav.view.takeIf { it == View.CHECKUP }) { CheckupScreen(vm::close) }
