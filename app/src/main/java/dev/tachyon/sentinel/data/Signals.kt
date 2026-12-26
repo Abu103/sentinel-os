@@ -65,8 +65,9 @@ fun isMissedCall(category: String?, title: String, text: String) = category == "
 /** Messages in one notification: the count the app gives, else the messages it lists, and at least one. */
 fun messageCount(number: Int, listed: Int) = maxOf(1, if (number > 0) number else listed)
 
-/** What the panel and counters show: no ongoing ones (downloads), no media (that is the player card) and no group summaries, newest first. */
-fun relevant(all: List<Signal>): List<Signal> = all.filter { !it.ongoing && !it.summary && !it.media }.sortedByDescending { it.time }
+/** What the panel and counters show: no ongoing ones (downloads), no media (that is the player card) and no group summaries, newest first; two copies with the same key collapse to the newest. */
+fun relevant(all: List<Signal>): List<Signal> =
+    all.filter { !it.ongoing && !it.summary && !it.media }.sortedByDescending { it.time }.distinctBy { it.key }
 
 /** The apps that have something waiting, matched by package and profile, with how many messages each has. */
 fun alerted(apps: List<AppEntry>, signals: List<Signal>): Map<String, Int> {
@@ -79,17 +80,21 @@ private val systemNames = mapOf("com.samsung.android.app.smartcapture" to "Scree
 
 fun appName(pkg: String, label: String?): String = systemNames[pkg] ?: label ?: pkg
 
-/** A row of SIGNALS: one notification, or with [group] > 0 the head of that many from one app; [inGroup] rows sit under an open head. */
-data class SignalRow(val sig: Signal, val group: Int = 0, val inGroup: Boolean = false) {
+/** Prefixes a list key with [section] when one is given, so the same app may head a group in two sections without clashing. */
+internal fun scopedKey(section: String, key: String): String = if (section.isBlank()) key else "$section:$key"
+
+/** A row of SIGNALS: one notification, or with [group] > 0 the head of that many from one app; [inGroup] rows sit under an open head; [section] scopes its list key. */
+data class SignalRow(val sig: Signal, val group: Int = 0, val inGroup: Boolean = false, val section: String = "") {
     val id get() = "${sig.pkg}/${sig.userId}"
-    val key get() = if (group > 0) "group:$id" else sig.key
+    val key get() = scopedKey(section, if (group > 0) "group:$id" else sig.key)
 }
 
-/** Several signals from one app fold under one head, newest first, unless that app's group is in [open]. */
-fun signalRows(list: List<Signal>, open: Set<String>, grouped: Boolean): List<SignalRow> =
-    if (!grouped) list.map { SignalRow(it) }
+/** Several signals from one app fold under one head, newest first, unless that app's group is in [open]; [section] scopes every list key. */
+fun signalRows(list: List<Signal>, open: Set<String>, grouped: Boolean, section: String = ""): List<SignalRow> =
+    if (!grouped) list.map { SignalRow(it, section = section) }
     else list.groupBy { "${it.pkg}/${it.userId}" }.flatMap { (id, g) ->
-        if (g.size == 1) listOf(SignalRow(g[0])) else listOf(SignalRow(g[0], g.size)) + if (id in open) g.map { SignalRow(it, inGroup = true) } else emptyList()
+        if (g.size == 1) listOf(SignalRow(g[0], section = section)) else listOf(SignalRow(g[0], g.size, section = section)) +
+            if (id in open) g.map { SignalRow(it, inGroup = true, section = section) } else emptyList()
     }
 
 /** A pinned signal, kept as a copy so it stays on top of SIGNALS after the app clears it, until it is unpinned. */

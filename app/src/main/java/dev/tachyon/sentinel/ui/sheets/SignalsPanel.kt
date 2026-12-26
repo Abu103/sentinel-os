@@ -78,6 +78,7 @@ import dev.tachyon.sentinel.data.Signal
 import dev.tachyon.sentinel.data.SignalKind
 import dev.tachyon.sentinel.data.isOf
 import dev.tachyon.sentinel.data.PARCEL_STEPS
+import dev.tachyon.sentinel.data.scopedKey
 import dev.tachyon.sentinel.data.SignalRow
 import dev.tachyon.sentinel.data.agoText
 import dev.tachyon.sentinel.data.label
@@ -124,8 +125,10 @@ private sealed interface Item { val key: String }
 private data class Heading(val text: String) : Item { override val key get() = "label:$text" }
 private data object News : Item { override val key = "update" }
 private data class Entry(val row: SignalRow, val pinned: Boolean) : Item { override val key get() = row.key }
-/** STACKS: over a fanned-out stack, the app's name with FOLD and CLEAR. */
-private data class StackTop(val id: String, val count: Int, val sig: Signal) : Item { override val key get() = "stack:$id" }
+/** STACKS: over a fanned-out stack, the app's name with FOLD and CLEAR; [section] scopes its list key. */
+private data class StackTop(val id: String, val count: Int, val sig: Signal, val section: String = "") : Item {
+    override val key get() = scopedKey(section, "stack:$id")
+}
 
 /**
  * SIGNALS: the notification panel that drops from the top. Pinned signals sit on top and outlive their notification;
@@ -177,20 +180,23 @@ fun SignalsPanel(
         val (parcels, plain) = other.partition { it.parcel >= 0 }
         val (recent, older) = plain.partition { now - it.time < 3_600_000 }
         // STACKS: every app is one stack, the newest on top; an open stack is its name, then every card
-        fun rows(l: List<Signal>): List<Item> = if (!stacks) signalRows(l, open, s.groupSignals).map { Entry(it, false) }
+        fun rows(l: List<Signal>, section: String): List<Item> = if (!stacks) signalRows(l, open, s.groupSignals, section).map { Entry(it, false) }
             else l.groupBy { "${it.pkg}/${it.userId}" }.flatMap { (id, g) ->
-                when { g.size == 1 -> listOf(Entry(SignalRow(g[0]), false)); id in open -> listOf(StackTop(id, g.size, g[0])) + g.map { Entry(SignalRow(it), false) }
-                    else -> listOf(Entry(SignalRow(g[0], g.size), false)) }
+                when {
+                    g.size == 1 -> listOf(Entry(SignalRow(g[0], section = section), false))
+                    id in open -> listOf(StackTop(id, g.size, g[0], section)) + g.map { Entry(SignalRow(it, section = section), false) }
+                    else -> listOf(Entry(SignalRow(g[0], g.size, section = section), false))
+                }
             }
         buildList {
             val top = shown(pinned)
             if (top.isNotEmpty() || (update != null && all)) add(Heading("PINNED"))
             if (update != null && all) add(News)
-            top.forEach { add(Entry(SignalRow(it), true)) }
-            if (missed.isNotEmpty()) { add(Heading(if (fresh) "NOW" else "MISSED")); missed.forEach { add(Entry(SignalRow(it), false)) } }
-            if (parcels.isNotEmpty()) { val coming = parcels.count { it.parcel < 4 }; add(Heading(if (coming == 0) "PARCELS" else if (fresh) "ON THE WAY · $coming" else "PARCELS · $coming ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it), false)) } }
-            if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); addAll(rows(recent)) }
-            if (older.isNotEmpty()) { add(Heading("EARLIER")); addAll(rows(older)) }
+            top.forEach { add(Entry(SignalRow(it, section = "pinned"), true)) }
+            if (missed.isNotEmpty()) { add(Heading(if (fresh) "NOW" else "MISSED")); missed.forEach { add(Entry(SignalRow(it, section = "missed"), false)) } }
+            if (parcels.isNotEmpty()) { val coming = parcels.count { it.parcel < 4 }; add(Heading(if (coming == 0) "PARCELS" else if (fresh) "ON THE WAY · $coming" else "PARCELS · $coming ON THE WAY")); parcels.sortedByDescending { it.parcel }.forEach { add(Entry(SignalRow(it, section = "parcels"), false)) } }
+            if (recent.isNotEmpty()) { add(Heading("LAST HOUR")); addAll(rows(recent, "recent")) }
+            if (older.isNotEmpty()) { add(Heading("EARLIER")); addAll(rows(older, "older")) }
         }
     }
     val corner = if (s.soft) 28.dp else 22.dp
