@@ -190,7 +190,9 @@ private fun ColumnScope.CardSpot(kit: HomeKit, i: Int, fill: Boolean, modifier: 
 /** A card's panel: DECK's and BRIEF's are the background color on their lighter ground, edged; elsewhere a soft panel. */
 @Composable
 private fun Modifier.card(kit: HomeKit, radius: Dp = 24.dp): Modifier =
-    if (kit.s.homeStyle == HomeStyle.DECK || kit.s.homeStyle == HomeStyle.BRIEF) RoundedCornerShape(radius).let { clip(it).background(LocalTokens.current.bg).softBorder(it) } else softPanel(radius)
+    if (kit.s.homeStyle == HomeStyle.DECK) RoundedCornerShape(radius).let { clip(it).background(LocalTokens.current.bg).softBorder(it) }
+    // BRIEF's cards sit on its panel, so they only go a step darker than it instead of solid black
+    else if (kit.s.homeStyle == HomeStyle.BRIEF) RoundedCornerShape(radius).let { clip(it).background(LocalTokens.current.bg.copy(alpha = .4f)).softBorder(it) } else softPanel(radius)
 
 @Composable
 internal fun Chip(text: String, icon: String? = null, modifier: Modifier = Modifier) {
@@ -627,24 +629,25 @@ private fun DeckWeather(kit: HomeKit, roomy: Boolean, modifier: Modifier, fill: 
                     }
                 }
             }
-            HourTemps(wx.hourTemps, LocalTime.now().hour, Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f).heightIn(min = 60.dp) else Modifier.height(72.dp)), fill2())
+            HourTemps(wx.hourTemps, LocalTime.now().hour, Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f, fill = false).heightIn(min = 60.dp, max = 130.dp) else Modifier.height(72.dp)), fill2())
         }
     }
 }
 
-/** The next eight hours' temperatures as labelled bars, this hour in the accent. */
+/** Eight hours' temperatures as labelled bars, this hour in the accent; late in the day it's the day's last eight, the hours gone dimmed. */
 @Composable
 private fun HourTemps(temps: List<Int>, from: Int, modifier: Modifier, accent: androidx.compose.ui.graphics.Color) {
     val t = LocalTokens.current
-    val next = temps.withIndex().drop(from).take(8)
+    val next = temps.withIndex().drop(minOf(from, temps.size - 8).coerceAtLeast(0)).take(8)
     if (next.isEmpty()) return
     val lo = next.minOf { it.value } - 3; val hi = maxOf(next.maxOf { it.value }, lo + 1)
     Row(modifier, Arrangement.spacedBy(5.dp), Alignment.Bottom) {
         next.forEachIndexed { n, (h, v) ->
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom)) {
-                HudText("$v°", size = 7.sp, color = if (n == 0) accent else t.dim, spacing = 0.04.em, raw = true)
+                val now = h == from; val gone = h < from
+                HudText("$v°", size = 7.sp, color = if (now) accent else t.dim.copy(alpha = if (gone) .5f else 1f), spacing = 0.04.em, raw = true)
                 Box(Modifier.fillMaxWidth().weight(1f), Alignment.BottomCenter) {
-                    Box(Modifier.fillMaxWidth().fillMaxHeight((v - lo).toFloat() / (hi - lo)).clip(RoundedCornerShape(6.dp)).background(if (n == 0) accent else t.line(.16f)))
+                    Box(Modifier.fillMaxWidth().fillMaxHeight((v - lo).toFloat() / (hi - lo)).clip(RoundedCornerShape(6.dp)).background(if (now) accent else t.line(if (gone) .07f else .16f)))
                 }
                 HudText("%02d".format(h), size = 7.sp, color = t.dim, spacing = 0.04.em, raw = true)
             }
@@ -756,7 +759,7 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), Arrangement.spacedBy(6.dp)) {
                 row.forEach { b ->
                     val off = b.key in done
-                    HudButton({ done = if (off) done - b.key else done + b.key }, Modifier.weight(1f).aspectRatio(1.15f).clip(RoundedCornerShape(16.dp)).background(t.bg).softBorder(RoundedCornerShape(16.dp)).alpha(if (off) .45f else 1f), label = b.text) {
+                    HudButton({ done = if (off) done - b.key else done + b.key }, Modifier.weight(1f).aspectRatio(1.15f).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .4f)).softBorder(RoundedCornerShape(16.dp)).alpha(if (off) .45f else 1f), label = b.text) {
                         Column(Modifier.fillMaxSize().padding(10.dp), Arrangement.SpaceBetween) {
                             if (off) Box(Modifier.size(26.dp).clip(RoundedCornerShape(9.dp)).background(accent), Alignment.Center) { LineIcon(Icons.CHECK, size = 13.dp, color = onColor(accent), stroke = 3f) }
                             else LitIcon(b.icon, 26.dp)
@@ -767,7 +770,7 @@ private fun ColumnScope.BriefHome(kit: HomeKit) {
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        HudButton({ kit.index(true) }, Modifier.fillMaxWidth().padding(top = 2.dp).height(46.dp).clip(RoundedCornerShape(16.dp)).background(t.bg).softBorder(RoundedCornerShape(16.dp)).testTag("briefSearch"), label = "Search or launch") {
+        HudButton({ kit.index(true) }, Modifier.fillMaxWidth().padding(top = 2.dp).height(46.dp).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .4f)).softBorder(RoundedCornerShape(16.dp)).testTag("briefSearch"), label = "Search or launch") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 HudText("›", size = 14.sp, color = accent, display = true, raw = true)
                 HudText("SEARCH OR LAUNCH", size = 10.sp, color = t.dim, spacing = 0.14.em)

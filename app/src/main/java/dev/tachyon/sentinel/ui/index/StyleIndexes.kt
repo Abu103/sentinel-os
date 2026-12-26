@@ -244,7 +244,8 @@ private fun IndexKit.Cell(a: AppEntry, size: Dp, modifier: Modifier = Modifier, 
                 AppIcon(a.key, s, icon, size)
                 alerts[a.key]?.let { Badge(it, Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp)) }
             }
-            HudText(a.label(s), size = label.sp, color = t.fg, spacing = 0.1.em, raw = true, scroll = false)
+            // a little room either side, so two long names never run into each other
+            HudText(a.label(s), Modifier.padding(horizontal = 4.dp), size = label.sp, color = t.fg, spacing = 0.1.em, raw = true, scroll = false)
         }
     }
 }
@@ -584,14 +585,14 @@ private fun BriefIndex(kit: IndexKit) {
     val shown = kit.list.filter { kind == null || it.type(kit.s) == kind }
     val most = if (kit.query.isBlank() && kind == null) mostUsed(kit.apps, kit.s, kit.uses, 4) else emptyList()
     val bar = @Composable {
-        kit.Field("SEARCH OR LAUNCH", deco = Modifier.clip(RoundedCornerShape(16.dp)).background(t.bg).softBorder(RoundedCornerShape(16.dp)), lead = { HudText("›", size = 14.sp, color = accent, display = true, raw = true) })
+        kit.Field("SEARCH OR LAUNCH", deco = Modifier.clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .4f)).softBorder(RoundedCornerShape(16.dp)), lead = { HudText("›", size = 14.sp, color = accent, display = true, raw = true) })
     }
     val chips = @Composable {
         val sideways = rememberScrollState()
         Row(Modifier.fillMaxWidth().sidewaysFade(sideways).horizontalScroll(sideways), Arrangement.spacedBy(5.dp)) {
             (listOf<AppCategory?>(null) + kinds).forEach { k ->
                 val on = kind == k
-                HudButton({ kind = k }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg), label = k?.title ?: "ALL") {
+                HudButton({ kind = k }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg.copy(alpha = .4f)), label = k?.title ?: "ALL") {
                     HudText(k?.title?.substringBefore(' ') ?: "ALL", Modifier.padding(horizontal = 11.dp), size = 7.5.sp, color = if (on) onPicked() else t.fg, spacing = 0.16.em)
                 }
             }
