@@ -1,4 +1,5 @@
 package dev.tachyon.sentinel.ui.index
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import dev.tachyon.sentinel.data.AlphaMode
@@ -226,12 +227,14 @@ private fun IndexKit.Title(text: String, sub: String, rawSub: Boolean = false) =
 @Composable
 private fun IndexKit.Page(title: @Composable ColumnScope.() -> Unit, field: @Composable () -> Unit, filters: (@Composable () -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 10.dp)) {
+        // the filters slide away with the finger as the list scrolls and come back on the way up, as on SENTINEL's INDEX
+        val fold = remember { FilterFold() }
         IndexHud(s)
         title()
-        if (!s.searchBottom) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { field(); filters?.invoke() }
+        if (!s.searchBottom) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { field(); filters?.let { Box(Modifier.foldAway(fold)) { it() } } }
         // with the bar at the bottom the list fades out above it instead of being cut through its icons
-        Column(Modifier.weight(1f).fillMaxWidth().fadeEdges(bottom = if (s.searchBottom) 24.dp else 0.dp)) { body() }
-        if (s.searchBottom) Column(Modifier.imePadding().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { filters?.invoke(); field() }
+        Column(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).fadeEdges(bottom = if (s.searchBottom) 24.dp else 0.dp)) { body() }
+        if (s.searchBottom) Column(Modifier.imePadding().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { filters?.let { Box(Modifier.foldAway(fold)) { it() } }; field() }
     }
 
 /** An app as its icon with the name under it. */
@@ -448,7 +451,8 @@ private fun DeckIndex(kit: IndexKit) {
             }
         }
         // the grid fades out above the bar instead of being cut through its icons
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().fadeEdges(bottom = 28.dp).padding(horizontal = 14.dp)) {
+        val fold = remember { FilterFold() }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).fadeEdges(bottom = 28.dp).padding(horizontal = 14.dp)) {
             if (kit.query.isBlank() && hue == null && pinned.isNotEmpty()) item(key = "pinned") {
                 Column {
                     SoftLabel("PINNED", Modifier.padding(top = 14.dp, bottom = 8.dp))
@@ -466,7 +470,7 @@ private fun DeckIndex(kit: IndexKit) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // the order and the colors on one line; it scrolls sideways when the colors run past the edge, fading at the edge it can still go to
             val sideways = rememberScrollState()
-            Row(Modifier.fillMaxWidth().sidewaysFade(sideways)
+            Row(Modifier.fillMaxWidth().foldAway(fold).sidewaysFade(sideways)
                 .horizontalScroll(sideways), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 listOf("A–Z" to false, "MOST" to true).forEach { (word, pick) ->
                     val on = most == pick
@@ -587,9 +591,10 @@ private fun BriefIndex(kit: IndexKit) {
     val bar = @Composable {
         kit.Field("SEARCH OR LAUNCH", deco = Modifier.clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .4f)).softBorder(RoundedCornerShape(16.dp)), lead = { HudText("›", size = 14.sp, color = accent, display = true, raw = true) })
     }
+    val fold = remember { FilterFold() }
     val chips = @Composable {
         val sideways = rememberScrollState()
-        Row(Modifier.fillMaxWidth().sidewaysFade(sideways).horizontalScroll(sideways), Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth().foldAway(fold).sidewaysFade(sideways).horizontalScroll(sideways), Arrangement.spacedBy(5.dp)) {
             (listOf<AppCategory?>(null) + kinds).forEach { k ->
                 val on = kind == k
                 HudButton({ kind = k }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg.copy(alpha = .4f)), label = k?.title ?: "ALL") {
@@ -609,7 +614,7 @@ private fun BriefIndex(kit: IndexKit) {
                 SoftSquare(Icons.CLOSE, "Close the INDEX", kit.close)
             }
             if (!kit.s.searchBottom) Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { bar(); chips() }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().fadeEdges(bottom = if (kit.s.searchBottom) 24.dp else 0.dp).padding(top = 4.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().nestedScroll(fold).fadeEdges(bottom = if (kit.s.searchBottom) 24.dp else 0.dp).padding(top = 4.dp)) {
                 if (most.isNotEmpty()) {
                     item(key = "mostLabel") { SoftLabel("MOST USED", Modifier.padding(top = 12.dp, bottom = 8.dp)) }
                     grid(kit, most, 4, 58.dp, tag = "most")

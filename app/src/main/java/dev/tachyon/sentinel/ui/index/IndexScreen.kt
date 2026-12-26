@@ -396,7 +396,7 @@ private fun Modifier.bleed(edge: Dp) = layout { m, c ->
 }
 
 /** How far the filters have slid away, in pixels, following the list's scroll. */
-private class FilterFold : NestedScrollConnection {
+internal class FilterFold : NestedScrollConnection {
     var full = 0f
     var hidden by mutableFloatStateOf(0f)
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -412,7 +412,7 @@ private class FilterFold : NestedScrollConnection {
 }
 
 /** Lays the filters out as tall as they are still showing, fading as they go; only layout runs while they move. */
-private fun Modifier.foldAway(f: FilterFold) = clipToBounds().layout { m, c ->
+internal fun Modifier.foldAway(f: FilterFold) = clipToBounds().layout { m, c ->
     val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
     f.full = p.height.toFloat()
     val h = (p.height - f.hidden.roundToInt()).coerceIn(0, p.height)
