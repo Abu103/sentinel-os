@@ -62,6 +62,7 @@ import dev.tachyon.sentinel.ui.sheets.Update
 import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalAccent
+import dev.tachyon.sentinel.ui.AdaptivePage
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 
 /** APPEARANCE (07), a page of its own like TYPEFACE: the home and the INDEX each as live previews you swipe through and tap. */
@@ -70,7 +71,7 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
     BackHandler(onBack = onClose)
     val t = LocalTokens.current; val load = LocalAppIcon.current
     val icon = remember(s, load) { { key: String -> load(key, s) } }
-    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding().testTag("appearance")) {
+    AdaptivePage(t.bg, Modifier.testTag("appearance"), paneTag = "appearancePane") { _ ->
         Row(Modifier.fillMaxWidth().padding(horizontal = Gap.Page, vertical = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             SoftSquare(Icons.LEFT, "Back to settings", onClose)
             SoftTitle("APPEARANCE", Modifier.weight(1f))

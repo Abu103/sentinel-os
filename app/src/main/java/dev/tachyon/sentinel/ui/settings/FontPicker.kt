@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel.ui.settings
 
+import dev.tachyon.sentinel.ui.AdaptivePage
 import dev.tachyon.sentinel.ui.FavMark
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -86,7 +87,7 @@ fun FontPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, customFont: 
     val sample = if (clock) "16:46" else "PWR 63%"
     val size = if (clock) 26 else 16
     val pick = { id: FontId -> onUpdate { if (clock) it.copy(font = id) else it.copy(body = id) } }
-    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
+    AdaptivePage(t.bg, paneTag = "fontPane") { _ ->
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to settings") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {

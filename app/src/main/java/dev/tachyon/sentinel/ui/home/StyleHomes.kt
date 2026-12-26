@@ -108,6 +108,8 @@ import dev.tachyon.sentinel.ui.theme.LocalDisplayFont
 import dev.tachyon.sentinel.ui.theme.LocalPt
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.isTwoPane
+import dev.tachyon.sentinel.ui.theme.windowWidthDp
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
@@ -124,8 +126,10 @@ import kotlin.math.sqrt
  * hourly card or CLASSIC's edit bar opens a sheet over it all ([HomeSheetHost]).
  */
 @Composable
-fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillMaxSize()) {
+fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = BoxWithConstraints(modifier.fillMaxSize()) {
     val t = LocalTokens.current; val deck = kit.s.homeStyle == HomeStyle.DECK
+    val wide = isTwoPane(windowWidthDp(maxWidth))
+    val pane = if (wide) minOf(maxWidth, 560.dp) else maxWidth
     var sheet by remember { mutableStateOf<HomeSheet?>(null) }
     // DECK sits on a lighter ground, with its own dark bar along the bottom edge
     if (deck) {
@@ -134,18 +138,23 @@ fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillM
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(nav + 64.dp).background(t.bg))
     }
     CompositionLocalProvider(LocalSheet provides { sheet = it }) {
-        // BANDS' sheet runs down to the screen's bottom edge, so it takes the bottom inset itself
-        val bands = kit.s.homeStyle == HomeStyle.BANDS
-        val insets = if (bands) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) else Modifier.safeDrawingPadding()
-        Column(Modifier.fillMaxSize().then(insets).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = if (deck || bands) 0.dp else 10.dp).testTag("home_${kit.s.homeStyle.name}")) {
-            when (kit.s.homeStyle) {
-                HomeStyle.SENTINEL -> SentinelPreview(kit)
-                HomeStyle.CLASSIC -> ClassicHome(kit)
-                HomeStyle.SIGNAL -> SignalHome(kit)
-                HomeStyle.DECK -> DeckHome(kit)
-                HomeStyle.POSTER -> PosterHome(kit)
-                HomeStyle.BRIEF -> BriefHome(kit)
-                HomeStyle.BANDS -> BandsHome(kit)
+        // on wide screens the styled home keeps its phone proportions in a centered pane
+        Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
+            Box(Modifier.width(pane).fillMaxHeight().then(if (wide) Modifier.testTag("styledWide") else Modifier)) {
+                // BANDS' sheet runs down to the screen's bottom edge, so it takes the bottom inset itself
+                val bands = kit.s.homeStyle == HomeStyle.BANDS
+                val insets = if (bands) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) else Modifier.safeDrawingPadding()
+                Column(Modifier.fillMaxSize().then(insets).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = if (deck || bands) 0.dp else 10.dp).testTag("home_${kit.s.homeStyle.name}")) {
+                    when (kit.s.homeStyle) {
+                        HomeStyle.SENTINEL -> SentinelPreview(kit)
+                        HomeStyle.CLASSIC -> ClassicHome(kit)
+                        HomeStyle.SIGNAL -> SignalHome(kit)
+                        HomeStyle.DECK -> DeckHome(kit)
+                        HomeStyle.POSTER -> PosterHome(kit)
+                        HomeStyle.BRIEF -> BriefHome(kit)
+                        HomeStyle.BANDS -> BandsHome(kit)
+                    }
+                }
             }
         }
     }

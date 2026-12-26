@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -132,6 +133,8 @@ import dev.tachyon.sentinel.ui.softPanel
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.isTwoPane
+import dev.tachyon.sentinel.ui.theme.windowWidthDp
 import kotlinx.coroutines.delay
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -172,15 +175,23 @@ fun StyledIndex(
         launch(target.key)
     }
     val kit = IndexKit(apps, list, s, uses, lasts, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus)
-    Box(Modifier.fillMaxSize().imePadding().background(t.bg.copy(alpha = .95f)).testTag("index_${style.name}")) {
-        when (style) {
-            IndexStyle.CLASSIC -> ClassicIndex(kit)
-            IndexStyle.SIGNAL -> SignalIndex(kit)
-            IndexStyle.DECK -> DeckIndex(kit)
-            IndexStyle.COLUMNS -> ColumnsIndex(kit)
-            IndexStyle.BRIEF -> BriefIndex(kit)
-            IndexStyle.BANDS -> BandsIndex(kit)
-            IndexStyle.SENTINEL -> Unit
+    BoxWithConstraints(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f))) {
+        val wide = isTwoPane(windowWidthDp(maxWidth))
+        val pane = if (wide) minOf(maxWidth, 640.dp) else maxWidth
+        Box(Modifier.fillMaxSize().imePadding(), Alignment.TopCenter) {
+            Box(Modifier.width(pane).fillMaxHeight().then(if (wide) Modifier.testTag("styledIndexWide") else Modifier)) {
+                Box(Modifier.fillMaxSize().testTag("index_${style.name}")) {
+                    when (style) {
+                        IndexStyle.CLASSIC -> ClassicIndex(kit)
+                        IndexStyle.SIGNAL -> SignalIndex(kit)
+                        IndexStyle.DECK -> DeckIndex(kit)
+                        IndexStyle.COLUMNS -> ColumnsIndex(kit)
+                        IndexStyle.BRIEF -> BriefIndex(kit)
+                        IndexStyle.BANDS -> BandsIndex(kit)
+                        IndexStyle.SENTINEL -> Unit
+                    }
+                }
+            }
         }
     }
 }

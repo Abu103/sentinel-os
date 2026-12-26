@@ -1,6 +1,7 @@
 package dev.tachyon.sentinel.ui.settings
 
 import androidx.compose.ui.graphics.Color
+import dev.tachyon.sentinel.ui.AdaptivePage
 import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.data.PhotoPattern
 import android.app.WallpaperManager
@@ -113,7 +114,7 @@ fun WallpaperPicker(s: Settings, onUpdate: Update, onUpload: () -> Unit, image: 
             lockNote = if (done) "ON THE LOCK SCREEN // ${w.name}" else "COULD NOT SET THE LOCK SCREEN"
         }
     }
-    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
+    AdaptivePage(t.bg, paneTag = "wallpaperPane") { _ ->
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to settings") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {

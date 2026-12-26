@@ -31,6 +31,7 @@ import dev.tachyon.sentinel.data.Colors5
 import dev.tachyon.sentinel.data.MyPalette
 import dev.tachyon.sentinel.data.key
 import dev.tachyon.sentinel.data.savePalette
+import dev.tachyon.sentinel.ui.AdaptivePage
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -77,7 +78,36 @@ fun PaletteEditor(start: MyPalette, isNew: Boolean, onUpdate: Update, onClose: (
     var sel by remember { mutableStateOf(4) }
     val c = if (onLight) light ?: lightFrom(dark) else dark
     fun set(v: Long) { if (onLight) light = c.with(sel, v) else dark = dark.with(sel, v) }
-    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
+    @Composable fun Basics() {
+        Field("NAME", name, "paletteName") { name = it }
+        Preview(c)
+        Column {
+            fields.forEachIndexed { i, label ->
+                HudButton({ sel = i }, Modifier.fillMaxWidth().height(48.dp).background(if (i == sel) t.line(.08f) else Color.Transparent).testTag("color_$i"), label = "Edit $label") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                        Box(Modifier.size(26.dp).background(Color(c.at(i))).border(1.dp, t.line(.3f)))
+                        HudText(label, Modifier.weight(1f), size = 11.sp, spacing = 0.15.em)
+                        HudText(c.at(i).hex(), size = 12.sp, color = t.dim, spacing = 0.1.em)
+                    }
+                }
+            }
+        }
+    }
+    @Composable fun EditPanel() {
+        Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+            Caption("EDITING · ${fields[sel]}")
+            pool.chunked(8).forEach { row ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+                    row.forEach { hex -> HudButton({ set(hex) }, Modifier.weight(1f).height(32.dp).background(Color(hex)).border(1.dp, t.line(.2f)), label = hex.hex()) {} }
+                }
+            }
+            Field("HEX", c.at(sel).hex(), "paletteHex") { typed -> parseHex(typed)?.let(::set) }
+            val low = lowContrast(c)
+            Note(if (low.isEmpty()) "CONTRAST OK · EVERY TEXT READS ON THE BACKGROUND" else "LOW CONTRAST ON THE BACKGROUND // ${low.joinToString(", ")}",
+                color = if (low.isEmpty()) t.dim else Color(0xFFFFB020))
+        }
+    }
+    AdaptivePage(t.bg, paneTag = "palettePane") { wide ->
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to settings") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
@@ -85,32 +115,11 @@ fun PaletteEditor(start: MyPalette, isNew: Boolean, onUpdate: Update, onClose: (
                 Caption(if (onLight) "LIGHT SIDE · TAP A COLOR, THEN PICK OR TYPE ONE" else "TAP A COLOR, THEN PICK OR TYPE ONE")
             }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
-            Field("NAME", name, "paletteName") { name = it }
-            Preview(c)
-            Column {
-                fields.forEachIndexed { i, label ->
-                    HudButton({ sel = i }, Modifier.fillMaxWidth().height(48.dp).background(if (i == sel) t.line(.08f) else Color.Transparent).testTag("color_$i"), label = "Edit $label") {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.M), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                            Box(Modifier.size(26.dp).background(Color(c.at(i))).border(1.dp, t.line(.3f)))
-                            HudText(label, Modifier.weight(1f), size = 11.sp, spacing = 0.15.em)
-                            HudText(c.at(i).hex(), size = 12.sp, color = t.dim, spacing = 0.1.em)
-                        }
-                    }
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(Gap.S)) {
-                Caption("EDITING · ${fields[sel]}")
-                pool.chunked(8).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-                        row.forEach { hex -> HudButton({ set(hex) }, Modifier.weight(1f).height(32.dp).background(Color(hex)).border(1.dp, t.line(.2f)), label = hex.hex()) {} }
-                    }
-                }
-                Field("HEX", c.at(sel).hex(), "paletteHex") { typed -> parseHex(typed)?.let(::set) }
-                val low = lowContrast(c)
-                Note(if (low.isEmpty()) "CONTRAST OK · EVERY TEXT READS ON THE BACKGROUND" else "LOW CONTRAST ON THE BACKGROUND // ${low.joinToString(", ")}",
-                    color = if (low.isEmpty()) t.dim else Color(0xFFFFB020))
-            }
+        if (wide) Row(Modifier.weight(1f).padding(horizontal = Gap.Page), Arrangement.spacedBy(Gap.Xl)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.L)) { Basics() }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.L)) { EditPanel() }
+        } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gap.Page), verticalArrangement = Arrangement.spacedBy(Gap.L)) {
+            Basics(); EditPanel()
         }
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.M), Arrangement.spacedBy(4.dp)) {
             HudButton({

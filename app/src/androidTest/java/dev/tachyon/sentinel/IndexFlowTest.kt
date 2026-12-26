@@ -1,5 +1,8 @@
 package dev.tachyon.sentinel
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeLeft
 import org.junit.Assert.assertTrue
@@ -198,6 +201,54 @@ class IndexFlowTest {
         assertTrue(rule.onNodeWithTag("indexSheet").getUnclippedBoundsInRoot().top.value > 0f)
         rule.onNodeWithContentDescription("Close the INDEX").performClick()
         rule.runOnIdle { assertEquals(1, closed) }
+    }
+
+    @Test fun indexAsSheetClosesFromItsScrim() {
+        var closed = 0
+        rule.setContent {
+            var open by remember { mutableStateOf(true) }
+            val s = Settings(indexAsSheet = true)
+            HudTheme(s, 12, null) {
+                if (open) IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = { closed++; open = false })
+            }
+        }
+        rule.onNodeWithTag("indexSheetScrim").performClick()
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(1, closed) }
+        rule.onNodeWithTag("indexSheet").assertDoesNotExist()
+    }
+
+    @Test fun indexAsSheetClosesByPullingTheHandleDown() {
+        var closed = 0
+        rule.setContent {
+            var open by remember { mutableStateOf(true) }
+            val s = Settings(indexAsSheet = true)
+            HudTheme(s, 12, null) {
+                if (open) IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = { closed++; open = false })
+            }
+        }
+        rule.onNodeWithTag("sheetHandle").performTouchInput { swipeDown(startY = centerY, endY = centerY + 220f, durationMillis = 220) }
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(1, closed) }
+        rule.onNodeWithTag("indexSheet").assertDoesNotExist()
+    }
+
+    @Test fun indexAsSheetClosesWithBack() {
+        var closed = 0
+        var back: OnBackPressedDispatcher? = null
+        rule.setContent {
+            var open by remember { mutableStateOf(true) }
+            val s = Settings(indexAsSheet = true)
+            back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            HudTheme(s, 12, null) {
+                if (open) IndexScreen(apps, s, emptyMap(), { null }, onLaunch = {}, onHold = {}, onUpdate = {}, onClose = { closed++; open = false })
+            }
+        }
+        rule.runOnIdle { assertTrue(back != null) }
+        rule.runOnUiThread { back?.onBackPressed() }
+        rule.waitForIdle()
+        rule.runOnIdle { assertEquals(1, closed) }
+        rule.onNodeWithTag("indexSheet").assertDoesNotExist()
     }
 
     @Test fun workProfileShowsWorkChipAndFiltersTheList() {

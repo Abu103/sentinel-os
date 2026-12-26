@@ -66,6 +66,7 @@ import dev.tachyon.sentinel.data.VizGain
 import dev.tachyon.sentinel.data.VizSource
 import dev.tachyon.sentinel.data.VizStyle
 import dev.tachyon.sentinel.data.round
+import dev.tachyon.sentinel.ui.AdaptivePage
 import dev.tachyon.sentinel.ui.Caption
 import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
@@ -108,7 +109,7 @@ fun VisualizerPicker(s: Settings, onUpdate: Update, micGranted: Boolean, askMic:
         info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - center) }?.index ?: 0
     } }
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
+    AdaptivePage(t.bg, paneTag = "visualizerPane") { _ ->
         Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to settings") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
