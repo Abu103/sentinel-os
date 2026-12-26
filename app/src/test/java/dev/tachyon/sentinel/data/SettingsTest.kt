@@ -138,7 +138,7 @@ class SettingsTest {
 
     @Test fun dockIconsStartBiggerAndResize() {
         assertEquals(IconSize.L, Settings().iconSize)
-        assertEquals(listOf(32, 40, 48, 60), IconSize.entries.map { it.dp })
+        assertEquals(listOf(38, 46, 52, 56), IconSize.entries.map { it.dp })
     }
 
     @Test fun dockKeepsItsBracketsByDefault() = assertEquals(DockStyle.BRACKETS, Settings().dockStyle)

@@ -232,7 +232,7 @@ private fun TileBody(kit: HomeKit, tile: Tile, editing: Boolean) {
     val app = tile.app?.let(kit::app)
     if (tile.hosted != null) return HostedWidget(tile.hosted)
     when (tile.widget) {
-        null -> if (app != null) AppCell(kit, app, 48.dp)
+        null -> if (app != null) AppCell(kit, app, kit.s.iconSize.dp.dp)
         Widget.CLOCK -> ClockWidget(kit, tile.cols, tile.rows)
         Widget.PLAYER -> PlayerWidget(kit, tile.cols, tile.rows)
         Widget.NEXT -> NextWidget(kit, tile.rows)

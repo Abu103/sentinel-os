@@ -483,7 +483,7 @@ private fun HourTemps(temps: List<Int>, from: Int, modifier: Modifier, accent: a
 
 @Composable
 private fun DeckApp(kit: HomeKit, a: AppEntry) =
-    HudButton({ kit.launch(a.key) }, label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, 56.dp) }
+    HudButton({ kit.launch(a.key) }, label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) { AppIcon(a.key, kit.s, kit.icon, kit.s.iconSize.dp.dp) }
 
 /** DECK's switch laid flat: right and in the accent while playing. */
 @Composable
