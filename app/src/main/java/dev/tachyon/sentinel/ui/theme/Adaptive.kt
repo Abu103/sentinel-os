@@ -25,7 +25,7 @@ fun isTwoPane(widthDp: Float): Boolean = widthClassOf(widthDp) != WidthClass.COM
 fun columnsFor(widthDp: Float): Int = if (isTwoPane(widthDp)) 2 else 1
 
 /** Physical width in dp from a local (scaled) width and [LocalScale]'s scale factor. */
-fun physicalWidthDp(localWidthDp: Float, scale: Float): Float = localWidthDp * scale.coerceAtLeast(.01f)
+fun physicalWidthDp(localWidthDp: Float, scale: Float): Float = localWidthDp * if (scale > 0f) scale else 1f
 
 /** Sentinel HOME splits into clock column and readouts column when wide or on its side. */
 fun homeSplits(widthDp: Float, heightDp: Float): Boolean = isTwoPane(widthDp) || widthDp > heightDp
