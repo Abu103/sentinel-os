@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -143,7 +144,7 @@ fun WelcomeTour(s: Settings, access: Access, grants: Grants, onUpdate: Update, o
             if (motion) done.let { d -> TourGesture.entries.firstOrNull { it !in d } }?.let { Ghost(it) }
         }
         val card = RoundedCornerShape(22.dp)
-        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(10.dp).fillMaxWidth().clip(card).background(t.panel)
+        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(10.dp).fillMaxWidth().clip(card).background(t.panel)
             .border(1.dp, t.line(.12f), card).pointerInput(Unit) { detectTapGestures { } }.padding(16.dp).testTag("tourCard")) {
             Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 TourStep.entries.forEach { Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(if (it.ordinal <= at) accent else t.line(.12f))) }

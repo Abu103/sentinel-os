@@ -236,7 +236,7 @@ fun IndexScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
+    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().imePadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
         if (s.soft) SoftTitle("INDEX") {
             Caption("${list.size} OF ${apps.size}", Modifier.testTag("indexCount"), color = readableAccent(t.bg))
             SoftSquare(Icons.CLOSE, "Close the INDEX", onClose)

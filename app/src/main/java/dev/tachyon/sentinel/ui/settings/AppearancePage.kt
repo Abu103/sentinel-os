@@ -75,6 +75,7 @@ fun AppearancePage(s: Settings, apps: List<AppEntry>, onUpdate: Update, onClose:
             SoftSquare(Icons.LEFT, "Back to settings", onClose)
             SoftTitle("APPEARANCE", Modifier.weight(1f))
         }
+        SettingsLivePreview(s, apps)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Gap.Xl), verticalArrangement = Arrangement.spacedBy(Gap.M)) {
             SoftLabel("HOME STYLE", Modifier.padding(horizontal = Gap.Page), end = s.homeStyle.name)
             LazyRow(contentPadding = PaddingValues(horizontal = Gap.Page), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

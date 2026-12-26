@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
@@ -47,7 +49,7 @@ import dev.tachyon.sentinel.ui.theme.Gap
 
 /** Bottom sheet over a dim scrim; tapping the scrim, going back or pulling it down closes it. Slides up in 400 ms. */
 @Composable
-fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), content: @Composable ColumnScope.() -> Unit) {
+fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), scroll: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val t = LocalTokens.current; val motion = LocalMotion.current
     SheetOpen()
     val frosted = LocalSheetBlur.current
@@ -84,17 +86,23 @@ fun Sheet(onClose: () -> Unit, edge: Color = LocalTokens.current.line(.35f), con
             }
         }
     }
+    // the panel sits above the keyboard; the scrim stays behind the whole screen
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .6f * (1f - pulled / height).coerceIn(0f, 1f))).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close", onClick = onClose))
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
-                .graphicsLayer { translationY = size.height * rise.value + pulled }
-                .nestedScroll(nested)
-                .draggable(rememberDraggableState { d -> pulled = (pulled + d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
-                // the drag also keeps taps inside the sheet from reaching the scrim behind it
-                .background(panel).drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
-                .navigationBarsPadding().imePadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.Xl).testTag("sheet"),
-            verticalArrangement = Arrangement.spacedBy(Gap.L), content = content,
-        )
+        Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.BottomCenter) {
+            Column(
+                Modifier.fillMaxWidth().onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
+                    .graphicsLayer { translationY = size.height * rise.value + pulled }
+                    .nestedScroll(nested)
+                    .draggable(rememberDraggableState { d -> pulled = (pulled + d).coerceAtLeast(0f) }, Orientation.Vertical, onDragStopped = { v -> settle(v) })
+                    // the drag also keeps taps inside the sheet from reaching the scrim behind it
+                    .background(panel).drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
+                    .navigationBarsPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.L, bottom = Gap.Xl).testTag("sheet"),
+            ) {
+                // tall sheets scroll inside the room left above the keyboard; the pull gesture still closes them from the top
+                if (scroll) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Gap.L), content = content)
+                else Column(verticalArrangement = Arrangement.spacedBy(Gap.L), content = content)
+            }
+        }
     }
 }

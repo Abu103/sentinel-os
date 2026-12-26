@@ -233,28 +233,37 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         Readout.COUNT to countText(s.countDate, today), dataBytes?.let { Readout.DATA to dataText(it) })
     val buzz = rememberFeedback()
     // SIDE PAGES: a swipe right pulls one in from the left edge, a swipe left one from the right; GESTURES picks which page each shows. 0 is home, 1 the page
-    val fromLeft = remember { androidx.compose.animation.core.Animatable(0f) }
-    val fromRight = remember { androidx.compose.animation.core.Animatable(0f) }
+    val leftSlide = remember { SideSlide() }
+    val rightSlide = remember { SideSlide() }
     // the WX readout borrows the left side for the weather page when no swipe has it; a page switch overrides either side
     var leftPage by remember { mutableStateOf<Action?>(null) }
     var rightPage by remember { mutableStateOf<Action?>(null) }
     val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
-    fun settle(side: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, open: Boolean) = swipeScope.launch {
-        side.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(if (motion) 320 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f)))
-        if (!open && side === fromLeft) leftPage = null
-        if (!open && side === fromRight) rightPage = null
+    fun settle(side: SideSlide, open: Boolean) {
+        side.job?.cancel()
+        if (open) side.shown = true
+        val from = side.value; val to = if (open) 1f else 0f
+        side.job = swipeScope.launch {
+            if (from != to) androidx.compose.animation.core.animate(from, to,
+                animationSpec = androidx.compose.animation.core.tween(if (motion) 280 else 0, easing = androidx.compose.animation.core.CubicBezierEasing(.2f, .8f, .2f, 1f))) { v, _ -> side.value = v }
+            side.value = to
+            if (!open) {
+                side.shown = false
+                if (side === leftSlide) leftPage = null else rightPage = null
+            }
+        }
     }
     // the left/right page switch inside a side page swaps what the open side shows
-    val switchPage: (Action) -> Unit = { target -> if (fromLeft.value > 0f) leftPage = target else rightPage = target }
-    androidx.activity.compose.BackHandler(fromLeft.targetValue > 0f) { settle(fromLeft, false) }
-    androidx.activity.compose.BackHandler(fromRight.targetValue > 0f) { settle(fromRight, false) }
+    val switchPage: (Action) -> Unit = { target -> if (leftSlide.shown) leftPage = target else rightPage = target }
+    androidx.activity.compose.BackHandler(leftSlide.shown) { settle(leftSlide, false) }
+    androidx.activity.compose.BackHandler(rightSlide.shown) { settle(rightSlide, false) }
     // TAP TARGETS: the clock, its date and the weather tile open Sentinel's own page, the phone's app, or nothing
     fun openApp(intent: Intent) { runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { vm.toast("NO APP FOR THAT") } }
     fun tapClock() { when (s.clockTap) { TapTo.SENTINEL, TapTo.PREVIEW -> peek = true; TapTo.APP -> openApp(Intent(AlarmClock.ACTION_SHOW_ALARMS)); TapTo.NONE -> Unit } }
     fun tapDate() { when (s.dateTap) { TapTo.SENTINEL, TapTo.PREVIEW -> peek = true; TapTo.APP -> openApp(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)); TapTo.NONE -> Unit } }
-    fun weatherPage() { if (s.swipeLeft == Action.WEATHER) settle(fromRight, true) else { if (s.swipeRight != Action.WEATHER) leftPage = Action.WEATHER; settle(fromLeft, true) } }
+    fun weatherPage() { if (s.swipeLeft == Action.WEATHER) settle(rightSlide, true) else { if (s.swipeRight != Action.WEATHER) leftPage = Action.WEATHER; settle(leftSlide, true) } }
     fun tapWeather() { when (s.wxTap) { TapTo.SENTINEL -> weatherPage(); TapTo.PREVIEW -> detail = Readout.WX; TapTo.APP -> vm.openWeather(); TapTo.NONE -> Unit } }
-    fun act(g: Gesture) { if (fromLeft.value > 0f || fromRight.value > 0f) return; actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } } }
+    fun act(g: Gesture) { if (leftSlide.shown || rightSlide.shown) return; actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } } }
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
     Box(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
@@ -264,13 +273,10 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                     onVerticalDrag = { change, dy -> dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position) },
                     onDragEnd = { swipeOn(dragged.value / density, speed.calculateVelocity().y / density, s)?.let(::act) },
                 )
-            }.then(if (s.swipeRight != Action.NONE || s.swipeLeft != Action.NONE) Modifier.pointerInput(s.swipeRight, s.swipeLeft) {
-                // the side page follows the finger; past a third it opens, short of that it springs back
-                detectHorizontalDragGestures(onDragEnd = { settle(fromLeft, fromLeft.value > 1f / 3); settle(fromRight, fromRight.value > 1f / 3) }, onDragCancel = { settle(fromLeft, false); settle(fromRight, false) }) { c, dx ->
-                    if (fromLeft.value > 0f || (dx > 0 && fromRight.value == 0f && s.swipeRight != Action.NONE)) { c.consume(); swipeScope.launch { fromLeft.snapTo((fromLeft.value + dx / size.width).coerceIn(0f, 1f)) } }
-                    else if (fromRight.value > 0f || (dx < 0 && s.swipeLeft != Action.NONE)) { c.consume(); swipeScope.launch { fromRight.snapTo((fromRight.value - dx / size.width).coerceIn(0f, 1f)) } }
-                }
-            } else Modifier)) {
+            }.then(if (s.swipeRight != Action.NONE || s.swipeLeft != Action.NONE) Modifier.homeSideDrag(
+                canLeft = s.swipeRight != Action.NONE, canRight = s.swipeLeft != Action.NONE, left = leftSlide, right = rightSlide,
+                onRelease = { side, open -> settle(side, open) },
+            ) else Modifier)) {
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
             detectTapGestures(
                 onDoubleTap = { act(Gesture.DOUBLE_TAP) },
@@ -371,13 +377,10 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 Column(Modifier.weight(1f).fillMaxHeight()) { bottom() }
             } else Column(Modifier.fillMaxSize()) { top(); bottom() }
         }
-        // a side page swiped back the way it came slides out with the finger
-        @Composable fun SidePage(page: Action, side: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, left: Boolean) =
-            Box(Modifier.fillMaxSize().graphicsLayer { translationX = (if (left) side.value - 1f else 1f - side.value) * size.width }.pointerInput(Unit) {
-                detectHorizontalDragGestures(onDragEnd = { settle(side, side.value > 2f / 3) }, onDragCancel = { settle(side, true) }) { c, dx ->
-                    c.consume(); swipeScope.launch { side.snapTo((side.value + (if (left) dx else -dx) / size.width).coerceIn(0f, 1f)) }
-                }
-            }) {
+        // a side page swiped back the way it came slides out with the finger; a lower threshold and fling close it
+        @Composable fun SidePage(page: Action, side: SideSlide, left: Boolean) =
+            Box(Modifier.fillMaxSize().graphicsLayer { translationX = (if (left) side.value - 1f else 1f - side.value) * size.width }.sidePageDrag(
+                left, side, onRelease = { stay -> settle(side, stay) }, onCancel = { settle(side, true) })) {
                 if (page == Action.WEATHER) WeatherPage(ui.atmos, s, { settle(side, false) }, { r -> settle(side, false); detail = r }, vm::wxRefresh)
                 else if (page == Action.MONTH) {
                     var month by remember { mutableStateOf(java.time.YearMonth.from(today)) }
@@ -391,8 +394,8 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 else if (page == Action.SYSTEM) SystemPage(s, { settle(side, false) }, switchPage)
                 else if (page == Action.CHECKUP) CheckupPage(s, { settle(side, false) }, switchPage)
             }
-        if (fromLeft.value > 0f) SidePage(leftPage ?: s.swipeRight, fromLeft, left = true)
-        if (fromRight.value > 0f) SidePage(rightPage ?: s.swipeLeft, fromRight, left = false)
+        if (leftSlide.shown) SidePage(leftPage ?: s.swipeRight, leftSlide, left = true)
+        if (rightSlide.shown) SidePage(rightPage ?: s.swipeLeft, rightSlide, left = false)
         if (due || briefOpen) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
             briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString(); briefOpen = false
         }

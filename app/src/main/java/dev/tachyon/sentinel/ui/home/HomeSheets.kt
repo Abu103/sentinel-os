@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -92,7 +93,7 @@ fun BoxScope.HomeSheetHost(kit: HomeKit, sheet: HomeSheet, close: () -> Unit) {
     SheetOpen()
     val t = LocalTokens.current
     val frosted = LocalSheetBlur.current
-    Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .62f)).pointerTap(close), Alignment.BottomCenter) {
+    Box(Modifier.matchParentSize().imePadding().background(Color.Black.copy(alpha = .62f)).pointerTap(close), Alignment.BottomCenter) {
         val panel = if (frosted) softFill().copy(alpha = .86f) else softFill()
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).then(if (frosted) Modifier else Modifier.background(t.bg)).background(panel).pointerTap {}
             .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp).testTag("homeSheet"), verticalArrangement = Arrangement.spacedBy(12.dp)) {

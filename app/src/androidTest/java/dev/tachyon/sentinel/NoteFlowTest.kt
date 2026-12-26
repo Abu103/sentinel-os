@@ -1,5 +1,6 @@
 package dev.tachyon.sentinel
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -54,5 +55,16 @@ class NoteFlowTest {
         rule.setContent { HudTheme(Settings(), 12, null) { NoteSheet("old note", { saved = it }, { cleared = true }, { closed = true }) } }
         rule.onNodeWithTag("noteClear").performClick()
         rule.runOnIdle { assertTrue(cleared); assertTrue(closed); assertEquals(null, saved) }
+    }
+
+    @Test fun noteFieldAndActionsStayOnScreenWhenFocused() {
+        var saved: String? = null
+        rule.setContent { HudTheme(Settings(), 12, null) { NoteSheet("old note", { saved = it }, {}, {}) } }
+        rule.onNodeWithTag("noteField").performClick()
+        rule.onNodeWithTag("noteField").assertIsDisplayed()
+        rule.onNodeWithTag("noteField").performTextClearance()
+        rule.onNodeWithTag("noteField").performTextInput("buy milk")
+        rule.onNodeWithTag("noteSave").assertIsDisplayed().performClick()
+        rule.runOnIdle { assertEquals("buy milk", saved) }
     }
 }

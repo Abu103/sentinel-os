@@ -281,13 +281,15 @@ fun HudApp(vm: HudViewModel, isHome: () -> Boolean, onSetHome: () -> Unit) {
             }
         }) {
             Backdrop(shown, wallpaper, version, Modifier.frostedBehindSheets(s.blurSheets, tally), playing = ui.track?.playing == true, art = ui.track?.art)
-            if (shown.grain) GrainOverlay()
             SyncSystemWallpaper(shown, wallpaper)
             // HOME also stays behind the INDEX while it is a half-sheet drawer, dimmed by the sheet's scrim
             if (ui.nav.view == View.HOME || (ui.nav.view == View.INDEX && s.indexAsSheet)) {
                 HomeScreen(ui, clock, vm)
                 if (ui.nav.view == View.HOME) SignalGlow(ui.signals, s.glow)
             }
+            // FILM GRAIN sits over the backdrop and home (after home so DECK's ground and the other opaque cards cannot cover it);
+            // the INDEX and settings paint over it
+            if (shown.grain) GrainOverlay()
             // the index and settings fade and rise in, and fade out, instead of popping
             Appear(ui.nav.view.takeIf { it == View.INDEX }) {
                 IndexScreen(ui.apps, s, ui.uses, { key: String -> vm.repo.icon(key, s.iconPack, s.customIcons[key]) }, vm::launch, vm::openMenu, vm::update, vm::close,

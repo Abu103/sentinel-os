@@ -60,6 +60,7 @@ import dev.tachyon.sentinel.ui.HudButton
 import dev.tachyon.sentinel.ui.HudText
 import dev.tachyon.sentinel.ui.Icons
 import dev.tachyon.sentinel.ui.LineIcon
+import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.ui.home.VizMemo
 import dev.tachyon.sentinel.ui.home.drawViz
@@ -113,7 +114,7 @@ fun WhatsNewTour(s: Settings, onNotes: () -> Unit, onEnd: (Boolean) -> Unit) {
             AnimatedContent(step, transitionSpec = { fadeIn(tween(350, 250)) togetherWith fadeOut(tween(200)) }, label = "words") { st ->
                 Column(Modifier.testTag("newsStep_${st.name}"), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (st != NewsStep.INTRO && st != NewsStep.OUTRO) HudText("NEW", Modifier.padding(end = Gap.S).clip(RoundedCornerShape(5.dp)).background(accent).padding(5.dp, 3.dp), size = 7.sp, color = Color.White, spacing = 0.22.em)
+                        if (st != NewsStep.INTRO && st != NewsStep.OUTRO) HudText("NEW", Modifier.padding(end = Gap.S).clip(RoundedCornerShape(5.dp)).background(accent).padding(5.dp, 3.dp), size = 7.sp, color = onColor(accent), spacing = 0.22.em)
                         HudText(st.title, size = 16.sp, display = true, spacing = 0.05.em)
                     }
                     HudText(st.line, size = 9.sp, color = t.dim, spacing = 0.2.em, maxLines = 2)
@@ -453,7 +454,7 @@ private fun Stacks(ms: Int, unit: String) {
     Box(Modifier.fillMaxSize()) {
         Column {
             Head(unit, "SEC_SIGNALS")
-            Title("SIGNALS") { HudText("9", Modifier.clip(RoundedCornerShape(7.dp)).background(accent).padding(7.dp, 3.dp), size = 9.sp, display = true, color = Color.White) }
+            Title("SIGNALS") { HudText("9", Modifier.clip(RoundedCornerShape(7.dp)).background(accent).padding(7.dp, 3.dp), size = 9.sp, display = true, color = onColor(accent)) }
             Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Card(demo("MAIL"), "MAIL · 3", "Weekly report is ready to read", behind = if (open > .5f) 0 else 2)
                 Column(Modifier.height(132.dp * open).graphicsLayer { alpha = open; clip = true }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -500,7 +501,7 @@ private fun VizDemo(ms: Int, unit: String) {
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.Center, Alignment.CenterVertically) {
-                HudText("NEW", Modifier.padding(end = Gap.S).clip(RoundedCornerShape(5.dp)).background(accent).padding(5.dp, 3.dp), size = 7.sp, color = Color.White, spacing = 0.22.em)
+                HudText("NEW", Modifier.padding(end = Gap.S).clip(RoundedCornerShape(5.dp)).background(accent).padding(5.dp, 3.dp), size = 7.sp, color = onColor(accent), spacing = 0.22.em)
                 HudText(style.name, size = 16.sp, display = true, spacing = 0.1.em)
             }
         }
@@ -509,14 +510,15 @@ private fun VizDemo(ms: Int, unit: String) {
 
 @Composable
 private fun Standby(ms: Int, unit: String) {
+    val accent = LocalAccent.current
     val turn = ms.at(1700, 900)
     val dark = ms.span(2500, 6800, 800)
     val red = ms.at(4600, 1200)
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = -90 * turn; scaleX = 1 - .4f * turn; scaleY = scaleX }) { MockHome(unit) }
         Box(Modifier.fillMaxWidth().padding(top = 250.dp).graphicsLayer { alpha = ms.span(700, 1700, 300) }, Alignment.TopCenter) {
-            Row(Modifier.clip(RoundedCornerShape(10.dp)).background(LocalAccent.current).padding(12.dp, 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                LineIcon(Lucide.BOLT, size = 11.dp, color = Color.White); HudText("CHARGING", size = 8.sp, color = Color.White, spacing = 0.24.em)
+            Row(Modifier.clip(RoundedCornerShape(10.dp)).background(accent).padding(12.dp, 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                LineIcon(Lucide.BOLT, size = 11.dp, color = onColor(accent)); HudText("CHARGING", size = 8.sp, color = onColor(accent), spacing = 0.24.em)
             }
         }
         // after 22:00 the clock turns red, easy on the eyes in the dark

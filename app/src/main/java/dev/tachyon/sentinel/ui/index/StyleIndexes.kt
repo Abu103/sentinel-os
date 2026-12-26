@@ -154,7 +154,7 @@ fun StyledIndex(
     }
     val recent = remember(lasts, s, apps) { recentApps(lasts, s, apps) }
     val kit = IndexKit(apps, list, s, uses, lasts, recent, alerts, icon, query, { query = it; armed = true }, launch, { dismiss(); onHold(it) }, onClose, onSettings, onUpdate, focus)
-    Box(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).testTag("index_${style.name}")) {
+    Box(Modifier.fillMaxSize().imePadding().background(t.bg.copy(alpha = .95f)).testTag("index_${style.name}")) {
         when (style) {
             IndexStyle.CLASSIC -> ClassicIndex(kit)
             IndexStyle.SIGNAL -> SignalIndex(kit)

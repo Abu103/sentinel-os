@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -190,7 +191,7 @@ fun SignalsPanel(
         }
     }
     val corner = if (s.soft) 28.dp else 22.dp
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - (pulled / height).coerceIn(0f, 1f) }.background(Color.Black.copy(alpha = .6f))
             .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close signals", onClick = onClose))
         Column(

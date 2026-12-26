@@ -91,7 +91,7 @@ fun UnitMenu(
     val fav = app.key in s.favs; val docked = app.key in s.dockKeys; val hidden = app.key in s.hidden; val secret = app.key in s.privateApps
     val field = RoundedCornerShape(16.dp)
 
-    Sheet(onClose, edge = softEdge()) {
+    Sheet(onClose, edge = softEdge(), scroll = true) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
             if (icon != null) AppIcon(app.key, s, icon, 46.dp) else LitIcon(Icons.APP, 46.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

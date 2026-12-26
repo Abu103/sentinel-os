@@ -55,6 +55,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -181,7 +182,7 @@ fun SystemConfig(
     BackHandler(open != null) { open = null }
     var search by rememberSaveable { mutableStateOf(startSearch) }
     val list = rememberLazyListState(); val page = remember(open) { LazyListState() }
-    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding().imePadding()) {
         if (open == null) Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
             HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
             Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
@@ -207,6 +208,7 @@ fun SystemConfig(
                 }
             },
         )
+        if (open in livePreviewSections) SettingsLivePreview(s, apps)
         CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(open) { open = it }) {
         LazyColumn(Modifier.weight(1f), if (open == null) list else page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
             if (open == null && search.isBlank()) item {

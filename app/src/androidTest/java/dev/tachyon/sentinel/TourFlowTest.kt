@@ -32,6 +32,8 @@ class TourFlowTest {
         var home = false
         rule.setContent { HudTheme(s, 12, null) { Box(Modifier.fillMaxSize()) { WelcomeTour(s, Access(), Grants(), { s = it(s) }) { home = true } } } }
         rule.onNodeWithText("WELCOME TO SENTINEL").assertIsDisplayed()
+        rule.onNodeWithTag("tourCard").assertIsDisplayed()
+        rule.onNodeWithTag("tourCallSign").assertIsDisplayed()
         rule.onNodeWithTag("tourNext").performClick()
         rule.onNodeWithTag("tourAccent_AMBER").performClick()
         rule.runOnIdle { assertEquals(0xFFFFB020, s.accent); assertEquals("", s.palette) }
