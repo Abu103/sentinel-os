@@ -40,6 +40,7 @@ import dev.tachyon.sentinel.ui.home.LocalAppIcon
 import dev.tachyon.sentinel.ui.home.Readouts
 import dev.tachyon.sentinel.ui.home.StyledHome
 import dev.tachyon.sentinel.ui.home.previewKit
+import dev.tachyon.sentinel.ui.soft
 import dev.tachyon.sentinel.ui.theme.Gap
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import java.time.LocalDateTime
