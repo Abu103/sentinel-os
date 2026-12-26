@@ -52,6 +52,8 @@ import dev.tachyon.sentinel.ui.theme.Ease
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -119,6 +121,10 @@ import dev.tachyon.sentinel.ui.settings.OptionButton
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.LocalScale
+import dev.tachyon.sentinel.ui.theme.indexRailFraction
+import dev.tachyon.sentinel.ui.theme.isTwoPane
+import dev.tachyon.sentinel.ui.theme.physicalWidthDp
 import dev.tachyon.sentinel.ui.theme.fold
 import dev.tachyon.sentinel.ui.theme.unfold
 import androidx.compose.ui.unit.Dp
@@ -218,8 +224,8 @@ fun IndexScreen(
         }
     }
     // ALL or FAVORITES, what is set, and the open choices; they slide away with the finger as the list scrolls
-    val filters = @Composable {
-        Column(Modifier.foldAway(watch), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+    val filters: @Composable (Boolean) -> Unit = { folded ->
+        Column(Modifier.then(if (folded) Modifier.foldAway(watch) else Modifier), verticalArrangement = Arrangement.spacedBy(Gap.S)) {
             if (s.soft) FavTiles(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
             else Switch2("ALL UNITS", "FAVORITES", s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }
             if (hasWork) WorkTabs(work, apps.firstOrNull { it.userId != 0 }?.userId ?: 0) { work = it }
@@ -240,76 +246,93 @@ fun IndexScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().imePadding().padding(horizontal = Gap.Page, vertical = Gap.M)) {
-        if (s.soft) SoftTitle("INDEX") {
-            Caption("${list.size} OF ${apps.size}", Modifier.testTag("indexCount"), color = readableAccent(t.bg))
-            SoftSquare(Icons.CLOSE, "Close the INDEX", onClose)
-        }
-        else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
-                HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
-                Caption("${list.size} OF ${apps.size}", Modifier.padding(bottom = 2.dp).testTag("indexCount"), color = readableAccent(t.bg))
+    BoxWithConstraints(Modifier.fillMaxSize().background(t.bg.copy(alpha = .95f)).safeDrawingPadding().imePadding()) {
+        val screenWidthDp = physicalWidthDp(maxWidth.value, LocalScale.current)
+        val wide = isTwoPane(screenWidthDp)
+        @Composable fun IndexHeader() {
+            if (s.soft) SoftTitle("INDEX") {
+                Caption("${list.size} OF ${apps.size}", Modifier.testTag("indexCount"), color = readableAccent(t.bg))
+                SoftSquare(Icons.CLOSE, "Close the INDEX", onClose)
             }
-            HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
+            else Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Gap.S)) {
+                    HudText("INDEX", size = 18.sp, display = true, spacing = 0.08.em)
+                    Caption("${list.size} OF ${apps.size}", Modifier.padding(bottom = 2.dp).testTag("indexCount"), color = readableAccent(t.bg))
+                }
+                HudButton(onClose, Modifier.brackets(t.fg)) { HudText("CLOSE", Modifier.padding(horizontal = Gap.L), color = t.soft, spacing = 0.25.em) }
+            }
         }
-        if (!s.searchBottom) Column(Modifier.padding(top = Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.S)) { search(); filters() }
         // folders sit at the top while browsing everything; searching or filtering lists their apps like any other
         val folders = if (query.isBlank() && !s.favFilter && s.catFilter == null) s.folders.mapValues { (_, keys) -> list.filter { it.key in keys } }.filterValues { it.isNotEmpty() } else emptyMap()
         val loose = remember(list, folders) { folders.values.flatten().map { it.key }.toSet().let { inside -> list.filter { it.key !in inside } } }
         val letters = remember(loose, s.labels, folders.size) { letterIndex(loose.map { it.label(s) }).mapValues { it.value + folders.size } }
         val strip = s.alphabet != AlphaMode.OFF && list.size > 12
-        // the list keeps the same edges in every view, whether or not the strip shows
-        Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) {
-        // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
-        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else Gap.Page), listState) {
-            val recent = s.recentApps.mapNotNull { k -> apps.firstOrNull { it.key == k } }.take(5)
-            if (s.recentRow && query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, appIcon, launch) { dismiss(); onHold(it) } }
-            folders.forEach { (name, inside) ->
-                item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, appIcon.takeIf { s.indexIcons }) }
-            }
-            itemsIndexed(loose, key = { _, a -> a.key }, contentType = { _, _ -> "unit" }) { i, a ->
-                if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
-                IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, appIcon.takeIf { s.indexIcons })
-            }
-            // PRIVATE waits at the end, behind the fingerprint; the WORK chip keeps it out
-            val secret = privateUnits(apps, s)
-            if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null && !work) item(key = "private") {
-                PrivateCard(secret, unlocked, { unlock { unlocked = true } }, { unlocked = false }) { inside ->
-                    inside.forEachIndexed { i, a -> IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, null, appIcon.takeIf { s.indexIcons }) }
+        val listContent: @Composable BoxScope.() -> Unit = {
+            // the list steps back while a letter is on show: faint under a held finger, gone once the letter stays
+            LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = focusState.fade.value }.padding(start = if (wide) 0.dp else Gap.Page, end = if (s.alphabet != AlphaMode.OFF) StripWidth else if (wide) 0.dp else Gap.Page), listState) {
+                val recent = s.recentApps.mapNotNull { k -> apps.firstOrNull { it.key == k } }.take(5)
+                if (s.recentRow && query.isBlank() && !s.favFilter && recent.size >= 2 && !work) item(key = "recent") { RecentRow(recent, s, appIcon, launch) { dismiss(); onHold(it) } }
+                folders.forEach { (name, inside) ->
+                    item(key = "folder_$name") { FolderRow(name, inside, s, alerts, launch, { dismiss(); onHold(it) }, appIcon.takeIf { s.indexIcons }) }
                 }
-            }
-            // settings live at the very end of the list, after the last app
-            if (query.isBlank() && s.soft) item(key = "settings") {
-                HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).softPanel().testTag("indexSettings"), label = "System settings") {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                        LitIcon(Icons.GEAR)
-                        HudText("SYSTEM CONFIG", Modifier.weight(1f), size = 10.sp, spacing = 0.18.em)
-                        LineIcon(Lucide.CHEVRON_RIGHT, size = 14.dp, color = t.dim, stroke = 2f)
+                itemsIndexed(loose, key = { _, a -> a.key }, contentType = { _, _ -> "unit" }) { i, a ->
+                    if (s.sort == Sort.TYPE && a.type(s) != loose.getOrNull(i - 1)?.type(s)) Caption("// ${a.type(s).title}", Modifier.padding(top = Gap.L, bottom = Gap.Xs), color = LocalAccent.current)
+                    IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, if (s.sort == Sort.CUSTOM) ::move else null, appIcon.takeIf { s.indexIcons })
+                }
+                // PRIVATE waits at the end, behind the fingerprint; the WORK chip keeps it out
+                val secret = privateUnits(apps, s)
+                if (secret.isNotEmpty() && query.isBlank() && !s.favFilter && s.catFilter == null && !work) item(key = "private") {
+                    PrivateCard(secret, unlocked, { unlock { unlocked = true } }, { unlocked = false }) { inside ->
+                        inside.forEachIndexed { i, a -> IndexRow(a, i, s, alerts[a.key] ?: 0, launch, { dismiss(); onHold(it) }, null, appIcon.takeIf { s.indexIcons }) }
                     }
                 }
-            }
-            else if (query.isBlank()) item(key = "settings") {
-                HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).height(56.dp).brackets(t.fg).testTag("indexSettings"), label = "System settings") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
-                        LineIcon(Icons.GEAR, size = 18.dp, stroke = 1.4f)
-                        HudText("SYSTEM CONFIG", Modifier.weight(1f), size = 13.sp, display = true, spacing = 0.08.em)
-                        HudText("›", color = t.dim)
+                // settings live at the very end of the list, after the last app
+                if (query.isBlank() && s.soft) item(key = "settings") {
+                    HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).softPanel().testTag("indexSettings"), label = "System settings") {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                            LitIcon(Icons.GEAR)
+                            HudText("SYSTEM CONFIG", Modifier.weight(1f), size = 10.sp, spacing = 0.18.em)
+                            LineIcon(Lucide.CHEVRON_RIGHT, size = 14.dp, color = t.dim, stroke = 2f)
+                        }
                     }
                 }
+                else if (query.isBlank()) item(key = "settings") {
+                    HudButton(onSettings, Modifier.fillMaxWidth().padding(vertical = Gap.L).height(56.dp).brackets(t.fg).testTag("indexSettings"), label = "System settings") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = Gap.L), Arrangement.spacedBy(Gap.M), Alignment.CenterVertically) {
+                            LineIcon(Icons.GEAR, size = 18.dp, stroke = 1.4f)
+                            HudText("SYSTEM CONFIG", Modifier.weight(1f), size = 13.sp, display = true, spacing = 0.08.em)
+                            HudText("›", color = t.dim)
+                        }
+                    }
+                }
+                if (list.isEmpty()) item {
+                    HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
+                        Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
+                }
             }
-            if (list.isEmpty()) item {
-                HudText(if (s.favFilter && query.isBlank()) "NO FAVORITES // HOLD A UNIT TO ADD" else "NO MATCH // REFINE QUERY",
-                    Modifier.padding(vertical = Gap.Xl), color = LocalAccent.current, spacing = 0.2.em)
+            if (s.focusSearch) FocusLayer(focusState, list, s, appIcon, launch) { dismiss(); onHold(it) }
+            // made once, reading the newest list and launcher when used, so the strip never restarts its gesture
+            val latest by rememberUpdatedState(Triple(list, s, launch))
+            val hooks = remember(focusState) { focusState.hooks({ latest.first }, { latest.second }) { latest.third(it) } }.takeIf { s.focusSearch }
+            if (strip) AlphabetBar(letters, listState, s.alphabet, (folders.size + loose.size).takeIf { query.isBlank() }, hooks)
+        }
+        if (!wide) Column(Modifier.fillMaxSize().padding(horizontal = Gap.Page, vertical = Gap.M)) {
+            IndexHeader()
+            if (!s.searchBottom) Column(Modifier.padding(top = Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.S)) { search(); filters(true) }
+            // the list keeps the same edges in every view, whether or not the strip shows
+            Box(Modifier.weight(1f).padding(top = Gap.M).bleed(Gap.Page).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) { listContent.invoke(this) }
+            // at the bottom the search sits last, under the thumb and right above the keyboard
+            if (s.searchBottom) Column(Modifier.padding(top = Gap.S).imePadding(), verticalArrangement = Arrangement.spacedBy(Gap.S)) { filters(true); search() }
+        } else Row(Modifier.fillMaxSize().padding(horizontal = Gap.Page, vertical = Gap.M), Arrangement.spacedBy(Gap.L)) {
+            val rail = indexRailFraction(screenWidthDp)
+            Column(Modifier.weight(rail).fillMaxHeight()) {
+                IndexHeader()
+                Column(Modifier.padding(top = Gap.L), verticalArrangement = Arrangement.spacedBy(Gap.S)) { search(); filters(false) }
+                Box(Modifier.weight(1f))
+                Caption("TWO COLUMNS", Modifier.padding(bottom = Gap.M), color = t.mute)
             }
+            Box(Modifier.weight(1f - rail).fillMaxHeight().padding(top = Gap.S).nestedScroll(watch).favSwipe(s.favFilter) { fav -> onUpdate { it.copy(favFilter = fav) } }.testTag("indexList")) { listContent.invoke(this) }
         }
-        if (s.focusSearch) FocusLayer(focusState, list, s, appIcon, launch) { dismiss(); onHold(it) }
-        // made once, reading the newest list and launcher when used, so the strip never restarts its gesture
-        val latest by rememberUpdatedState(Triple(list, s, launch))
-        val hooks = remember(focusState) { focusState.hooks({ latest.first }, { latest.second }) { latest.third(it) } }.takeIf { s.focusSearch }
-        if (strip) AlphabetBar(letters, listState, s.alphabet, (folders.size + loose.size).takeIf { query.isBlank() }, hooks)
-        }
-        // at the bottom the search sits last, under the thumb and right above the keyboard
-        if (s.searchBottom) Column(Modifier.padding(top = Gap.S).imePadding(), verticalArrangement = Arrangement.spacedBy(Gap.S)) { filters(); search() }
     }
 }
 

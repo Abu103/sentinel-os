@@ -51,7 +51,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,6 +110,10 @@ import dev.tachyon.sentinel.ui.theme.pick
 import dev.tachyon.sentinel.ui.theme.LocalAccent
 import dev.tachyon.sentinel.ui.theme.LocalTextFont
 import dev.tachyon.sentinel.ui.theme.LocalTokens
+import dev.tachyon.sentinel.ui.theme.LocalScale
+import dev.tachyon.sentinel.ui.theme.isTwoPane
+import dev.tachyon.sentinel.ui.theme.physicalWidthDp
+import dev.tachyon.sentinel.ui.theme.settingsRailFraction
 import dev.tachyon.sentinel.ui.home.LocalAppIcon
 import dev.tachyon.sentinel.ui.home.AppIcon
 import androidx.compose.foundation.layout.RowScope
@@ -184,17 +190,135 @@ fun SystemConfig(
     BackHandler(open != null) { open = null }
     var search by rememberSaveable { mutableStateOf(startSearch) }
     val list = rememberLazyListState(); val page = remember(open) { LazyListState() }
-    Column(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding().imePadding()) {
-        if (open == null) Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
-            HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
-            Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
-                HudText("SYSTEM CONFIG", size = 18.sp, display = true, spacing = 0.08.em)
-                Caption("BUILD ${dev.tachyon.sentinel.BuildConfig.VERSION_NAME} // CHANGES APPLY LIVE")
+    // Every section of SYSTEM CONFIG: each draws its row in the list or its page when open.
+    val sectionItems: LazyListScope.() -> Unit = {
+        item { Display(s, onUpdate) }
+        item { PaletteSection(s, onUpdate) { p, new -> editing = p to new } }
+        item {
+            Section("03", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoPage(s, onUpdate) }
+        }
+        item {
+            // the typefaces and the wallpapers have pages of their own, so their rows open those straight away
+            Section("04", "TYPEFACE", "IN USE · ${fontLabel(s.font)} · ${fontLabel(s.body)}", onOpen = { fonts = true })
+        }
+        item { IconsSection(s, apps, onUpdate) }
+        item {
+            Section("06", "WALLPAPER", "IN USE · ${s.wallpaper.name}", onOpen = { walls = true })
+        }
+        item {
+            // the home and INDEX styles have a page of their own, like the typefaces
+            val pt = dev.tachyon.sentinel.ui.theme.LocalPt.current
+            Section("07", "APPEARANCE", if (pt) "EM USO · INÍCIO ${s.homeStyle.name} · ARSENAL ${s.indexNow.name}" else "IN USE · ${s.homeStyle.name} HOME · ${s.indexNow.name} INDEX", onOpen = { looks = true })
+        }
+        item {
+            Section("08", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") { AtmosPage(s, onUpdate, access, grants) }
+        }
+        item {
+            Section("09", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) }
+        }
+        item {
+            Section("10", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
+                ReadoutPicker(s, access, grants, onUpdate)
+                Group("LOOK") {
+                    OptionGroup("SHOW", choices(s.dayLine, false to "READOUTS", true to "DAY LINE") { v -> onUpdate { it.copy(dayLine = v) } }, 2, hint = if (s.dayLine) "TODAY'S EVENTS FROM 06:00 TO MIDNIGHT · TAP ONE" else null)
+                    OptionGroup("STYLE", choices(s.readoutStyle, ReadoutStyle.TILES to "TILES", ReadoutStyle.LINES to "LINES", ReadoutStyle.PILLS to "PILLS", ReadoutStyle.RINGS to "RINGS") { v -> onUpdate { it.copy(readoutStyle = v) } },
+                        4, hint = "TILES AS BEFORE · LINES ARE QUIET TEXT · PILLS ARE COMPACT · RINGS FILL AS THE VALUE GROWS")
+                    ToggleRow("ICONS", s.readoutIcons, hint = "A SMALL BADGE ON EACH READOUT'S LINE · TAP A READOUT ON HOME FOR ITS DETAILS") { v -> onUpdate { it.copy(readoutIcons = v) } }
+                }
+                if (Readout.COUNT in s.slots) Group("COUNTDOWN") {
+                    Field("NAME", s.countName, "countName") { v -> onUpdate { st -> st.copy(countName = v.take(16)) } }
+                    Field("DATE", s.countDate, "countDate", hint = "YYYY-MM-DD") { v -> onUpdate { st -> st.copy(countDate = v.take(10)) } }
+                }
+                Group("LIMITS") {
+                    if (Readout.DATA in s.slots) OptionGroup("DATA · MONTHLY LIMIT", choices(s.dataLimit, 0 to "NONE", 2 to "2 GB", 5 to "5 GB", 10 to "10 GB", 20 to "20 GB", 50 to "50 GB") { v -> onUpdate { it.copy(dataLimit = v) } }, 3,
+                        hint = if (access.usage) null else "NEEDS USAGE ACCESS (20) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
+                    OptionGroup("CHARGE ALERT", choices(s.chargeAlert, 0 to "OFF", 80 to "80%", 85 to "85%", 90 to "90%", 100 to "FULL") { v ->
+                        if (v > 0 && !access.alerts) grants.alerts()
+                        onUpdate { it.copy(chargeAlert = v) }
+                    }, 5, hint = "A QUIET NOTIFICATION WHEN CHARGING REACHES IT")
+                }
             }
         }
+        item {
+            Section("11", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") {
+                Group("IN THE DOCK") { DockApps(s, apps, onUpdate) }
+                Group("LOOK") { DockLook(s, apps, onUpdate) }
+            }
+        }
+        item {
+            Section("12", "VISUALIZER", "IN USE · ${s.playerLook.name} · ${if (s.viz) s.vizStyle.name else "NO LEVELS"}", onOpen = { viz = true })
+        }
+        item {
+            Section("13", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
+                Group("ON HOME") {
+                    GestureCards(listOf(
+                        GestureSpec("SWIPE UP", Move.UP, s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) },
+                        GestureSpec("SWIPE DOWN", Move.DOWN, s.swipeDown, listOf(Action.SIGNALS, Action.SEARCH, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) },
+                        GestureSpec("SWIPE RIGHT", Move.RIGHT, s.swipeRight, listOf(Action.WEATHER, Action.MONTH, Action.AGENDA, Action.SYSTEM, Action.CHECKUP, Action.NONE)) { st, a -> st.copy(swipeRight = a, swipeLeft = if (a != Action.NONE && st.swipeLeft == a) Action.NONE else st.swipeLeft) },
+                        GestureSpec("SWIPE LEFT", Move.LEFT, s.swipeLeft, listOf(Action.MONTH, Action.WEATHER, Action.AGENDA, Action.SYSTEM, Action.CHECKUP, Action.NONE)) { st, a -> st.copy(swipeLeft = a, swipeRight = if (a != Action.NONE && st.swipeRight == a) Action.NONE else st.swipeRight) },
+                        GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(doubleTap = a) },
+                        GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(hold = a) },
+                        GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(twoDown = a) },
+                        GestureSpec("PINCH", Move.PINCH, s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
+                    ), actions, onUpdate)
+                }
+                Group("ON THE DOCK") {
+                    GestureCards(listOf(
+                        GestureSpec("DOCK SWIPE", Move.LEFT, s.dockSwipe, listOf(Action.NONE, Action.SEARCH, Action.SIGNALS, Action.QUICK, Action.FULL, Action.SILENT)) { st, a -> st.copy(dockSwipe = a) },
+                    ), actions, onUpdate)
+                }
+            }
+        }
+        item {
+            Section("14", "INDEX", "THE APP LIST AND ITS SEARCH") { IndexPage(s, apps, onUpdate) }
+        }
+        item {
+            Section("15", "HIDDEN UNITS", "APPS KEPT OUT OF THE INDEX AND THE DOCK · ${s.hidden.size} HIDDEN") { HiddenPage(s, apps, onUpdate) }
+        }
+        item {
+            Section("16", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (20)") { SignalsPage(s, apps, onUpdate) }
+        }
+        item {
+            Section("17", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · FOCUS MODE") {
+                // CHECKUP: a health check for the phone, on a page of its own
+                HudButton(onCheckup, Modifier.fillMaxWidth().testTag("openCheckupFromSettings"), label = "Open CHECKUP") {
+                    Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        LitIcon(Lucide.SHIELD, 30.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            HudText("CHECKUP", size = 11.sp, spacing = 0.16.em)
+                            HudText("BATTERY, STORAGE, TEMPERATURE AND SYSTEM", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
+                        }
+                        LineIcon(Icons.RIGHT, size = 14.dp, color = LocalTokens.current.dim)
+                    }
+                }
+                // FOCUS MODE: the apps you pick stay open, the rest lock until the timer ends
+                HudButton(onFocus, Modifier.fillMaxWidth().testTag("openFocus"), label = "Start FOCUS MODE") {
+                    Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        LitIcon(Lucide.TIMER, 30.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            HudText("FOCUS MODE", size = 11.sp, spacing = 0.16.em)
+                            HudText("PICK THE APPS YOU NEED · THE REST LOCK FOR A WHILE", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
+                        }
+                        LineIcon(Icons.RIGHT, size = 14.dp, color = LocalTokens.current.dim)
+                    }
+                }
+                SystemPage(s, onUpdate)
+            }
+        }
+        item {
+            Section("18", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
+        }
+        item { Section("19", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
+        item { Section("20", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
+        item { Section("21", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
+    }
+    fun openTitle(title: String) { when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; "APPEARANCE" -> looks = true; "VISUALIZER" -> viz = true; else -> open = title } }
+    BoxWithConstraints(Modifier.fillMaxSize().background(t.bg).safeDrawingPadding().imePadding()) {
+        val screenWidthDp = physicalWidthDp(maxWidth.value, LocalScale.current)
+        val wide = isTwoPane(screenWidthDp)
         val keyboard = LocalSoftwareKeyboardController.current
         val well = RoundedCornerShape(6.dp)
-        if (open == null) BasicTextField(
+        @Composable fun SearchBox() = BasicTextField(
             search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = Gap.Page).height(44.dp).clip(well).background(t.panel).border(1.dp, t.line(.14f), well).testTag("settingsSearch"), singleLine = true,
             textStyle = TextStyle(color = t.fg, fontSize = 14.sp, letterSpacing = 0.15.em, fontFamily = LocalTextFont.current), cursorBrush = SolidColor(t.fg),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, imeAction = ImeAction.Search),
@@ -210,133 +334,58 @@ fun SystemConfig(
                 }
             },
         )
-        if (open in livePreviewSections) SettingsLivePreview(s, apps)
-        CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(open) { open = it }) {
-        LazyColumn(Modifier.weight(1f), if (open == null) list else page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
-            if (open == null && search.isBlank()) item {
-                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> when (title) { "TYPEFACE" -> fonts = true; "WALLPAPER" -> walls = true; "APPEARANCE" -> looks = true; "VISUALIZER" -> viz = true; else -> open = title } }
+        @Composable fun Header() = Row(Modifier.fillMaxWidth().padding(Gap.Page, Gap.L), Arrangement.spacedBy(Gap.L), Alignment.CenterVertically) {
+            HudButton(onClose, Modifier.size(44.dp).brackets(t.fg), label = "Back to home") { LineIcon(Icons.LEFT) }
+            Column(verticalArrangement = Arrangement.spacedBy(Gap.Xs)) {
+                HudText("SYSTEM CONFIG", size = 18.sp, display = true, spacing = 0.08.em)
+                Caption("BUILD ${dev.tachyon.sentinel.BuildConfig.VERSION_NAME} // CHANGES APPLY LIVE")
             }
-            item { Display(s, onUpdate) }
-            item { PaletteSection(s, onUpdate) { p, new -> editing = p to new } }
-            item {
-                Section("03", "CHRONO", "CLOCK FACE AND TIME FORMAT") { ChronoPage(s, onUpdate) }
-            }
-            item {
-                // the typefaces and the wallpapers have pages of their own, so their rows open those straight away
-                Section("04", "TYPEFACE", "IN USE · ${fontLabel(s.font)} · ${fontLabel(s.body)}", onOpen = { fonts = true })
-            }
-            item { IconsSection(s, apps, onUpdate) }
-            item {
-                Section("06", "WALLPAPER", "IN USE · ${s.wallpaper.name}", onOpen = { walls = true })
-            }
-            item {
-                // the home and INDEX styles have a page of their own, like the typefaces
-                val pt = dev.tachyon.sentinel.ui.theme.LocalPt.current
-                Section("07", "APPEARANCE", if (pt) "EM USO · INÍCIO ${s.homeStyle.name} · ARSENAL ${s.indexNow.name}" else "IN USE · ${s.homeStyle.name} HOME · ${s.indexNow.name} INDEX", onOpen = { looks = true })
-            }
-            item {
-                Section("08", "ATMOS", "WEATHER ON THE HOME SCREEN · OPEN-METEO") { AtmosPage(s, onUpdate, access, grants) }
-            }
-            item {
-                Section("09", "HOME", "WHAT THE HOME SCREEN SHOWS · SETTINGS SIT AT THE END OF THE INDEX") { HomePage(s, onUpdate) }
-            }
-            item {
-                Section("10", "READOUTS", "THE THREE SLOTS UNDER THE CLOCK") {
-                    ReadoutPicker(s, access, grants, onUpdate)
-                    Group("LOOK") {
-                        OptionGroup("SHOW", choices(s.dayLine, false to "READOUTS", true to "DAY LINE") { v -> onUpdate { it.copy(dayLine = v) } }, 2, hint = if (s.dayLine) "TODAY'S EVENTS FROM 06:00 TO MIDNIGHT · TAP ONE" else null)
-                        OptionGroup("STYLE", choices(s.readoutStyle, ReadoutStyle.TILES to "TILES", ReadoutStyle.LINES to "LINES", ReadoutStyle.PILLS to "PILLS", ReadoutStyle.RINGS to "RINGS") { v -> onUpdate { it.copy(readoutStyle = v) } },
-                            4, hint = "TILES AS BEFORE · LINES ARE QUIET TEXT · PILLS ARE COMPACT · RINGS FILL AS THE VALUE GROWS")
-                        ToggleRow("ICONS", s.readoutIcons, hint = "A SMALL BADGE ON EACH READOUT'S LINE · TAP A READOUT ON HOME FOR ITS DETAILS") { v -> onUpdate { it.copy(readoutIcons = v) } }
-                    }
-                    if (Readout.COUNT in s.slots) Group("COUNTDOWN") {
-                        Field("NAME", s.countName, "countName") { v -> onUpdate { st -> st.copy(countName = v.take(16)) } }
-                        Field("DATE", s.countDate, "countDate", hint = "YYYY-MM-DD") { v -> onUpdate { st -> st.copy(countDate = v.take(10)) } }
-                    }
-                    Group("LIMITS") {
-                        if (Readout.DATA in s.slots) OptionGroup("DATA · MONTHLY LIMIT", choices(s.dataLimit, 0 to "NONE", 2 to "2 GB", 5 to "5 GB", 10 to "10 GB", 20 to "20 GB", 50 to "50 GB") { v -> onUpdate { it.copy(dataLimit = v) } }, 3,
-                            hint = if (access.usage) null else "NEEDS USAGE ACCESS (20) · IT ONLY READS HOW MUCH MOBILE DATA WAS USED")
-                        OptionGroup("CHARGE ALERT", choices(s.chargeAlert, 0 to "OFF", 80 to "80%", 85 to "85%", 90 to "90%", 100 to "FULL") { v ->
-                            if (v > 0 && !access.alerts) grants.alerts()
-                            onUpdate { it.copy(chargeAlert = v) }
-                        }, 5, hint = "A QUIET NOTIFICATION WHEN CHARGING REACHES IT")
-                    }
-                }
-            }
-            item {
-                Section("11", "DOCK", "UP TO $MAX_DOCK APPS · REMOVING ONE KEEPS IT AS A FAVORITE") {
-                    Group("IN THE DOCK") { DockApps(s, apps, onUpdate) }
-                    Group("LOOK") { DockLook(s, apps, onUpdate) }
-                }
-            }
-            item {
-                Section("12", "VISUALIZER", "IN USE · ${s.playerLook.name} · ${if (s.viz) s.vizStyle.name else "NO LEVELS"}", onOpen = { viz = true })
-            }
-            item {
-                Section("13", "GESTURES", "WHAT EACH MOVE ON THE HOME SCREEN DOES") {
-                    Group("ON HOME") {
-                        GestureCards(listOf(
-                            GestureSpec("SWIPE UP", Move.UP, s.swipeUp, listOf(Action.INDEX, Action.SIGNALS, Action.NONE)) { st, a -> st.copy(swipeUp = a) },
-                            GestureSpec("SWIPE DOWN", Move.DOWN, s.swipeDown, listOf(Action.SIGNALS, Action.SEARCH, Action.INDEX, Action.NONE)) { st, a -> st.copy(swipeDown = a) },
-                            GestureSpec("SWIPE RIGHT", Move.RIGHT, s.swipeRight, listOf(Action.WEATHER, Action.MONTH, Action.AGENDA, Action.SYSTEM, Action.CHECKUP, Action.NONE)) { st, a -> st.copy(swipeRight = a, swipeLeft = if (a != Action.NONE && st.swipeLeft == a) Action.NONE else st.swipeLeft) },
-                            GestureSpec("SWIPE LEFT", Move.LEFT, s.swipeLeft, listOf(Action.MONTH, Action.WEATHER, Action.AGENDA, Action.SYSTEM, Action.CHECKUP, Action.NONE)) { st, a -> st.copy(swipeLeft = a, swipeRight = if (a != Action.NONE && st.swipeRight == a) Action.NONE else st.swipeRight) },
-                            GestureSpec("DOUBLE-TAP", Move.DOUBLE_TAP, s.doubleTap, listOf(Action.SIGNALS, Action.QUICK, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(doubleTap = a) },
-                            GestureSpec("HOLD", Move.HOLD, s.hold, listOf(Action.QUICK, Action.FULL, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(hold = a) },
-                            GestureSpec("TWO-FINGER SWIPE DOWN", Move.TWO_DOWN, s.twoDown, listOf(Action.QUICK, Action.SILENT, Action.LOCK, Action.SIGNALS, Action.SEARCH, Action.NOTE, Action.FOCUS, Action.NONE)) { st, a -> st.copy(twoDown = a) },
-                            GestureSpec("PINCH", Move.PINCH, s.pinch, listOf(Action.FULL, Action.INDEX, Action.LOCK, Action.SILENT, Action.NONE)) { st, a -> st.copy(pinch = a) },
-                        ), actions, onUpdate)
-                    }
-                    Group("ON THE DOCK") {
-                        GestureCards(listOf(
-                            GestureSpec("DOCK SWIPE", Move.LEFT, s.dockSwipe, listOf(Action.NONE, Action.SEARCH, Action.SIGNALS, Action.QUICK, Action.FULL, Action.SILENT)) { st, a -> st.copy(dockSwipe = a) },
-                        ), actions, onUpdate)
-                    }
-                }
-            }
-            item {
-                Section("14", "INDEX", "THE APP LIST AND ITS SEARCH") { IndexPage(s, apps, onUpdate) }
-            }
-            item {
-                Section("15", "HIDDEN UNITS", "APPS KEPT OUT OF THE INDEX AND THE DOCK · ${s.hidden.size} HIDDEN") { HiddenPage(s, apps, onUpdate) }
-            }
-            item {
-                Section("16", "SIGNALS", "NOTIFICATIONS ON HOME AND IN THE INDEX · NEEDS NOTIFICATION ACCESS (20)") { SignalsPage(s, apps, onUpdate) }
-            }
-            item {
-                Section("17", "SYSTEM", "TAP FEEDBACK, START-UP AND SYSTEM BARS · CHECKUP · FOCUS MODE") {
-                    // CHECKUP: a health check for the phone, on a page of its own
-                    HudButton(onCheckup, Modifier.fillMaxWidth().testTag("openCheckupFromSettings"), label = "Open CHECKUP") {
-                        Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                            LitIcon(Lucide.SHIELD, 30.dp)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                HudText("CHECKUP", size = 11.sp, spacing = 0.16.em)
-                                HudText("BATTERY, STORAGE, TEMPERATURE AND SYSTEM", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
-                            }
-                            LineIcon(Icons.RIGHT, size = 14.dp, color = LocalTokens.current.dim)
-                        }
-                    }
-                    // FOCUS MODE: the apps you pick stay open, the rest lock until the timer ends
-                    HudButton(onFocus, Modifier.fillMaxWidth().testTag("openFocus"), label = "Start FOCUS MODE") {
-                        Row(Modifier.fillMaxWidth().softPanel(20.dp).padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                            LitIcon(Lucide.TIMER, 30.dp)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                HudText("FOCUS MODE", size = 11.sp, spacing = 0.16.em)
-                                HudText("PICK THE APPS YOU NEED · THE REST LOCK FOR A WHILE", size = 8.sp, color = LocalTokens.current.dim, spacing = 0.12.em)
-                            }
-                            LineIcon(Icons.RIGHT, size = 14.dp, color = LocalTokens.current.dim)
-                        }
-                    }
-                    SystemPage(s, onUpdate)
-                }
-            }
-            item {
-                Section("18", "IDENTITY", "THE HEADER: NAME, SUBTITLE, STATUS · REPLAYS AND A CLEAN SLATE") { IdentityPage(s, onUpdate, onClose) }
-            }
-            item { Section("19", "BACKUP", "EXPORT EVERYTHING TO A ZIP · RESTORE IT HERE OR ON ANOTHER PHONE · OR SHARE YOUR LOOK AS A CODE") { BackupPage(backup, s, onUpdate) } }
-            item { Section("20", "ACCESS", "ONLY WHAT SENTINEL NEEDS · EACH ONE TURNS ON ONE FEATURE") { AccessPage(access, grants) } }
-            item { Section("21", "LANGUAGE", "THE LANGUAGE SENTINEL SPEAKS · AUTO FOLLOWS THE PHONE") { LanguagePage(s, onUpdate) } }
-            if (open == null) item { CreatorCard() }
         }
+        if (wide) {
+            val rail = settingsRailFraction(screenWidthDp)
+            Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(rail).fillMaxHeight()) {
+                    Header()
+                    SearchBox()
+                    CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(null) { open = it }) {
+                        LazyColumn(Modifier.weight(1f), list, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
+                            if (search.isBlank()) item {
+                                SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> openTitle(title) }
+                            } else sectionItems.invoke(this)
+                        }
+                    }
+                }
+                Box(Modifier.width(1.dp).fillMaxHeight().background(t.line(.14f)))
+                Column(Modifier.weight(1f - rail).fillMaxHeight()) {
+                    val active = open
+                    if (active == null) {
+                        Box(Modifier.fillMaxSize(), Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Gap.S)) {
+                                HudText("SELECT A SECTION", size = 13.sp, display = true, spacing = 0.14.em)
+                                Caption("TAP A TILE ON THE LEFT")
+                            }
+                        }
+                    } else {
+                        if (active in livePreviewSections) SettingsLivePreview(s, apps)
+                        CompositionLocalProvider(LocalSettingsSearch provides "", LocalSettingsNav provides SettingsNav(active) { open = it }) {
+                            LazyColumn(Modifier.weight(1f), page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) { sectionItems.invoke(this) }
+                        }
+                    }
+                }
+            }
+        } else Column(Modifier.fillMaxSize()) {
+            if (open == null) Header()
+            if (open == null) SearchBox()
+            if (open in livePreviewSections) SettingsLivePreview(s, apps)
+            CompositionLocalProvider(LocalSettingsSearch provides search, LocalSettingsNav provides SettingsNav(open) { open = it }) {
+                LazyColumn(Modifier.weight(1f), if (open == null) list else page, PaddingValues(start = Gap.Page, end = Gap.Page, bottom = Gap.Xl)) {
+                    if (open == null && search.isBlank()) item {
+                        SectionTiles(s, apps, access, grants, backup.files.map { it.first }) { title -> openTitle(title) }
+                    }
+                    sectionItems.invoke(this)
+                    if (open == null) item { CreatorCard() }
+                }
+            }
         }
     }
 }

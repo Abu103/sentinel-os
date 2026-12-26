@@ -146,6 +146,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.tachyon.sentinel.ui.faces.ClockState
 import dev.tachyon.sentinel.ui.theme.LocalTokens
 import dev.tachyon.sentinel.ui.theme.Gap
+import dev.tachyon.sentinel.ui.theme.LocalScale
+import dev.tachyon.sentinel.ui.theme.isTwoPane
+import dev.tachyon.sentinel.ui.theme.physicalWidthDp
+import dev.tachyon.sentinel.ui.theme.sidePageFraction
 
 @Composable
 fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
@@ -270,7 +274,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     fun act(g: Gesture) { if (leftSlide.shown || rightSlide.shown) return; actionFor(g, s).let { if (it != dev.tachyon.sentinel.data.Action.NONE) { buzz(g == Gesture.HOLD); vm.act(it) } } }
     val dragged = remember { mutableStateOf(0f) }
     // swipes work from anywhere (a drag cancels the button under the finger); taps and holds only on empty space
-    Box(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
+    BoxWithConstraints(Modifier.fillMaxSize().twoFingers(s.twoDown, s.pinch, ::act).pointerInput(s.swipeUp, s.swipeDown) {
                 val speed = VelocityTracker()
                 // INDEX OPENING: when swiping up opens the INDEX, the sheet comes up with the finger; let go past a third (or flick) and it
                 // finishes, short of that it falls back
@@ -292,6 +296,10 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 canLeft = s.swipeRight != Action.NONE, canRight = s.swipeLeft != Action.NONE, left = leftSlide, right = rightSlide,
                 onRelease = { side, open -> settle(side, open) },
             ) else Modifier)) {
+        val scale = LocalScale.current
+        val screenWidthDp = physicalWidthDp(maxWidth.value, scale)
+        val screenHeightDp = physicalWidthDp(maxHeight.value, scale)
+        val wide = isTwoPane(screenWidthDp)
         Box(Modifier.fillMaxSize().pointerInput(s.doubleTap, s.hold) {
             detectTapGestures(
                 onDoubleTap = { act(Gesture.DOUBLE_TAP) },
@@ -387,14 +395,14 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
         )
         if (styled) StyledHome(homeKit())
         else BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(start = Gap.Page, end = Gap.Page, top = Gap.M, bottom = Gap.L)) {
-            if (maxWidth > maxHeight) Row(Modifier.fillMaxSize().testTag("homeWide"), Arrangement.spacedBy(Gap.Xl)) {
+            if (wide || maxWidth > maxHeight) Row(Modifier.fillMaxSize().testTag("homeWide"), Arrangement.spacedBy(Gap.Xl)) {
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Center) { top() }
                 Column(Modifier.weight(1f).fillMaxHeight()) { bottom() }
             } else Column(Modifier.fillMaxSize()) { top(); bottom() }
         }
         // a side page swiped back the way it came slides out with the finger; a lower threshold and fling close it
-        @Composable fun SidePage(page: Action, side: SideSlide, left: Boolean) =
-            Box(Modifier.fillMaxSize().graphicsLayer { translationX = (if (left) side.value - 1f else 1f - side.value) * size.width }.sidePageDrag(
+        @Composable fun SidePage(page: Action, side: SideSlide, left: Boolean, modifier: Modifier) =
+            Box(modifier.graphicsLayer { translationX = (if (left) side.value - 1f else 1f - side.value) * size.width }.sidePageDrag(
                 left, side, onRelease = { stay -> settle(side, stay) }, onCancel = { settle(side, true) })) {
                 if (page == Action.WEATHER) WeatherPage(ui.atmos, s, { settle(side, false) }, { r -> settle(side, false); detail = r }, vm::wxRefresh)
                 else if (page == Action.MONTH) {
@@ -409,8 +417,13 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 else if (page == Action.SYSTEM) SystemPage(s, { settle(side, false) }, switchPage)
                 else if (page == Action.CHECKUP) CheckupPage({ settle(side, false) }, switchPage)
             }
-        if (leftSlide.shown) SidePage(leftPage ?: s.swipeRight, leftSlide, left = true)
-        if (rightSlide.shown) SidePage(rightPage ?: s.swipeLeft, rightSlide, left = false)
+        // on wide screens a side page sits in a column beside home instead of covering the whole screen
+        val sideWidth = maxWidth * sidePageFraction(screenWidthDp)
+        val sideBase = Modifier.fillMaxHeight().width(sideWidth).background(t.bg)
+        val leftMod = if (wide) sideBase.align(Alignment.CenterStart) else Modifier.fillMaxSize()
+        val rightMod = if (wide) sideBase.align(Alignment.CenterEnd) else Modifier.fillMaxSize()
+        if (leftSlide.shown) SidePage(leftPage ?: s.swipeRight, leftSlide, left = true, modifier = leftMod)
+        if (rightSlide.shown) SidePage(rightPage ?: s.swipeLeft, rightSlide, left = false, modifier = rightMod)
         if (due || briefOpen) BriefingSheet(today, s.unitId, plans, ui.atmos?.weather, power, ui.signals) {
             briefs.edit().putString("day", today.toString()).apply(); briefed = today.toString(); briefOpen = false
         }
