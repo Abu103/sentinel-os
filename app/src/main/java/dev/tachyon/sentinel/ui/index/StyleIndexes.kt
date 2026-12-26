@@ -1,4 +1,6 @@
 package dev.tachyon.sentinel.ui.index
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import dev.tachyon.sentinel.data.AlphaMode
 import androidx.compose.foundation.lazy.rememberLazyListState
 import dev.tachyon.sentinel.ui.softEdge
@@ -443,7 +445,8 @@ private fun DeckIndex(kit: IndexKit) {
                 }
             }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp)) {
+        // the grid fades out above the bar instead of being cut through its icons
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().fadeEdges(bottom = 28.dp).padding(horizontal = 14.dp)) {
             if (kit.query.isBlank() && hue == null && pinned.isNotEmpty()) item(key = "pinned") {
                 Column {
                     SoftLabel("PINNED", Modifier.padding(top = 14.dp, bottom = 8.dp))
@@ -459,8 +462,10 @@ private fun DeckIndex(kit: IndexKit) {
             if (shown.isEmpty()) item { NoMatch(kit) }
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // the order and the colors on one line; it scrolls sideways when the colors run past the edge
-            Row(Modifier.fillMaxWidth().padding(start = 64.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            // the order and the colors on one line; it scrolls sideways when the colors run past the edge, fading at the edge it can still go to
+            val sideways = rememberScrollState()
+            Row(Modifier.fillMaxWidth().fadeEdges(start = if (sideways.canScrollBackward) 24.dp else 0.dp, end = if (sideways.canScrollForward) 24.dp else 0.dp)
+                .horizontalScroll(sideways), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 listOf("A–Z" to false, "MOST" to true).forEach { (word, pick) ->
                     val on = most == pick
                     HudButton({ most = pick }, Modifier.height(30.dp).clip(RoundedCornerShape(11.dp)).background(if (on) picked() else t.bg), label = word) {
@@ -501,7 +506,9 @@ internal fun rememberHues(apps: List<AppEntry>, icon: (String) -> ImageBitmap?):
 @Composable
 internal fun HueRow(counts: Map<IconHue, Int>, hue: IconHue?, modifier: Modifier = Modifier, pick: (IconHue?) -> Unit) {
     if (counts.size < 2) return
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    val sideways = rememberScrollState()
+    Row(modifier.fillMaxWidth().fadeEdges(start = if (sideways.canScrollBackward) 24.dp else 0.dp, end = if (sideways.canScrollForward) 24.dp else 0.dp).horizontalScroll(sideways),
+        Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         IconHue.entries.filter { (counts[it] ?: 0) > 0 }.forEach { h -> Swatch(h, counts[h] ?: 0, hue == h) { pick(if (hue == h) null else h) } }
     }
 }
@@ -640,4 +647,14 @@ private fun BandsIndex(kit: IndexKit) {
             }
         }
     }
+}
+
+/** Fades content out over [start], [end] and [bottom] dp at those edges instead of cutting it off there. */
+internal fun Modifier.fadeEdges(start: Dp = 0.dp, end: Dp = 0.dp, bottom: Dp = 0.dp) = if (start == 0.dp && end == 0.dp && bottom == 0.dp) this
+else graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val clear = Color.Transparent; val solid = Color.Black
+    if (start > 0.dp) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(clear, solid), 0f, start.toPx()), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    if (end > 0.dp) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(solid, clear), size.width - end.toPx(), size.width), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    if (bottom > 0.dp) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(solid, clear), size.height - bottom.toPx(), size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
 }
