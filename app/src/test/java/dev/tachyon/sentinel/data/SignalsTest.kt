@@ -31,7 +31,7 @@ class SignalsTest {
         // default callers keep the original unscoped keys
         assertEquals(listOf("group:chat/0"), signalRows(recent, emptySet(), true).map { it.key })
         // open groups scope their child rows too
-        assertEquals(listOf("recent:r1", "recent:r2"), signalRows(recent, setOf("chat/0"), true, "recent").map { it.key })
+        assertEquals(listOf("recent:group:chat/0", "recent:r1", "recent:r2"), signalRows(recent, setOf("chat/0"), true, "recent").map { it.key })
     }
 
     @Test fun mediaIsShownAsThePlayerNotAsASignal() {
