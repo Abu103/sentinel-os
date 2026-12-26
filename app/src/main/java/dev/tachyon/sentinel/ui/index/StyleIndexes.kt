@@ -93,7 +93,6 @@ import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AUTO_LAUNCH_DELAY_MS
 import dev.tachyon.sentinel.data.AppCategory
 import dev.tachyon.sentinel.data.AppEntry
-import dev.tachyon.sentinel.data.DashMode
 import dev.tachyon.sentinel.data.IndexStyle
 import dev.tachyon.sentinel.data.MAX_DOCK
 import dev.tachyon.sentinel.data.Settings
@@ -102,7 +101,6 @@ import dev.tachyon.sentinel.data.dockKeys
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.letterOf
 import dev.tachyon.sentinel.data.lettersOf
-import dev.tachyon.sentinel.data.modeApps
 import dev.tachyon.sentinel.data.mostUsed
 import dev.tachyon.sentinel.data.toggleDock
 import dev.tachyon.sentinel.data.type
@@ -117,11 +115,8 @@ import dev.tachyon.sentinel.ui.Lucide
 import dev.tachyon.sentinel.ui.SoftSquare
 import dev.tachyon.sentinel.ui.SoftTitle
 import dev.tachyon.sentinel.ui.home.AppIcon
-import dev.tachyon.sentinel.ui.home.ModeTiles
 import dev.tachyon.sentinel.ui.home.SoftLabel
 import dev.tachyon.sentinel.ui.home.deckGround
-import dev.tachyon.sentinel.ui.home.modeIcon
-import dev.tachyon.sentinel.ui.home.modeName
 import dev.tachyon.sentinel.ui.onColor
 import dev.tachyon.sentinel.ui.softFill
 import dev.tachyon.sentinel.ui.softPanel
@@ -169,7 +164,6 @@ fun StyledIndex(
         when (style) {
             IndexStyle.CLASSIC -> ClassicIndex(kit)
             IndexStyle.SIGNAL -> SignalIndex(kit)
-            IndexStyle.DASH -> DashIndex(kit)
             IndexStyle.DECK -> DeckIndex(kit)
             IndexStyle.COLUMNS -> ColumnsIndex(kit)
             IndexStyle.BRIEF -> BriefIndex(kit)
@@ -382,45 +376,6 @@ private fun LetterWheel(kit: IndexKit, letter: Char?, count: Int, onPick: (Char)
                 HudText(letter?.toString() ?: "A–Z", size = 40.sp, display = true, spacing = 0.em, raw = true)
                 HudText("$count UNITS", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
             }
-        }
-    }
-}
-
-// ---------- DASH: the modes, their four apps on cards, then everything else
-
-@Composable
-private fun DashIndex(kit: IndexKit) {
-    val accent = LocalAccent.current
-    var mode by rememberSaveable { mutableStateOf(DashMode.WORK) }
-    val cards = remember(kit.apps, kit.s, kit.uses, mode) { modeApps(kit.apps, kit.s, kit.uses, mode) }
-    var hue by rememberSaveable { mutableStateOf<IconHue?>(null) }
-    val hues = rememberHues(kit)
-    val counts = remember(hues, kit.list) { kit.list.groupingBy { hues[it.key] ?: IconHue.MONO }.eachCount() }
-    val rest = (if (kit.query.isBlank() && hue == null) kit.list.filter { a -> cards.none { it.key == a.key } } else kit.list).filter { hue == null || hues[it.key] == hue }
-    val modeLine = if (dev.tachyon.sentinel.ui.theme.LocalPt.current) "MODO ${modeName(mode)}" else "$mode MODE"
-    kit.Page({ kit.Title("YOUR APPS", modeLine, rawSub = true) }, { kit.Field("SEARCH UNITS") }, { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ModeTiles(mode) { mode = it }; HueRow(counts, hue) { hue = it } } }) {
-        LazyColumn(Modifier.fillMaxSize()) {
-            if (kit.query.isBlank() && hue == null && cards.isNotEmpty()) item(key = "cards") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    cards.chunked(2).forEach { pair ->
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                            pair.forEach { a ->
-                                HudButton({ kit.launch(a.key) }, Modifier.weight(1f).softPanel(20.dp), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
-                                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        AppIcon(a.key, kit.s, kit.icon, 44.dp)
-                                        HudText(a.label(kit.s), size = 9.5.sp, spacing = 0.16.em, raw = true, scroll = false)
-                                        HudText(kit.alerts[a.key]?.let { "$it NEW" } ?: a.type(kit.s).title.substringBefore(' '), size = 7.sp, color = accent, spacing = 0.16.em)
-                                    }
-                                }
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                    SoftLabel("EVERYTHING ELSE", Modifier.padding(top = 6.dp, bottom = 4.dp))
-                }
-            }
-            items(rest, key = { it.key }) { kit.Line(it) }
-            if (rest.isEmpty() && cards.isEmpty()) item { NoMatch(kit) }
         }
     }
 }

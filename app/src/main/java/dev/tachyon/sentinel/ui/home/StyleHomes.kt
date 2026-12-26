@@ -74,7 +74,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.tachyon.sentinel.data.AppEntry
-import dev.tachyon.sentinel.data.DashMode
 import dev.tachyon.sentinel.data.HomeStyle
 import dev.tachyon.sentinel.data.MediaAction
 import dev.tachyon.sentinel.data.Readout
@@ -84,7 +83,6 @@ import dev.tachyon.sentinel.data.dockOn
 import dev.tachyon.sentinel.data.hourText
 import dev.tachyon.sentinel.data.label
 import dev.tachyon.sentinel.data.letterOf
-import dev.tachyon.sentinel.data.modeApps
 import dev.tachyon.sentinel.data.mostUsed
 import dev.tachyon.sentinel.data.spanText
 import dev.tachyon.sentinel.data.type
@@ -137,7 +135,6 @@ fun StyledHome(kit: HomeKit, modifier: Modifier = Modifier) = Box(modifier.fillM
                 HomeStyle.SENTINEL -> SentinelPreview(kit)
                 HomeStyle.CLASSIC -> ClassicHome(kit)
                 HomeStyle.SIGNAL -> SignalHome(kit)
-                HomeStyle.DASH -> DashHome(kit)
                 HomeStyle.DECK -> DeckHome(kit)
                 HomeStyle.POSTER -> PosterHome(kit)
                 HomeStyle.BRIEF -> BriefHome(kit)
@@ -170,8 +167,7 @@ private fun ColumnScope.CardSpot(kit: HomeKit, i: Int, fill: Boolean, modifier: 
     val open = LocalSheet.current
     val what = kit.s.cardsOf(kit.s.homeStyle).getOrNull(i) ?: return
     val hold = { open(HomeSheet.Card(i)) }
-    // MODE takes the hold on its switch only, so its apps keep their own menu
-    Column(modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier).then(if (what == HomeCard.MODE) Modifier else Modifier.holdToEdit(80, hold)).testTag("card_$i")) {
+    Column(modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier).holdToEdit(80, hold).testTag("card_$i")) {
         val grow = if (fill) Modifier.weight(1f) else Modifier
         when (what) {
             HomeCard.WEATHER -> if (kit.s.homeStyle == HomeStyle.BRIEF) BriefWeather(kit) else DeckWeather(kit, fill && (kit.track == null || HomeCard.PLAYER !in kit.s.cardsOf(kit.s.homeStyle)), Modifier.fillMaxWidth().then(grow), fill)
@@ -184,7 +180,6 @@ private fun ColumnScope.CardSpot(kit: HomeKit, i: Int, fill: Boolean, modifier: 
                 LetterOrb(kit, Modifier.fillMaxSize())
                 HudText("DRAG TO SPIN · TAP A BIG LETTER", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), size = 7.sp, color = LocalTokens.current.dim, spacing = 0.16.em)
             }
-            HomeCard.MODE -> ModeCard(kit, fill, hold)
         }
     }
 }
@@ -321,184 +316,6 @@ private fun LetterOrb(kit: HomeKit, modifier: Modifier) {
     }
 }
 
-
-// ---------- DASH: greeting, search, the modes as one switch, one card for the mode, its four apps
-
-@Composable
-private fun ColumnScope.DashHome(kit: HomeKit) {
-    val t = LocalTokens.current; val s = kit.s
-    HudLine(kit)
-    Column(Modifier.weight(1f).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ClockSpot(kit, HomeStyle.DASH)
-        HudButton({ kit.index(true) }, Modifier.fillMaxWidth().height(46.dp).softPanel(16.dp).testTag("dashSearch"), label = "Search units") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                LineIcon(Lucide.SEARCH, size = 15.dp, color = t.dim, stroke = 2f)
-                HudText("SEARCH UNITS", size = 10.sp, color = t.dim, spacing = 0.14.em)
-            }
-        }
-        CardSpot(kit, 0, true)
-    }
-    HomeFoot(kit)
-}
-
-/**
- * DASH's own card: the mode switch, the mode's card and its four apps. Only the switch takes the hold that changes the card,
- * so the apps keep their own hold menu and REST's readouts theirs.
- */
-@Composable
-private fun ColumnScope.ModeCard(kit: HomeKit, fill: Boolean, onHold: () -> Unit) {
-    var mode by rememberSaveable { mutableStateOf(DashMode.WORK) }
-    val apps = remember(kit.apps, kit.s, kit.uses, mode) { modeApps(kit.apps, kit.s, kit.uses, mode) }
-    Column(Modifier.fillMaxWidth().then(if (fill) Modifier.weight(1f) else Modifier.height(440.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.holdToEdit(80, onHold)) { ModeTiles(mode) { mode = it } }
-        Column(Modifier.fillMaxWidth().weight(1f).softPanel(24.dp).padding(16.dp).testTag("dashCard_${mode.name}")) {
-            when (mode) {
-                DashMode.WORK -> WorkCard(kit, apps)
-                DashMode.PLAY -> PlayCard(kit)
-                DashMode.FOCUS -> FocusCard(kit)
-                DashMode.REST -> RestCard(kit)
-            }
-        }
-        Row(Modifier.fillMaxWidth()) {
-            apps.forEach { AppCell(kit, it, 50.dp, Modifier.weight(1f)) }
-            repeat(4 - apps.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
-}
-
-/** WORK, PLAY, FOCUS and REST as one soft switch; the picked one fills in. Shared with DASH's INDEX. */
-@Composable
-fun ModeTiles(mode: DashMode, onPick: (DashMode) -> Unit) {
-    val t = LocalTokens.current
-    Row(Modifier.fillMaxWidth().softPanel(15.dp).padding(3.dp), Arrangement.spacedBy(3.dp)) {
-        DashMode.entries.forEach { m ->
-            val on = m == mode
-            HudButton({ onPick(m) }, Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(12.dp)).background(if (on) t.fg else t.fg.copy(alpha = 0f)).testTag("mode_${m.name}"), label = m.name) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LineIcon(modeIcon(m), size = 13.dp, color = if (on) t.bg else t.fg, stroke = 2f)
-                    HudText(modeName(m), size = 7.sp, color = if (on) t.bg else t.fg, spacing = 0.12.em, raw = true)
-                }
-            }
-        }
-    }
-}
-
-/** A mode's name in the language in use: PLAY here is leisure, not the media button, so the table's TOCAR won't do. */
-@Composable
-fun modeName(m: DashMode) = if (LocalPt.current) when (m) { DashMode.WORK -> "TRABALHO"; DashMode.PLAY -> "LAZER"; DashMode.FOCUS -> "FOCO"; DashMode.REST -> "DESCANSO" } else m.name
-
-fun modeIcon(m: DashMode) = when (m) { DashMode.WORK -> Lucide.BRIEFCASE; DashMode.PLAY -> Lucide.GAMEPAD; DashMode.FOCUS -> Lucide.HOURGLASS; DashMode.REST -> Lucide.MOON }
-
-/** WORK: what's next, big, then the mode's apps with what waits in each. */
-@Composable
-private fun ColumnScope.WorkCard(kit: HomeKit, apps: List<AppEntry>) {
-    val t = LocalTokens.current; val accent = LocalAccent.current; val next = kit.next
-    HudText("NEXT", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
-    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
-        HudText(kit.nextAt, size = 46.sp, display = true, spacing = 0.em, raw = true)
-        Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            HudText(next?.title?.uppercase() ?: "NOTHING NEXT", size = 9.sp, spacing = 0.14.em, raw = next != null)
-            next?.let { HudText("${if (LocalPt.current) "EM" else "IN"} ${spanText(((it.begin - System.currentTimeMillis()) / 60_000).coerceAtLeast(0))}", size = 7.5.sp, color = t.dim, spacing = 0.14.em, raw = true) }
-        }
-    }
-    Spacer(Modifier.weight(1f))
-    apps.take(3).forEach { a ->
-        val waiting = kit.alerts[a.key]
-        val last = kit.signals.filter { it.pkg == a.pkg && it.userId == a.userId }.maxByOrNull { it.time }
-        HudButton({ kit.launch(a.key) }, Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .55f)), label = a.label(kit.s), onLongClick = { kit.hold(a.key) }) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                AppIcon(a.key, kit.s, kit.icon, 34.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    HudText(a.label(kit.s), size = 9.sp, spacing = 0.14.em, raw = true)
-                    HudText(last?.text ?: a.type(kit.s).title.substringBefore(' '), size = 7.5.sp, color = t.dim, spacing = 0.04.em, raw = last != null)
-                }
-                waiting?.let { HudText("$it NEW", size = 7.5.sp, color = accent, spacing = 0.14.em) }
-            }
-        }
-    }
-}
-
-/** PLAY: the player, big. */
-@Composable
-private fun ColumnScope.PlayCard(kit: HomeKit) {
-    val t = LocalTokens.current; val track = kit.track
-    HudText(if (track == null) "NOTHING PLAYING" else if (track.playing) "NOW PLAYING" else "PAUSED", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
-    HudButton(kit.player, Modifier.padding(top = 12.dp), label = "Open the player") {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            TrackCover(track, 96.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HudText(track?.title ?: "—", size = 16.sp, display = true, spacing = 0.em, raw = true)
-                HudText(listOfNotNull(track?.artist?.uppercase()?.ifBlank { null }, track?.app?.uppercase()).joinToString(" · "), size = 7.5.sp, color = t.dim, spacing = 0.14.em, raw = true)
-            }
-        }
-    }
-    Spacer(Modifier.weight(1f))
-    if (track == null) return
-    val k = if (track.duration > 0) (track.position.toFloat() / track.duration).coerceIn(0f, 1f) else 0f
-    Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(t.line(.14f))) { Box(Modifier.fillMaxWidth(k).fillMaxHeight().background(t.fg)) }
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(26.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-        HudButton({ kit.media(MediaAction.PREV) }, label = "Previous") { LineIcon(Icons.PREV, size = 20.dp, stroke = 2f) }
-        PlayButton(kit, track.playing, 52.dp)
-        HudButton({ kit.media(MediaAction.NEXT) }, label = "Next") { LineIcon(Icons.NEXT, size = 20.dp, stroke = 2f) }
-    }
-}
-
-/** FOCUS: a 50-minute timer on a ring; SILENT RUN stays on while it runs, if it wasn't on already. */
-@Composable
-private fun ColumnScope.FocusCard(kit: HomeKit) {
-    val t = LocalTokens.current; val accent = LocalAccent.current
-    val full = 3000
-    var left by rememberSaveable { mutableIntStateOf(full) }
-    var run by rememberSaveable { mutableStateOf(false) }
-    var mine by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(run) {
-        if (run && !kit.s.silent) { mine = true; kit.update { it.copy(silent = true) } }
-        while (run && left > 0) { delay(1000); left-- }
-        if (left == 0) run = false
-        if (!run && mine) { mine = false; kit.update { it.copy(silent = false) } }
-    }
-    HudText("FOCUS · SILENT RUN WHILE IT RUNS", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
-    HudButton({ if (left == 0) { left = full } else { run = !run } }, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp).testTag("dashTimer"), label = if (run) "Pause the timer" else "Start the timer") {
-        val ring = fill2()
-        Box(Modifier.fillMaxHeight().aspectRatio(1f), Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val w = 8.dp.toPx(); val box = Size(size.width - w, size.height - w); val at = Offset(w / 2, w / 2)
-                drawArc(t.fg.copy(alpha = .12f), 0f, 360f, false, at, box, style = Stroke(w))
-                drawArc(ring, -90f, 360f * left / full, false, at, box, style = Stroke(w, cap = StrokeCap.Round))
-            }
-            HudText("%02d:%02d".format(left / 60, left % 60), size = 24.sp, display = true, spacing = 0.em, raw = true)
-        }
-    }
-    HudText(if (run) "TAP TO PAUSE" else if (left == 0) "TAP TO RESET" else "TAP TO START", Modifier.align(Alignment.CenterHorizontally), size = 7.sp, color = t.dim, spacing = 0.16.em)
-}
-
-/** REST: the evening's weather, then the alarm, the sun and the day's screen time. */
-@Composable
-private fun ColumnScope.RestCard(kit: HomeKit) {
-    val t = LocalTokens.current; val wx = kit.atmos?.weather
-    HudText("THIS EVENING", size = 7.5.sp, color = t.dim, spacing = 0.16.em)
-    HudButton(kit.tapWeather, Modifier.padding(top = 8.dp), label = "The weather") {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
-            HudText(kit.temp, size = 46.sp, display = true, spacing = 0.em, raw = true)
-            Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                HudText(wx?.cond ?: "NO WEATHER", size = 8.sp, spacing = 0.14.em)
-                wx?.hourTemps?.lastOrNull()?.let { HudText("$it° ${if (LocalPt.current) "À MEIA-NOITE" else "BY MIDNIGHT"}", size = 7.5.sp, color = t.dim, spacing = 0.14.em, raw = true) }
-            }
-        }
-    }
-    Spacer(Modifier.weight(1f))
-    // DASH's three readouts, each changed by holding it
-    val open = LocalSheet.current
-    repeat(3) { i ->
-        val r = kit.slot(i)
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(t.bg.copy(alpha = .55f)).holdToEdit { open(HomeSheet.Slot(i)) }.clickable { r?.let(kit.tapReadout) }.testTag("slot_$i")
-            .padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            LitIcon(r?.let { readoutIcon(it) } ?: Lucide.TIMER, 24.dp)
-            HudText(r?.name ?: "--", Modifier.weight(1f), size = 8.5.sp, spacing = 0.14.em, raw = true)
-            HudText(kit.value(r), size = 8.5.sp, spacing = 0.12.em, raw = true)
-        }
-    }
-}
 
 // ---------- DECK: soft cards on the lighter ground
 
@@ -993,7 +810,7 @@ private fun CardBlock(kit: HomeKit, card: HomeCard, i: Int, open: Boolean, shut:
                 HomeCard.TIME -> TimeStrip(kit); HomeCard.WEATHER -> WeatherStrip(kit); HomeCard.SIGNALS -> SignalsStrip(kit)
                 HomeCard.PLAYER -> { PlayerStrip(kit); if (kit.s.viz && track != null) Viz(kit.s, track.playing, Modifier.fillMaxWidth().height(90.dp)) }
                 HomeCard.DAY -> DayLine(kit, Modifier.fillMaxSize()); HomeCard.CHART -> HourCard(kit, Modifier)
-                HomeCard.ORB, HomeCard.MODE -> {}
+                HomeCard.ORB -> {}
             }
         }
     }
@@ -1038,7 +855,7 @@ private fun cardValue(kit: HomeKit, c: HomeCard): String = when (c) {
     HomeCard.DAY -> "${dayGone()}%"
     HomeCard.SIGNALS -> "%02d".format(kit.notif)
     HomeCard.CHART -> kit.s.hourChart.let { h -> kit.hourly[h]?.let { h.dayText(it) } } ?: "--"
-    HomeCard.PLAYER, HomeCard.ORB, HomeCard.MODE -> "--"
+    HomeCard.PLAYER, HomeCard.ORB -> "--"
 }
 
 /** The detail beside it. */
@@ -1048,7 +865,7 @@ private fun cardSub(kit: HomeKit, c: HomeCard): String = when (c) {
     HomeCard.SIGNALS -> kit.signals.maxByOrNull { it.time }?.title?.uppercase()?.ifBlank { null } ?: "ALL CLEAR"
     HomeCard.CHART -> kit.s.hourChart.title
     HomeCard.PLAYER -> "NOTHING PLAYING"
-    HomeCard.ORB, HomeCard.MODE -> ""
+    HomeCard.ORB -> ""
 }
 
 /** A soft row in an open strip: a lit icon, a name and a value at the end. */

@@ -121,12 +121,6 @@ fun StyleClock(kit: HomeKit, face: StyleFace, modifier: Modifier = Modifier) {
             StyleFace.BRACKETS -> BracketsFace(c)
             StyleFace.SPECTRUM -> Spectrum(c)
             StyleFace.TAPE -> Tape(c)
-            StyleFace.GREETING -> Greeting(c)
-            StyleFace.DAY_RING -> DayRing(c)
-            StyleFace.WORK_HOURS -> WorkHours(c)
-            StyleFace.UP_NEXT -> UpNext(kit, c)
-            StyleFace.WEEK -> Week(c)
-            StyleFace.TWO_ZONES -> TwoZones(c, kit.s.secondZone)
             StyleFace.CARD -> CardFace(c)
             StyleFace.FLIP -> Flip(c)
             StyleFace.HALVES -> Halves(c)
@@ -406,87 +400,6 @@ private fun Tape(c: ClockState) = Column(Modifier.fillMaxWidth().ph().padding(ho
             // the tape fades into its well at both ends
             drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to t.bg, .22f to Color.Transparent, .78f to Color.Transparent, 1f to t.bg))
         }
-    }
-}
-
-// ---------- DASH
-
-@Composable
-private fun Greeting(c: ClockState) = Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
-    Lbl(if (LocalPt.current) "SÃO" else "IT'S")
-    Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Alignment.Bottom) {
-        Big(c.time, 70.sp)
-        if (c.ampm.isNotEmpty()) Mono(c.ampm, 18.sp, Modifier.padding(bottom = 8.dp), LocalAccent.current)
-    }
-    Lbl(c.dateLine, Modifier.padding(top = 10.dp), raw = true)
-}
-
-@Composable
-private fun DayRing(c: ClockState) = Row(Modifier.fillMaxWidth().ph().padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-    val accent = fill2(); val off = unlit()
-    Box(Modifier.size(124.dp), Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = 16.dp.toPx(); val inset = w / 2
-            drawArc(off, 0f, 360f, false, Offset(inset, inset), Size(size.width - w, size.height - w), style = Stroke(w))
-            drawArc(accent, -90f, 360f * c.dayFraction, false, Offset(inset, inset), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
-        }
-        Big(c.time, 24.sp, Modifier.padding(horizontal = 22.dp))
-    }
-    Column {
-        Big("${(c.dayFraction * 100).toInt()}%", 32.sp)
-        Lbl("OF TODAY GONE", Modifier.padding(top = 6.dp))
-        Lbl("${c.day3} ${c.dateShort}", Modifier.padding(top = 10.dp), LocalTokens.current.fg, raw = true)
-    }
-}
-
-@Composable
-private fun WorkHours(c: ClockState) = Column(Modifier.fillMaxWidth().ph().padding(16.dp)) {
-    val k = ((c.hour24 + c.minute / 60f - 9f) / 9f).coerceIn(0f, 1f)
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
-        Big(c.time, 56.sp, Modifier.weight(1f, fill = false))
-        Lbl(if (k >= 1f) "DONE FOR TODAY" else if (k <= 0f) "STARTS AT 09:00" else "${((1 - k) * 9 * 60).roundToInt()} MIN LEFT", Modifier.padding(bottom = 8.dp))
-    }
-    Level(k, Modifier.fillMaxWidth().padding(top = 14.dp).height(30.dp), r = 15.dp)
-    Scale("09:00", "13:30", "18:00")
-}
-
-@Composable
-private fun UpNext(kit: HomeKit, c: ClockState) = Column {
-    val t = LocalTokens.current; val n = nextLine(kit)
-    Big(c.time, 64.sp, Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp).ph().padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(LocalAccent.current))
-        Column(Modifier.weight(1f)) {
-            HudText(n?.first ?: "NOTHING NEXT TODAY", size = 10.sp, spacing = 0.14.em, raw = n != null)
-            kit.next?.let { Lbl("AT ${clockOf(it.begin)}", Modifier.padding(top = 3.dp), raw = true) }
-        }
-        n?.let { Mono("IN ${span(it.second)}", 13.sp, color = t.fg) }
-    }
-}
-
-@Composable
-private fun Week(c: ClockState) = Column(Modifier.fillMaxWidth().ph().padding(16.dp)) {
-    val t = LocalTokens.current; val accent = fill2(); val today = LocalDate.now().dayOfWeek.value - 1
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) { Big(c.time, 50.sp, Modifier.weight(1f, fill = false)); Lbl("WEEK ${c.week}", Modifier.padding(bottom = 6.dp)) }
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(5.dp)) {
-        DayOfWeek.values().forEachIndexed { i, d ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(10.dp)).background(if (i == today) accent else if (i < today) t.fg.copy(alpha = .22f) else t.bg))
-                Lbl(Lingo.day(d).take(1), Modifier.padding(top = 6.dp), if (i == today) t.fg else t.dim, raw = true)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TwoZones(c: ClockState, zone: String) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-    // the second clock is the city picked in the clock's sheet (hold the clock); UTC until one is
-    val there = runCatching { java.time.ZoneId.of(zone) }.getOrDefault(ZoneOffset.UTC)
-    val utc = ZonedDateTime.now(there); val off = (ZonedDateTime.now().offset.totalSeconds - utc.offset.totalSeconds) / 3600
-    Column(Modifier.weight(1.3f).ph().padding(horizontal = 16.dp, vertical = 14.dp)) { Lbl("HERE"); Big(c.time, 44.sp, Modifier.padding(top = 8.dp)) }
-    Column(Modifier.weight(1f).ph().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Lbl(zoneName(zone), raw = true); Big("${utc.hour.pad()}:${utc.minute.pad()}", 28.sp, Modifier.padding(top = 8.dp), LocalAccent.current)
-        Lbl(if (off == 0) "SAME AS HERE" else "${if (off > 0) "−" else "+"}${abs(off)}H", Modifier.padding(top = 6.dp))
     }
 }
 

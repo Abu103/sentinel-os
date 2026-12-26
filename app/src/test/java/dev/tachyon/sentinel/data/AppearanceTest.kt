@@ -19,8 +19,8 @@ class AppearanceTest {
         val picked = brief.pickIndex(IndexStyle.DECK)
         assertFalse(picked.matchIndex)
         // the picked INDEX stays through a home change while MATCH THE HOME is off
-        assertEquals(IndexStyle.DECK, picked.pickHome(HomeStyle.DASH).indexNow)
-        assertEquals(IndexStyle.DASH, picked.pickHome(HomeStyle.DASH).matchHome(true).indexNow)
+        assertEquals(IndexStyle.DECK, picked.pickHome(HomeStyle.SIGNAL).indexNow)
+        assertEquals(IndexStyle.SIGNAL, picked.pickHome(HomeStyle.SIGNAL).matchHome(true).indexNow)
         // picking the home's own INDEX turns matching back on
         assertTrue(picked.pickIndex(IndexStyle.BRIEF).matchIndex)
     }
@@ -32,12 +32,12 @@ class AppearanceTest {
         assertFalse(Settings(homeStyle = HomeStyle.DECK, showDock = false).dockOn)
     }
 
-    @Test fun aModeBringsItsKindsMostUsedFirst() {
-        val docs = app("Docs", AppCategory.WORK); val calc = app("Calc", AppCategory.TOOLS); val game = app("Chess", AppCategory.GAMES)
-        val apps = listOf(game, calc, docs)
-        assertEquals(listOf(calc, docs), modeApps(apps, Settings(), mapOf(calc.key to 3), DashMode.WORK))
-        assertEquals(listOf(game), modeApps(apps, Settings(), emptyMap(), DashMode.PLAY))
-        assertEquals(listOf(docs), modeApps(apps, Settings(hidden = listOf(calc.key)), emptyMap(), DashMode.WORK))
+    @Test fun aPhoneThatHadDashKeepsItsOtherSettings() {
+        val saved = """{"homeStyle":"DASH","indexStyle":"DASH","accent":4294198070,"homeSlots":{"DASH":["ALARM","SUN","SCREEN"],"DECK":["PWR","NOTIF","STEPS","NEXT","WX","MOON"]},"homeFaces":{"DASH":"GREETING"},"homeCards":{"DASH":["MODE"]}}"""
+        val s = decodeSettings(saved)
+        assertEquals(HomeStyle.SENTINEL, s.homeStyle); assertEquals(IndexStyle.SENTINEL, s.indexStyle)
+        assertEquals(Readout.MOON, s.slotsOf(HomeStyle.DECK)[5])
+        assertEquals(4294198070, s.accent)
     }
 
     @Test fun stylesSurviveASaveAndLoad() {
@@ -84,9 +84,8 @@ class AppearanceTest {
         assertEquals(s.cardsOf(HomeStyle.DECK), Settings(homeCards = mapOf(HomeStyle.DECK to listOf(HomeCard.DAY))).cardsOf(HomeStyle.DECK))
     }
 
-    @Test fun theOrbAndTheModesOnlyFitTheirOwnHomes() {
+    @Test fun theOrbOnlyFitsItsOwnHome() {
         assertTrue(HomeCard.ORB in cardsFor(HomeStyle.SIGNAL) && HomeCard.ORB !in cardsFor(HomeStyle.DECK))
-        assertTrue(HomeCard.MODE in cardsFor(HomeStyle.DASH) && HomeCard.MODE !in cardsFor(HomeStyle.BRIEF))
         assertEquals(Settings(), Settings().pickHomeCard(HomeStyle.DECK, 0, HomeCard.ORB))
     }
 
@@ -94,7 +93,5 @@ class AppearanceTest {
         assertTrue(Settings(homeStyle = HomeStyle.SIGNAL).usesCard(HomeCard.CHART))
         assertFalse(Settings(homeStyle = HomeStyle.DECK).usesCard(HomeCard.CHART))
         assertTrue(Settings(homeStyle = HomeStyle.DECK).pickHomeCard(HomeStyle.DECK, 1, HomeCard.CHART).usesCard(HomeCard.CHART))
-        // DASH's evening rows are readouts too, held to change
-        assertEquals(listOf(Readout.ALARM, Readout.SUN, Readout.SCREEN), Settings().slotsOf(HomeStyle.DASH))
     }
 }

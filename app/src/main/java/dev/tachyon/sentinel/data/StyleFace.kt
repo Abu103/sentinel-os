@@ -6,8 +6,6 @@ enum class StyleFace(val home: HomeStyle, val title: String, val seconds: Boolea
     GLANCE(HomeStyle.CLASSIC, "GLANCE"), CALENDAR(HomeStyle.CLASSIC, "CALENDAR"), WORD_GRID(HomeStyle.CLASSIC, "WORD GRID"),
     TICKER(HomeStyle.SIGNAL, "TICKER", true), SWEEP(HomeStyle.SIGNAL, "SWEEP", true), CHANNELS(HomeStyle.SIGNAL, "CHANNELS", true),
     BRACKETS(HomeStyle.SIGNAL, "BRACKETS", true), SPECTRUM(HomeStyle.SIGNAL, "SPECTRUM", true), TAPE(HomeStyle.SIGNAL, "TAPE", true),
-    GREETING(HomeStyle.DASH, "GREETING"), DAY_RING(HomeStyle.DASH, "DAY RING"), WORK_HOURS(HomeStyle.DASH, "WORK HOURS"),
-    UP_NEXT(HomeStyle.DASH, "UP NEXT"), WEEK(HomeStyle.DASH, "WEEK"), TWO_ZONES(HomeStyle.DASH, "TWO ZONES"),
     CARD(HomeStyle.DECK, "CARD"), FLIP(HomeStyle.DECK, "FLIP"), HALVES(HomeStyle.DECK, "HALVES"),
     LAYERED(HomeStyle.DECK, "LAYERED"), TICKET(HomeStyle.DECK, "TICKET", true), LCD(HomeStyle.DECK, "LCD", true),
     STACK(HomeStyle.POSTER, "STACK"), HEADLINE(HomeStyle.POSTER, "HEADLINE"), WORDS(HomeStyle.POSTER, "WORDS"),

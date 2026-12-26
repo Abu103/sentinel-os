@@ -4,30 +4,17 @@ package dev.tachyon.sentinel.data
  * The home's layout, picked in APPEARANCE (07). SENTINEL is the home every switch on the HOME page shapes;
  * the others bring their own layout and keep the header, the dock and the gestures.
  */
-enum class HomeStyle { SENTINEL, CLASSIC, SIGNAL, DASH, DECK, POSTER, BRIEF, BANDS }
+enum class HomeStyle { SENTINEL, CLASSIC, SIGNAL, DECK, POSTER, BRIEF, BANDS }
 
-/** The INDEX's layout. Each home has one made for it, in the same place in the list (POSTER's is COLUMNS). */
-enum class IndexStyle { SENTINEL, CLASSIC, SIGNAL, DASH, DECK, COLUMNS, BRIEF, BANDS }
+/** The INDEX's layout. Each home has one made for it, in the same place in the list (POSTER's is COLUMNS). DASH left on 25 Dec: a phone that had it loads SENTINEL. */
+enum class IndexStyle { SENTINEL, CLASSIC, SIGNAL, DECK, COLUMNS, BRIEF, BANDS }
 
 /** The INDEX made for this home. */
 val HomeStyle.index get() = IndexStyle.entries[ordinal]
 
-/** DASH's four modes and the kinds of app each one brings to the top. */
-enum class DashMode(val kinds: List<AppCategory>) {
-    WORK(listOf(AppCategory.WORK, AppCategory.TOOLS)),
-    PLAY(listOf(AppCategory.GAMES, AppCategory.MEDIA)),
-    FOCUS(listOf(AppCategory.WORK, AppCategory.HEALTH)),
-    REST(listOf(AppCategory.MEDIA, AppCategory.PHOTOS, AppCategory.HEALTH)),
-}
-
-/** A mode's four apps: those of its kinds, most used first, then by name. */
-fun modeApps(apps: List<AppEntry>, s: Settings, uses: Map<String, Int>, mode: DashMode): List<AppEntry> =
-    apps.filter { it.type(s) in mode.kinds && it.key !in s.hidden && it.key !in s.privateApps }
-        .sortedWith(compareByDescending<AppEntry> { uses[it.key] ?: 0 }.thenBy { it.label(s) }).take(4)
-
 /**
  * The readouts a home shows, each one changed by holding it. SENTINEL's are the three of READOUTS (10); POSTER's
- * table can also show the seconds, saved as null. DASH's are REST's evening rows; BANDS' are blocks as tall as their values.
+ * table can also show the seconds, saved as null. BANDS' are blocks as tall as their values.
  */
 fun defaultSlots(h: HomeStyle): List<Readout?> = when (h) {
     HomeStyle.CLASSIC -> listOf(Readout.WX, Readout.RAIN)
@@ -35,7 +22,6 @@ fun defaultSlots(h: HomeStyle): List<Readout?> = when (h) {
     HomeStyle.DECK -> listOf(Readout.PWR, Readout.NOTIF, Readout.STEPS, Readout.NEXT, Readout.WX, Readout.SUN)
     HomeStyle.POSTER -> listOf(Readout.PWR, Readout.WX, Readout.NOTIF, Readout.NEXT, Readout.RAIN, null)
     HomeStyle.BRIEF -> listOf(Readout.WX, Readout.NEXT, Readout.PWR)
-    HomeStyle.DASH -> listOf(Readout.ALARM, Readout.SUN, Readout.SCREEN)
     HomeStyle.BANDS -> listOf(Readout.DAY, Readout.PWR)
     HomeStyle.SENTINEL -> emptyList()
 }
@@ -51,15 +37,14 @@ fun Settings.pickHomeSlot(h: HomeStyle, i: Int, r: Readout?): Settings = when {
     else -> copy(homeSlots = homeSlots + (h to pickSlot(slotsOf(h), i, r)))
 }
 
-/** A home's bigger cards, each changed by holding it, like the readouts. ORB is SIGNAL's own and MODE DASH's. */
+/** A home's bigger cards, each changed by holding it, like the readouts. ORB is SIGNAL's own. */
 enum class HomeCard(val title: String) {
-    WEATHER("WEATHER"), PLAYER("PLAYER"), DAY("THE DAY"), CHART("HOUR BY HOUR"), SIGNALS("SIGNALS"), TIME("TIME"), ORB("LETTER ORB"), MODE("MODES"),
+    WEATHER("WEATHER"), PLAYER("PLAYER"), DAY("THE DAY"), CHART("HOUR BY HOUR"), SIGNALS("SIGNALS"), TIME("TIME"), ORB("LETTER ORB"),
 }
 
 /** The cards each home starts with; CLASSIC has its own widgets, SENTINEL and POSTER none. */
 fun defaultCards(h: HomeStyle): List<HomeCard> = when (h) {
     HomeStyle.SIGNAL -> listOf(HomeCard.ORB, HomeCard.CHART)
-    HomeStyle.DASH -> listOf(HomeCard.MODE)
     HomeStyle.DECK -> listOf(HomeCard.PLAYER, HomeCard.WEATHER)
     HomeStyle.BRIEF -> listOf(HomeCard.WEATHER, HomeCard.PLAYER)
     HomeStyle.BANDS -> listOf(HomeCard.WEATHER, HomeCard.PLAYER)
@@ -67,8 +52,7 @@ fun defaultCards(h: HomeStyle): List<HomeCard> = when (h) {
 }
 
 /** What a card on [h] can be: every shared card, plus the home's own. */
-fun cardsFor(h: HomeStyle): List<HomeCard> = HomeCard.entries.filter { it != HomeCard.ORB && it != HomeCard.MODE } +
-    listOfNotNull(HomeCard.ORB.takeIf { h == HomeStyle.SIGNAL }, HomeCard.MODE.takeIf { h == HomeStyle.DASH })
+fun cardsFor(h: HomeStyle): List<HomeCard> = HomeCard.entries.filter { it != HomeCard.ORB } + listOfNotNull(HomeCard.ORB.takeIf { h == HomeStyle.SIGNAL })
 
 /** What [h]'s cards show now; a saved list of the wrong length falls back to the default. */
 fun Settings.cardsOf(h: HomeStyle): List<HomeCard> = homeCards[h]?.takeIf { it.size == defaultCards(h).size } ?: defaultCards(h)

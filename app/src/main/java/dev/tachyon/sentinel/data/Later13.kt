@@ -41,9 +41,6 @@ fun awayFrom(homeZone: String, now: ZonedDateTime): Boolean =
 /** "America/Sao_Paulo" → "SAO PAULO". */
 fun zoneCity(id: String) = id.substringAfterLast('/').replace('_', ' ').uppercase()
 
-/** The second zones DASH's TWO ZONES can show. */
-val worldZones = listOf("UTC", "Europe/Lisbon", "Europe/London", "Europe/Paris", "America/New_York", "America/Los_Angeles", "America/Sao_Paulo", "Asia/Tokyo", "Asia/Dubai", "Australia/Sydney")
-
 private const val LOADOUT = "SNL1-"
 
 /** LOADOUT: the whole setup as one code; what only belongs to this phone (backup folder, notes, recents, focus, home zone) stays out. */

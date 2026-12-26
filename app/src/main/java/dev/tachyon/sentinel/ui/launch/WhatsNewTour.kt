@@ -91,7 +91,7 @@ object NewsTour { val open = mutableStateOf(false) }
 enum class NewsStep(val title: String, val line: String, val loop: Int) {
     INTRO("WHAT'S NEW IN 1.3", "TWENTY BIG CHANGES · A FEW MINUTES", 35_700),
     LOOK("A SOFTER LOOK", "CLASSIC STAYS IN DISPLAY › LOOK", 5_600),
-    HOMES("EIGHT HOMES, EIGHT INDEXES", "PICK ONE IN APPEARANCE", 13_600),
+    HOMES("SEVEN HOMES, SEVEN INDEXES", "PICK ONE IN APPEARANCE", 11_900),
     FACES("A CLOCK FOR EVERY HOME", "SIX FACES EACH · HOLD THE CLOCK", 7_000),
     HOLD("HOLD TO CHANGE", "ANY READOUT OR CARD · FOUR STYLES", 9_000),
     WEATHER("WEATHER PAGE", "SWIPE RIGHT ON HOME · CHANGE IT IN GESTURES", 6_200),
@@ -304,7 +304,7 @@ private fun Middle(content: @Composable () -> Unit) = Box(Modifier.fillMaxWidth(
 @Composable
 private fun Intro(ms: Int) {
     val t = LocalTokens.current
-    val names = listOf("A SOFTER LOOK", "EIGHT HOMES", "A CLOCK FOR EVERY HOME", "HOLD TO CHANGE", "A WEATHER PAGE", "THE INDEX AS A SHEET", "FOCUS SEARCH", "PRIVATE UNITS",
+    val names = listOf("A SOFTER LOOK", "SEVEN HOMES", "A CLOCK FOR EVERY HOME", "HOLD TO CHANGE", "A WEATHER PAGE", "THE INDEX AS A SHEET", "FOCUS SEARCH", "PRIVATE UNITS",
         "SEARCH EVERYTHING", "SIGNALS STACKS", "THE VISUALIZER", "STANDBY", "ANDROID WIDGETS", "DAY LINE", "FOCUS MODE", "LOOKS ON A SCHEDULE", "NOTIFICATION GLOW", "TRAVEL MODE",
         "LOADOUT", "CHECKUP", "WEEKLY REPORT")
     val p = ms.at(100, 900)
@@ -655,7 +655,7 @@ private fun Big(text: String, size: Int, color: Color = LocalTokens.current.fg, 
 @Composable
 private fun Homes(ms: Int, unit: String) {
     val t = LocalTokens.current; val accent = LocalAccent.current
-    val names = listOf("SENTINEL", "CLASSIC", "SIGNAL", "DASH", "DECK", "POSTER", "BRIEF", "BANDS")
+    val names = listOf("SENTINEL", "CLASSIC", "SIGNAL", "DECK", "POSTER", "BRIEF", "BANDS")
     val slot = ms / 1700 % names.size; val fade = (ms % 1700).at(0, 500)
     @Composable fun Layout(k: Int) = Box(Modifier.fillMaxSize().background(t.bg)) {
         if (k == 0) return@Box MockHome(unit)
@@ -674,22 +674,17 @@ private fun Homes(ms: Int, unit: String) {
                         }
                     }
                     3 -> {
-                        HudText("THU 24", size = 8.sp, color = t.dim, spacing = 0.2.em); Big("GOOD MORNING", 30)
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { listOf("WORK", "PLAY", "REST").forEachIndexed { i, m -> Chip(m, i == 0, Modifier.weight(1f)) } }
-                        listOf("ALARM · 07:00", "SUNSET · 18:42", "SCREEN · 2 H 10").forEach { Row2(it, "") }
-                    }
-                    4 -> {
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.fg).padding(16.dp)) { HudText("THU 24.12", size = 8.sp, color = t.bg.copy(alpha = .6f), spacing = 0.2.em); Big("10:38", 54, t.bg) }
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(t.line(.055f)).padding(14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                             AppTile(demo("MUSIC"), 44.dp); Column { HudText("MIDNIGHT CITY", size = 9.sp, spacing = 0.14.em); HudText("M83", size = 7.sp, color = t.dim, spacing = 0.16.em) }
                         }
                     }
-                    5 -> { Big("10", 140); Big("38", 140, accent); HudText("THURSDAY · 24° · 3 EVENTS", size = 8.sp, color = t.dim, spacing = 0.2.em) }
-                    6 -> { Big("IT'S 10:38. 24° AND CLOUDY.", 15); Big("DESIGN REVIEW AT 11:00.", 15); Big("4 SIGNALS WAITING.", 15, accent) }
+                    4 -> { Big("10", 140); Big("38", 140, accent); HudText("THURSDAY · 24° · 3 EVENTS", size = 8.sp, color = t.dim, spacing = 0.2.em) }
+                    5 -> { Big("IT'S 10:38. 24° AND CLOUDY.", 15); Big("DESIGN REVIEW AT 11:00.", 15); Big("4 SIGNALS WAITING.", 15, accent) }
                     else -> {}
                 }
             }
-            if (k == 7) listOf(Triple("10:38", t.fg, t.bg), Triple("24° CLOUDY", t.line(.1f), t.fg), Triple("DESIGN REVIEW · 11:00", accent, Color.White), Triple("4 SIGNALS", t.line(.06f), t.fg)).forEachIndexed { i, (text, b, c) ->
+            if (k == 6) listOf(Triple("10:38", t.fg, t.bg), Triple("24° CLOUDY", t.line(.1f), t.fg), Triple("DESIGN REVIEW · 11:00", accent, Color.White), Triple("4 SIGNALS", t.line(.06f), t.fg)).forEachIndexed { i, (text, b, c) ->
                 Box(Modifier.fillMaxWidth().background(b).padding(20.dp, if (i == 0) 24.dp else 18.dp)) { Big(text, if (i == 0) 40 else 13, c) }
             }
         }

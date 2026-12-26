@@ -5,7 +5,6 @@ import androidx.compose.runtime.remember
 import dev.tachyon.sentinel.data.StyleFace
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
-import dev.tachyon.sentinel.data.worldZones
 import dev.tachyon.sentinel.data.pickFace
 import dev.tachyon.sentinel.data.faceOf
 import dev.tachyon.sentinel.data.facesFor
@@ -195,24 +194,12 @@ private fun FaceSheet(kit: HomeKit, home: HomeStyle, close: () -> Unit) {
             }
         }
     }
-    // TWO ZONES: which city the second clock shows
-    if (now == StyleFace.TWO_ZONES) {
-        HudText("SECOND CLOCK", Modifier.padding(top = 10.dp), size = 8.sp, color = t.dim, spacing = 0.16.em)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
-            (listOf("UTC") + kit.s.worldTimes.map { it.zone } + worldZones).distinct().forEach { z ->
-                val on = kit.s.secondZone == z
-                HudButton({ kit.update { it.copy(secondZone = z) } }, Modifier.height(34.dp).clip(RoundedCornerShape(11.dp)).background(if (on) t.fg else t.line(.06f)).testTag("zone_$z"), label = zoneName(z)) {
-                    HudText(zoneName(z), Modifier.padding(horizontal = 12.dp), size = 8.sp, color = if (on) t.bg else t.fg, spacing = 0.14.em, raw = true)
-                }
-            }
-        }
-    }
 }
 
 /** A card's icon on its sheet. */
 fun cardIcon(c: HomeCard) = when (c) {
     HomeCard.WEATHER -> Lucide.CLOUD_SUN; HomeCard.PLAYER -> Lucide.MUSIC; HomeCard.DAY -> Lucide.CALENDAR; HomeCard.CHART -> Lucide.CHART
-    HomeCard.SIGNALS -> Lucide.BELL; HomeCard.TIME -> Lucide.CLOCK; HomeCard.ORB -> Lucide.COMPASS; HomeCard.MODE -> Lucide.BRIEFCASE
+    HomeCard.SIGNALS -> Lucide.BELL; HomeCard.TIME -> Lucide.CLOCK; HomeCard.ORB -> Lucide.COMPASS
 }
 
 /** The hourly chart's choices, each with today's shape; a tap puts it on the card. */

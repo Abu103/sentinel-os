@@ -7,6 +7,8 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonNames
 
 /** Faces removed in 1.1 load as their closest replacement: ARCS and RADAR as DIAL, MIN and SPLIT as SLAB. */
@@ -245,8 +247,6 @@ data class Settings(
     val travel: Boolean = true, val homeZone: String = "",
     /** WEEKLY REPORT: a card about the week on Sunday evening, waiting in SIGNALS. */
     val weeklyReport: Boolean = true,
-    /** DASH's TWO ZONES clock: the second time zone. */
-    val secondZone: String = "UTC",
     /** DAY LINE: SENTINEL's readouts make way for today's events on one line. */
     val dayLine: Boolean = false,
     val alphabet: AlphaMode = AlphaMode.TOUCH,
@@ -363,11 +363,17 @@ fun decodeSettings(text: String?): Settings =
     if (text == null) Settings(toured = false)
     // the WHITE accent was 0xFFE8E8E8 before 1.1 and RED was 0xFFE5322D before 1.2; each becomes the new one;
     // double-tap no longer locks (1.3), so a double-tap that did opens SIGNALS
-    else try { json.decodeFromString<Settings>(text).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
+    else try { json.decodeFromString<Settings>(withoutDash(text)).let { it.copy(accent = renamedAccents[it.accent] ?: it.accent,
         doubleTap = if (it.doubleTap == Action.LOCK) Action.SIGNALS else it.doubleTap,
         // the weather page's own switch (1.3 betas) became the swipe right in GESTURES
         swipeRight = if ("\"weatherPage\":false" in text) Action.NONE else it.swipeRight,
         slots = if ("\"FUEL\"" in text) it.slots.noTwice() else it.slots).fontsInTheirPlace().movedPalettes() } } catch (_: SerializationException) { Settings() } catch (_: IllegalArgumentException) { Settings() }
+
+/** DASH left in 1.3: its entries in the per-home maps go before loading, since a home that no longer exists can't be read and would reset everything. */
+private fun withoutDash(text: String): String = if ("\"DASH\"" !in text) text else runCatching {
+    val o = json.parseToJsonElement(text).jsonObject
+    JsonObject(o.mapValues { (k, v) -> if (k in listOf("homeSlots", "homeFaces", "homeCards") && v is JsonObject) JsonObject(v - "DASH") else v }).toString()
+}.getOrDefault(text)
 
 /** A font kept where it may not go (Major Mono as labels from before 1.1, say) falls back to that slot's default. */
 private fun Settings.fontsInTheirPlace(): Settings {

@@ -151,7 +151,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
     val minute by remember { derivedStateOf { clock.value.mm } }
     // SENTINEL's three readouts, and the home style's own when one is picked
     val shown = remember(s.slots, s.homeStyle, s.homeSlots) {
-        (s.slots + s.slotsOf(s.homeStyle).filterNotNull() + if (s.homeStyle == HomeStyle.DASH) listOf(Readout.ALARM, Readout.SCREEN) else emptyList()).distinct()
+        (s.slots + s.slotsOf(s.homeStyle).filterNotNull()).distinct()
     }
     val values by produceState(emptyMap<dev.tachyon.sentinel.data.Readout, String>(), shown, minute) {
         value = withContext(Dispatchers.IO) { shown.associateWith { readout(it, ctx) } }
