@@ -1,5 +1,7 @@
 package dev.tachyon.sentinel.data
 
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /** One line of the CHECKUP page: an area, its value now, a tip and whether it wants attention. */
@@ -43,9 +45,6 @@ fun checkupRows(level: Int?, charging: Boolean, tempC: Float?, storageUsed: Int,
         CheckupRow("TEMPERATURE", tempC?.let { "${it.roundToInt()}°" } ?: "--", temperatureTip(tempC), tempC != null && tempC >= 40f),
     )
 }
-
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 enum class CheckState { GOOD, WATCH }
 

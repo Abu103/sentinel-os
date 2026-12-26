@@ -276,7 +276,7 @@ fun HomeScreen(ui: UiState, clock: State<ClockState>, vm: HudViewModel) {
                 // finishes, short of that it falls back
                 var pulls = false
                 detectVerticalDragGestures(
-                    onDragStart = { dragged.value = 0f; speed.resetTracking(); pulls = s.swipeUp == Action.INDEX && fromLeft.value == 0f && fromRight.value == 0f },
+                    onDragStart = { dragged.value = 0f; speed.resetTracking(); pulls = s.swipeUp == Action.INDEX && leftSlide.value == 0f && rightSlide.value == 0f },
                     onVerticalDrag = { change, dy ->
                         dragged.value += dy; speed.addPosition(change.uptimeMillis, change.position)
                         if (pulls && dragged.value < 0f) IndexPull.follow(swipeScope, -dragged.value / size.height * 1.2f)
